@@ -1,0 +1,1259 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // DEPLOYMENT-TIME ADMIN IDENTITIES (FIREBASE SPARK ARCHITECTURE)
+    // Keep the configured Firebase Auth UID for the existing password login.
+    // Google login additionally requires a verified token from one of the two
+    // explicitly allowlisted accounts and the configured Admin tenant.
+    // Never grant Admin access based on client flags or Firestore documents.
+    // =========================================================================
+    function primaryFirebaseAuthTenantId() {
+      return 'tn-centralized-identity';
+    }
+
+    function authorizedAdminTenantId() {
+      return 'APPSC-Group-2-ll5o9';
+    }
+
+    function authorizedAdminUid() {
+      return '3XhAxWtS5tQcJsST6szBolzWNp42';
+    }
+
+    function primaryAppId() {
+      return 'andhra-pradesh-appsc-group-2';
+    }
+
+    function primaryFirebaseProjectId() {
+      return 'android-apps-001';
+    }
+
+    function centralIdentityProjectId() {
+      return 'android-apps-001';
+    }
+
+    function isPrimaryAppFallback(appId) {
+      return (appId == primaryAppId() || appId == 'andhra-pradesh-appsc-group-2-en') &&
+        !exists(/databases/$(database)/documents/tenant_auth_configs/$(appId));
+    }
+
+    function resolvedAppFirebaseTenantId(appId) {
+      return exists(/databases/$(database)/documents/tenant_auth_configs/$(appId))
+        ? get(/databases/$(database)/documents/tenant_auth_configs/$(appId)).data.firebaseAuthTenantId
+        : (isPrimaryAppFallback(appId) ? authorizedAdminTenantId() : '');
+    }
+
+    function resolvedAppFirebaseProjectId(appId) {
+      return exists(/databases/$(database)/documents/tenant_auth_configs/$(appId))
+        ? get(/databases/$(database)/documents/tenant_auth_configs/$(appId)).data.firebaseProjectId
+        : (isPrimaryAppFallback(appId) ? primaryFirebaseProjectId() : '');
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isCentralIdentitySession() {
+      return isSignedIn() &&
+        !hasTenantClaim() &&
+        request.auth.token.aud == centralIdentityProjectId();
+    }
+
+    function centralUserDataAllowed(appId, userId) {
+      return isCentralIdentitySession() &&
+        isOwner(userId) &&
+        appId is string &&
+        appId.size() > 1 &&
+        appId.size() < 80 &&
+        !appId.matches('.*[/\\\\].*');
+    }
+
+    // Identity Platform multi-tenancy claim helpers
+    function hasTenantClaim() {
+      return isSignedIn() &&
+        request.auth.token != null &&
+        ('firebase' in request.auth.token) &&
+        ('tenant' in request.auth.token.firebase) &&
+        request.auth.token.firebase.tenant != null &&
+        request.auth.token.firebase.tenant != '';
+    }
+
+    function isAuthorizedAppTenant(appId) {
+      return hasTenantClaim() && (
+        (
+          exists(/databases/$(database)/documents/tenant_auth_configs/$(appId)) &&
+          get(/databases/$(database)/documents/tenant_auth_configs/$(appId)).data.internalAppTenantId == appId &&
+          get(/databases/$(database)/documents/tenant_auth_configs/$(appId)).data.firebaseAuthTenantId == request.auth.token.firebase.tenant
+        ) || (
+          isPrimaryAppFallback(appId) &&
+          request.auth.token.firebase.tenant == authorizedAdminTenantId()
+        )
+      );
+    }
+
+    function hasScopedAppIdentity(appId, dataMap) {
+      return isAuthorizedAppTenant(appId) &&
+        dataMap.appId == appId &&
+        (!('internalAppTenantId' in dataMap) || dataMap.internalAppTenantId == appId) &&
+        dataMap.firebaseAuthTenantId == request.auth.token.firebase.tenant &&
+        dataMap.firebaseProjectId == resolvedAppFirebaseProjectId(appId);
+    }
+
+    function hasScopedUserIdentity(appId, userId, dataMap) {
+      return isOwner(userId) &&
+        hasScopedAppIdentity(appId, dataMap) &&
+        dataMap.uid == userId &&
+        dataMap.firebaseUid == userId &&
+        (!('targetAppId' in dataMap) || dataMap.targetAppId == appId);
+    }
+
+    function hasAuthenticatedStudentEmail(dataMap) {
+      return ('email' in request.auth.token) &&
+        request.auth.token.email is string &&
+        ('email' in dataMap) &&
+        dataMap.email is string &&
+        dataMap.email == request.auth.token.email;
+    }
+
+    function studentExamTrackUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['targetExam']);
+    }
+
+    function hasScopedAccountIdentity(appId, userId, dataMap) {
+      return isOwner(userId) &&
+        hasScopedAppIdentity(appId, dataMap) &&
+        dataMap.userId == userId;
+    }
+
+    function entitlementFieldsUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'isProSubscribed',
+        'isPremium',
+        'proPlanName',
+        'planId',
+        'activePlanId',
+        'activatedAt',
+        'expiresAt',
+        'subscriptionExpiresAt',
+        'proExpiresAt',
+        'isSubscriptionCancelled',
+        'subscriptionSource',
+        'subscriptionStatus',
+        'isAdminGranted',
+        'isVerified',
+        'status',
+        'expiryTimestamp',
+        'planTitle',
+        'entitlement',
+        'entitlements',
+        'isAdmin',
+        'superAdmin',
+        'role',
+        'roles',
+        'allowedApps',
+        'allowedTenants'
+      ]);
+    }
+
+    function hasNoClientEntitlementFields(dataMap) {
+      return !dataMap.keys().hasAny([
+        'isProSubscribed',
+        'isPremium',
+        'proPlanName',
+        'planId',
+        'activePlanId',
+        'activatedAt',
+        'expiresAt',
+        'subscriptionExpiresAt',
+        'proExpiresAt',
+        'isSubscriptionCancelled',
+        'subscriptionSource',
+        'subscriptionStatus',
+        'isAdminGranted',
+        'isVerified',
+        'status',
+        'expiryTimestamp',
+        'planTitle',
+        'entitlement',
+        'entitlements',
+        'isAdmin',
+        'superAdmin',
+        'role',
+        'roles',
+        'allowedApps',
+        'allowedTenants'
+      ]);
+    }
+
+    function isAllowedUserSubcollection(name) {
+      return name in [
+        'personal_settings',
+        'exam_papers',
+        'exam_configurations',
+        'exam_templates',
+        'exam_attempts',
+        'pdf_exports',
+        'achievements',
+        'tenant_backups',
+        'voice_learning'
+      ];
+    }
+
+    function hasNoSubcollectionPrivilegeFields(dataMap) {
+      return !dataMap.keys().hasAny([
+        'isProSubscribed',
+        'isPremium',
+        'expiresAt',
+        'subscriptionExpiresAt',
+        'proExpiresAt',
+        'expiryTimestamp',
+        'isAdminGranted',
+        'isVerified',
+        'entitlement',
+        'entitlements',
+        'isAdmin',
+        'superAdmin',
+        'role',
+        'roles',
+        'allowedApps',
+        'allowedTenants'
+      ]);
+    }
+
+    function isAllowlistedGoogleAdmin() {
+      return isSignedIn() &&
+        ('email' in request.auth.token) &&
+        ('email_verified' in request.auth.token) &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email in [
+          'sobhadhanaraju0@gmail.com',
+          'sobhadhanaraju1@gmail.com',
+          'sobhadhanaraju2@gmail.com'
+        ] &&
+        ('firebase' in request.auth.token) &&
+        ('sign_in_provider' in request.auth.token.firebase) &&
+        (
+          request.auth.token.firebase.sign_in_provider == 'google.com' ||
+          request.auth.token.firebase.sign_in_provider == 'password'
+        );
+    }
+
+    // Existing Admin UID and verified, allowlisted Google identities in the primary tenant.
+    function isAuthorizedAdmin() {
+      return isSignedIn() &&
+        hasTenantClaim() &&
+        (
+          (authorizedAdminUid() != '' && request.auth.uid == authorizedAdminUid()) ||
+          isAllowlistedGoogleAdmin()
+        ) &&
+        request.auth.token.firebase.tenant == authorizedAdminTenantId();
+    }
+
+    function isAuthorizedAppConfig(appId) {
+      return (
+        exists(/databases/$(database)/documents/tenant_auth_configs/$(appId)) &&
+        get(/databases/$(database)/documents/tenant_auth_configs/$(appId)).data.internalAppTenantId == appId &&
+        get(/databases/$(database)/documents/tenant_auth_configs/$(appId)).data.firebaseAuthTenantId is string &&
+        get(/databases/$(database)/documents/tenant_auth_configs/$(appId)).data.firebaseAuthTenantId != '' &&
+        get(/databases/$(database)/documents/tenant_auth_configs/$(appId)).data.firebaseProjectId is string &&
+        get(/databases/$(database)/documents/tenant_auth_configs/$(appId)).data.firebaseProjectId != ''
+      ) || isPrimaryAppFallback(appId);
+    }
+
+    function hasValidRegisteredAppScope(appId, dataMap) {
+      return isAuthorizedAppConfig(appId) &&
+        dataMap.appId == appId &&
+        (!('internalAppTenantId' in dataMap) || dataMap.internalAppTenantId == appId) &&
+        dataMap.firebaseAuthTenantId == resolvedAppFirebaseTenantId(appId) &&
+        dataMap.firebaseProjectId == resolvedAppFirebaseProjectId(appId);
+    }
+
+    function isAdminForApp(appId) {
+      return isAuthorizedAdmin() && isAuthorizedAppConfig(appId);
+    }
+
+    function isAdminForScopedData(appId, dataMap) {
+      return isAuthorizedAdmin() && hasValidRegisteredAppScope(appId, dataMap);
+    }
+
+    function isValidPerAppPdfAppearanceWrite(appId, dataMap) {
+      return dataMap.appId == appId &&
+        ('tenantId' in dataMap) &&
+        dataMap.tenantId is string &&
+        dataMap.tenantId != '' &&
+        dataMap.appId != 'ALL';
+    }
+
+    function isValidAdminAuthSession(appId, uid, dataMap) {
+      return dataMap.keys().hasAll([
+          'uid',
+          'appId',
+          'firebaseAuthTenantId',
+          'firebaseProjectId',
+          'email',
+          'displayName',
+          'role',
+          'status',
+          'authMethod',
+          'sessionExpiresAtMs',
+          'tokenExpiryMs',
+          'deviceSessionId',
+          'createdAt',
+          'updatedAt',
+          'lastVerifiedAt'
+        ]) &&
+        !dataMap.keys().hasAny(['isAdmin', 'superAdmin', 'allowedApps', 'allowedTenants']) &&
+        dataMap.uid is string &&
+        dataMap.uid == uid &&
+        isAuthorizedAdmin() &&
+        dataMap.appId is string && dataMap.appId == appId &&
+        dataMap.firebaseAuthTenantId is string &&
+        dataMap.firebaseAuthTenantId != '' &&
+        dataMap.firebaseAuthTenantId == resolvedAppFirebaseTenantId(appId) &&
+        dataMap.firebaseProjectId is string &&
+        dataMap.firebaseProjectId != '' &&
+        dataMap.firebaseProjectId == resolvedAppFirebaseProjectId(appId) &&
+        dataMap.firebaseProjectId.size() <= 128 &&
+        dataMap.email is string && dataMap.email.size() <= 320 &&
+        dataMap.displayName is string && dataMap.displayName.size() <= 120 &&
+        dataMap.role == 'ADMIN' &&
+        dataMap.status in ['ACTIVE', 'EXPIRED', 'REVOKED', 'SIGNED_OUT'] &&
+        dataMap.authMethod in ['EMAIL_PASSWORD', 'GOOGLE_CREDENTIAL_MANAGER', 'SESSION_RESTORE'] &&
+        dataMap.sessionExpiresAtMs is int && dataMap.sessionExpiresAtMs > 0 &&
+        dataMap.tokenExpiryMs is int && dataMap.tokenExpiryMs >= 0 &&
+        dataMap.deviceSessionId is string && dataMap.deviceSessionId.size() <= 64 &&
+        dataMap.createdAt is timestamp && dataMap.createdAt <= request.time &&
+        dataMap.updatedAt is timestamp && dataMap.updatedAt <= request.time &&
+        dataMap.lastVerifiedAt is timestamp && dataMap.lastVerifiedAt <= request.time;
+    }
+
+    function isValidGlobalStorageConfig(dataMap) {
+      return dataMap.keys().hasAll([
+          'cdn_base_url',
+          'config_version',
+          'enabled',
+          'updated_at'
+        ]) &&
+        dataMap.keys().hasOnly([
+          'cdn_base_url',
+          'config_version',
+          'enabled',
+          'updated_at',
+          'updated_by'
+        ]) &&
+        dataMap.cdn_base_url is string &&
+        dataMap.cdn_base_url.size() >= 12 &&
+        dataMap.cdn_base_url.size() <= 512 &&
+        dataMap.cdn_base_url.matches('^https://[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)*$') &&
+        dataMap.config_version is int &&
+        dataMap.config_version >= 1 &&
+        dataMap.enabled is bool &&
+        dataMap.updated_at is timestamp &&
+        dataMap.updated_at <= request.time &&
+        (!('updated_by' in dataMap) || (dataMap.updated_by is string && dataMap.updated_by.size() <= 320));
+    }
+
+    // Default deny unhandled paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // 0. CENTRAL GLOBAL STORAGE CDN CONFIGURATION
+    // Read-only for Android apps; strictly Single-Admin write-only with HTTPS validation.
+    // =========================================================================
+    match /global_config/storage {
+      allow read: if true;
+      allow create: if isAuthorizedAdmin() &&
+        isValidGlobalStorageConfig(request.resource.data);
+      allow update: if isAuthorizedAdmin() &&
+        isValidGlobalStorageConfig(request.resource.data) &&
+        request.resource.data.config_version > resource.data.config_version;
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 1. GLOBAL CONTENT COLLECTION
+    // =========================================================================
+    match /content/{document=**} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    // =========================================================================
+    // 1b. TENANT AUTH CONFIG CATALOG (DEPLOYMENT-MANAGED ONLY)
+    // =========================================================================
+    match /tenant_auth_configs/{appId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // 2. MULTI-APP CONTENT, SYLLABUS, QUESTIONS, CONFIGS & ISOLATED USERS
+    // Explicit subcollection matchers ensure /apps/{appId}/users/{userId} is strictly isolated.
+    // =========================================================================
+    match /apps/{appId} {
+      allow read: if true;
+      allow write: if isAdminForApp(appId);
+
+      // Strict tenant-isolated per-app user profile records
+      match /users/{userId} {
+        allow read: if isAdminForScopedData(appId, resource.data) || (
+          hasScopedUserIdentity(appId, userId, resource.data)
+        );
+        allow create: if (
+          hasScopedUserIdentity(appId, userId, request.resource.data) &&
+          hasAuthenticatedStudentEmail(request.resource.data) &&
+          hasNoClientEntitlementFields(request.resource.data)
+        );
+        allow update: if (
+          hasScopedUserIdentity(appId, userId, request.resource.data) &&
+          hasScopedUserIdentity(appId, userId, resource.data) &&
+          hasAuthenticatedStudentEmail(request.resource.data) &&
+          studentExamTrackUnchanged() &&
+          entitlementFieldsUnchanged()
+        );
+        allow delete: if (
+          hasScopedUserIdentity(appId, userId, resource.data)
+        );
+
+        match /{userSubcollection}/{subDocId} {
+          allow read: if isAllowedUserSubcollection(userSubcollection) &&
+            exists(/databases/$(database)/documents/apps/$(appId)/users/$(userId)) && (
+              isAdminForScopedData(
+                appId,
+                get(/databases/$(database)/documents/apps/$(appId)/users/$(userId)).data
+              ) || hasScopedUserIdentity(
+                appId,
+                userId,
+                get(/databases/$(database)/documents/apps/$(appId)/users/$(userId)).data
+              )
+            );
+          allow create, update: if isAllowedUserSubcollection(userSubcollection) &&
+            exists(/databases/$(database)/documents/apps/$(appId)/users/$(userId)) &&
+            hasNoSubcollectionPrivilegeFields(request.resource.data) && (
+              isAdminForScopedData(
+                appId,
+                get(/databases/$(database)/documents/apps/$(appId)/users/$(userId)).data
+              ) || hasScopedUserIdentity(
+                appId,
+                userId,
+                get(/databases/$(database)/documents/apps/$(appId)/users/$(userId)).data
+              )
+            );
+          allow delete: if isAllowedUserSubcollection(userSubcollection) &&
+            exists(/databases/$(database)/documents/apps/$(appId)/users/$(userId)) && (
+              isAdminForScopedData(
+                appId,
+                get(/databases/$(database)/documents/apps/$(appId)/users/$(userId)).data
+              ) || hasScopedUserIdentity(
+                appId,
+                userId,
+                get(/databases/$(database)/documents/apps/$(appId)/users/$(userId)).data
+              )
+            );
+        }
+      }
+
+      match /syllabus/{docId} {
+        allow read: if true;
+        allow write: if isAdminForApp(appId);
+      }
+      match /questions/{docId} {
+        allow read: if true;
+        allow write: if isAdminForApp(appId);
+      }
+      match /subscription_plans/{planId} {
+        allow read: if true;
+        allow write: if isAdminForApp(appId);
+      }
+      match /payment_orders/{orderId} {
+        allow read: if isAdminForScopedData(appId, resource.data) || (
+          resource.data.appId == appId &&
+          resource.data.userId == request.auth.uid &&
+          hasScopedAppIdentity(appId, resource.data)
+        );
+        allow write: if false;
+      }
+      match /payment_transactions/{transactionId} {
+        allow read: if isAdminForScopedData(appId, resource.data) || (
+          resource.data.appId == appId &&
+          resource.data.userId == request.auth.uid &&
+          hasScopedAppIdentity(appId, resource.data)
+        );
+        allow write: if false;
+      }
+      match /pdf_documents/{docId} {
+        allow read: if true;
+        allow create, update: if isAdminForApp(appId) &&
+          request.resource.data.appId == appId &&
+          ('tenantId' in request.resource.data) &&
+          request.resource.data.tenantId is string &&
+          request.resource.data.tenantId != '';
+        allow delete: if isAdminForApp(appId);
+      }
+      match /web_url_contents/{docId} {
+        allow read: if true;
+        allow create, update: if isAdminForApp(appId) &&
+          request.resource.data.appId == appId &&
+          ('tenantId' in request.resource.data) &&
+          request.resource.data.tenantId is string &&
+          request.resource.data.tenantId != '' &&
+          ('url' in request.resource.data) &&
+          request.resource.data.url is string &&
+          request.resource.data.url.matches('^https?://.+');
+        allow delete: if isAdminForApp(appId);
+      }
+      match /json_upload_packages/{packageId} {
+        allow read: if isAdminForApp(appId);
+        allow create, update: if isAdminForApp(appId) &&
+          request.resource.data.appId == appId &&
+          ('tenantId' in request.resource.data) &&
+          request.resource.data.tenantId is string &&
+          request.resource.data.tenantId != '' &&
+          request.resource.data.storagePath is string &&
+          request.resource.data.storagePath.matches('^json_packages/' + appId + '/.*');
+        allow delete: if isAdminForApp(appId);
+      }
+      match /trash/{trashId} {
+        allow read: if isAdminForApp(appId);
+        allow create, update: if isAdminForApp(appId) &&
+          request.resource.data.appId == appId &&
+          ('tenantId' in request.resource.data) &&
+          request.resource.data.tenantId is string &&
+          request.resource.data.tenantId != '';
+        allow delete: if isAdminForApp(appId);
+      }
+      match /pdf_upload_jobs/{jobId} {
+        allow read, write: if isAdminForApp(appId) &&
+          (resource == null || resource.data.appId == appId) &&
+          (request.resource == null || (
+            request.resource.data.appId == appId &&
+            ('tenantId' in request.resource.data) &&
+            request.resource.data.tenantId is string &&
+            request.resource.data.tenantId != ''
+          ));
+      }
+      match /media_assets/{assetId} {
+        allow read: if isAdminForApp(appId) || (
+          hasTenantClaim() &&
+          resource.data.appId == appId &&
+          resource.data.tenantId == request.auth.token.firebase.tenant
+        );
+        allow create, update: if isAdminForApp(appId) &&
+          request.resource.data.appId == appId &&
+          ('tenantId' in request.resource.data) &&
+          request.resource.data.tenantId is string &&
+          request.resource.data.tenantId != '' &&
+          request.resource.data.storagePath is string &&
+          request.resource.data.storagePath.matches('^apps/' + appId + '/media_assets/.*');
+        allow delete: if isAdminForApp(appId);
+      }
+      match /monthly_current_affairs/{docId} {
+        allow read: if true;
+        allow write: if isAdminForApp(appId);
+      }
+      match /current_affairs_articles/{articleId} {
+        allow read: if true;
+        allow create, update: if isAdminForApp(appId) &&
+          (!('appId' in request.resource.data) || request.resource.data.appId == appId) &&
+          (
+            !('articleType' in request.resource.data) ||
+            request.resource.data.articleType != 'EXTERNAL' ||
+            (
+              request.resource.data.appId == appId &&
+              ('externalUrl' in request.resource.data) &&
+              request.resource.data.externalUrl is string &&
+              request.resource.data.externalUrl.matches('^https?://.+') &&
+              ('sourceWebsiteName' in request.resource.data) &&
+              request.resource.data.sourceWebsiteName is string &&
+              request.resource.data.sourceWebsiteName.size() > 0 &&
+              (!('content' in request.resource.data) || (request.resource.data.content is string && request.resource.data.content.size() <= 150000))
+            )
+          );
+        allow delete: if isAdminForApp(appId);
+      }
+      match /current_affairs_audit/{logId} {
+        allow read, write: if isAdminForApp(appId);
+      }
+      match /content_audit_logs/{logId} {
+        allow read, write: if isAdminForApp(appId);
+      }
+      match /configs/pdf_card_appearance {
+        allow read: if true;
+        allow create, update: if isAdminForApp(appId) && isValidPerAppPdfAppearanceWrite(appId, request.resource.data);
+        allow delete: if isAdminForApp(appId);
+      }
+      match /configs/{docId} {
+        allow read: if true;
+        allow create, update: if isAdminForApp(appId) && (!('appId' in request.resource.data) || request.resource.data.appId == appId);
+        allow delete: if isAdminForApp(appId);
+      }
+      match /admin_settings/{settingId} {
+        allow read: if true;
+        allow create, update: if isAdminForApp(appId) &&
+          request.resource.data.appId == appId &&
+          request.resource.data.settingId == settingId &&
+          ('tenantId' in request.resource.data) &&
+          request.resource.data.tenantId is string &&
+          request.resource.data.tenantId != '' &&
+          request.resource.data.settingsJson is string;
+        allow delete: if isAdminForApp(appId);
+      }
+      match /admin_auth_sessions/{uid} {
+        allow read: if isAdminForApp(appId) && isOwner(uid);
+        allow create: if isAdminForApp(appId) &&
+          isOwner(uid) &&
+          isValidAdminAuthSession(appId, uid, request.resource.data);
+        allow update: if isAdminForApp(appId) &&
+          isOwner(uid) &&
+          isValidAdminAuthSession(appId, uid, request.resource.data) &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.appId == resource.data.appId &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if false;
+      }
+      match /announcements/{docId} {
+        allow read: if true;
+        allow write: if isAdminForApp(appId);
+      }
+      match /banners/{docId} {
+        allow read: if true;
+        allow write: if isAdminForApp(appId);
+      }
+      match /mock_tests/{docId} {
+        allow read: if true;
+        allow write: if isAdminForApp(appId);
+      }
+      match /config/{docId} {
+        allow read: if true;
+        allow write: if isAdminForApp(appId);
+      }
+      match /posters/{posterId} {
+        allow read: if true;
+        allow create, update: if isAdminForApp(appId) &&
+          (!('appId' in request.resource.data) || request.resource.data.appId == appId);
+        allow delete: if isAdminForApp(appId);
+      }
+      match /wallpapers/{wallpaperId} {
+        allow read: if true;
+        allow create, update: if isAdminForApp(appId) &&
+          (!('appId' in request.resource.data) || request.resource.data.appId == appId);
+        allow delete: if isAdminForApp(appId);
+      }
+      match /card_images/{cardImageId} {
+        allow read: if true;
+        allow create, update: if isAdminForApp(appId) &&
+          (!('appId' in request.resource.data) || request.resource.data.appId == appId);
+        allow delete: if isAdminForApp(appId);
+      }
+      match /cultural_carousel/{itemId} {
+        allow read: if true;
+        allow create, update: if isAdminForApp(appId) &&
+          (!('appId' in request.resource.data) || request.resource.data.appId == appId);
+        allow delete: if isAdminForApp(appId);
+      }
+      match /content_files/{fileId} {
+        allow read: if isAdminForApp(appId) || (resource.data.publishedToStudents == true);
+        allow create, update: if isAdminForApp(appId) &&
+          request.resource.data.appId == appId &&
+          ('fileId' in request.resource.data) &&
+          request.resource.data.fileId == fileId;
+        allow delete: if isAdminForApp(appId);
+      }
+      match /metrics/{docId} {
+        allow read: if true;
+        allow write: if isAdminForApp(appId);
+      }
+    }
+
+    // =========================================================================
+    // 2b. CENTRALIZED ANDROID CONFIGURATION & SECRET MANAGEMENT (ZERO-TRUST)
+    // Secrets live solely in app_service_secrets and are NEVER client-readable.
+    // Metadata and audit logs are Super-Admin read-only; writes occur via Cloud Functions.
+    // =========================================================================
+    match /app_service_secrets/{configId} {
+      allow read, write: if false;
+    }
+
+    match /app_service_configs/{configId} {
+      allow read: if isAuthorizedAdmin();
+      allow write: if false;
+    }
+
+    match /config_audit_logs/{logId} {
+      allow read: if isAuthorizedAdmin();
+      allow write: if false;
+    }
+
+    match /syllabus_subjects/{subjectId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /questions/{questionId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    // =========================================================================
+    // 3. PROMOTIONAL POSTERS, WALLPAPERS, NOTIFICATIONS, MEDIA ASSETS & IMAGES
+    // =========================================================================
+    match /posters/{posterId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /wallpapers/{wallpaperId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /notifications/{notifId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /monthly_current_affairs/{caId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /media_assets/{assetId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /card_images/{imageId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    // =========================================================================
+    // 4. ADMIN UI & APP CONFIG COLLECTIONS (SINGLE-ADMIN WRITE-ONLY)
+    // =========================================================================
+    match /app_configurations/{configId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /top_bar_configs/{configId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /live_dashboard_configs/{configId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /card_border_configs/{configId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /dynamic_theme_configs/{configId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /practice_appearance_configs/{configId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /monthly_ca_appearance_configs/{configId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /drawer_configs/{configId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /announcements/{appId} {
+      allow read: if true;
+      allow write: if isAdminForApp(appId);
+    }
+
+    match /animation_engine_configs/{configId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /content_counts/{appId} {
+      allow read: if true;
+      allow write: if isAdminForApp(appId);
+    }
+
+    match /legal_documents/{docId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /support_faqs/{faqId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    // =========================================================================
+    // 4b. STUDY PDF DOCUMENTS (Single-Admin write-only; candidate read-only)
+    // =========================================================================
+    match /pdf_documents/{docId} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() &&
+        ('appId' in request.resource.data) &&
+        request.resource.data.appId is string &&
+        request.resource.data.appId != '' &&
+        ('tenantId' in request.resource.data) &&
+        request.resource.data.tenantId is string &&
+        request.resource.data.tenantId != '';
+      allow delete: if isAuthorizedAdmin();
+    }
+
+    match /web_url_contents/{docId} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() &&
+        ('appId' in request.resource.data) &&
+        request.resource.data.appId is string &&
+        request.resource.data.appId != '' &&
+        ('tenantId' in request.resource.data) &&
+        request.resource.data.tenantId is string &&
+        request.resource.data.tenantId != '' &&
+        ('url' in request.resource.data) &&
+        request.resource.data.url is string &&
+        request.resource.data.url.matches('^https?://.+');
+      allow delete: if isAuthorizedAdmin();
+    }
+
+    match /json_upload_packages/{packageId} {
+      allow read: if isAuthorizedAdmin();
+      allow create, update: if isAuthorizedAdmin() &&
+        ('appId' in request.resource.data) &&
+        request.resource.data.appId is string &&
+        request.resource.data.appId != '' &&
+        ('tenantId' in request.resource.data) &&
+        request.resource.data.tenantId is string &&
+        request.resource.data.tenantId != '' &&
+        request.resource.data.storagePath is string &&
+        request.resource.data.storagePath.matches('^json_packages/' + request.resource.data.appId + '/.*');
+      allow delete: if isAuthorizedAdmin();
+    }
+
+    // =========================================================================
+    // 5. MOCK TESTS & CURRENT AFFAIRS
+    // =========================================================================
+    match /mock_tests/{testId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /current_affairs/{itemId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /current_affairs_months/{monthId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /current_affairs_questions/{questionId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /current_affairs_translations/{translationId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /current_affairs_app_assignments/{assignmentId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /current_affairs_versions/{versionId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    // =========================================================================
+    // 6. PROFILES, USERS, LEADERBOARD & USER ACTIVITY (TENANT-SCOPED)
+    // =========================================================================
+    match /profiles/{userId} {
+      allow read, write: if false;
+    }
+
+    match /users/{docId} {
+      allow read: if isAdminForScopedData(resource.data.internalAppTenantId, resource.data) || (
+        isOwner(resource.data.uid) &&
+        resource.data.firebaseUid == request.auth.uid &&
+        hasScopedAppIdentity(resource.data.internalAppTenantId, resource.data) &&
+        docId == resource.data.internalAppTenantId + '__' + request.auth.uid
+      );
+      allow create: if (
+        isOwner(request.resource.data.uid) &&
+        request.resource.data.firebaseUid == request.auth.uid &&
+        hasScopedAppIdentity(request.resource.data.internalAppTenantId, request.resource.data) &&
+        (!('targetAppId' in request.resource.data) ||
+          request.resource.data.targetAppId == request.resource.data.internalAppTenantId) &&
+        hasAuthenticatedStudentEmail(request.resource.data) &&
+        docId == request.resource.data.internalAppTenantId + '__' + request.auth.uid &&
+        hasNoClientEntitlementFields(request.resource.data)
+      );
+      allow update: if (
+        isOwner(resource.data.uid) &&
+        resource.data.firebaseUid == request.auth.uid &&
+        hasScopedAppIdentity(resource.data.internalAppTenantId, resource.data) &&
+        isOwner(request.resource.data.uid) &&
+        request.resource.data.firebaseUid == request.auth.uid &&
+        hasScopedAppIdentity(request.resource.data.internalAppTenantId, request.resource.data) &&
+        (!('targetAppId' in request.resource.data) ||
+          request.resource.data.targetAppId == request.resource.data.internalAppTenantId) &&
+        hasAuthenticatedStudentEmail(request.resource.data) &&
+        studentExamTrackUnchanged() &&
+        docId == request.resource.data.internalAppTenantId + '__' + request.auth.uid &&
+        entitlementFieldsUnchanged()
+      );
+      allow delete: if (
+        isOwner(resource.data.uid) &&
+        resource.data.firebaseUid == request.auth.uid &&
+        hasScopedAppIdentity(resource.data.internalAppTenantId, resource.data)
+      );
+
+      match /{subcollection}/{subDocId} {
+        allow read: if isAllowedUserSubcollection(subcollection) &&
+          exists(/databases/$(database)/documents/users/$(docId)) && (
+            isAdminForScopedData(
+              get(/databases/$(database)/documents/users/$(docId)).data.internalAppTenantId,
+              get(/databases/$(database)/documents/users/$(docId)).data
+            ) || (
+              isOwner(get(/databases/$(database)/documents/users/$(docId)).data.uid) &&
+              get(/databases/$(database)/documents/users/$(docId)).data.firebaseUid == request.auth.uid &&
+              hasScopedAppIdentity(
+                get(/databases/$(database)/documents/users/$(docId)).data.internalAppTenantId,
+                get(/databases/$(database)/documents/users/$(docId)).data
+              )
+            )
+          );
+        allow create, update: if isAllowedUserSubcollection(subcollection) &&
+          exists(/databases/$(database)/documents/users/$(docId)) &&
+          hasNoSubcollectionPrivilegeFields(request.resource.data) && (
+            isAdminForScopedData(
+              get(/databases/$(database)/documents/users/$(docId)).data.internalAppTenantId,
+              get(/databases/$(database)/documents/users/$(docId)).data
+            ) || (
+              isOwner(get(/databases/$(database)/documents/users/$(docId)).data.uid) &&
+              get(/databases/$(database)/documents/users/$(docId)).data.firebaseUid == request.auth.uid &&
+              hasScopedAppIdentity(
+                get(/databases/$(database)/documents/users/$(docId)).data.internalAppTenantId,
+                get(/databases/$(database)/documents/users/$(docId)).data
+              )
+            )
+          );
+        allow delete: if isAllowedUserSubcollection(subcollection) &&
+          exists(/databases/$(database)/documents/users/$(docId)) && (
+            isAdminForScopedData(
+              get(/databases/$(database)/documents/users/$(docId)).data.internalAppTenantId,
+              get(/databases/$(database)/documents/users/$(docId)).data
+            ) || (
+              isOwner(get(/databases/$(database)/documents/users/$(docId)).data.uid) &&
+              get(/databases/$(database)/documents/users/$(docId)).data.firebaseUid == request.auth.uid &&
+              hasScopedAppIdentity(
+                get(/databases/$(database)/documents/users/$(docId)).data.internalAppTenantId,
+                get(/databases/$(database)/documents/users/$(docId)).data
+              )
+            )
+          );
+      }
+    }
+
+    match /test_results/{resultId} {
+      allow read: if isAdminForScopedData(resource.data.appId, resource.data) || hasScopedAccountIdentity(
+        resource.data.appId,
+        resource.data.userId,
+        resource.data
+      );
+      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data) || hasScopedAccountIdentity(
+        request.resource.data.appId,
+        request.resource.data.userId,
+        request.resource.data
+      );
+      allow update: if (
+        isAdminForScopedData(resource.data.appId, resource.data) &&
+        isAdminForScopedData(request.resource.data.appId, request.resource.data)
+      ) || (
+        hasScopedAccountIdentity(
+          resource.data.appId,
+          resource.data.userId,
+          resource.data
+        ) &&
+        hasScopedAccountIdentity(
+          request.resource.data.appId,
+          request.resource.data.userId,
+          request.resource.data
+        )
+      );
+      allow delete: if isAdminForScopedData(resource.data.appId, resource.data) || hasScopedAccountIdentity(
+        resource.data.appId,
+        resource.data.userId,
+        resource.data
+      );
+    }
+
+    match /leaderboard/{userId} {
+      allow read: if isAdminForScopedData(resource.data.appId, resource.data) ||
+        (hasTenantClaim() && hasScopedAppIdentity(resource.data.appId, resource.data));
+      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data) ||
+        hasScopedAccountIdentity(request.resource.data.appId, userId, request.resource.data);
+      allow update: if (
+        isAdminForScopedData(resource.data.appId, resource.data) &&
+        isAdminForScopedData(request.resource.data.appId, request.resource.data)
+      ) || (
+        hasScopedAccountIdentity(resource.data.appId, userId, resource.data) &&
+        hasScopedAccountIdentity(request.resource.data.appId, userId, request.resource.data)
+      );
+      allow delete: if isAdminForScopedData(resource.data.appId, resource.data) ||
+        hasScopedAccountIdentity(resource.data.appId, userId, resource.data);
+    }
+
+    match /leaderboard_config/{configId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /leaderboard_audit_logs/{logId} {
+      allow read, write: if isAuthorizedAdmin();
+    }
+
+    match /issue_reports/{reportId} {
+      allow read, update, delete: if isAuthorizedAdmin();
+      allow create: if hasTenantClaim() &&
+        request.resource.data.keys().hasAll(['id', 'category', 'title', 'description', 'appId', 'status', 'timestamp']) &&
+        !request.resource.data.keys().hasAny(['isAdmin', 'superAdmin', 'role', 'roles']) &&
+        request.resource.data.status == 'PENDING' &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() > 0 &&
+        request.resource.data.title.size() <= 200 &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() > 0 &&
+        request.resource.data.description.size() <= 4000 &&
+        request.resource.data.appId is string &&
+        isAuthorizedAppTenant(request.resource.data.appId);
+    }
+
+    match /user_stats/{statsId} {
+      allow read: if isAdminForScopedData(resource.data.appId, resource.data) ||
+        hasScopedAccountIdentity(resource.data.appId, resource.data.userId, resource.data);
+      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data) ||
+        hasScopedAccountIdentity(request.resource.data.appId, request.resource.data.userId, request.resource.data);
+      allow update: if (
+        isAdminForScopedData(resource.data.appId, resource.data) &&
+        isAdminForScopedData(request.resource.data.appId, request.resource.data)
+      ) || (
+        hasScopedAccountIdentity(resource.data.appId, resource.data.userId, resource.data) &&
+        hasScopedAccountIdentity(request.resource.data.appId, request.resource.data.userId, request.resource.data)
+      );
+      allow delete: if isAdminForScopedData(resource.data.appId, resource.data) ||
+        hasScopedAccountIdentity(resource.data.appId, resource.data.userId, resource.data);
+    }
+
+    match /leaderboard_entries/{entryId} {
+      allow read: if isAdminForScopedData(resource.data.appId, resource.data) ||
+        (hasTenantClaim() && hasScopedAppIdentity(resource.data.appId, resource.data));
+      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data) ||
+        hasScopedAccountIdentity(request.resource.data.appId, request.resource.data.userId, request.resource.data);
+      allow update: if (
+        isAdminForScopedData(resource.data.appId, resource.data) &&
+        isAdminForScopedData(request.resource.data.appId, request.resource.data)
+      ) || (
+        hasScopedAccountIdentity(resource.data.appId, resource.data.userId, resource.data) &&
+        hasScopedAccountIdentity(request.resource.data.appId, request.resource.data.userId, request.resource.data)
+      );
+      allow delete: if isAdminForScopedData(resource.data.appId, resource.data) ||
+        hasScopedAccountIdentity(resource.data.appId, resource.data.userId, resource.data);
+    }
+
+    match /xp_transactions/{txId} {
+      allow read: if isAdminForScopedData(resource.data.appId, resource.data) || hasScopedAccountIdentity(
+        resource.data.appId,
+        resource.data.userId,
+        resource.data
+      );
+      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data) || hasScopedAccountIdentity(
+        request.resource.data.appId,
+        request.resource.data.userId,
+        request.resource.data
+      );
+      allow update: if (
+        isAdminForScopedData(resource.data.appId, resource.data) &&
+        isAdminForScopedData(request.resource.data.appId, request.resource.data)
+      ) || (
+        hasScopedAccountIdentity(
+          resource.data.appId,
+          resource.data.userId,
+          resource.data
+        ) &&
+        hasScopedAccountIdentity(
+          request.resource.data.appId,
+          request.resource.data.userId,
+          request.resource.data
+        )
+      );
+      allow delete: if isAdminForScopedData(resource.data.appId, resource.data) || hasScopedAccountIdentity(
+        resource.data.appId,
+        resource.data.userId,
+        resource.data
+      );
+    }
+
+    match /bookmarks/{bookmarkId} {
+      allow read: if isAdminForScopedData(resource.data.appId, resource.data) || hasScopedAccountIdentity(
+        resource.data.appId,
+        resource.data.userId,
+        resource.data
+      );
+      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data) || hasScopedAccountIdentity(
+        request.resource.data.appId,
+        request.resource.data.userId,
+        request.resource.data
+      );
+      allow update: if (
+        isAdminForScopedData(resource.data.appId, resource.data) &&
+        isAdminForScopedData(request.resource.data.appId, request.resource.data)
+      ) || (
+        hasScopedAccountIdentity(
+          resource.data.appId,
+          resource.data.userId,
+          resource.data
+        ) &&
+        hasScopedAccountIdentity(
+          request.resource.data.appId,
+          request.resource.data.userId,
+          request.resource.data
+        )
+      );
+      allow delete: if isAdminForScopedData(resource.data.appId, resource.data) || hasScopedAccountIdentity(
+        resource.data.appId,
+        resource.data.userId,
+        resource.data
+      );
+    }
+
+    match /razorpay_webhook_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /subscriptions/{subId} {
+      allow read: if isAdminForScopedData(resource.data.appId, resource.data) || (
+        hasScopedAccountIdentity(
+          resource.data.appId,
+          resource.data.userId,
+          resource.data
+        )
+      );
+      allow write: if false;
+    }
+
+    match /payment_transactions/{txId} {
+      allow read: if isAdminForScopedData(resource.data.appId, resource.data) || (
+        hasScopedAccountIdentity(
+          resource.data.appId,
+          resource.data.userId,
+          resource.data
+        )
+      );
+      allow write: if false;
+    }
+
+    match /payment_orders/{orderId} {
+      allow read: if isAdminForScopedData(resource.data.appId, resource.data) || (
+        hasScopedAccountIdentity(
+          resource.data.appId,
+          resource.data.userId,
+          resource.data
+        )
+      );
+      allow write: if false;
+    }
+
+    match /entitlements/{entitlementId} {
+      allow read: if isAdminForScopedData(resource.data.appId, resource.data) || (
+        hasScopedAccountIdentity(
+          resource.data.appId,
+          resource.data.userId,
+          resource.data
+        )
+      );
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // 7. UNIFIED MULTILINGUAL EXAM PLATFORM COLLECTIONS
+    // =========================================================================
+    match /unified_exams/{examId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /multilingual_questions/{questionId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /exam_notifications/{notificationId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /migration_audits/{auditId} {
+      allow read, write: if isAuthorizedAdmin();
+    }
+
+    // Central identity user data. Isolation is the APP_ID path, not an Auth tenant.
+    // Clients cannot write subscription or privilege fields. Other apps are other paths.
+    match /examApps/{appId}/users/{userId}/subscription/{docId} {
+      allow read: if centralUserDataAllowed(appId, userId) || isAuthorizedAdmin();
+      allow write: if false;
+    }
+
+    match /examApps/{appId}/users/{userId}/{collection}/{docId} {
+      allow read: if collection != 'subscription' &&
+        centralUserDataAllowed(appId, userId);
+      allow create, update: if collection != 'subscription' &&
+        centralUserDataAllowed(appId, userId) &&
+        hasNoSubcollectionPrivilegeFields(request.resource.data) &&
+        request.resource.data.appId == appId &&
+        request.resource.data.uid == request.auth.uid;
+      allow delete: if collection != 'subscription' &&
+        centralUserDataAllowed(appId, userId);
+    }
+
+    match /examApps/{appId}/auditLogs/{auditId} {
+      allow read: if isAuthorizedAdmin();
+      allow write: if false;
+    }
+
+    match /global_admin_configs/{docId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /universal_ca_web_urls/{docId} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() &&
+        ('url' in request.resource.data) &&
+        request.resource.data.url is string &&
+        request.resource.data.url.matches('^https?://.+');
+      allow delete: if isAuthorizedAdmin();
+    }
+  }
+}

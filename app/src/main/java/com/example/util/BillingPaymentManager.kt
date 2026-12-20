@@ -1,0 +1,556 @@
+package com.example.util
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.util.Log
+import android.widget.Toast
+import com.android.billingclient.api.*
+import com.example.data.SampleData
+import com.example.model.*
+import com.example.service.SubscriptionPaymentVerificationService
+import com.razorpay.Checkout
+import kotlinx.coroutines.*
+import org.json.JSONObject
+
+sealed class PaymentCheckoutStatus {
+    data object Idle : PaymentCheckoutStatus()
+    data object CreatingOrder : PaymentCheckoutStatus()
+    data object CheckoutLaunched : PaymentCheckoutStatus()
+    data object Verifying : PaymentCheckoutStatus()
+    data class Success(val transactionId: String, val message: String) : PaymentCheckoutStatus()
+    data class Pending(val message: String) : PaymentCheckoutStatus()
+    data class Cancelled(val message: String) : PaymentCheckoutStatus()
+    data class Failed(val message: String) : PaymentCheckoutStatus()
+    data class Duplicate(val message: String) : PaymentCheckoutStatus()
+}
+
+/**
+ * Handles Google Play Billing Library & Razorpay Payment integrations.
+ * Connected to Merchant Account: Learning Academy (MID: T89U1OXHFIQbHa / Account ID: acc_T89U1OXHFIQbHa)
+ */
+object BillingPaymentManager {
+    private const val TAG = "BillingPaymentManager"
+
+    // Connected Merchant Credentials - Injected securely via BuildConfig
+    var merchantName: String = "Learning Academy"
+    var merchantId: String = "T89U1OXHFIQbHa"
+    var accountId: String = "acc_T89U1OXHFIQbHa"
+    val configuredLiveKeyId: String get() = com.example.BuildConfig.RAZORPAY_KEY_ID
+    var razorpayKeyId: String = com.example.BuildConfig.RAZORPAY_KEY_ID
+    var isLiveMode: Boolean = true
+    var currency: String = "INR"
+
+    fun getMaskedKeyId(): String {
+        val key = razorpayKeyId.ifBlank { configuredLiveKeyId }
+        return if (key.length > 8) {
+            "${key.take(8)}••••••${key.takeLast(4)}"
+        } else {
+            "rzp_live_••••"
+        }
+    }
+
+    // Active PaymentResultListener for screens observing callbacks
+    var activePaymentResultListener: com.razorpay.PaymentResultListener? = null
+
+    // Active Pending Callback & Verification Context
+    private var pendingPaymentSuccess: (() -> Unit)? = null
+    private var pendingStatusCallback: ((PaymentCheckoutStatus) -> Unit)? = null
+    private var pendingContext: Context? = null
+    private var pendingPlanId: String = "12_months"
+    private var pendingPlanTitle: String = ""
+    private var pendingOrderId: String = ""
+    private var pendingAmountRupees: Int = 0
+    private var pendingPaymentMode: String = "Razorpay Gateway"
+    private var pendingDurationHours: Long = 24L
+    private var pendingAppId: String = ""
+
+    private const val PREFS_NAME = "razorpay_gateway_prefs"
+
+    /**
+     * Load saved merchant settings from SharedPreferences.
+     * Always ensures the build-configured live key ID is preserved.
+     */
+    fun loadMerchantConfig(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        merchantName = prefs.getString("merchant_name", merchantName) ?: merchantName
+        merchantId = prefs.getString("merchant_id", merchantId) ?: merchantId
+        accountId = prefs.getString("account_id", accountId) ?: accountId
+        // Always enforce BuildConfig live key ID to prevent tampering or corruption from local storage
+        razorpayKeyId = configuredLiveKeyId
+        isLiveMode = true
+    }
+
+    /**
+     * Update merchant settings dynamically from Admin settings and persist to SharedPreferences.
+     * Note: Razorpay Live Key ID is locked to BuildConfig and cannot be overwritten via UI.
+     */
+    fun updateMerchantConfig(
+        name: String = merchantName,
+        mid: String = merchantId,
+        accId: String = accountId,
+        keyId: String = configuredLiveKeyId,
+        live: Boolean = true,
+        context: Context? = null
+    ) {
+        merchantName = name.trim()
+        merchantId = mid.trim()
+        accountId = accId.trim()
+        razorpayKeyId = configuredLiveKeyId
+        isLiveMode = true
+
+        val ctx = context ?: pendingContext
+        ctx?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit()?.apply {
+            putString("merchant_name", merchantName)
+            putString("merchant_id", merchantId)
+            putString("account_id", accountId)
+            putString("razorpay_key_id", configuredLiveKeyId)
+            putBoolean("is_live_mode", true)
+            apply()
+        }
+    }
+
+    // Google Play Subscription Product IDs mapped to app tenant plans
+    fun getPlayStoreProductId(
+        planId: String,
+        appId: String = TenantAuthManager.resolveActiveTenantBinding().internalAppTenantId
+    ): String {
+        val cleanAppId = appId.replace("-", "_")
+        return when (planId) {
+            "1_month" -> "${cleanAppId}_sub_1month"
+            "3_months" -> "${cleanAppId}_sub_3months"
+            "6_months" -> "${cleanAppId}_sub_6months"
+            "12_months" -> "${cleanAppId}_sub_12months"
+            "1_day_pass" -> "${cleanAppId}_pass_1day"
+            else -> "${cleanAppId}_sub_custom"
+        }
+    }
+
+    private var billingClient: BillingClient? = null
+    var isBillingClientReady: Boolean = false
+        private set
+
+    /**
+     * Initializes Google Play BillingClient connection and preloads Razorpay.
+     */
+    fun initializePlayBilling(context: Context, onReady: (Boolean) -> Unit = {}) {
+        loadMerchantConfig(context)
+
+        if (billingClient != null && isBillingClientReady) {
+            onReady(true)
+            return
+        }
+
+        try {
+            val purchasesUpdatedListener = PurchasesUpdatedListener { billingResult, purchases ->
+                if (billingResult.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
+                    for (purchase in purchases) {
+                        handlePurchaseSuccess(context, purchase)
+                    }
+                } else if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
+                    Log.i(TAG, "User canceled Google Play purchase flow")
+                } else {
+                    Log.e(TAG, "Google Play purchase error: ${billingResult.debugMessage}")
+                }
+            }
+
+            billingClient = BillingClient.newBuilder(context)
+                .setListener(purchasesUpdatedListener)
+                .enablePendingPurchases()
+                .build()
+
+            billingClient?.startConnection(object : BillingClientStateListener {
+                override fun onBillingSetupFinished(billingResult: BillingResult) {
+                    if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                        isBillingClientReady = true
+                        Log.d(TAG, "Google Play BillingClient setup successfully connected")
+                        onReady(true)
+                    } else {
+                        isBillingClientReady = false
+                        Log.w(TAG, "Google Play Billing setup failed code: ${billingResult.responseCode}")
+                        onReady(false)
+                    }
+                }
+
+                override fun onBillingServiceDisconnected() {
+                    isBillingClientReady = false
+                    Log.w(TAG, "Google Play Billing service disconnected")
+                }
+            })
+        } catch (e: Exception) {
+            Log.e(TAG, "Exception initializing Play Billing", e)
+            onReady(false)
+        }
+    }
+
+    private fun handlePurchaseSuccess(context: Context, purchase: Purchase) {
+        if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
+            Log.e(TAG, "Google Play purchase received without a trusted server verifier; entitlement was not activated.")
+            Toast.makeText(
+                context,
+                "Purchase received, but secure verification is unavailable. No subscription was activated.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    /**
+     * Triggers Google Play Billing subscription checkout flow
+     */
+    fun launchPlayBillingCheckout(
+        context: Context,
+        planId: String,
+        planTitle: String,
+        amountRupees: Int,
+        durationHours: Long,
+        appId: String = TenantAuthManager.resolveActiveTenantBinding(context = context).internalAppTenantId,
+        onStatusChange: ((PaymentCheckoutStatus) -> Unit)? = null,
+        onSuccess: () -> Unit
+    ) {
+        val productId = getPlayStoreProductId(planId, appId)
+        val message = "Google Play purchases are temporarily unavailable because secure server verification is not configured."
+        Log.w(TAG, "Google Play checkout is disabled until a trusted purchase-token verifier is configured ($productId).")
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        onStatusChange?.invoke(PaymentCheckoutStatus.Failed(message))
+    }
+
+    /**
+     * Triggers Cashfree Payments Drop Checkout flow.
+     */
+    fun launchCashfreeCheckout(
+        context: Context,
+        planTitle: String,
+        amountRupees: Int,
+        durationHours: Long,
+        appId: String = TenantAuthManager.resolveActiveTenantBinding(context = context).internalAppTenantId,
+        planId: String = "12_months",
+        onStatusChange: ((PaymentCheckoutStatus) -> Unit)? = null,
+        onSuccess: () -> Unit
+    ) {
+        val message = "Cashfree payments are temporarily unavailable because secure server verification is not configured."
+        Log.w(TAG, "Cashfree checkout is disabled until a trusted Cashfree verifier is configured.")
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        onStatusChange?.invoke(PaymentCheckoutStatus.Failed(message))
+    }
+
+    private var lastOrderTimestampMs: Long = 0L
+    private var lastOrderKey: String = ""
+
+    /**
+     * Triggers official Razorpay Standard Checkout flow displaying Credit Card, Debit Card,
+     * Net Banking, UPI, and Wallets in the original Razorpay Checkout interface.
+     * Never automatically redirects to external UPI applications on launch.
+     */
+    fun launchRazorpayCheckout(
+        context: Context,
+        planTitle: String,
+        amountRupees: Int,
+        paymentMode: String = "all",
+        upiId: String = "",
+        durationHours: Long,
+        appId: String = TenantAuthManager.resolveActiveTenantBinding(context = context).internalAppTenantId,
+        planId: String = "12_months",
+        razorpayOrderId: String? = null,
+        serverKeyId: String? = null,
+        onStatusChange: ((PaymentCheckoutStatus) -> Unit)? = null,
+        onSuccess: () -> Unit
+    ) {
+        loadMerchantConfig(context)
+        if (planId.isBlank() || amountRupees <= 0) {
+            val msg = "Invalid subscription plan or amount. Please select a valid plan."
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            onStatusChange?.invoke(PaymentCheckoutStatus.Failed(msg))
+            return
+        }
+        val now = System.currentTimeMillis()
+        val currentOrderKey = "${appId}_${planId}_${amountRupees}"
+        if (razorpayOrderId.isNullOrBlank()) {
+            if (currentOrderKey == lastOrderKey && (now - lastOrderTimestampMs) < 2500L) {
+                Log.w(TAG, "Duplicate order prevented for $currentOrderKey")
+                onStatusChange?.invoke(
+                    PaymentCheckoutStatus.Duplicate("A payment request for this plan is already being created. Please wait.")
+                )
+                return
+            }
+            lastOrderKey = currentOrderKey
+            lastOrderTimestampMs = now
+            val identity = TenantAuthManager.currentAccountIdentity(appId, context)
+            if (identity == null) {
+                val msg = "Sign in to this app before purchasing a subscription."
+                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                onStatusChange?.invoke(PaymentCheckoutStatus.Failed(msg))
+                return
+            }
+            onStatusChange?.invoke(PaymentCheckoutStatus.CreatingOrder)
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val order = SubscriptionPaymentVerificationService.getInstance(context)
+                        .createRazorpayOrderDetails(
+                            planId = planId,
+                            amountRupees = amountRupees,
+                            userId = identity.uid,
+                            appId = identity.appId,
+                            planTitle = planTitle
+                        )
+                    withContext(Dispatchers.Main) {
+                        launchRazorpayCheckout(
+                            context = context,
+                            planTitle = order.planTitle,
+                            amountRupees = order.amountRupees,
+                            paymentMode = paymentMode,
+                            upiId = upiId,
+                            durationHours = durationHours,
+                            appId = identity.appId,
+                            planId = order.planId,
+                            razorpayOrderId = order.orderId,
+                            serverKeyId = order.keyId,
+                            onStatusChange = onStatusChange,
+                            onSuccess = onSuccess
+                        )
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Unable to create a trusted Razorpay order", e)
+                    withContext(Dispatchers.Main) {
+                        val msg = "Secure payment setup failed. No payment was started."
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                        onStatusChange?.invoke(PaymentCheckoutStatus.Failed(msg))
+                    }
+                }
+            }
+            return
+        }
+
+        Log.d(TAG, "Initiating Razorpay Checkout for Merchant: $merchantName ($merchantId) for ₹$amountRupees")
+
+        val activity = findActivity(context)
+
+        pendingContext = context
+        pendingPaymentSuccess = onSuccess
+        pendingStatusCallback = onStatusChange
+        pendingPlanTitle = planTitle
+        pendingPlanId = planId
+        pendingAmountRupees = amountRupees
+        pendingPaymentMode = "Razorpay Checkout"
+        pendingDurationHours = durationHours
+        pendingAppId = appId
+
+        // Track unique order reference for verification ledger
+        pendingOrderId = razorpayOrderId
+
+        if (activity != null) {
+            try {
+                val resolvedKeyId = serverKeyId?.trim()?.takeIf { it.isNotBlank() }
+                    ?: razorpayKeyId.trim()
+                if (resolvedKeyId.isBlank()) {
+                    val msg = "Razorpay Key ID is not configured. Please contact support."
+                    Log.e(TAG, "Cannot launch Razorpay Checkout: RAZORPAY_KEY_ID is empty.")
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    onStatusChange?.invoke(PaymentCheckoutStatus.Failed(msg))
+                    return
+                }
+                val checkout = Checkout()
+                checkout.setKeyID(resolvedKeyId)
+
+                val options = JSONObject().apply {
+                    put("name", merchantName)
+                    put("description", "Subscription: $planTitle")
+                    put("image", "https://img.icons8.com/color/512/education.png")
+                    put("theme.color", "#1E3E62")
+                    put("currency", currency)
+                    put("amount", amountRupees * 100) // Amount in paise
+                    put("order_id", razorpayOrderId)
+
+                    val prefill = JSONObject().apply {
+                        val user = SampleData.sampleUserProfile
+                        if (user.email.isNotBlank()) put("email", user.email)
+                        val contact = user.phone.trim().removePrefix("+91").replace(" ", "")
+                        if (contact.isNotBlank()) put("contact", contact)
+                        // Never pre-set method = "upi" so Razorpay never auto-redirects to UPI apps;
+                        // always open the full Razorpay Standard Checkout screen showing all methods.
+                    }
+                    put("prefill", prefill)
+
+                    // Ensure standard Razorpay payment methods are displayed in Checkout
+                    val methodObj = JSONObject().apply {
+                        put("card", true)
+                        put("netbanking", true)
+                        put("upi", true)
+                        put("wallet", true)
+                    }
+                    put("method", methodObj)
+
+                    val retryObj = JSONObject().apply {
+                        put("enabled", true)
+                        put("max_count", 3)
+                    }
+                    put("retry", retryObj)
+                }
+
+                checkout.open(activity, options)
+                onStatusChange?.invoke(PaymentCheckoutStatus.CheckoutLaunched)
+                return
+            } catch (e: Throwable) {
+                Log.e(TAG, "Exception opening Razorpay Checkout UI: ${e.message}", e)
+                val msg = "Unable to open Razorpay Checkout: ${e.localizedMessage ?: "Check connection"}"
+                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                onStatusChange?.invoke(PaymentCheckoutStatus.Failed(msg))
+                clearPending()
+                return
+            }
+        } else {
+            val msg = "Unable to launch Razorpay Checkout: Activity context unavailable."
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            onStatusChange?.invoke(PaymentCheckoutStatus.Failed(msg))
+            clearPending()
+        }
+    }
+
+    /**
+     * Called when Razorpay completes successfully via Activity callback.
+     * Enforces server-side signature and transaction verification before granting entitlement.
+     */
+    fun onRazorpaySuccess(
+        paymentId: String,
+        orderId: String? = null,
+        signature: String? = null
+    ) {
+        val listener = activePaymentResultListener
+        val ctx = pendingContext ?: return
+        val txnId = paymentId.trim()
+        val resolvedOrderId = orderId?.takeIf { it.isNotBlank() } ?: pendingOrderId
+        val resolvedSignature = signature?.takeIf { it.isNotBlank() }
+        val identity = TenantAuthManager.currentAccountIdentity(pendingAppId, ctx)
+        if (txnId.isBlank() || resolvedOrderId.isBlank() || resolvedSignature.isNullOrBlank() ||
+            identity == null || identity.appId != pendingAppId
+        ) {
+            Log.e(TAG, "Razorpay callback is incomplete or does not match the active tenant account.")
+            val msg = "Payment could not be securely verified. No subscription was activated."
+            Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+            listener?.onPaymentError(0, "Payment verification data or account scope is missing.")
+            pendingStatusCallback?.invoke(PaymentCheckoutStatus.Failed(msg))
+            clearPending()
+            return
+        }
+        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Verifying)
+        val verificationService = SubscriptionPaymentVerificationService.getInstance(ctx)
+
+        val req = PaymentVerificationRequest(
+            userId = identity.uid,
+            planId = pendingPlanId,
+            planTitle = pendingPlanTitle,
+            provider = PaymentProvider.RAZORPAY,
+            providerOrderId = resolvedOrderId,
+            providerPaymentId = txnId,
+            providerSignature = resolvedSignature,
+            amountRupees = pendingAmountRupees,
+            durationHours = pendingDurationHours,
+            appId = pendingAppId
+        )
+
+        CoroutineScope(Dispatchers.IO).launch {
+            val result = verificationService.verifyAndActivateSubscription(req)
+            withContext(Dispatchers.Main) {
+                when (result) {
+                    is PaymentVerificationResult.Success -> {
+                        listener?.onPaymentSuccess(txnId)
+                        val msg = "Payment Verified! Plan: $pendingPlanTitle (Txn: $txnId)"
+                        Toast.makeText(
+                            ctx,
+                            "🎉 Payment Verified!\nPlan: ${pendingPlanTitle}\nTxn: $txnId",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Success(txnId, msg))
+                        pendingPaymentSuccess?.invoke()
+                        clearPending()
+                    }
+                    is PaymentVerificationResult.Pending -> {
+                        Toast.makeText(ctx, result.userMessage, Toast.LENGTH_LONG).show()
+                        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Pending(result.userMessage))
+                        clearPending()
+                    }
+                    is PaymentVerificationResult.Verifying -> {
+                        Toast.makeText(ctx, result.userMessage, Toast.LENGTH_LONG).show()
+                        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Pending(result.userMessage))
+                        clearPending()
+                    }
+                    is PaymentVerificationResult.Failed -> {
+                        listener?.onPaymentError(0, result.userMessage)
+                        Toast.makeText(ctx, result.userMessage, Toast.LENGTH_LONG).show()
+                        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Failed(result.userMessage))
+                        clearPending()
+                    }
+                    is PaymentVerificationResult.Duplicate -> {
+                        Toast.makeText(ctx, result.userMessage, Toast.LENGTH_SHORT).show()
+                        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Duplicate(result.userMessage))
+                        pendingPaymentSuccess?.invoke()
+                        clearPending()
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Called when Razorpay fails or is canceled by user
+     */
+    fun onRazorpayError(code: Int, response: String?) {
+        val listener = activePaymentResultListener
+        listener?.onPaymentError(code, response)
+
+        val ctx = pendingContext
+        Log.e(TAG, "Razorpay Payment Failed code: $code, response: $response")
+        val isCancelled = code == Checkout.PAYMENT_CANCELED ||
+            response?.contains("cancel", ignoreCase = true) == true
+        val failedTxnId = pendingOrderId.ifBlank { "pay_failed_${System.currentTimeMillis().toString().takeLast(8)}" }
+        val user = SampleData.userProfileState.value
+        if (pendingPlanTitle.isNotBlank() && pendingAmountRupees > 0) {
+            SampleData.transactionsState.add(
+                0,
+                com.example.model.TransactionModel(
+                    id = failedTxnId,
+                    userId = user.email.ifBlank { "candidate@gmail.com" },
+                    userName = user.name.ifBlank { "Aspirant Candidate" },
+                    planId = pendingPlanId.ifBlank { "12_months" },
+                    planName = pendingPlanTitle,
+                    amount = pendingAmountRupees.toDouble(),
+                    discountAmount = 0.0,
+                    paymentMethod = com.example.model.PaymentMethod.UPI,
+                    status = com.example.model.PaymentStatus.FAILED,
+                    timestamp = System.currentTimeMillis(),
+                    appId = pendingAppId.ifBlank { SampleData.currentActiveAppId.value }
+                )
+            )
+        }
+        val userMessage = if (isCancelled) {
+            "Payment was cancelled. No subscription has been activated."
+        } else {
+            "Payment was unsuccessful. No Premium subscription has been activated."
+        }
+        if (ctx != null) {
+            Toast.makeText(ctx, userMessage, Toast.LENGTH_LONG).show()
+        }
+        pendingStatusCallback?.invoke(
+            if (isCancelled) PaymentCheckoutStatus.Cancelled(userMessage)
+            else PaymentCheckoutStatus.Failed(userMessage)
+        )
+        clearPending()
+    }
+
+    private fun clearPending() {
+        pendingPaymentSuccess = null
+        pendingStatusCallback = null
+        pendingContext = null
+        pendingPlanTitle = ""
+        pendingOrderId = ""
+        pendingAmountRupees = 0
+    }
+
+    private fun findActivity(context: Context): Activity? {
+        var ctx = context
+        while (ctx is ContextWrapper) {
+            if (ctx is Activity) return ctx
+            ctx = ctx.baseContext
+        }
+        return null
+    }
+}

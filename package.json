@@ -1,0 +1,15 @@
+{
+  "name": "android-apps-integration-tests",
+  "private": true,
+  "scripts": {
+    "test:firestore": "node --test firestore.test.js",
+    "test:firestore:emulator": "firebase emulators:exec --project demo-multitenant --only firestore \"npm run test:firestore\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.3.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.13.6"
+  }
+}

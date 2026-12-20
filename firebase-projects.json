@@ -1,0 +1,50 @@
+{
+  "defaultProject": "android-apps-001",
+  "projects": [
+    {
+      "name": "Android Apps",
+      "projectId": "android-apps-001",
+      "projectNumber": "131264500567"
+    },
+    {
+      "name": "Android Apps 002",
+      "projectId": "android-apps-002",
+      "projectNumber": "650263476433"
+    },
+    {
+      "name": "Android Apps 003",
+      "projectId": "android-apps-003",
+      "projectNumber": "365956249180"
+    },
+    {
+      "name": "Android Apps 004",
+      "projectId": "android-apps-004",
+      "projectNumber": "424167872875"
+    },
+    {
+      "name": "Android Apps 005",
+      "projectId": "android-apps-005",
+      "projectNumber": "284106546600"
+    },
+    {
+      "name": "Android Apps 006",
+      "projectId": "android-apps-006",
+      "projectNumber": "1054762492956"
+    },
+    {
+      "name": "Android Apps 007",
+      "projectId": "android-apps-007",
+      "projectNumber": "1011989309573"
+    },
+    {
+      "name": "Android Apps 008",
+      "projectId": "android-apps-008",
+      "projectNumber": "860249417429"
+    },
+    {
+      "name": "Android Apps 009",
+      "projectId": "android-apps-009",
+      "projectNumber": "489038909675"
+    }
+  ]
+}

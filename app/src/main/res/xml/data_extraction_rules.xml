@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="appsc_admin_session_prefs.xml" />
+        <exclude domain="sharedpref" path="razorpay_gateway_prefs.xml" />
+        <exclude domain="sharedpref" path="payment_gateway_management_prefs.xml" />
+        <exclude domain="sharedpref" path="tenant_dynamic_config_cache.xml" />
+        <exclude domain="file" path=".secure_mcq_vault" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="appsc_admin_session_prefs.xml" />
+        <exclude domain="sharedpref" path="razorpay_gateway_prefs.xml" />
+        <exclude domain="sharedpref" path="payment_gateway_management_prefs.xml" />
+        <exclude domain="sharedpref" path="tenant_dynamic_config_cache.xml" />
+        <exclude domain="file" path=".secure_mcq_vault" />
+    </device-transfer>
+</data-extraction-rules>

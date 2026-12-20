@@ -1,0 +1,10 @@
+{
+  "projectId": "android-apps-001",
+  "projectNumber": "131264500567",
+  "applicationId": "1:131264500567:android:71df69cc8a07f8a810e412",
+  "apiKey": "AIzaSyAu3r_kRbgZ5dX4Q9TDpF-Y1WtApuBCKSo",
+  "storageBucket": "android-apps-001.firebasestorage.app",
+  "webClientId": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
+  "authTenantId": null,
+  "note": "Client Firebase config for the shared identity project. Not an admin credential."
+}

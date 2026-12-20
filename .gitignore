@@ -1,0 +1,45 @@
+# Gradle and Android build files
+.gradle/
+build/
+**/build/
+
+# Node dependencies
+node_modules/
+
+# Local configuration and environment
+local.properties
+.env
+.env.*
+!.env.example
+
+# Android signing keys and passwords
+*.jks
+*.keystore
+keystore.properties
+
+# Firebase private credentials
+serviceAccountKey.json
+service-account*.json
+*firebase-adminsdk*.json
+
+# Other secrets and certificates
+secrets/
+credentials/
+private/
+*.pem
+*.p12
+*.key
+
+# Firebase CLI session
+.firebridge/session.json
+
+# IDE configuration
+.idea/
+.kotlin/
+.vscode/
+# Local JDK installations
+oracleJdk-*/
+jdk*/
+jdk-*/oracleJdk-27/
+*.log
+*.lnk

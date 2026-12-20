@@ -1,0 +1,8 @@
+{
+  "name": "APPSC Group 2",
+  "description": "Premium preparation app for APPSC Group-2 exams featuring curated current affairs and practice tests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

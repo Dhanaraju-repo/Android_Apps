@@ -1,0 +1,152 @@
+package com.example
+
+import android.content.Context
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.CatalogPersistenceStore
+import com.example.data.SampleData
+import com.example.util.CloudflareR2Client
+import com.example.util.ImageStorageManager
+import com.example.util.TenantAuthManager
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = AppApplication::class)
+class EndToEndAuditVerificationTest {
+
+    private lateinit var context: Context
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+        TenantAuthManager.resetForTests(context)
+        SampleData.initializeWithContext(context)
+        TenantAuthManager.ensureInitialized(context)
+    }
+
+    @Test
+    fun tenantBinding_matchesConfiguredIdentityPlatformTenantAndProject() {
+        val binding = TenantAuthManager.resolveActiveTenantBinding(context = context)
+        assertEquals("android-apps-001", binding.firebaseProjectId)
+        assertEquals("APPSC-Group-2-ll5o9", binding.firebaseAuthTenantId)
+        assertEquals("andhra-pradesh-appsc-group-2", binding.internalAppTenantId)
+    }
+
+    @Test
+    fun isUserPremium_failsClosedWhenUnauthenticatedExpiredOrCancelled() {
+        val original = SampleData.sampleUserProfile
+        try {
+            val now = System.currentTimeMillis()
+            // Even if local profile flags say Pro + future expiry, without authenticated tenant identity => false
+            SampleData.userProfileState.value = original.copy(
+                isProSubscribed = true,
+                isSubscriptionCancelled = false,
+                expiresAt = now + 86_400_000L
+            )
+            assertFalse(SampleData.isUserPremium())
+
+            // Expired timestamp => false
+            SampleData.userProfileState.value = original.copy(
+                isProSubscribed = true,
+                isSubscriptionCancelled = false,
+                expiresAt = now - 60_000L
+            )
+            assertFalse(SampleData.isUserPremium())
+
+            // Cancelled subscription => false
+            SampleData.userProfileState.value = original.copy(
+                isProSubscribed = true,
+                isSubscriptionCancelled = true,
+                expiresAt = now + 86_400_000L
+            )
+            assertFalse(SampleData.isUserPremium())
+        } finally {
+            SampleData.userProfileState.value = original
+        }
+    }
+
+    @Test
+    fun cloudflareDocumentUrlDetection_identifiesPrivateDocumentEndpoints() {
+        val privateDocUrl = CloudflareR2Client.buildPrivateDocumentUrl(
+            "pdf_documents/andhra-pradesh-appsc-group-2/sample.pdf"
+        )
+        assertTrue(CloudflareR2Client.isCloudflareDocumentUrl(privateDocUrl))
+        assertFalse(
+            CloudflareR2Client.isCloudflareDocumentUrl(
+                "https://pub-ee05aad5ae274a19848aa435db1bd1c7.r2.dev/apps/andhra-pradesh-appsc-group-2/media_assets/banner.jpg"
+            )
+        )
+    }
+
+    @Test
+    fun imageStorageManager_failsClosedWithoutAuthorizedCloudSession() {
+        val tempImage = File(context.cacheDir, "audit_test_img.jpg")
+        // Minimal valid JPEG SOI + EOI bytes
+        tempImage.writeBytes(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()))
+        try {
+            runBlocking {
+                ImageStorageManager.persistPickedImage(
+                    context = context,
+                    sourceUri = Uri.fromFile(tempImage),
+                    entityType = "audit_test",
+                    awaitCloudSync = true,
+                    appId = "andhra-pradesh-appsc-group-2"
+                )
+            }
+            fail("Expected SecurityException or upload failure when unauthenticated, never a local file:// success URI")
+        } catch (expected: Exception) {
+            assertTrue(expected is SecurityException || expected.message != null)
+        } finally {
+            tempImage.delete()
+        }
+    }
+
+    @Test
+    fun offlinePdfCacheFile_canBePurgedForUnauthorizedUser() {
+        val privateUrl = CloudflareR2Client.buildPrivateDocumentUrl(
+            "pdf_documents/andhra-pradesh-appsc-group-2/notes.pdf"
+        )
+        val cacheFile = CatalogPersistenceStore.getOfflinePdfCacheFile(context, privateUrl)
+        cacheFile.parentFile?.mkdirs()
+        cacheFile.writeBytes("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n".toByteArray())
+        assertTrue(CatalogPersistenceStore.isValidPdfFile(cacheFile))
+
+        // Simulate unauthorized user purge behavior enforced in PdfViewerScreen
+        assertTrue(cacheFile.delete())
+        assertFalse(CatalogPersistenceStore.isValidPdfFile(cacheFile))
+    }
+
+    @Test
+    fun securityRulesAndWorkerConfig_enforceTenantAndAdminInvariants() {
+        val projectRoot = generateSequence(File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
+            .firstOrNull { File(it, "firestore.rules").exists() && File(it, "storage.rules").exists() }
+            ?: error("Could not locate project root containing firestore.rules and storage.rules")
+
+        val firestoreRules = File(projectRoot, "firestore.rules").readText()
+        assertTrue(firestoreRules.contains("return 'APPSC-Group-2-ll5o9';"))
+        assertTrue(firestoreRules.contains("return 'android-apps-001';"))
+        assertTrue(firestoreRules.contains("allow write: if false;"))
+        assertTrue(firestoreRules.contains("request.auth.token.firebase.sign_in_provider == 'google.com'"))
+
+        val storageRules = File(projectRoot, "storage.rules").readText()
+        assertTrue(storageRules.contains("return 'APPSC-Group-2-ll5o9';"))
+        assertTrue(storageRules.contains("match /apps/{appId}/current_affairs/{allPaths=**}"))
+        assertTrue(storageRules.contains("allow read, write: if false;"))
+
+        val workerCode = File(projectRoot, "cloudflare-worker/src/index.js").readText()
+        assertTrue(workerCode.contains("claims.email_verified === true"))
+        assertTrue(workerCode.contains("signInProvider === \"google.com\""))
+        assertTrue(workerCode.contains("verifyActiveStudentSubscription"))
+        assertTrue(workerCode.contains("ANONYMOUS_NOT_ALLOWED"))
+    }
+}

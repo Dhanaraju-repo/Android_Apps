@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>APPSC Group 2 — Official Portal | Learning Academy</title>
+  <meta name="description" content="Official APPSC Group 2 Exam Preparation Platform operated by Learning Academy. Access AP History, Indian Polity, Economy, Science & Technology MCQs, Mock Tests, and Current Affairs." />
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --accent: #059669;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    header { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; padding: 28px 20px; border-bottom: 4px solid #f59e0b; }
+    .container { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+    .brand-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+    .brand-title { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.92rem; color: #cbd5e1; margin-top: 4px; }
+    .merchant-badge { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); padding: 8px 14px; border-radius: 10px; font-size: 0.82rem; }
+    nav { background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; list-style: none; }
+    .nav-links a { text-decoration: none; color: var(--text); font-weight: 600; font-size: 0.88rem; padding: 8px 14px; border-radius: 8px; transition: all 0.15s; }
+    .nav-links a:hover, .nav-links a.active { background: #eff6ff; color: var(--primary); }
+    main { padding: 36px 0 60px; }
+    .hero-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; margin-bottom: 32px; box-shadow: 0 2px 10px rgba(15,23,42,0.04); }
+    .hero-card h1 { font-size: 1.6rem; color: var(--primary-dark); margin-bottom: 10px; }
+    .section-title { font-size: 1.35rem; font-weight: 800; margin: 28px 0 16px; color: var(--text); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 18px; }
+    .plan-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(15,23,42,0.03); }
+    .plan-card.popular { border: 2px solid var(--primary); position: relative; }
+    .badge { display: inline-block; background: #dbeafe; color: #1e40af; font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; margin-bottom: 10px; width: fit-content; }
+    .price { font-size: 1.85rem; font-weight: 900; color: var(--text); margin: 10px 0 4px; }
+    .price span { font-size: 0.9rem; font-weight: 500; color: var(--muted); }
+    .features { list-style: none; margin: 14px 0 18px; font-size: 0.88rem; color: var(--muted); }
+    .features li { margin-bottom: 6px; }
+    .info-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 18px; margin-top: 28px; font-size: 0.9rem; color: #166534; }
+    .topic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 36px; }
+    .topic-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(15,23,42,0.03); transition: transform 0.15s, box-shadow 0.15s; }
+    .topic-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(15,23,42,0.06); }
+    .topic-header { margin-bottom: 10px; }
+    .topic-tag { display: inline-block; font-size: 0.70rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; background: #eff6ff; color: #1d4ed8; }
+    .topic-title { font-size: 1.02rem; font-weight: 700; color: var(--text); line-height: 1.38; margin-bottom: 4px; }
+    .topic-unit { font-size: 0.8rem; color: var(--muted); }
+    .topic-stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .stat-pill { border-radius: 8px; padding: 7px 4px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-pill.sets { background: #fef3c7; border: 1px solid #fde68a; }
+    .stat-pill.subtopics { background: #f3e8ff; border: 1px solid #e9d5ff; }
+    .stat-pill.mcqs { background: #ecfdf5; border: 1px solid #a7f3d0; }
+    .stat-val { font-size: 1.05rem; font-weight: 900; line-height: 1.15; }
+    .stat-pill.sets .stat-val { color: #b45309; }
+    .stat-pill.subtopics .stat-val { color: #7c3aed; }
+    .stat-pill.mcqs .stat-val { color: #047857; }
+    .stat-lbl { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); margin-top: 3px; }
+    footer { background: #0f172a; color: #cbd5e1; padding: 36px 0; font-size: 0.86rem; margin-top: 40px; }
+    .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; margin-bottom: 24px; }
+    .footer-grid h4 { color: #fff; margin-bottom: 10px; font-size: 0.95rem; }
+    .footer-links { list-style: none; }
+    .footer-links li { margin-bottom: 6px; }
+    .footer-links a { color: #93c5fd; text-decoration: none; }
+    .footer-links a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container brand-row">
+      <div>
+        <div class="brand-title">APPSC Group 2</div>
+        <div class="brand-sub">Comprehensive Bilingual (English &amp; Telugu) Competitive Exam Preparation Platform</div>
+      </div>
+      <div class="merchant-badge">
+        <strong>Legal Entity / Merchant:</strong> Learning Academy<br/>
+        <span>MID: T89U1OXHFIQbHa &bull; Verified Educational Platform</span>
+      </div>
+    </div>
+  </header>
+
+  <nav>
+    <div class="container">
+      <ul class="nav-links">
+        <li><a href="index.html" class="active">Home &amp; Pricing</a></li>
+        <li><a href="privacy-policy.html">Privacy Policy</a></li>
+        <li><a href="terms-and-conditions.html">Terms &amp; Conditions</a></li>
+        <li><a href="refund-policy.html">Cancellation &amp; Refund Policy</a></li>
+        <li><a href="shipping-policy.html">Shipping &amp; Digital Delivery</a></li>
+        <li><a href="contact-us.html">Contact Us</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div id="web-user-session-box" style="display:none;"></div>
+
+    <div class="hero-card">
+      <h1>Master APPSC Group 2 Prelims &amp; Mains with Verified Topic-Wise Test Series</h1>
+      <p><strong>APPSC Group 2</strong> (operated by <strong>Learning Academy</strong>) provides structured, syllabus-aligned multiple-choice questions (MCQs), detailed bilingual explanations, daily current affairs, and full-length mock examinations for Andhra Pradesh Public Service Commission (APPSC) Group 2 aspirants.</p>
+    </div>
+
+    <!-- Live Topic Dashboard Cards -->
+    <h2 class="section-title">Topic Dashboard — Syllabus &amp; Practice Sets</h2>
+    <p style="font-size: 0.92rem; color: var(--muted); margin-top: -8px; margin-bottom: 20px;">
+      Explore structured exam topics with granular breakdown across Practice Sets, Subtopics, and verified MCQs.
+    </p>
+
+    <div class="topic-grid">
+      <!-- Topic 1 -->
+      <div class="topic-card">
+        <div class="topic-header">
+          <span class="topic-tag">Indian History</span>
+          <h3 class="topic-title">Indus Valley Civilization &amp; Vedic Age</h3>
+          <div class="topic-unit">Unit 1 &bull; Ancient &amp; Medieval Indian History</div>
+        </div>
+        <div class="topic-stats-row">
+          <div class="stat-pill sets">
+            <span class="stat-val" id="sets-val-top-hist-1">4</span>
+            <span class="stat-lbl">Sets</span>
+          </div>
+          <div class="stat-pill subtopics">
+            <span class="stat-val" id="subtopics-val-top-hist-1">7</span>
+            <span class="stat-lbl">Subtopics</span>
+          </div>
+          <div class="stat-pill mcqs">
+            <span class="stat-val" id="mcqs-val-top-hist-1">50</span>
+            <span class="stat-lbl">MCQs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Topic 2 -->
+      <div class="topic-card">
+        <div class="topic-header">
+          <span class="topic-tag">Indian History</span>
+          <h3 class="topic-title">Mauryan Empire &amp; Gupta Dynasty</h3>
+          <div class="topic-unit">Unit 1 &bull; Ancient &amp; Medieval Indian History</div>
+        </div>
+        <div class="topic-stats-row">
+          <div class="stat-pill sets">
+            <span class="stat-val" id="sets-val-top-hist-2">4</span>
+            <span class="stat-lbl">Sets</span>
+          </div>
+          <div class="stat-pill subtopics">
+            <span class="stat-val" id="subtopics-val-top-hist-2">3</span>
+            <span class="stat-lbl">Subtopics</span>
+          </div>
+          <div class="stat-pill mcqs">
+            <span class="stat-val" id="mcqs-val-top-hist-2">40</span>
+            <span class="stat-lbl">MCQs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Topic 3 -->
+      <div class="topic-card">
+        <div class="topic-header">
+          <span class="topic-tag">Freedom Movement</span>
+          <h3 class="topic-title">Modern Indian Freedom Struggle (1857-1947)</h3>
+          <div class="topic-unit">Unit 2 &bull; National Movement &amp; Integration</div>
+        </div>
+        <div class="topic-stats-row">
+          <div class="stat-pill sets">
+            <span class="stat-val" id="sets-val-top-hist-3">5</span>
+            <span class="stat-lbl">Sets</span>
+          </div>
+          <div class="stat-pill subtopics">
+            <span class="stat-val" id="subtopics-val-top-hist-3">6</span>
+            <span class="stat-lbl">Subtopics</span>
+          </div>
+          <div class="stat-pill mcqs">
+            <span class="stat-val" id="mcqs-val-top-hist-3">60</span>
+            <span class="stat-lbl">MCQs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Topic 4 -->
+      <div class="topic-card">
+        <div class="topic-header">
+          <span class="topic-tag">Geography</span>
+          <h3 class="topic-title">Physical Geography &amp; River Systems</h3>
+          <div class="topic-unit">Unit 1 &bull; Geography of India &amp; Andhra Pradesh</div>
+        </div>
+        <div class="topic-stats-row">
+          <div class="stat-pill sets">
+            <span class="stat-val" id="sets-val-top-geo-1">5</span>
+            <span class="stat-lbl">Sets</span>
+          </div>
+          <div class="stat-pill subtopics">
+            <span class="stat-val" id="subtopics-val-top-geo-1">6</span>
+            <span class="stat-lbl">Subtopics</span>
+          </div>
+          <div class="stat-pill mcqs">
+            <span class="stat-val" id="mcqs-val-top-geo-1">50</span>
+            <span class="stat-lbl">MCQs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Topic 5 -->
+      <div class="topic-card">
+        <div class="topic-header">
+          <span class="topic-tag">Indian Society</span>
+          <h3 class="topic-title">Structure of Indian Society &amp; Social Issues</h3>
+          <div class="topic-unit">Unit 1 &bull; Indian Society &amp; Social Justice</div>
+        </div>
+        <div class="topic-stats-row">
+          <div class="stat-pill sets">
+            <span class="stat-val" id="sets-val-top-soc-1">4</span>
+            <span class="stat-lbl">Sets</span>
+          </div>
+          <div class="stat-pill subtopics">
+            <span class="stat-val" id="subtopics-val-top-soc-1">6</span>
+            <span class="stat-lbl">Subtopics</span>
+          </div>
+          <div class="stat-pill mcqs">
+            <span class="stat-val" id="mcqs-val-top-soc-1">45</span>
+            <span class="stat-lbl">MCQs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Topic 6 -->
+      <div class="topic-card">
+        <div class="topic-header">
+          <span class="topic-tag">Mental Ability</span>
+          <h3 class="topic-title">Logical Reasoning &amp; Analytical Ability</h3>
+          <div class="topic-unit">Unit 1 &bull; General Mental Ability</div>
+        </div>
+        <div class="topic-stats-row">
+          <div class="stat-pill sets">
+            <span class="stat-val" id="sets-val-top-ma-1">5</span>
+            <span class="stat-lbl">Sets</span>
+          </div>
+          <div class="stat-pill subtopics">
+            <span class="stat-val" id="subtopics-val-top-ma-1">6</span>
+            <span class="stat-lbl">Subtopics</span>
+          </div>
+          <div class="stat-pill mcqs">
+            <span class="stat-val" id="mcqs-val-top-ma-1">60</span>
+            <span class="stat-lbl">MCQs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Topic 7 -->
+      <div class="topic-card">
+        <div class="topic-header">
+          <span class="topic-tag">AP History</span>
+          <h3 class="topic-title">Social &amp; Cultural History of Andhra Pradesh</h3>
+          <div class="topic-unit">Unit 1 &bull; Satavahanas to Modern AP Formation</div>
+        </div>
+        <div class="topic-stats-row">
+          <div class="stat-pill sets">
+            <span class="stat-val" id="sets-val-top-ap-1">6</span>
+            <span class="stat-lbl">Sets</span>
+          </div>
+          <div class="stat-pill subtopics">
+            <span class="stat-val" id="subtopics-val-top-ap-1">9</span>
+            <span class="stat-lbl">Subtopics</span>
+          </div>
+          <div class="stat-pill mcqs">
+            <span class="stat-val" id="mcqs-val-top-ap-1">70</span>
+            <span class="stat-lbl">MCQs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Topic 8 -->
+      <div class="topic-card">
+        <div class="topic-header">
+          <span class="topic-tag">Indian Polity</span>
+          <h3 class="topic-title">Indian Constitution &amp; Political System</h3>
+          <div class="topic-unit">Unit 1 &bull; Preamble, Rights &amp; Federal Governance</div>
+        </div>
+        <div class="topic-stats-row">
+          <div class="stat-pill sets">
+            <span class="stat-val" id="sets-val-top-pol-1">6</span>
+            <span class="stat-lbl">Sets</span>
+          </div>
+          <div class="stat-pill subtopics">
+            <span class="stat-val" id="subtopics-val-top-pol-1">6</span>
+            <span class="stat-lbl">Subtopics</span>
+          </div>
+          <div class="stat-pill mcqs">
+            <span class="stat-val" id="mcqs-val-top-pol-1">75</span>
+            <span class="stat-lbl">MCQs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Topic 9 -->
+      <div class="topic-card">
+        <div class="topic-header">
+          <span class="topic-tag">Economy</span>
+          <h3 class="topic-title">Indian &amp; AP Economy &amp; Planning</h3>
+          <div class="topic-unit">Unit 1 &bull; Economic Reforms &amp; Growth Policies</div>
+        </div>
+        <div class="topic-stats-row">
+          <div class="stat-pill sets">
+            <span class="stat-val" id="sets-val-top-eco-1">5</span>
+            <span class="stat-lbl">Sets</span>
+          </div>
+          <div class="stat-pill subtopics">
+            <span class="stat-val" id="subtopics-val-top-eco-1">6</span>
+            <span class="stat-lbl">Subtopics</span>
+          </div>
+          <div class="stat-pill mcqs">
+            <span class="stat-val" id="mcqs-val-top-eco-1">60</span>
+            <span class="stat-lbl">MCQs</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="section-title">Digital Subscription Plans (All Prices in INR ₹)</h2>
+    <div class="grid">
+      <div class="plan-card">
+        <div>
+          <span class="badge">MONTHLY STARTER</span>
+          <h3>1 Month Pro Access</h3>
+          <div class="price">₹199 <span>/ 30 Days (Incl. GST)</span></div>
+          <ul class="features">
+            <li>&#10003; Complete Prelims &amp; Mains Topic-Wise MCQs</li>
+            <li>&#10003; Bilingual Explanations (Telugu &amp; English)</li>
+            <li>&#10003; Daily &amp; Monthly Current Affairs Sets</li>
+            <li>&#10003; Instant In-App Digital Activation</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="plan-card">
+        <div>
+          <span class="badge">QUARTERLY PLAN</span>
+          <h3>3 Months Exam Booster</h3>
+          <div class="price">₹499 <span>/ 90 Days (Incl. GST)</span></div>
+          <ul class="features">
+            <li>&#10003; All 150+ Syllabus Subtopics Unlocked</li>
+            <li>&#10003; Full-Length Timed Mock Examinations</li>
+            <li>&#10003; Unlimited Practice &amp; Error Review</li>
+            <li>&#10003; Instant In-App Digital Activation</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="plan-card popular">
+        <div>
+          <span class="badge">MOST POPULAR</span>
+          <h3>6 Months Complete Prep</h3>
+          <div class="price">₹799 <span>/ 180 Days (Incl. GST)</span></div>
+          <ul class="features">
+            <li>&#10003; Full Prelims + Paper I &amp; Paper II Mains Bank</li>
+            <li>&#10003; AP History, Polity, Economy &amp; S&amp;T Special Sets</li>
+            <li>&#10003; Offline Revision &amp; Bookmark Sync</li>
+            <li>&#10003; Instant In-App Digital Activation</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="plan-card">
+        <div>
+          <span class="badge">ANNUAL MASTERY</span>
+          <h3>12 Months Complete Mastery</h3>
+          <div class="price">₹999 <span>/ 365 Days (Incl. GST)</span></div>
+          <ul class="features">
+            <li>&#10003; 1 Full Year Unrestricted Access to All Modules</li>
+            <li>&#10003; Priority Content Updates &amp; New Mock Series</li>
+            <li>&#10003; Detailed Analytics &amp; Rank Tracking</li>
+            <li>&#10003; Instant In-App Digital Activation</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>100% Digital Product &amp; Instant Delivery:</strong> All subscriptions offered on APPSC Group 2 are digital educational services unlocked immediately inside the Android application upon verified payment confirmation via Razorpay (UPI, Debit/Credit Cards, NetBanking, Wallets) or Google Play Billing. No physical goods are shipped.
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4>Merchant &amp; Legal Ownership</h4>
+          <p><strong>Legal Business Name:</strong> Learning Academy<br/>
+          <strong>App Title:</strong> APPSC Group 2<br/>
+          <strong>Razorpay MID:</strong> T89U1OXHFIQbHa<br/>
+          <strong>Category:</strong> EdTech / Competitive Exam Preparation</p>
+        </div>
+        <div>
+          <h4>Mandatory Compliance &amp; Policies</h4>
+          <ul class="footer-links">
+            <li><a href="privacy-policy.html">Privacy Policy</a></li>
+            <li><a href="terms-and-conditions.html">Terms &amp; Conditions</a></li>
+            <li><a href="refund-policy.html">Cancellation &amp; Refund Policy</a></li>
+            <li><a href="shipping-policy.html">Shipping &amp; Digital Delivery Policy</a></li>
+            <li><a href="contact-us.html">Contact Us &amp; Grievance Officer</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Registered Support &amp; Grievance Contact</h4>
+          <p><strong>Proprietor / Grievance Officer:</strong> Learning Academy<br/>
+          <strong>Email:</strong> sobhadhanaraju0@gmail.com<br/>
+          <strong>Operating Region:</strong> Visakhapatnam / Vijayawada, Andhra Pradesh, India</p>
+        </div>
+      </div>
+      <div style="border-top: 1px solid #1e293b; padding-top: 16px; text-align: center;">
+        &copy; 2025–2026 Learning Academy. All Rights Reserved. Payments secured via Razorpay Payment Gateway.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Firebase & Google Identity Services SDKs for Web Google One Tap -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+
+  <script>
+    // Web Application Firebase & Google One Tap Configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyAu3r_kRbgZ5dX4Q9TDpF-Y1WtApuBCKSo",
+      authDomain: "android-apps-001.firebaseapp.com",
+      projectId: "android-apps-001",
+      storageBucket: "android-apps-001.firebasestorage.app",
+      databaseURL: "https://android-apps-001-default-rtdb.firebaseio.com"
+    };
+
+    const WEB_CLIENT_ID = "131264500567-r2vlhkedda4o0sauuc3l3nbc7832v1g0.apps.googleusercontent.com";
+    let isOneTapAuthenticating = false;
+
+    let firebaseReady = false;
+    try {
+      if (typeof firebase !== "undefined" && firebaseConfig.projectId) {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        firebase.auth().tenantId = null;
+        firebaseReady = true;
+      }
+    } catch (error) {
+      console.warn("Firebase web authentication is unavailable:", error);
+    }
+
+    function handleGoogleOneTapResponse(response) {
+      if (isOneTapAuthenticating) return;
+      isOneTapAuthenticating = true;
+      const idToken = response.credential;
+      if (!idToken) {
+        console.error("Google One Tap did not return a valid ID token.");
+        isOneTapAuthenticating = false;
+        return;
+      }
+
+      if (!firebaseReady) {
+        console.error("Firebase web authentication is not configured.");
+        isOneTapAuthenticating = false;
+        return;
+      }
+      const credential = firebase.auth.GoogleAuthProvider.credential(idToken);
+      firebase.auth().signInWithCredential(credential)
+        .then((result) => {
+          isOneTapAuthenticating = false;
+          const user = result.user;
+          console.log("✅ Authenticated via Google One Tap:", user.email);
+          updateUserUI(user);
+        })
+        .catch((error) => {
+          isOneTapAuthenticating = false;
+          console.error("❌ Firebase Auth error with Google One Tap ID Token:", error);
+        });
+    }
+
+    function updateUserUI(user) {
+      const userBox = document.getElementById('web-user-session-box');
+      if (!userBox) return;
+      if (user) {
+        userBox.style.display = 'block';
+        userBox.innerHTML = `
+          <div style="background:#eff6ff; border:1px solid #93c5fd; padding:12px 18px; border-radius:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:20px;">
+            <div>
+              <strong style="color:#1e40af;">Logged in as:</strong> ${user.displayName || 'Candidate'} (${user.email})
+            </div>
+            <button onclick="firebase.auth().signOut()" style="background:#ef4444; color:#fff; border:none; padding:6px 14px; border-radius:8px; cursor:pointer; font-weight:600;">Sign Out</button>
+          </div>
+        `;
+      } else {
+        userBox.style.display = 'none';
+        userBox.innerHTML = '';
+      }
+    }
+
+    function initOneTap() {
+      if (!firebaseReady) {
+        updateUserUI(null);
+        return;
+      }
+      if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) {
+        setTimeout(initOneTap, 300);
+        return;
+      }
+
+      google.accounts.id.initialize({
+        client_id: WEB_CLIENT_ID,
+        callback: handleGoogleOneTapResponse,
+        auto_select: false,
+        cancel_on_tap_outside: true
+      });
+
+      firebase.auth().onAuthStateChanged((user) => {
+        updateUserUI(user);
+        if (!user) {
+          google.accounts.id.prompt((notification) => {
+            if (notification.isNotDisplayed()) {
+              console.log("One Tap prompt not displayed:", notification.getNotDisplayedReason());
+            } else if (notification.isSkippedMoment()) {
+              console.log("One Tap prompt skipped:", notification.getSkippedReason());
+            } else if (notification.isDismissedMoment()) {
+              console.log("One Tap prompt dismissed:", notification.getDismissedReason());
+            }
+          });
+        }
+      });
+    }
+
+    window.addEventListener('load', initOneTap);
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch((error) => {
+          console.warn("PWA service worker registration failed:", error);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

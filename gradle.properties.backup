@@ -1,0 +1,23 @@
+android.useAndroidX=true
+android.enableJetifier=false
+
+# JVM Memory Optimizations
+org.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8
+kotlin.daemon.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC
+
+# Gradle Execution & Caching Performance
+org.gradle.caching=true
+org.gradle.parallel=true
+org.gradle.configuration-cache=false
+org.gradle.vfs.watch=false
+
+# Kotlin & KSP Incremental Processing
+kotlin.incremental=true
+ksp.incremental=true
+
+android.suppressUnsupportedCompileSdk=36
+
+# Enabled parallel sync for Gradle 9.4+
+org.gradle.tooling.parallel=true
+kotlin.compiler.execution.strategy=in-process
+org.gradle.workers.max=2

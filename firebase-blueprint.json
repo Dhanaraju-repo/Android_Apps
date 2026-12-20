@@ -1,0 +1,348 @@
+{
+  "entities": {
+    "GlobalContentItem": {
+      "title": "Global Content Item",
+      "description": "Global content item uploaded via the Admin Panel (MCQs, syllabus subjects, posters, wallpapers, notifications, current affairs) publicly readable by all users.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "contentType": { "type": "string" },
+        "appId": { "type": "string" },
+        "title": { "type": "string" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["id", "contentType"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User profile, membership state, and account details.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "isPremium": { "type": "boolean" },
+        "subscriptionExpiry": { "type": "string", "format": "date-time" },
+        "tenantId": { "type": "string" },
+        "district": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName"]
+    },
+    "SyllabusSubject": {
+      "title": "Syllabus Subject",
+      "description": "Subject, units, and topic hierarchy metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "appId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "categories": { "type": "array" },
+        "icon": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "heroQuote": { "type": "string" },
+        "color": { "type": "string" },
+        "units": { "type": "array" },
+        "displayOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name"]
+    },
+    "Question": {
+      "title": "Question Bank Item",
+      "description": "MCQ Question item with options, correct answer, and explanation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "appId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "unitId": { "type": "string" },
+        "topicId": { "type": "string" },
+        "setName": { "type": "string" },
+        "contentLevel": { "type": "string" },
+        "subtopic": { "type": "string" },
+        "questionText": { "type": "string" },
+        "options": { "type": "object" },
+        "correctOption": { "type": "string" },
+        "explanation": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "questionType": { "type": "string" },
+        "source": { "type": "string" },
+        "language": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["id", "questionText", "correctOption"]
+    },
+    "PromotionalPoster": {
+      "title": "Promotional Poster",
+      "description": "Admin-uploaded promotional banner or poster shared across all user devices.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "appId": { "type": "string" },
+        "title": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "priorityOrder": { "type": "number" }
+      },
+      "required": ["id"]
+    },
+    "TestResult": {
+      "title": "Test Result",
+      "description": "Exam performance attempt record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "testId": { "type": "string" },
+        "testTitle": { "type": "string" },
+        "score": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "wrongCount": { "type": "number" },
+        "timeSeconds": { "type": "number" },
+        "userAnswers": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "testId", "score"]
+    },
+    "LeaderboardEntry": {
+      "title": "Leaderboard Candidate Entry",
+      "description": "Candidate gamification ranking entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarColorHex": { "type": "number" },
+        "avatarUrl": { "type": "string" },
+        "appId": { "type": "string" },
+        "targetExam": { "type": "string" },
+        "district": { "type": "string" },
+        "xp": { "type": "number" },
+        "weeklyXp": { "type": "number" },
+        "monthlyXp": { "type": "number" },
+        "leaderboardScore": { "type": "number" },
+        "accuracyPercentage": { "type": "number" },
+        "testsCompleted": { "type": "number" },
+        "questionsAttempted": { "type": "number" },
+        "correctAnswers": { "type": "number" },
+        "streakDays": { "type": "number" },
+        "longestStreak": { "type": "number" },
+        "league": { "type": "string" },
+        "privacyMode": { "type": "string" },
+        "rank": { "type": "number" },
+        "previousRank": { "type": "number" },
+        "lastActiveDate": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName"]
+    },
+    "Bookmark": {
+      "title": "Bookmarked Question",
+      "description": "User saved question.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "questionId": { "type": "string" },
+        "appId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "unitId": { "type": "string" },
+        "topicId": { "type": "string" },
+        "questionText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "questionId"]
+    },
+    "CurrentAffairsItem": {
+      "title": "Current Affairs Article",
+      "description": "Daily current affairs content item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "content": { "type": "string" },
+        "pdfUrl": { "type": "string" },
+        "publishedDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title"]
+    },
+    "Subscription": {
+      "title": "User Subscription",
+      "description": "User subscription transaction details.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "planId": { "type": "string" },
+        "razorpayPaymentId": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "planId", "status"]
+    },
+    "AdminAuthSession": {
+      "title": "Admin Auth Session",
+      "description": "Tenant-scoped Firestore persistence for verified Admin and Super Admin authentication state.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "appId": { "type": "string" },
+        "firebaseAuthTenantId": { "type": "string" },
+        "firebaseProjectId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "TENANT_ADMIN"] },
+        "superAdmin": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["ACTIVE", "EXPIRED", "REVOKED", "SIGNED_OUT"] },
+        "authMethod": { "type": "string", "enum": ["EMAIL_PASSWORD", "GOOGLE_CREDENTIAL_MANAGER", "SESSION_RESTORE"] },
+        "allowedApps": { "type": "array" },
+        "allowedTenants": { "type": "array" },
+        "sessionExpiresAtMs": { "type": "number" },
+        "tokenExpiryMs": { "type": "number" },
+        "deviceSessionId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "lastVerifiedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "appId", "firebaseAuthTenantId", "firebaseProjectId", "email", "role", "superAdmin", "status", "authMethod", "sessionExpiresAtMs", "createdAt", "updatedAt", "lastVerifiedAt"]
+    },
+    "GlobalStorageCdnConfig": {
+      "title": "Global Storage CDN Configuration",
+      "description": "Centralized remotely configurable Cloudflare R2 public CDN Base URL configuration shared safely across all Android apps.",
+      "type": "object",
+      "properties": {
+        "cdn_base_url": { "type": "string" },
+        "config_version": { "type": "number" },
+        "enabled": { "type": "boolean" },
+        "updated_at": { "type": "string", "format": "date-time" },
+        "updated_by": { "type": "string" }
+      },
+      "required": ["cdn_base_url", "config_version", "enabled", "updated_at"]
+    },
+    "VoiceLearningConfig": {
+      "title": "Per-App Voice Learning Configuration",
+      "description": "Admin-managed Voice Learning policy, two-language pair (no Urdu), speed, R2 cache, and quota settings per app.",
+      "type": "object",
+      "properties": {
+        "appId": { "type": "string" },
+        "voiceEnabled": { "type": "boolean" },
+        "primaryLanguageCode": { "type": "string" },
+        "secondaryLanguageCode": { "type": "string" },
+        "defaultSpeechSpeed": { "type": "number" },
+        "aiTutorEnabled": { "type": "boolean" },
+        "r2AudioCacheEnabled": { "type": "boolean" },
+        "cacheRetentionDays": { "type": "number" },
+        "dailyAiTutorQueriesFree": { "type": "number" },
+        "dailyAiTutorQueriesPro": { "type": "number" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["appId", "voiceEnabled", "primaryLanguageCode"]
+    },
+    "VoiceProgressRecord": {
+      "title": "Voice Learning Playback Progress",
+      "description": "Tenant-isolated student resume position and session stats inside /apps/{appId}/users/{uid}/voice_learning.",
+      "type": "object",
+      "properties": {
+        "appId": { "type": "string" },
+        "userId": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "contentType": { "type": "string" },
+        "contentId": { "type": "string" },
+        "lastItemIndex": { "type": "number" },
+        "listeningSeconds": { "type": "number" },
+        "languageCode": { "type": "string" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["appId", "userId", "contentType", "contentId"]
+    }
+  },
+  "firestore": {
+    "/global_config/storage": {
+      "schema": "GlobalStorageCdnConfig",
+      "description": "Centralized public asset CDN Base URL document readable by all Android apps and writable only by the authorized Admin."
+    },
+    "/apps/{appId}/configs/voice_learning": {
+      "schema": "VoiceLearningConfig",
+      "description": "Per-app Voice Learning settings readable by clients and writable only by authorized Admins."
+    },
+    "/apps/{appId}/users/{userId}/voice_learning/{recordId}": {
+      "schema": "VoiceProgressRecord",
+      "description": "User-isolated voice lesson resume positions and listening analytics."
+    },
+    "/content/{contentId}": {
+      "schema": "GlobalContentItem",
+      "description": "Global content collection publicly readable by all users across all devices."
+    },
+    "/content/global/questions/{questionId}": {
+      "schema": "Question",
+      "description": "Global MCQ question bank publicly readable by all users."
+    },
+    "/content/global/syllabus/{subjectId}": {
+      "schema": "SyllabusSubject",
+      "description": "Global syllabus hierarchy publicly readable by all users."
+    },
+    "/content/global/posters/{posterId}": {
+      "schema": "PromotionalPoster",
+      "description": "Global promotional posters publicly readable by all users."
+    },
+    "/apps/{appId}/questions/{questionId}": {
+      "schema": "Question",
+      "description": "App-scoped question bank publicly readable by all users."
+    },
+    "/apps/{appId}/syllabus/{subjectId}": {
+      "schema": "SyllabusSubject",
+      "description": "App-scoped syllabus catalog publicly readable by all users."
+    },
+    "/apps/{appId}/admin_auth_sessions/{uid}": {
+      "schema": "AdminAuthSession",
+      "description": "Tenant-isolated Firestore persistence for verified Admin/Super Admin authentication sessions."
+    },
+    "/profiles/{userId}": {
+      "schema": "UserProfile",
+      "description": "User accounts and subscription statuses."
+    },
+    "/syllabus_subjects/{subjectId}": {
+      "schema": "SyllabusSubject",
+      "description": "Public syllabus catalog."
+    },
+    "/questions/{questionId}": {
+      "schema": "Question",
+      "description": "Question bank for practice and mock tests."
+    },
+    "/posters/{posterId}": {
+      "schema": "PromotionalPoster",
+      "description": "Promotional posters and banners."
+    },
+    "/test_results/{resultId}": {
+      "schema": "TestResult",
+      "description": "User test results."
+    },
+    "/leaderboard/{userId}": {
+      "schema": "LeaderboardEntry",
+      "description": "Public leaderboard rankings."
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": "Bookmark",
+      "description": "User bookmarked questions."
+    },
+    "/current_affairs/{itemId}": {
+      "schema": "CurrentAffairsItem",
+      "description": "Current affairs articles."
+    },
+    "/subscriptions/{subId}": {
+      "schema": "Subscription",
+      "description": "User subscription payment records."
+    }
+  }
+}

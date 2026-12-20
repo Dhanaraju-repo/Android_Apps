@@ -1,0 +1,19 @@
+{
+  "name": "Learning Academy",
+  "short_name": "Learning Academy",
+  "description": "Learning Academy competitive exam preparation platform",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/assets/aistudio/cropped_poster_only_cda20257.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,589 @@
+{
+  "project_info": {
+    "project_number": "365956249180",
+    "project_id": "android-apps-003",
+    "storage_bucket": "android-apps-003.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:a07edb57b07ef61c5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.gujarat.gpscclass1"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "365956249180-0m6dan5kjklolg1t9pgti3brl2b6vstm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.independent.examapps.gujarat.gpscclass1",
+            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
+          }
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:02223d09bd144e875a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.gujarat.gpscclass2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:147e81bcc27fb8ab5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.gujarat.gpssb"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:32464cc07a8a80f45a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.gujarat.gsssb"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:5badc0b1d48f49565a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.gujarat.gujaratforestguard"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:31966e40f09e69925a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.gujarat.gujaratpoliceconstable"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:b11132581e0a2af05a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.gujarat.gujaratpsi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:3e0bc970835f02b85a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.gujarat.gujaratrevenuetalati"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:ad28f05351d1065f5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.gujarat.gujarattat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:23f607a9a0d713ef5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.gujarat.gujarattet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:64747a414f0ee98a5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.maharashtra.maharashtraforestguard"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:52ef9dbf5d72e97a5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.maharashtra.maharashtrapoliceconstable"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:8045e65387e39ae45a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.maharashtra.maharashtrapolicesi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:bcb2422867e3d9225a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.maharashtra.maharashtratalathi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:14e852193a9fa9a85a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.rajasthan.rajasthanforestguard"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:b9a9955864b3b1bc5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.rajasthan.rajasthanpatwari"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:d6c9f167d2b4f1ed5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.rajasthan.rajasthanpoliceconstable"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:e55d89764ebc11175a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.rajasthan.rajasthanpolicesi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:60070c7bc8ab61df5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.rajasthan.rajasthanteacherrecruitment"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:0e872f229f5461d95a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.rajasthan.reet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:ee40ed1f976fdd555a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.rajasthan.rpscassistantprofessor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:501efc5bae2515b65a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.rajasthan.rpscras"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:d57f94627e92e7765a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.rajasthan.rpscschoollecturer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:67299d3580f6fa1a5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.rajasthan.rpscseniorteacher"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:3c273b35c4bddc975a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.rajasthan.rssbcet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:03892ce43027acd65a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.uttarpradesh.uppscpcs"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:d9471c2c833a71fc5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.uttarpradesh.uppscroaro"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:2fd6116a53a1cf645a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.uttarpradesh.upssscpet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:870a0bf11cde2e5c5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.uttarpradesh.upteacherrecruitment"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:365956249180:android:4c09eaffc7be507a5a1899",
+        "android_client_info": {
+          "package_name": "com.independent.examapps.uttarpradesh.uptet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1-ZpbaUCcrvtcfbLpj-1gEWnZWUotaeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

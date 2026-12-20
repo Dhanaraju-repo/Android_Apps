@@ -1,0 +1,280 @@
+name: Automated Android Build System (Single & Selected Multi-App)
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_id:
+        description: 'Single App ID or comma-separated App IDs from apps_config.json (e.g. andhra-pradesh-appsc-group-2)'
+        required: true
+        default: 'andhra-pradesh-appsc-group-2'
+        type: string
+      build_type:
+        description: 'Build Type (defaults to debug; release requires confirmation below)'
+        required: true
+        default: 'debug'
+        type: choice
+        options:
+          - debug
+          - release
+      artifact_format:
+        description: 'Artifact Format (apk for debug/testing, aab for manual release only)'
+        required: true
+        default: 'apk'
+        type: choice
+        options:
+          - apk
+          - aab
+      confirm_release_build:
+        description: 'Required only when build_type is release (no automatic publishing or Play upload)'
+        required: false
+        default: false
+        type: boolean
+      version_code_override:
+        description: 'Optional Version Code Override'
+        required: false
+        default: ''
+        type: string
+      version_name_override:
+        description: 'Optional Version Name Override'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-app-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apps:
+    name: Build Selected Android Applications
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Validate App IDs and Build Inputs
+        id: validate
+        env:
+          INPUT_APP_ID: ${{ inputs.app_id }}
+          INPUT_BUILD_TYPE: ${{ inputs.build_type }}
+          INPUT_FORMAT: ${{ inputs.artifact_format }}
+          INPUT_CONFIRM_RELEASE: ${{ inputs.confirm_release_build }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code_override }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name_override }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys
+          from pathlib import Path
+
+          raw_input = os.environ.get("INPUT_APP_ID", "").strip()
+          build_type = os.environ.get("INPUT_BUILD_TYPE", "debug").strip().lower()
+          artifact_format = os.environ.get("INPUT_FORMAT", "apk").strip().lower()
+          confirm_release = os.environ.get("INPUT_CONFIRM_RELEASE", "false").strip().lower() == "true"
+          version_code = os.environ.get("INPUT_VERSION_CODE", "").strip()
+          version_name = os.environ.get("INPUT_VERSION_NAME", "").strip()
+
+          if not raw_input:
+              sys.exit("ERROR: app_id input is required.")
+
+          # Allow single app or comma-separated list of selected apps
+          raw_candidates = [part.strip() for part in raw_input.split(",") if part.strip()]
+          if not raw_candidates:
+              sys.exit("ERROR: No valid app IDs specified.")
+
+          # Check for wildcard/bulk keywords
+          for c in raw_candidates:
+              if c.lower() in {"all", "batch", "bulk", "*"}:
+                  sys.exit(f"ERROR: Unbounded bulk keyword {c!r} is disabled. Specify explicit app ID(s).")
+              if not re.fullmatch(r"[A-Za-z0-9_-]+", c):
+                  sys.exit(f"ERROR: Invalid app_id format: {c!r}.")
+
+          catalog_path = Path("app/src/main/assets/apps_config.json")
+          catalog = []
+          if catalog_path.is_file():
+              catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+
+          valid_apps = []
+          app_names = []
+          app_packages = []
+          for cid in raw_candidates:
+              matched = next((entry for entry in catalog if str(entry.get("id", "")).strip() == cid), None)
+              if matched is None:
+                  sys.exit(f"ERROR: app_id {cid!r} was not found in {catalog_path}.")
+              valid_apps.append(cid)
+              app_names.append(str(matched.get("name", cid)).strip())
+              app_packages.append(str(matched.get("package", "")).strip())
+
+          if build_type not in {"debug", "release"}:
+              sys.exit(f"ERROR: Unsupported build_type {build_type!r}.")
+          if artifact_format not in {"apk", "aab"}:
+              sys.exit(f"ERROR: Unsupported artifact_format {artifact_format!r}.")
+          if build_type == "debug" and artifact_format == "aab":
+              sys.exit("ERROR: AAB bundles require build_type=release. Select apk for debug builds.")
+          if build_type == "release" and not confirm_release:
+              sys.exit("ERROR: Release builds require confirm_release_build=true to prevent accidental production artifacts.")
+
+          if version_code and not version_code.isdigit():
+              sys.exit(f"ERROR: version_code_override must be numeric (got: {version_code!r}).")
+          if version_name and not re.fullmatch(r"[A-Za-z0-9._-]+", version_name):
+              sys.exit(f"ERROR: Invalid version_name_override format: {version_name!r}.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"app_ids_space={' '.join(valid_apps)}\n")
+              out.write(f"app_count={len(valid_apps)}\n")
+              out.write(f"primary_app_id={valid_apps[0]}\n")
+              out.write(f"primary_app_name={app_names[0]}\n")
+              out.write(f"build_type={build_type}\n")
+              out.write(f"artifact_format={artifact_format}\n")
+
+          print(f"Validated {len(valid_apps)} application build target(s): {', '.join(valid_apps)}")
+          PY
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Prepare Signing Configuration
+        id: setup-signing
+        env:
+          BUILD_TYPE: ${{ steps.validate.outputs.build_type }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ ! -f "debug.keystore" ]; then
+            if [ -f "debug.keystore.base64" ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair \
+                -alias androiddebugkey \
+                -keypass android \
+                -keystore debug.keystore \
+                -storepass android \
+                -dname "CN=Android Debug,O=Android,C=US" \
+                -validity 10000 \
+                -keyalg RSA \
+                -keysize 2048
+            fi
+          fi
+
+          if [ "$BUILD_TYPE" = "release" ] && [ -n "$KEYSTORE_B64" ] && [ -n "$RELEASE_STORE_PASSWORD" ] && [ -n "$RELEASE_KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/my-upload-key.jks"
+            {
+              echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/my-upload-key.jks"
+              echo "STORE_PASSWORD=$RELEASE_STORE_PASSWORD"
+              echo "KEY_PASSWORD=$RELEASE_KEY_PASSWORD"
+              if [ -n "$RELEASE_KEY_ALIAS" ]; then
+                echo "KEY_ALIAS=$RELEASE_KEY_ALIAS"
+              fi
+            } >> "$GITHUB_ENV"
+            echo "signing_mode=Release Upload Key (GitHub Secrets)" >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/debug.keystore"
+              echo "STORE_PASSWORD=android"
+              echo "KEY_PASSWORD=android"
+            } >> "$GITHUB_ENV"
+            echo "signing_mode=Debug Keystore" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and Package Applications
+        env:
+          APP_IDS: ${{ steps.validate.outputs.app_ids_space }}
+          BUILD_TYPE: ${{ steps.validate.outputs.build_type }}
+          ARTIFACT_FORMAT: ${{ steps.validate.outputs.artifact_format }}
+          VERSION_CODE: ${{ inputs.version_code_override }}
+          VERSION_NAME: ${{ inputs.version_name_override }}
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+        run: |
+          mkdir -p dist_artifacts
+
+          if [ "$BUILD_TYPE" = "debug" ]; then
+            TASK=":app:assembleDebug"
+          elif [ "$ARTIFACT_FORMAT" = "aab" ]; then
+            TASK=":app:bundleRelease"
+          else
+            TASK=":app:assembleRelease"
+          fi
+
+          for APP_ID in $APP_IDS; do
+            echo "=========================================================="
+            echo "Processing Android Application: $APP_ID"
+            echo "=========================================================="
+
+            GRADLE_ARGS=(
+              "-PappId=$APP_ID"
+              "-PtenantId=$APP_ID"
+              "-PappConfigId=$APP_ID"
+            )
+            if [ -n "$VERSION_CODE" ]; then
+              GRADLE_ARGS+=("-PversionCode=$VERSION_CODE")
+            fi
+            if [ -n "$VERSION_NAME" ]; then
+              GRADLE_ARGS+=("-PversionName=$VERSION_NAME")
+            fi
+
+            echo "Step 1: Pre-build Firebase Configuration Verification"
+            ./gradlew :app:verifyFirebaseConfiguration "${GRADLE_ARGS[@]}"
+
+            echo "Step 2: Executing Build Task: $TASK"
+            ./gradlew "$TASK" "${GRADLE_ARGS[@]}" --stacktrace --no-daemon
+
+            echo "Step 3: Collecting Artifacts"
+            if [ "$ARTIFACT_FORMAT" = "aab" ]; then
+              find app/build/outputs/bundle/release -name "*.aab" -type f -exec cp {} "dist_artifacts/${APP_ID}_${BUILD_TYPE}.aab" \;
+            else
+              find "app/build/outputs/apk/${BUILD_TYPE}" -name "*.apk" -type f -exec cp {} "dist_artifacts/${APP_ID}_${BUILD_TYPE}.apk" \;
+            fi
+          done
+
+          OUTPUT_COUNT=$(ls -1 dist_artifacts | wc -l)
+          echo "Total artifacts gathered: $OUTPUT_COUNT"
+          if [ "$OUTPUT_COUNT" -eq 0 ]; then
+            echo "ERROR: Expected build artifact(s) were not produced." >&2
+            exit 1
+          fi
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: learning-academy-builds-${{ steps.validate.outputs.build_type }}-${{ steps.validate.outputs.artifact_format }}
+          path: dist_artifacts/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Generate Build Summary
+        if: always()
+        env:
+          APP_COUNT: ${{ steps.validate.outputs.app_count }}
+          APP_IDS: ${{ steps.validate.outputs.app_ids_space }}
+          BUILD_TYPE: ${{ steps.validate.outputs.build_type }}
+          ARTIFACT_FORMAT: ${{ steps.validate.outputs.artifact_format }}
+          SIGNING_MODE: ${{ steps.setup-signing.outputs.signing_mode }}
+        run: |
+          {
+            echo "### Learning Academy - Android Build Summary"
+            echo "| Metric | Configuration |"
+            echo "| :--- | :--- |"
+            echo "| **Total Apps Built** | ${APP_COUNT} application(s) |"
+            echo "| **Target App IDs** | \`${APP_IDS}\` |"
+            echo "| **Trigger** | Manual (\`workflow_dispatch\`) only |"
+            echo "| **Build Type** | \`${BUILD_TYPE}\` |"
+            echo "| **Artifact Format** | \`${ARTIFACT_FORMAT}\` |"
+            echo "| **Firebase Config** | Pre-build Verified (\`:app:verifyFirebaseConfiguration\`) |"
+            echo "| **Signing Mode** | ${SIGNING_MODE} |"
+            echo "| **Status** | ${{ job.status }} |"
+          } >> "$GITHUB_STEP_SUMMARY"

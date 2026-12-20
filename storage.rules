@@ -1,0 +1,255 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // =========================================================================
+    // DEPLOYMENT-TIME ADMIN IDENTITIES (FIREBASE SPARK ARCHITECTURE)
+    // Keep authorizedAdminUid() aligned with firestore.rules for the existing
+    // password login. Google sign-in additionally requires a verified,
+    // allowlisted Google token in the configured Admin tenant.
+    // =========================================================================
+    function authorizedAdminUid() {
+      return '3XhAxWtS5tQcJsST6szBolzWNp42';
+    }
+
+    function authorizedAdminTenantId() {
+      return 'APPSC-Group-2-ll5o9';
+    }
+
+    function hasTenantAuth() {
+      return request.auth != null &&
+        request.auth.token != null &&
+        ('firebase' in request.auth.token) &&
+        ('tenant' in request.auth.token.firebase) &&
+        request.auth.token.firebase.tenant != null &&
+        request.auth.token.firebase.tenant != '';
+    }
+
+    function isAllowlistedGoogleAdmin() {
+      return hasTenantAuth() &&
+        ('email' in request.auth.token) &&
+        ('email_verified' in request.auth.token) &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email in [
+          'sobhadhanaraju0@gmail.com',
+          'sobhadhanaraju1@gmail.com',
+          'sobhadhanaraju2@gmail.com'
+        ] &&
+        ('firebase' in request.auth.token) &&
+        ('sign_in_provider' in request.auth.token.firebase) &&
+        (
+          request.auth.token.firebase.sign_in_provider == 'google.com' ||
+          request.auth.token.firebase.sign_in_provider == 'password'
+        );
+    }
+
+    function isAuthorizedAdmin() {
+      return hasTenantAuth() &&
+        (
+          (authorizedAdminUid() != '' && request.auth.uid == authorizedAdminUid()) ||
+          isAllowlistedGoogleAdmin()
+        ) &&
+        request.auth.token.firebase.tenant == authorizedAdminTenantId();
+    }
+
+    function hasValidMetadataTenant(metadataTenantId) {
+      return metadataTenantId is string && metadataTenantId != '';
+    }
+
+    function hasTenantScopedResource(appId) {
+      return hasTenantAuth() &&
+        resource != null &&
+        resource.metadata != null &&
+        resource.metadata.appId == appId &&
+        resource.metadata.tenantId == request.auth.token.firebase.tenant;
+    }
+
+    // Admin-uploaded shared images are isolated by app and Firebase Auth tenant.
+    match /apps/{appId}/media_assets/{assetPath=**} {
+      allow read: if isAuthorizedAdmin() ||
+        (hasTenantAuth() &&
+          resource.metadata.appId == appId &&
+          resource.metadata.tenantId == request.auth.token.firebase.tenant);
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 25 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*') &&
+        request.resource.metadata.appId == appId &&
+        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow delete: if isAuthorizedAdmin() && hasValidMetadataTenant(resource.metadata.tenantId);
+    }
+
+    // Admin-uploaded per-app default user profile pictures (5 MB max, JPEG/PNG/WebP)
+    match /apps/{appId}/default_profile/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|jpg|png|webp)') &&
+        request.resource.metadata.appId == appId &&
+        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow delete: if isAuthorizedAdmin() && hasValidMetadataTenant(resource.metadata.tenantId);
+    }
+
+    // Per-app isolated PDF card artwork uploaded strictly by single authorized Admin
+    match /apps/{appId}/pdf_card_artwork/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 25 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*') &&
+        request.resource.metadata.appId == appId &&
+        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow delete: if isAuthorizedAdmin() && hasValidMetadataTenant(resource.metadata.tenantId);
+    }
+
+    // Per-app Subject, Unit, and Topic thumbnail artwork
+    match /apps/{appId}/card_artwork/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 25 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*') &&
+        request.resource.metadata.appId == appId &&
+        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow delete: if isAuthorizedAdmin() && hasValidMetadataTenant(resource.metadata.tenantId);
+    }
+
+    // Per-app Payment Gateway card artwork (Razorpay, Cashfree, Google Play Billing)
+    match /apps/{appId}/gateway_artwork/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 25 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*') &&
+        request.resource.metadata.appId == appId &&
+        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow delete: if isAuthorizedAdmin() && hasValidMetadataTenant(resource.metadata.tenantId);
+    }
+
+    // Shared media assets (posters, thumbnails, gateway imagery)
+    match /media_assets/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 25 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+      allow delete: if isAuthorizedAdmin();
+    }
+
+    // Versioned Subject/Unit/Topic JSON packages (Spark-compatible single Admin CRUD)
+    match /json_packages/{appId}/{allPaths=**} {
+      allow read: if isAuthorizedAdmin();
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 50 * 1024 * 1024 &&
+        request.resource.contentType == 'application/json' &&
+        request.resource.metadata.appId == appId &&
+        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow delete: if isAuthorizedAdmin();
+    }
+
+    // Per-app Trash staging for deleted PDFs & JSON packages (Single-Admin Spark lifecycle)
+    match /trash/{appId}/{allPaths=**} {
+      allow read, delete: if isAuthorizedAdmin();
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 3 * 1024 * 1024 * 1024 &&
+        request.resource.metadata.appId == appId &&
+        hasValidMetadataTenant(request.resource.metadata.tenantId);
+    }
+
+    // Study PDFs (Single-Admin write/delete up to 3 GB; authenticated tenant user read-only)
+    match /pdf_documents/{appId}/{allPaths=**} {
+      allow read: if isAuthorizedAdmin() || hasTenantScopedResource(appId);
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 3 * 1024 * 1024 * 1024 &&
+        request.resource.contentType.matches('application/pdf') &&
+        request.resource.metadata.appId == appId &&
+        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow delete: if isAuthorizedAdmin();
+    }
+
+    // Per-app Monthly Current Affairs PDFs (streaming uploads up to 500 MB; authenticated tenant read-only)
+    match /apps/{appId}/current_affairs_pdfs/{allPaths=**} {
+      allow read: if isAuthorizedAdmin() || hasTenantScopedResource(appId);
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 500 * 1024 * 1024 &&
+        request.resource.contentType.matches('application/pdf') &&
+        request.resource.metadata.appId == appId &&
+        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow delete: if isAuthorizedAdmin() && hasValidMetadataTenant(resource.metadata.tenantId);
+    }
+
+    // Per-app Current Affairs module images and private PDFs (PDFs never public)
+    match /apps/{appId}/current_affairs/{allPaths=**} {
+      allow read: if isAuthorizedAdmin() ||
+        (resource.contentType.matches('image/.*')) ||
+        hasTenantScopedResource(appId);
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        (
+          (request.resource.contentType.matches('image/.*') && request.resource.size <= 25 * 1024 * 1024) ||
+          (request.resource.contentType.matches('application/pdf') && request.resource.size <= 500 * 1024 * 1024)
+        ) &&
+        request.resource.metadata.appId == appId &&
+        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow delete: if isAuthorizedAdmin() && hasValidMetadataTenant(resource.metadata.tenantId);
+    }
+
+    match /current_affairs_pdfs/{allPaths=**} {
+      allow read: if isAuthorizedAdmin() ||
+        (hasTenantAuth() && hasValidMetadataTenant(resource.metadata.tenantId) &&
+          resource.metadata.tenantId == request.auth.token.firebase.tenant);
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 500 * 1024 * 1024 &&
+        request.resource.contentType.matches('application/pdf');
+      allow delete: if isAuthorizedAdmin();
+    }
+
+    match /tenants/{tenantId}/apps/{appId}/users/{userId}/{profileFile} {
+      allow read: if isAuthorizedAdmin() || (
+        hasTenantAuth() &&
+        request.auth.token.firebase.tenant == tenantId &&
+        resource.metadata.appId == appId &&
+        resource.metadata.firebaseAuthTenantId == tenantId
+      );
+      allow create, update: if hasTenantAuth() &&
+        request.auth.uid == userId &&
+        request.auth.token.firebase.tenant == tenantId &&
+        profileFile.matches('profile(_[0-9]+)?\\.(jpg|jpeg|png|webp)') &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|jpg|png|webp)') &&
+        request.resource.metadata.appId == appId &&
+        request.resource.metadata.firebaseAuthTenantId == tenantId &&
+        request.resource.metadata.firebaseUid == userId &&
+        request.resource.metadata.firebaseProjectId == request.auth.token.aud;
+      allow delete: if isAuthorizedAdmin() || (
+        hasTenantAuth() &&
+        request.auth.uid == userId &&
+        request.auth.token.firebase.tenant == tenantId
+      );
+    }
+
+    // Deny all unhandled Storage paths by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,267 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun PremiumBackButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Int = 40,
+    iconSize: Int = 20,
+    backgroundColor: Color = Color.White,
+    iconColor: Color = Color(0xFF0F172A)
+) {
+    Surface(
+        shape = CircleShape,
+        color = backgroundColor,
+        shadowElevation = 2.dp,
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        modifier = modifier
+            .size(size.dp)
+            .premiumPress(target = com.example.model.AnimatableTarget.BUTTONS_CTAS) {
+                onClick()
+            }
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                tint = iconColor,
+                modifier = Modifier.size(iconSize.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun PremiumHomeButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Int = 40,
+    iconSize: Int = 20,
+    backgroundColor: Color = Color.White,
+    iconColor: Color = Color(0xFF2563EB)
+) {
+    Surface(
+        shape = CircleShape,
+        color = backgroundColor,
+        shadowElevation = 2.dp,
+        border = BorderStroke(1.dp, Color(0xFFDBEAFE)),
+        modifier = modifier
+            .size(size.dp)
+            .premiumPress(target = com.example.model.AnimatableTarget.BUTTONS_CTAS) {
+                onClick()
+            }
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Default.Home,
+                contentDescription = "Home",
+                tint = iconColor,
+                modifier = Modifier.size(iconSize.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun BackAndHomeTopActions(
+    onBack: () -> Unit,
+    onNavigateToHome: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    size: Int = 38,
+    iconSize: Int = 19,
+    backBgColor: Color = Color.White,
+    backIconColor: Color = Color(0xFF0F172A),
+    homeBgColor: Color = Color.White,
+    homeIconColor: Color = Color(0xFF2563EB)
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        PremiumBackButton(
+            onClick = onBack,
+            size = size,
+            iconSize = iconSize,
+            backgroundColor = backBgColor,
+            iconColor = backIconColor
+        )
+        if (onNavigateToHome != null) {
+            PremiumHomeButton(
+                onClick = onNavigateToHome,
+                size = size,
+                iconSize = iconSize,
+                backgroundColor = homeBgColor,
+                iconColor = homeIconColor
+            )
+        }
+    }
+}
+
+/**
+ * Standardized top-left adjacent Home & Back navigation cluster shared by
+ * Leaderboard and Performance screens so both actions stay in the exact same
+ * top-left corner with consistent spacing, contrast, and touch targets.
+ */
+@Composable
+fun UnifiedTopLeftNavButtons(
+    onBack: () -> Unit,
+    onNavigateToHome: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Surface(
+            onClick = onBack,
+            shape = RoundedCornerShape(12.dp),
+            color = Color(0xFFFCE4EC), // Blush Pink
+            border = BorderStroke(1.dp, Color(0xFFF4B4C9)),
+            shadowElevation = 1.dp,
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .size(40.dp)
+                .testTag("top_nav_back_button")
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = Color(0xFF9D174D),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        Surface(
+            onClick = onNavigateToHome,
+            shape = RoundedCornerShape(12.dp),
+            color = Color(0xFFEDE8FC), // Soft Lavender
+            border = BorderStroke(1.dp, Color(0xFFCBBBF7)),
+            shadowElevation = 1.dp,
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .size(40.dp)
+                .testTag("top_nav_home_button")
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Default.Home,
+                    contentDescription = "Home",
+                    tint = Color(0xFF5B21B6),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun UnifiedLuxuryScreenTopBar(
+    title: String,
+    subtitle: String,
+    emblemIcon: ImageVector,
+    emblemBgColor: Color,
+    emblemBorderColor: Color,
+    emblemTintColor: Color,
+    titleColor: Color,
+    subtitleColor: Color,
+    topBarBgColor: Color,
+    topBarBorderColor: Color,
+    onBack: () -> Unit,
+    onNavigateToHome: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailingContent: @Composable () -> Unit = {}
+) {
+    Surface(
+        color = topBarBgColor,
+        border = BorderStroke(1.dp, topBarBorderColor),
+        shadowElevation = 2.dp,
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            UnifiedTopLeftNavButtons(
+                onBack = onBack,
+                onNavigateToHome = onNavigateToHome
+            )
+
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = emblemBgColor,
+                border = BorderStroke(1.dp, emblemBorderColor),
+                modifier = Modifier.size(34.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = emblemIcon,
+                        contentDescription = null,
+                        tint = emblemTintColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = titleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = subtitleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            trailingContent()
+        }
+    }
+}
+
