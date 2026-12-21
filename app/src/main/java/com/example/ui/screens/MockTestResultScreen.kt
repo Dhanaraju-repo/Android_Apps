@@ -264,9 +264,9 @@ fun MockTestResultScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp)
             ) {
-                // Subscription-Aware Mock Test Banner (Free Users Only)
+                // Subscription-Aware Mock Test Native Ad (Free Users Only; hidden when unconfigured)
                 item {
-                    com.example.ui.components.GoogleAdBanner(
+                    com.example.ui.components.GoogleAdNativeCard(
                         placement = com.example.util.AdPlacement.MOCK_TEST_NATIVE
                     )
                 }

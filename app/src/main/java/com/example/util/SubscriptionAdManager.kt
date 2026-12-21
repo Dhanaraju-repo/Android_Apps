@@ -6,8 +6,12 @@ import android.util.Log
 import com.example.data.SampleData
 import com.example.db.AppDatabase
 import com.example.db.UserEntitlementEntity
+import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.interstitial.InterstitialAd
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import kotlinx.coroutines.*
@@ -62,8 +66,8 @@ data class AdManagementConfig(
     val isAdsGloballyEnabledForFreeUsers: Boolean = false,
     val isAdMobEnabled: Boolean = false,
     val isThirdPartyAdsEnabled: Boolean = false,
-    val androidAppId: String = "ca-app-pub-3940256099942544~3347511713",
-    val isTestMode: Boolean = true,
+    val androidAppId: String = AdMobConfigProvider.buildDefaultAppId(),
+    val isTestMode: Boolean = AdMobConfigProvider.isDebugBuild(),
     val bonusXpAmount: Int = 50,
     
     // Mediation Networks Switches
@@ -91,12 +95,12 @@ data class AdManagementConfig(
     // Placement Toggles Map
     val enabledPlacements: Map<String, Boolean> = AdPlacement.entries.associate { it.key to true },
 
-    // Ad Unit IDs
-    val adMobBannerUnitId: String = "ca-app-pub-3940256099942544/6300978111",
-    val adMobInterstitialUnitId: String = "ca-app-pub-3940256099942544/1033173712",
-    val adMobRewardedUnitId: String = "ca-app-pub-3940256099942544/5224354917",
-    val adMobNativeUnitId: String = "ca-app-pub-3940256099942544/2247696110",
-    val adMobAppOpenUnitId: String = "ca-app-pub-3940256099942544/9257395921",
+    // Ad Unit IDs (debug build gets Google demo IDs via BuildConfig; release gets verified app-specific IDs or "")
+    val adMobBannerUnitId: String = AdMobConfigProvider.buildDefaultUnitId(AdFormat.BANNER),
+    val adMobInterstitialUnitId: String = AdMobConfigProvider.buildDefaultUnitId(AdFormat.INTERSTITIAL),
+    val adMobRewardedUnitId: String = AdMobConfigProvider.buildDefaultUnitId(AdFormat.REWARDED),
+    val adMobNativeUnitId: String = AdMobConfigProvider.buildDefaultUnitId(AdFormat.NATIVE),
+    val adMobAppOpenUnitId: String = AdMobConfigProvider.buildDefaultUnitId(AdFormat.APP_OPEN),
 
     // Frequency & Capping Controls
     val minInterstitialIntervalSeconds: Int = 180,
@@ -145,12 +149,18 @@ object SubscriptionAdManager {
     private val _shouldShowAds = MutableStateFlow(false)
     val shouldShowAds: StateFlow<Boolean> = _shouldShowAds.asStateFlow()
 
-    // Real Google Mobile Ads RewardedAd instance & ready state
+    // Real Google Mobile Ads RewardedAd & InterstitialAd instances and ready states
     @Volatile
     private var loadedRewardedAd: RewardedAd? = null
 
     private val _isRewardedAdReady = MutableStateFlow(false)
     val isRewardedAdReady: StateFlow<Boolean> = _isRewardedAdReady.asStateFlow()
+
+    @Volatile
+    private var loadedInterstitialAd: InterstitialAd? = null
+
+    private val _isInterstitialAdReady = MutableStateFlow(false)
+    val isInterstitialAdReady: StateFlow<Boolean> = _isInterstitialAdReady.asStateFlow()
 
     // Tracks currently loaded ad instances per placement
     private val _loadedAds = MutableStateFlow<Map<String, LoadedAdState>>(emptyMap())
@@ -291,13 +301,39 @@ object SubscriptionAdManager {
         recalculateShouldShowAds()
     }
 
+    fun effectiveAppId(): String = AdMobConfigProvider.resolveEffectiveAppId(
+        configuredOverride = _adConfig.value.androidAppId
+    )
+
+    fun effectiveUnitIdFor(format: AdFormat): String {
+        val cfg = _adConfig.value
+        val configured = when (format) {
+            AdFormat.BANNER -> cfg.adMobBannerUnitId
+            AdFormat.INTERSTITIAL -> cfg.adMobInterstitialUnitId
+            AdFormat.REWARDED -> cfg.adMobRewardedUnitId
+            AdFormat.NATIVE -> cfg.adMobNativeUnitId
+            AdFormat.APP_OPEN -> cfg.adMobAppOpenUnitId
+        }
+        return AdMobConfigProvider.resolveEffectiveUnitId(
+            format = format,
+            configuredUnitId = configured,
+            effectiveAppId = effectiveAppId()
+        )
+    }
+
+    fun canInitializeMobileAds(): Boolean = AdMobConfigProvider.canInitializeSdk(
+        effectiveAppId = effectiveAppId()
+    )
+
     private fun recalculateShouldShowAds() {
         val status = _subscriptionStatus.value
         val cfg = _adConfig.value
         val isProviderActive = cfg.adProvider != "DISABLED" && (cfg.isAdMobEnabled || cfg.isThirdPartyAdsEnabled)
+        val hasValidAdMobApp = canInitializeMobileAds()
         _shouldShowAds.value = (status == AdSubscriptionStatus.FREE_ADS_ENABLED) &&
             cfg.isAdsGloballyEnabledForFreeUsers &&
-            isProviderActive
+            isProviderActive &&
+            hasValidAdMobApp
     }
 
     private fun startRealTimeEntitlementObservation(context: Context, appId: String) {
@@ -373,6 +409,8 @@ object SubscriptionAdManager {
     fun destroyAllLoadedAds() {
         loadedRewardedAd = null
         _isRewardedAdReady.value = false
+        loadedInterstitialAd = null
+        _isInterstitialAdReady.value = false
         if (_loadedAds.value.isNotEmpty()) {
             safeLogI("Destroying all active/preloaded ad instances for Premium Ad-Free enforcement.")
             _loadedAds.value = emptyMap()
@@ -398,14 +436,9 @@ object SubscriptionAdManager {
         if (cfg.adProvider == "DISABLED") return false
         if (!cfg.isAdsGloballyEnabledForFreeUsers) return false
         if (!cfg.isAdMobEnabled && !cfg.isThirdPartyAdsEnabled) return false
+        if (!canInitializeMobileAds()) return false
 
-        val unitId = when (format) {
-            AdFormat.BANNER -> cfg.adMobBannerUnitId
-            AdFormat.INTERSTITIAL -> cfg.adMobInterstitialUnitId
-            AdFormat.REWARDED -> cfg.adMobRewardedUnitId
-            AdFormat.NATIVE -> cfg.adMobNativeUnitId
-            AdFormat.APP_OPEN -> cfg.adMobAppOpenUnitId
-        }
+        val unitId = effectiveUnitIdFor(format)
         if (unitId.isBlank()) return false
 
         val formatAllowed = when (format) {
@@ -426,6 +459,105 @@ object SubscriptionAdManager {
     }
 
     /**
+     * Preloads a genuine Google Mobile Ads InterstitialAd instance into memory.
+     */
+    fun preloadInterstitialAd(
+        context: Context,
+        placement: AdPlacement = AdPlacement.RESULT_INTERSTITIAL,
+        onLoaded: ((Boolean) -> Unit)? = null
+    ) {
+        if (!canLoadOrShowAd(AdFormat.INTERSTITIAL, placement)) {
+            loadedInterstitialAd = null
+            _isInterstitialAdReady.value = false
+            onLoaded?.invoke(false)
+            return
+        }
+        val unitId = effectiveUnitIdFor(AdFormat.INTERSTITIAL)
+        if (unitId.isBlank()) {
+            loadedInterstitialAd = null
+            _isInterstitialAdReady.value = false
+            onLoaded?.invoke(false)
+            return
+        }
+        if (loadedInterstitialAd != null && _isInterstitialAdReady.value) {
+            onLoaded?.invoke(true)
+            return
+        }
+
+        AdMobConsentManager.initializeMobileAdsIfEligible(context)
+        try {
+            val adRequest = AdRequest.Builder().build()
+            InterstitialAd.load(
+                context,
+                unitId,
+                adRequest,
+                object : InterstitialAdLoadCallback() {
+                    override fun onAdLoaded(ad: InterstitialAd) {
+                        loadedInterstitialAd = ad
+                        _isInterstitialAdReady.value = true
+                        safeLogI("InterstitialAd preloaded for format INTERSTITIAL")
+                        onLoaded?.invoke(true)
+                    }
+
+                    override fun onAdFailedToLoad(adError: LoadAdError) {
+                        loadedInterstitialAd = null
+                        _isInterstitialAdReady.value = false
+                        safeLogW("InterstitialAd failed to load: ${adError.message} (code ${adError.code})")
+                        onLoaded?.invoke(false)
+                    }
+                }
+            )
+        } catch (e: Exception) {
+            loadedInterstitialAd = null
+            _isInterstitialAdReady.value = false
+            safeLogW("InterstitialAd load exception: ${e.message}")
+            onLoaded?.invoke(false)
+        }
+    }
+
+    /**
+     * Displays a preloaded genuine InterstitialAd when frequency caps allow.
+     */
+    fun showInterstitialAd(
+        activity: Activity,
+        placement: AdPlacement = AdPlacement.RESULT_INTERSTITIAL,
+        onAdClosed: () -> Unit
+    ) {
+        val ad = loadedInterstitialAd
+        if (ad == null || !_isInterstitialAdReady.value || !canShowInterstitialNow()) {
+            onAdClosed()
+            return
+        }
+
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdImpression() {
+                recordAdShown(AdFormat.INTERSTITIAL, placement, "Google AdMob", 0.03)
+            }
+
+            override fun onAdDismissedFullScreenContent() {
+                loadedInterstitialAd = null
+                _isInterstitialAdReady.value = false
+                onAdClosed()
+            }
+
+            override fun onAdFailedToShowFullScreenContent(adError: AdError) {
+                safeLogW("InterstitialAd failed to show: ${adError.message} (code ${adError.code})")
+                loadedInterstitialAd = null
+                _isInterstitialAdReady.value = false
+                onAdClosed()
+            }
+        }
+        try {
+            ad.show(activity)
+        } catch (e: Exception) {
+            safeLogW("Error showing InterstitialAd: ${e.message}")
+            loadedInterstitialAd = null
+            _isInterstitialAdReady.value = false
+            onAdClosed()
+        }
+    }
+
+    /**
      * Preloads a genuine Google Mobile Ads RewardedAd instance into memory.
      */
     fun preloadRewardedAd(context: Context) {
@@ -435,8 +567,7 @@ object SubscriptionAdManager {
             return
         }
 
-        val cfg = _adConfig.value
-        val unitId = cfg.adMobRewardedUnitId
+        val unitId = effectiveUnitIdFor(AdFormat.REWARDED)
         if (unitId.isBlank()) {
             _isRewardedAdReady.value = false
             return
@@ -454,7 +585,7 @@ object SubscriptionAdManager {
                     override fun onAdLoaded(ad: RewardedAd) {
                         loadedRewardedAd = ad
                         _isRewardedAdReady.value = true
-                        safeLogI("Genuine Google Mobile Ads RewardedAd successfully preloaded for unitId: $unitId")
+                        safeLogI("Genuine Google Mobile Ads RewardedAd preloaded.")
                     }
 
                     override fun onAdFailedToLoad(adError: LoadAdError) {
@@ -673,8 +804,8 @@ object SubscriptionAdManager {
                 isAdsGloballyEnabledForFreeUsers = json.optBoolean("isAdsGloballyEnabledForFreeUsers", false),
                 isAdMobEnabled = json.optBoolean("isAdMobEnabled", false),
                 isThirdPartyAdsEnabled = json.optBoolean("isThirdPartyAdsEnabled", false),
-                androidAppId = json.optString("androidAppId", "ca-app-pub-3940256099942544~3347511713"),
-                isTestMode = json.optBoolean("isTestMode", true),
+                androidAppId = json.optString("androidAppId", AdMobConfigProvider.buildDefaultAppId()),
+                isTestMode = if (AdMobConfigProvider.isDebugBuild()) true else json.optBoolean("isTestMode", false),
                 bonusXpAmount = json.optInt("bonusXpAmount", 50),
                 isMetaAudienceNetworkEnabled = json.optBoolean("isMetaAudienceNetworkEnabled", false),
                 isAppLovinEnabled = json.optBoolean("isAppLovinEnabled", false),
@@ -693,11 +824,11 @@ object SubscriptionAdManager {
                 isAppOpenAdsEnabled = json.optBoolean("isAppOpenAdsEnabled", true),
                 targetAppScope = json.optString("targetAppScope", "ALL"),
                 enabledPlacements = placementsMap,
-                adMobBannerUnitId = json.optString("adMobBannerUnitId", "ca-app-pub-3940256099942544/6300978111"),
-                adMobInterstitialUnitId = json.optString("adMobInterstitialUnitId", "ca-app-pub-3940256099942544/1033173712"),
-                adMobRewardedUnitId = json.optString("adMobRewardedUnitId", "ca-app-pub-3940256099942544/5224354917"),
-                adMobNativeUnitId = json.optString("adMobNativeUnitId", "ca-app-pub-3940256099942544/2247696110"),
-                adMobAppOpenUnitId = json.optString("adMobAppOpenUnitId", "ca-app-pub-3940256099942544/9257395921"),
+                adMobBannerUnitId = json.optString("adMobBannerUnitId", AdMobConfigProvider.buildDefaultUnitId(AdFormat.BANNER)),
+                adMobInterstitialUnitId = json.optString("adMobInterstitialUnitId", AdMobConfigProvider.buildDefaultUnitId(AdFormat.INTERSTITIAL)),
+                adMobRewardedUnitId = json.optString("adMobRewardedUnitId", AdMobConfigProvider.buildDefaultUnitId(AdFormat.REWARDED)),
+                adMobNativeUnitId = json.optString("adMobNativeUnitId", AdMobConfigProvider.buildDefaultUnitId(AdFormat.NATIVE)),
+                adMobAppOpenUnitId = json.optString("adMobAppOpenUnitId", AdMobConfigProvider.buildDefaultUnitId(AdFormat.APP_OPEN)),
                 minInterstitialIntervalSeconds = json.optInt("minInterstitialIntervalSeconds", 180),
                 maxAdsPerSession = json.optInt("maxAdsPerSession", 10),
                 maxAdsPerDay = json.optInt("maxAdsPerDay", 20),
@@ -719,11 +850,13 @@ object SubscriptionAdManager {
             return false
         }
         if (!canLoadOrShowAd(format, placement)) return false
+        val unitId = effectiveUnitIdFor(format)
+        if (unitId.isBlank()) return false
         val key = placement.name
         val item = LoadedAdState(
             format = format,
             placement = placement,
-            adUnitId = "ca-app-pub-test-unit",
+            adUnitId = unitId,
             networkName = "Google AdMob",
             loadedAtTimestamp = System.currentTimeMillis()
         )
@@ -736,6 +869,8 @@ object SubscriptionAdManager {
         entitlementObserverJob?.cancel()
         loadedRewardedAd = null
         _isRewardedAdReady.value = false
+        loadedInterstitialAd = null
+        _isInterstitialAdReady.value = false
         currentVerifiedEntitlement = null
         lastInterstitialShowTimestamp = 0L
         lastAppOpenShowTimestamp = 0L

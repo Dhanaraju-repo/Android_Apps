@@ -25,6 +25,18 @@ DEFAULT_OUTPUT_DIR = ROOT / "dist_builds"
 DEFAULT_REPORT = APP_DIR / "build/reports/tenant-aab-build-report.csv"
 
 
+def load_admob_status_map() -> dict[str, str]:
+    registry_path = APP_DIR / "admob-configs/admob_registry.json"
+    if not registry_path.is_file():
+        return {}
+    try:
+        from validate_admob_config import audit_registry
+        rows, _, _ = audit_registry(CATALOG, registry_path)
+        return {row["app_id"]: row["status"] for row in rows}
+    except Exception:
+        return {}
+
+
 def load_catalog() -> list[dict[str, str]]:
     entries: Any = json.loads(CATALOG.read_text(encoding="utf-8"))
     if not isinstance(entries, list):
@@ -335,6 +347,11 @@ def main() -> int:
     parser.add_argument("--gradle", default=None, help="Gradle executable (default: ./gradlew or gradle)")
     parser.add_argument("--report", type=Path, default=DEFAULT_REPORT, help="CSV report output path")
     parser.add_argument("--preflight-only", action="store_true", help="Validate inputs without invoking Gradle")
+    parser.add_argument(
+        "--require-admob",
+        action="store_true",
+        help="Block release builds for apps whose AdMob status is not VERIFIED or PARTIAL",
+    )
     args = parser.parse_args()
 
     if args.build_type == "debug" and args.format != "apk":
@@ -372,9 +389,11 @@ def main() -> int:
     output_dir = args.output_dir if args.output_dir.is_absolute() else ROOT / args.output_dir
     tasks = gradle_tasks_for(args.build_type, args.format)
 
+    admob_statuses = load_admob_status_map()
     rows: list[dict[str, str]] = []
     total = len(selected)
     for index, entry in enumerate(selected, start=1):
+        admob_status = admob_statuses.get(entry["id"], "AWAITING_REGISTRATION")
         targets = expected_target_paths(output_dir, entry, args.build_type, args.format)
         if args.skip_existing and all(path.is_file() for path in targets.values()):
             rows.append(
@@ -385,6 +404,7 @@ def main() -> int:
                     "firebase_project_id": entry["firebaseProjectId"],
                     "firebase_auth_tenant_id": entry["firebaseAuthTenantId"],
                     "firebase_config": "",
+                    "admob_status": admob_status,
                     "status": "SKIPPED",
                     "aab_path": str(targets["aab"].relative_to(ROOT)) if "aab" in targets else "",
                     "apk_path": str(targets["apk"].relative_to(ROOT)) if "apk" in targets else "",
@@ -402,6 +422,8 @@ def main() -> int:
         issues = list(global_issues)
         if firebase_issue:
             issues.append(firebase_issue)
+        if args.require_admob and args.build_type == "release" and admob_status not in ("VERIFIED", "PARTIAL"):
+            issues.append(f"AdMob status is {admob_status} (--require-admob)")
 
         row = {
             "app_config_id": entry["id"],
@@ -410,6 +432,7 @@ def main() -> int:
             "firebase_project_id": entry["firebaseProjectId"],
             "firebase_auth_tenant_id": entry["firebaseAuthTenantId"],
             "firebase_config": str(firebase_config.relative_to(ROOT)) if firebase_config else "",
+            "admob_status": admob_status,
             "status": "BLOCKED" if issues else "PENDING",
             "aab_path": "",
             "apk_path": "",

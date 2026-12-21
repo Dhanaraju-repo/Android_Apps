@@ -44,9 +44,12 @@ object AdMobConsentManager {
     fun initializeMobileAdsIfEligible(context: Context) {
         val applicationContext = context.applicationContext
 
-        // Strictly block initialization for Premium users or when ads are disabled
-        if (SampleData.isUserPremium() || !SubscriptionAdManager.shouldShowAds.value) {
-            Log.d(TAG, "Mobile Ads initialization skipped: User is Premium or ads disabled.")
+        // Strictly block initialization for Premium users, disabled settings, or unregistered apps
+        if (SampleData.isUserPremium() ||
+            !SubscriptionAdManager.shouldShowAds.value ||
+            !SubscriptionAdManager.canInitializeMobileAds()
+        ) {
+            Log.d(TAG, "Mobile Ads initialization skipped: User is Premium, ads disabled, or app awaiting AdMob registration.")
             return
         }
 
@@ -55,10 +58,10 @@ object AdMobConsentManager {
         }
 
         try {
-            val config = SubscriptionAdManager.adConfig.value
-            if (config.isTestMode) {
+            val testDeviceIds = AdMobConfigProvider.testDeviceIds()
+            if (AdMobConfigProvider.isDebugBuild() || testDeviceIds.isNotEmpty()) {
                 val reqConfig = RequestConfiguration.Builder()
-                    .setTestDeviceIds(listOf(com.google.android.gms.ads.AdRequest.DEVICE_ID_EMULATOR))
+                    .setTestDeviceIds(testDeviceIds)
                     .build()
                 MobileAds.setRequestConfiguration(reqConfig)
             }
@@ -66,7 +69,7 @@ object AdMobConsentManager {
             MobileAds.initialize(applicationContext) { initStatus ->
                 _isMobileAdsInitialized.value = true
                 isInitializing.set(false)
-                Log.i(TAG, "Google Mobile Ads SDK successfully initialized. Adapter statuses: ${initStatus.adapterStatusMap.keys}")
+                Log.i(TAG, "Google Mobile Ads SDK initialized (${AdMobConfigProvider.statusSummary()}). Adapters: ${initStatus.adapterStatusMap.keys}")
             }
         } catch (e: Exception) {
             isInitializing.set(false)
@@ -80,49 +83,51 @@ object AdMobConsentManager {
      */
     fun gatherConsent(
         activity: Activity,
-        isTestMode: Boolean = false,
+        isTestMode: Boolean = AdMobConfigProvider.isDebugBuild(),
         onConsentCompleted: (Boolean) -> Unit = {}
     ) {
-        if (SampleData.isUserPremium()) {
-            onConsentCompleted(true)
+        if (SampleData.isUserPremium() || !SubscriptionAdManager.canInitializeMobileAds()) {
+            onConsentCompleted(false)
             return
         }
 
         try {
-            val params = ConsentRequestParameters.Builder()
+            val paramsBuilder = ConsentRequestParameters.Builder()
                 .setTagForUnderAgeOfConsent(false)
-                .build()
 
             val consentInformation = UserMessagingPlatform.getConsentInformation(activity)
             consentInformation.requestConsentInfoUpdate(
                 activity,
-                params,
+                paramsBuilder.build(),
                 {
                     _consentStatus.value = consentInformation.consentStatus
                     UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { formError ->
                         if (formError != null) {
                             Log.w(TAG, "Consent form error: ${formError.message}")
                         }
-                        initializeMobileAdsIfEligible(activity)
+                        if (consentInformation.canRequestAds() || isTestMode) {
+                            initializeMobileAdsIfEligible(activity)
+                        }
                         onConsentCompleted(consentInformation.canRequestAds())
                     }
                 },
                 { requestError ->
                     Log.w(TAG, "Consent info update failed: ${requestError.message}")
-                    initializeMobileAdsIfEligible(activity)
-                    onConsentCompleted(true)
+                    if (isTestMode) {
+                        initializeMobileAdsIfEligible(activity)
+                    }
+                    onConsentCompleted(false)
                 }
             )
         } catch (e: Exception) {
             Log.w(TAG, "UMP consent request exception: ${e.message}")
-            initializeMobileAdsIfEligible(activity)
-            onConsentCompleted(true)
+            onConsentCompleted(false)
         }
     }
 
     fun canRequestAds(context: Context): Boolean {
         if (SampleData.isUserPremium()) return false
-        return SubscriptionAdManager.shouldShowAds.value
+        return SubscriptionAdManager.shouldShowAds.value && SubscriptionAdManager.canInitializeMobileAds()
     }
 }
 

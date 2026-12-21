@@ -295,6 +295,301 @@ tasks.register("verifyFirebaseConfiguration") {
     }
 }
 
+// ============================================================================
+// Central AdMob Configuration (270 Apps, Single Publisher Account)
+// ============================================================================
+data class ResolvedAdMobConfig(
+    val status: String, // "VERIFIED", "PARTIAL", "AWAITING_REGISTRATION", "INVALID"
+    val publisherId: String,
+    val appId: String,
+    val bannerUnitId: String,
+    val interstitialUnitId: String,
+    val rewardedUnitId: String,
+    val nativeUnitId: String,
+    val appOpenUnitId: String,
+    val adsConfigured: Boolean,
+    val testDeviceIds: String,
+    val issues: List<String>
+)
+
+val admobDemoPublisherDigits = "3940256099942544"
+val admobDemoAppId = "ca-app-pub-$admobDemoPublisherDigits~3347511713"
+val admobDemoBannerUnitId = "ca-app-pub-$admobDemoPublisherDigits/6300978111"
+val admobDemoInterstitialUnitId = "ca-app-pub-$admobDemoPublisherDigits/1033173712"
+val admobDemoRewardedUnitId = "ca-app-pub-$admobDemoPublisherDigits/5224354917"
+val admobDemoNativeUnitId = "ca-app-pub-$admobDemoPublisherDigits/2247696110"
+val admobDemoAppOpenUnitId = "ca-app-pub-$admobDemoPublisherDigits/9257395921"
+
+val admobPublisherRegex = Regex("^pub-(\\d{16})$")
+val admobAppIdRegex = Regex("^ca-app-pub-(\\d{16})~(\\d{10})$")
+val admobUnitIdRegex = Regex("^ca-app-pub-(\\d{16})/(\\d{10})$")
+val admobPlaceholderMarkers = listOf("test", "demo", "example", "placeholder", "xxxx", "sample", "fake")
+
+fun isValidProductionAdMobId(value: String, isAppId: Boolean, expectedPublisherDigits: String?): String? {
+    val trimmed = value.trim()
+    if (trimmed.isEmpty()) return "blank"
+    val lower = trimmed.lowercase()
+    if (admobPlaceholderMarkers.any { lower.contains(it) }) return "contains placeholder marker"
+    val match = (if (isAppId) admobAppIdRegex else admobUnitIdRegex).matchEntire(trimmed)
+        ?: return "invalid format"
+    val pubDigits = match.groupValues[1]
+    val suffix = match.groupValues[2]
+    if (pubDigits == admobDemoPublisherDigits) return "uses forbidden Google demo publisher ID"
+    if (pubDigits.all { it == '0' } || suffix.all { it == '0' } || suffix == "1234567890") {
+        return "uses dummy/zero sequence"
+    }
+    if (!expectedPublisherDigits.isNullOrBlank() && pubDigits != expectedPublisherDigits) {
+        return "publisher $pubDigits does not match central publisher $expectedPublisherDigits"
+    }
+    return null
+}
+
+@Suppress("UNCHECKED_CAST")
+fun resolveTenantAdMobConfig(tenant: TenantBuildIdentity): ResolvedAdMobConfig {
+    val registryFile = file("admob-configs/admob_registry.json")
+    val envTestDevices = providers.gradleProperty("ADMOB_TEST_DEVICE_IDS")
+        .orElse(providers.environmentVariable("ADMOB_TEST_DEVICE_IDS"))
+        .orNull
+        .orEmpty()
+        .split(',')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+
+    if (!registryFile.isFile) {
+        return ResolvedAdMobConfig(
+            status = "AWAITING_REGISTRATION",
+            publisherId = "",
+            appId = "",
+            bannerUnitId = "",
+            interstitialUnitId = "",
+            rewardedUnitId = "",
+            nativeUnitId = "",
+            appOpenUnitId = "",
+            adsConfigured = false,
+            testDeviceIds = envTestDevices.joinToString(","),
+            issues = listOf("Registry file missing: ${registryFile.path}")
+        )
+    }
+
+    val parsed = try {
+        groovy.json.JsonSlurper().parse(registryFile) as? Map<String, Any?>
+    } catch (e: Exception) {
+        return ResolvedAdMobConfig(
+            status = "INVALID",
+            publisherId = "",
+            appId = "",
+            bannerUnitId = "",
+            interstitialUnitId = "",
+            rewardedUnitId = "",
+            nativeUnitId = "",
+            appOpenUnitId = "",
+            adsConfigured = false,
+            testDeviceIds = envTestDevices.joinToString(","),
+            issues = listOf("Failed to parse admob_registry.json: ${e.message}")
+        )
+    } ?: emptyMap()
+
+    val publisherId = (parsed["publisherId"] as? String)?.trim().orEmpty()
+    val registryTestDevices = (parsed["testDeviceIds"] as? List<*>)
+        .orEmpty()
+        .mapNotNull { (it as? String)?.trim()?.takeIf(String::isNotEmpty) }
+    val allTestDevices = (registryTestDevices + envTestDevices).distinct().joinToString(",")
+
+    val apps = (parsed["apps"] as? List<Map<String, Any?>>).orEmpty()
+    val entry = apps.firstOrNull { (it["id"] as? String)?.trim() == tenant.id }
+        ?: apps.firstOrNull { (it["package"] as? String)?.trim() == tenant.packageName }
+
+    if (entry == null) {
+        return ResolvedAdMobConfig(
+            status = "AWAITING_REGISTRATION",
+            publisherId = publisherId,
+            appId = "",
+            bannerUnitId = "",
+            interstitialUnitId = "",
+            rewardedUnitId = "",
+            nativeUnitId = "",
+            appOpenUnitId = "",
+            adsConfigured = false,
+            testDeviceIds = allTestDevices,
+            issues = listOf("Tenant '${tenant.id}' (${tenant.packageName}) not found in admob_registry.json")
+        )
+    }
+
+    val issues = mutableListOf<String>()
+    val entryPackage = (entry["package"] as? String)?.trim().orEmpty()
+    if (entryPackage.isNotEmpty() && entryPackage != tenant.packageName) {
+        issues += "Package mismatch in admob_registry.json: expected '${tenant.packageName}', found '$entryPackage'"
+    }
+
+    val adsEnabledFlag = (entry["adsEnabled"] as? Boolean) ?: false
+    val rawAppId = (entry["admobAppId"] as? String)?.trim().orEmpty()
+    val rawBanner = (entry["bannerUnitId"] as? String)?.trim().orEmpty()
+    val rawInterstitial = (entry["interstitialUnitId"] as? String)?.trim().orEmpty()
+    val rawRewarded = (entry["rewardedUnitId"] as? String)?.trim().orEmpty()
+    val rawNative = (entry["nativeUnitId"] as? String)?.trim().orEmpty()
+    val rawAppOpen = (entry["appOpenUnitId"] as? String)?.trim().orEmpty()
+
+    if (!adsEnabledFlag && rawAppId.isEmpty()) {
+        return ResolvedAdMobConfig(
+            status = "AWAITING_REGISTRATION",
+            publisherId = publisherId,
+            appId = "",
+            bannerUnitId = "",
+            interstitialUnitId = "",
+            rewardedUnitId = "",
+            nativeUnitId = "",
+            appOpenUnitId = "",
+            adsConfigured = false,
+            testDeviceIds = allTestDevices,
+            issues = issues
+        )
+    }
+
+    val expectedPubDigits = if (publisherId.isNotEmpty()) {
+        val m = admobPublisherRegex.matchEntire(publisherId)
+        if (m == null) {
+            issues += "Invalid central publisherId format: '$publisherId'"
+            null
+        } else if (m.groupValues[1] == admobDemoPublisherDigits) {
+            issues += "Central publisherId cannot be Google demo ID"
+            null
+        } else {
+            m.groupValues[1]
+        }
+    } else {
+        null
+    }
+
+    // Check uniqueness across all 270 apps
+    val appIdOwners = mutableMapOf<String, MutableList<String>>()
+    val unitIdOwners = mutableMapOf<String, MutableList<String>>()
+    apps.forEach { a ->
+        val aid = (a["id"] as? String)?.trim().orEmpty()
+        val appAdId = (a["admobAppId"] as? String)?.trim().orEmpty()
+        if (appAdId.isNotEmpty()) appIdOwners.getOrPut(appAdId) { mutableListOf() }.add(aid)
+        listOf("bannerUnitId", "interstitialUnitId", "rewardedUnitId", "nativeUnitId", "appOpenUnitId").forEach { key ->
+            val u = (a[key] as? String)?.trim().orEmpty()
+            if (u.isNotEmpty()) unitIdOwners.getOrPut(u) { mutableListOf() }.add("$aid:$key")
+        }
+    }
+
+    val appIdErr = isValidProductionAdMobId(rawAppId, isAppId = true, expectedPublisherDigits = expectedPubDigits)
+    if (appIdErr != null) {
+        issues += "admobAppId is invalid ($appIdErr)"
+    } else if ((appIdOwners[rawAppId]?.size ?: 0) > 1) {
+        issues += "admobAppId is duplicated across apps: ${appIdOwners[rawAppId]}"
+    }
+
+    val validAppPubDigits = admobAppIdRegex.matchEntire(rawAppId)?.groupValues?.get(1) ?: expectedPubDigits
+    fun validateUnitOrBlank(fieldName: String, value: String): String {
+        if (value.isEmpty()) return ""
+        val err = isValidProductionAdMobId(value, isAppId = false, expectedPublisherDigits = validAppPubDigits)
+        if (err != null) {
+            issues += "$fieldName is invalid ($err)"
+            return ""
+        }
+        if ((unitIdOwners[value]?.size ?: 0) > 1) {
+            issues += "$fieldName is duplicated across apps/formats: ${unitIdOwners[value]}"
+            return ""
+        }
+        return value
+    }
+
+    val validBanner = validateUnitOrBlank("bannerUnitId", rawBanner)
+    val validInterstitial = validateUnitOrBlank("interstitialUnitId", rawInterstitial)
+    val validRewarded = validateUnitOrBlank("rewardedUnitId", rawRewarded)
+    val validNative = validateUnitOrBlank("nativeUnitId", rawNative)
+    val validAppOpen = validateUnitOrBlank("appOpenUnitId", rawAppOpen)
+
+    val appConfigured = adsEnabledFlag && appIdErr == null && (appIdOwners[rawAppId]?.size ?: 0) <= 1 && issues.none { it.startsWith("Package mismatch") || it.startsWith("Invalid central") || it.startsWith("Central publisherId") }
+    val coreFormatsCount = listOf(validBanner, validInterstitial, validRewarded, validNative).count { it.isNotEmpty() }
+    val status = when {
+        issues.isNotEmpty() -> "INVALID"
+        !adsEnabledFlag -> "AWAITING_REGISTRATION"
+        appConfigured && coreFormatsCount == 4 -> "VERIFIED"
+        appConfigured -> "PARTIAL"
+        else -> "AWAITING_REGISTRATION"
+    }
+
+    return ResolvedAdMobConfig(
+        status = status,
+        publisherId = publisherId,
+        appId = if (appConfigured) rawAppId else "",
+        bannerUnitId = if (appConfigured) validBanner else "",
+        interstitialUnitId = if (appConfigured) validInterstitial else "",
+        rewardedUnitId = if (appConfigured) validRewarded else "",
+        nativeUnitId = if (appConfigured) validNative else "",
+        appOpenUnitId = if (appConfigured) validAppOpen else "",
+        adsConfigured = appConfigured,
+        testDeviceIds = allTestDevices,
+        issues = issues
+    )
+}
+
+val selectedAdMobConfig = resolveTenantAdMobConfig(selectedTenant)
+
+fun generateAdMobManifestOverlay(buildType: String, appId: String): File {
+    val overlayFile = project.file("build/generated/admob-manifest/$buildType/AndroidManifest.xml")
+    overlayFile.parentFile.mkdirs()
+    val metaBlock = if (appId.isNotBlank()) {
+        """
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="$appId" />"""
+    } else {
+        "        <!-- AdMob awaiting registration: APPLICATION_ID intentionally omitted for Release safety -->"
+    }
+    overlayFile.writeText(
+        """<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+$metaBlock
+    </application>
+</manifest>
+"""
+    )
+    return overlayFile
+}
+
+val debugAdMobManifestOverlay = generateAdMobManifestOverlay("debug", admobDemoAppId)
+val releaseAdMobManifestOverlay = generateAdMobManifestOverlay(
+    "release",
+    if (selectedAdMobConfig.adsConfigured) selectedAdMobConfig.appId else ""
+)
+
+tasks.register("verifyAdMobConfiguration") {
+    group = "verification"
+    description = "Validates per-app Google AdMob configuration for the selected tenant app."
+    doLast {
+        println("==================================================")
+        println("  ADMOB CONFIGURATION VERIFICATION")
+        println("==================================================")
+        println("App ID:          ${selectedTenant.id}")
+        println("Package Name:    ${selectedTenant.packageName}")
+        println("Publisher ID:    ${selectedAdMobConfig.publisherId.ifBlank { "(not configured yet)" }}")
+        println("AdMob Status:    ${selectedAdMobConfig.status}")
+        println("Release App ID:  ${selectedAdMobConfig.appId.ifBlank { "(none — ads safely disabled)" }}")
+        println("Banner Unit:     ${selectedAdMobConfig.bannerUnitId.ifBlank { "(disabled)" }}")
+        println("Interstitial:    ${selectedAdMobConfig.interstitialUnitId.ifBlank { "(disabled)" }}")
+        println("Rewarded Unit:   ${selectedAdMobConfig.rewardedUnitId.ifBlank { "(disabled)" }}")
+        println("Native Unit:     ${selectedAdMobConfig.nativeUnitId.ifBlank { "(disabled)" }}")
+        println("App Open Unit:   ${selectedAdMobConfig.appOpenUnitId.ifBlank { "(disabled)" }}")
+        if (selectedAdMobConfig.issues.isNotEmpty()) {
+            println("Issues:")
+            selectedAdMobConfig.issues.forEach { println(" - $it") }
+        }
+        val strict = providers.gradleProperty("strictAdMobValidation").orNull == "true"
+        if (strict && selectedAdMobConfig.status != "VERIFIED" && selectedAdMobConfig.status != "PARTIAL") {
+            throw GradleException(
+                "FATAL (Strict AdMob): ${selectedTenant.id} is ${selectedAdMobConfig.status}. " +
+                    selectedAdMobConfig.issues.joinToString("; ")
+            )
+        }
+        println("Debug Mode:      ALWAYS uses official Google demo IDs (never live ads)")
+        println("==================================================")
+    }
+}
+
 
 val versionPropsFile = rootProject.file("version.properties")
 val versionProps = Properties().apply {
@@ -346,11 +641,12 @@ val configuredKeyAlias = providers.gradleProperty("KEY_ALIAS")
     ?: keystoreProps.getProperty("keyAlias")?.trim()?.takeIf { it.isNotEmpty() }
     ?: "upload"
 
-val hasCustomReleaseKeystore = file(configuredKeystorePath).isFile &&
+val resolvedReleaseKeystoreFile = rootProject.file(configuredKeystorePath)
+val hasCustomReleaseKeystore = resolvedReleaseKeystoreFile.isFile &&
     !configuredStorePassword.isNullOrBlank() &&
     !configuredKeyPassword.isNullOrBlank()
 
-val releaseKeystorePath = configuredKeystorePath
+val releaseKeystorePath = resolvedReleaseKeystoreFile.path
 val releaseStorePassword = configuredStorePassword.orEmpty()
 val releaseKeyPassword = configuredKeyPassword.orEmpty()
 val releaseKeyAlias = configuredKeyAlias ?: "upload"
@@ -428,7 +724,7 @@ android {
             enableV2Signing = true
         }
         create("release") {
-            storeFile = file(releaseKeystorePath)
+            storeFile = resolvedReleaseKeystoreFile
             storePassword = releaseStorePassword
             keyAlias = releaseKeyAlias
             keyPassword = releaseKeyPassword
@@ -443,6 +739,18 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
             signingConfig = signingConfigs.getByName("debug")
+
+            // Debug/Dev builds ALWAYS use official Google demo IDs and test devices
+            buildConfigField("boolean", "ADMOB_USE_TEST_MODE", "true")
+            buildConfigField("boolean", "ADMOB_ADS_CONFIGURED", "true")
+            buildConfigField("String", "ADMOB_PUBLISHER_ID", "\"pub-$admobDemoPublisherDigits\"")
+            buildConfigField("String", "ADMOB_APP_ID", "\"$admobDemoAppId\"")
+            buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"$admobDemoBannerUnitId\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT_ID", "\"$admobDemoInterstitialUnitId\"")
+            buildConfigField("String", "ADMOB_REWARDED_UNIT_ID", "\"$admobDemoRewardedUnitId\"")
+            buildConfigField("String", "ADMOB_NATIVE_UNIT_ID", "\"$admobDemoNativeUnitId\"")
+            buildConfigField("String", "ADMOB_APP_OPEN_UNIT_ID", "\"$admobDemoAppOpenUnitId\"")
+            buildConfigField("String", "ADMOB_TEST_DEVICE_IDS", "\"${selectedAdMobConfig.testDeviceIds}\"")
         }
         release {
             isMinifyEnabled = true
@@ -452,6 +760,27 @@ android {
                 "proguard-rules.pro"
             )
             signingConfig = signingConfigs.getByName("release")
+
+            // Release builds use ONLY verified, unique, non-demo app-specific IDs (or "" when disabled)
+            buildConfigField("boolean", "ADMOB_USE_TEST_MODE", "false")
+            buildConfigField("boolean", "ADMOB_ADS_CONFIGURED", "${selectedAdMobConfig.adsConfigured}")
+            buildConfigField("String", "ADMOB_PUBLISHER_ID", "\"${selectedAdMobConfig.publisherId}\"")
+            buildConfigField("String", "ADMOB_APP_ID", "\"${selectedAdMobConfig.appId}\"")
+            buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"${selectedAdMobConfig.bannerUnitId}\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT_ID", "\"${selectedAdMobConfig.interstitialUnitId}\"")
+            buildConfigField("String", "ADMOB_REWARDED_UNIT_ID", "\"${selectedAdMobConfig.rewardedUnitId}\"")
+            buildConfigField("String", "ADMOB_NATIVE_UNIT_ID", "\"${selectedAdMobConfig.nativeUnitId}\"")
+            buildConfigField("String", "ADMOB_APP_OPEN_UNIT_ID", "\"${selectedAdMobConfig.appOpenUnitId}\"")
+            buildConfigField("String", "ADMOB_TEST_DEVICE_IDS", "\"${selectedAdMobConfig.testDeviceIds}\"")
+        }
+    }
+
+    sourceSets {
+        getByName("debug") {
+            manifest.srcFile(debugAdMobManifestOverlay)
+        }
+        getByName("release") {
+            manifest.srcFile(releaseAdMobManifestOverlay)
         }
     }
 
@@ -515,7 +844,7 @@ val safeTenantName = selectedTenant.name.lowercase()
     .trim('-')
 val tenantOutputDirectory =
     "outputs/tenant-aab/${safeTenantName}__${selectedTenant.packageName}"
-val expectedReleaseKeystore = file(configuredKeystorePath)
+val expectedReleaseKeystore = resolvedReleaseKeystoreFile
 
 val validateTenantReleaseSigning = tasks.register("validateTenantReleaseSigning") {
     group = "verification"

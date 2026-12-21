@@ -19,8 +19,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.data.SampleData
 import com.example.ui.components.GoogleAdBanner
+import com.example.util.AdMobConfigProvider
 import com.example.util.AdMobConsentManager
 import com.example.util.AdPlacement
 import com.example.util.SubscriptionAdManager
@@ -96,13 +98,19 @@ fun AdminAdMonetizationTabContent() {
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Current App: $selectedAppScope • Provider: ${adConfig.adProvider} • Global Ads Enabled: ${adConfig.isAdsGloballyEnabledForFreeUsers}",
+                    text = "App: $selectedAppScope (${BuildConfig.APPLICATION_ID}) • Provider: ${adConfig.adProvider}",
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
                 )
                 Text(
-                    text = "SDK Initialized: $isSdkInit • Rewarded Ad Ready: $isRewardedReady • Premium Guarantee: 100% Ad-Free",
+                    text = "Build AdMob Mode: ${AdMobConfigProvider.statusSummary()}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (AdMobConfigProvider.isDebugBuild()) Color(0xFFB45309) else Color(0xFF1E40AF)
+                )
+                Text(
+                    text = "SDK Initialized: $isSdkInit • Rewarded Ready: $isRewardedReady • Premium Guarantee: 100% Ad-Free",
                     fontSize = 11.sp,
                     color = Color(0xFF475569)
                 )
@@ -280,17 +288,64 @@ fun AdminAdMonetizationTabContent() {
 
                         Button(
                             onClick = {
+                                val allowDemo = AdMobConfigProvider.isDebugBuild()
+                                val expectedPub = AdMobConfigProvider.expectedPublisherId()
+                                val trimmedAppId = appIdText.trim()
+                                val trimmedBanner = bannerUnitText.trim()
+                                val trimmedNative = nativeUnitText.trim()
+                                val trimmedInterstitial = interstitialUnitText.trim()
+                                val trimmedRewarded = rewardedUnitText.trim()
+                                val trimmedAppOpen = appOpenUnitText.trim()
+
+                                if (!allowDemo && trimmedAppId.isNotEmpty()) {
+                                    val appCheck = AdMobConfigProvider.validateAppId(
+                                        appId = trimmedAppId,
+                                        allowDemo = false,
+                                        expectedPublisherId = expectedPub
+                                    )
+                                    if (!appCheck.isValid) {
+                                        Toast.makeText(context, "Invalid AdMob App ID: ${appCheck.reason}", Toast.LENGTH_LONG).show()
+                                        return@Button
+                                    }
+                                    if (BuildConfig.ADMOB_APP_ID.isNotBlank() && trimmedAppId != BuildConfig.ADMOB_APP_ID) {
+                                        Toast.makeText(context, "Release App ID must match AndroidManifest (${BuildConfig.ADMOB_APP_ID})", Toast.LENGTH_LONG).show()
+                                        return@Button
+                                    }
+                                }
+
+                                val unitEntries = listOf(
+                                    "Banner" to trimmedBanner,
+                                    "Native" to trimmedNative,
+                                    "Interstitial" to trimmedInterstitial,
+                                    "Rewarded" to trimmedRewarded,
+                                    "App Open" to trimmedAppOpen
+                                )
+                                for ((label, value) in unitEntries) {
+                                    if (value.isNotEmpty()) {
+                                        val check = AdMobConfigProvider.validateUnitId(
+                                            unitId = value,
+                                            allowDemo = allowDemo,
+                                            expectedPublisherId = expectedPub,
+                                            expectedAppId = if (allowDemo) "" else BuildConfig.ADMOB_APP_ID
+                                        )
+                                        if (!check.isValid) {
+                                            Toast.makeText(context, "Invalid $label Unit ID: ${check.reason}", Toast.LENGTH_LONG).show()
+                                            return@Button
+                                        }
+                                    }
+                                }
+
                                 val updated = adConfig.copy(
                                     adProvider = providerState,
-                                    androidAppId = appIdText.trim(),
-                                    adMobBannerUnitId = bannerUnitText.trim(),
-                                    adMobNativeUnitId = nativeUnitText.trim(),
-                                    adMobInterstitialUnitId = interstitialUnitText.trim(),
-                                    adMobRewardedUnitId = rewardedUnitText.trim(),
-                                    adMobAppOpenUnitId = appOpenUnitText.trim()
+                                    androidAppId = trimmedAppId,
+                                    adMobBannerUnitId = trimmedBanner,
+                                    adMobNativeUnitId = trimmedNative,
+                                    adMobInterstitialUnitId = trimmedInterstitial,
+                                    adMobRewardedUnitId = trimmedRewarded,
+                                    adMobAppOpenUnitId = trimmedAppOpen
                                 )
                                 SubscriptionAdManager.updateAdConfig(updated, context, selectedAppScope)
-                                Toast.makeText(context, "Saved Admob Configuration for $selectedAppScope!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Saved AdMob Configuration for $selectedAppScope!", Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
                             modifier = Modifier.fillMaxWidth()
