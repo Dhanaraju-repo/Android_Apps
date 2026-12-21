@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -617,19 +618,38 @@ fun PremiumTopBar(
                                 horizontalArrangement = rowHorizontalArrangement
                             ) {
                                 if (!isCustom || config.textAlignment.equals("CENTER", ignoreCase = true)) {
+                                    val emblemContainerSize = if (isVeryNarrow) 20.dp else if (isMobileScreen) 24.dp else 30.dp
+                                    val emblemIconSize = if (isVeryNarrow) 13.dp else if (isMobileScreen) 15.dp else 19.dp
+                                    val isDarkPill = isCustom && resolvedPillBg.luminance() < 0.4f
+                                    val emblemBrush = if (isDarkPill) {
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFFFFD54F), Color(0xFFF59E0B))
+                                        )
+                                    } else {
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFFD97706), Color(0xFFB45309), Color(0xFF92400E))
+                                        )
+                                    }
+                                    val emblemBorderColor = if (isDarkPill) Color(0xFFFFF8E1) else Color(0xFFFCD34D)
+                                    val emblemIconTint = if (isDarkPill) Color(0xFF451A03) else Color.White
+
                                     Box(
                                         modifier = Modifier
-                                            .size(if (isVeryNarrow) 18.dp else if (isMobileScreen) 22.dp else 28.dp)
-                                            .padding(end = 3.dp),
+                                            .size(emblemContainerSize)
+                                            .shadow(elevation = 1.5.dp, shape = CircleShape)
+                                            .clip(CircleShape)
+                                            .background(emblemBrush)
+                                            .border(BorderStroke(1.dp, emblemBorderColor), CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.AutoAwesome,
                                             contentDescription = "Academic Emblem",
-                                            tint = if (isCustom) resolvedPillBorder else Color(0xFFE5A100),
-                                            modifier = Modifier.fillMaxSize()
+                                            tint = emblemIconTint,
+                                            modifier = Modifier.size(emblemIconSize)
                                         )
                                     }
+                                    Spacer(modifier = Modifier.width(if (isVeryNarrow) 4.dp else 6.dp))
                                 }
 
                                 val highlightBg = if (isCustom && config.titleTextHighlightColorHex.isNotBlank() && config.titleTextHighlightOpacity > 0f) {
@@ -761,8 +781,8 @@ fun PremiumTopBar(
                                     Icon(
                                         imageVector = getTopBarIconByName(config.iconSelectionPremium, Icons.Default.WorkspacePremium),
                                         contentDescription = "Premium Crown",
-                                        tint = resolvedPremiumText,
-                                        modifier = Modifier.size(if (isVeryNarrow) 11.dp else if (isMobileScreen) 13.dp else 15.dp)
+                                        tint = if (isCustom) resolvedPremiumText else Color(0xFFFFF3B0),
+                                        modifier = Modifier.size(if (isVeryNarrow) 13.dp else if (isMobileScreen) 15.dp else 17.dp)
                                     )
                                     Text(
                                         text = resolvedPremiumLabel.take(9).uppercase(),
