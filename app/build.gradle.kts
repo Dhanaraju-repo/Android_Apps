@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesTask
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
@@ -458,9 +459,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    kotlinOptions {
-        jvmTarget = "11"
-    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -472,6 +470,12 @@ android {
                 testTask.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
             }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_11)
     }
 }
 
@@ -579,7 +583,7 @@ dependencies {
 
     // Play Billing & Payments
     implementation(libs.billing.ktx)
-    implementation("com.razorpay:checkout:1.6.40")
+    implementation(libs.razorpay.checkout)
     implementation("com.cashfree.pg:api:2.6.1")
 
     // Retrofit, OkHttp, Moshi, Gson
