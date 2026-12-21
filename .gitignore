@@ -43,3 +43,7 @@ jdk*/
 jdk-*/oracleJdk-27/
 *.log
 *.lnk
+# AdMob OAuth credentials
+secure-config/
+token.json
+admob-token.json

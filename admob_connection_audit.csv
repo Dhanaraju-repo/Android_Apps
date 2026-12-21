@@ -1,0 +1,13 @@
+﻿record_type,oauth_authenticated,api_availability,publisher_account_retrieved,account_count,app_count,expected_account,authorized_account,reauthorization_attempted,reauthorization_succeeded,replacement_token_saved,previous_token_preserved,http_method,endpoint,response_collection,pages,account_name,publisher_id,app_name,app_id,ad_unit_id,platform,http_status,error_reason,error_message
+connection_summary,True,available,True,1,1,sobhadhanaraju1@gmail.com,Not exposed by requested scope,True,True,True,False,,,,,,,,,,,,,
+publisher_account,,,,,,,,,,,,,,,,accounts/pub-3955274649048436,pub-3955274649048436,,,,,,,
+app,,,,,,,,,,,,,,,,accounts/pub-3955274649048436,pub-3955274649048436,APPSC GROUP 2,ca-app-pub-3955274649048436~5487222121,,ANDROID,,,
+local_admob_id,,,,,,,,,,,,,,,,,,app/src/main/AndroidManifest.xml,ca-app-pub-3940256099942544~3347511713,,sample/test ID,,,
+local_admob_id,,,,,,,,,,,,,,,,,,app/src/main/java/com/example/util/SubscriptionAdManager.kt,,ca-app-pub-3940256099942544/1033173712,sample/test ID,,,
+local_admob_id,,,,,,,,,,,,,,,,,,app/src/main/java/com/example/util/SubscriptionAdManager.kt,,ca-app-pub-3940256099942544/2247696110,sample/test ID,,,
+local_admob_id,,,,,,,,,,,,,,,,,,app/src/main/java/com/example/util/SubscriptionAdManager.kt,,ca-app-pub-3940256099942544/5224354917,sample/test ID,,,
+local_admob_id,,,,,,,,,,,,,,,,,,app/src/main/java/com/example/util/SubscriptionAdManager.kt,,ca-app-pub-3940256099942544/6300978111,sample/test ID,,,
+local_admob_id,,,,,,,,,,,,,,,,,,app/src/main/java/com/example/util/SubscriptionAdManager.kt,,ca-app-pub-3940256099942544/9257395921,sample/test ID,,,
+local_admob_id,,,,,,,,,,,,,,,,,,app/src/main/java/com/example/util/SubscriptionAdManager.kt,ca-app-pub-3940256099942544~3347511713,,sample/test ID,,,
+api_request,,,,,,,,,,,,GET,https://admob.googleapis.com/v1/accounts,account,1,,,,,,,,,
+api_request,,,,,,,,,,,,GET,https://admob.googleapis.com/v1/accounts/pub-3955274649048436/apps,apps,1,,,,,,,,,
