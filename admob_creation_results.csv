@@ -1,0 +1,2 @@
+registry_id,app_display_name,package_name,result,admob_app_id,registration_timestamp,batch_number,note
+andhra-pradesh-ap-tet,AP TET,com.independent.examapps.andhrapradesh.aptet,FAILED,,,1,PERMISSION_DENIED: The caller does not have permission

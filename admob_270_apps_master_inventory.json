@@ -1,0 +1,5814 @@
+{
+  "generatedAt": "2026-12-21T09:06:46.452463+00:00",
+  "registryPath": "app/src/main/assets/apps_config.json",
+  "registryCount": 270,
+  "uniqueIdentityCount": 270,
+  "uniquePackageCount": 270,
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/admob.monetization",
+    "https://www.googleapis.com/auth/admob.readonly"
+  ],
+  "readOnlyTokenPreserved": true,
+  "monetizationTokenSaved": true,
+  "publisherAccountVerified": true,
+  "remoteApps": [
+    {
+      "name": "accounts/pub-3955274649048436/apps/5487222121",
+      "appId": "ca-app-pub-3955274649048436~5487222121",
+      "platform": "ANDROID",
+      "manualAppInfo": {
+        "displayName": "APPSC GROUP 2"
+      },
+      "appApprovalState": "ACTION_REQUIRED",
+      "accountName": "accounts/pub-3955274649048436",
+      "publisherId": "pub-3955274649048436"
+    }
+  ],
+  "existingAdUnits": [
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/1376586720",
+      "adUnitId": "ca-app-pub-3955274649048436/1376586720",
+      "appId": "ca-app-pub-3955274649048436~5487222121",
+      "displayName": "APPSC_Group2_Rewarded interstitial",
+      "adFormat": "REWARDED_INTERSTITIAL",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ],
+      "rewardSettings": {
+        "unitAmount": "10",
+        "unitType": "Reward"
+      }
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/2846773035",
+      "adUnitId": "ca-app-pub-3955274649048436/2846773035",
+      "appId": "ca-app-pub-3955274649048436~5487222121",
+      "displayName": "APPSC_Group2_Banner",
+      "adFormat": "BANNER",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ]
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/3365647784",
+      "adUnitId": "ca-app-pub-3955274649048436/3365647784",
+      "appId": "ca-app-pub-3955274649048436~5487222121",
+      "displayName": "APPSC_Group2_Interstitial",
+      "adFormat": "INTERSTITIAL",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ]
+    }
+  ],
+  "inventory": [
+    {
+      "registryId": "andhra-pradesh-ap-tet",
+      "displayName": "AP TET",
+      "packageName": "com.independent.examapps.andhrapradesh.aptet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "AP TET"
+        }
+      }
+    },
+    {
+      "registryId": "andhra-pradesh-ap-dsc",
+      "displayName": "AP DSC",
+      "packageName": "com.independent.examapps.andhrapradesh.apdsc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "AP DSC"
+        }
+      }
+    },
+    {
+      "registryId": "andhra-pradesh-appsc-group-1",
+      "displayName": "APPSC Group 1",
+      "packageName": "com.independent.examapps.andhrapradesh.appscgroup1",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "APPSC Group 1"
+        }
+      }
+    },
+    {
+      "registryId": "andhra-pradesh-appsc-group-2",
+      "displayName": "APPSC Group 2",
+      "packageName": "com.independent.examapps.andhrapradesh.appscgroup2",
+      "platform": "ANDROID",
+      "registrationStatus": "REGISTERED",
+      "admobAppId": "ca-app-pub-3955274649048436~5487222121",
+      "remoteDisplayName": "APPSC GROUP 2",
+      "remotePackageName": "",
+      "proposedRegistration": "EXISTING",
+      "packageSentToAdMob": false,
+      "planStatus": "PRESERVED_EXISTING",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": null
+    },
+    {
+      "registryId": "andhra-pradesh-appsc-group-3",
+      "displayName": "APPSC Group 3",
+      "packageName": "com.independent.examapps.andhrapradesh.appscgroup3",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "APPSC Group 3"
+        }
+      }
+    },
+    {
+      "registryId": "andhra-pradesh-appsc-group-4",
+      "displayName": "APPSC Group 4",
+      "packageName": "com.independent.examapps.andhrapradesh.appscgroup4",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "APPSC Group 4"
+        }
+      }
+    },
+    {
+      "registryId": "andhra-pradesh-ap-police-constable",
+      "displayName": "AP Police Constable",
+      "packageName": "com.independent.examapps.andhrapradesh.appoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "AP Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "andhra-pradesh-ap-police-si",
+      "displayName": "AP Police SI",
+      "packageName": "com.independent.examapps.andhrapradesh.appolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "AP Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "andhra-pradesh-ap-forest-beat-officer",
+      "displayName": "AP Forest Beat Officer",
+      "packageName": "com.independent.examapps.andhrapradesh.apforestbeatofficer",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "AP Forest Beat Officer"
+        }
+      }
+    },
+    {
+      "registryId": "andhra-pradesh-ap-forest-section-officer",
+      "displayName": "AP Forest Section Officer",
+      "packageName": "com.independent.examapps.andhrapradesh.apforestsectionofficer",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "AP Forest Section Officer"
+        }
+      }
+    },
+    {
+      "registryId": "andhra-pradesh-ap-grama-ward-sachivalayam",
+      "displayName": "AP Grama/Ward Sachivalayam",
+      "packageName": "com.independent.examapps.andhrapradesh.apgramawardsachivalayam",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "AP Grama/Ward Sachivalayam"
+        }
+      }
+    },
+    {
+      "registryId": "andhra-pradesh-ap-panchayat-secretary",
+      "displayName": "AP Panchayat Secretary",
+      "packageName": "com.independent.examapps.andhrapradesh.appanchayatsecretary",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "AP Panchayat Secretary"
+        }
+      }
+    },
+    {
+      "registryId": "telangana-tg-tet",
+      "displayName": "TG TET",
+      "packageName": "com.independent.examapps.telangana.tgtet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TG TET"
+        }
+      }
+    },
+    {
+      "registryId": "telangana-tg-dsc",
+      "displayName": "TG DSC",
+      "packageName": "com.independent.examapps.telangana.tgdsc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TG DSC"
+        }
+      }
+    },
+    {
+      "registryId": "telangana-tgpsc-group-1",
+      "displayName": "TGPSC Group 1",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup1",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TGPSC Group 1"
+        }
+      }
+    },
+    {
+      "registryId": "telangana-tgpsc-group-2",
+      "displayName": "TGPSC Group 2",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup2",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TGPSC Group 2"
+        }
+      }
+    },
+    {
+      "registryId": "telangana-tgpsc-group-3",
+      "displayName": "TGPSC Group 3",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup3",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TGPSC Group 3"
+        }
+      }
+    },
+    {
+      "registryId": "telangana-tgpsc-group-4",
+      "displayName": "TGPSC Group 4",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup4",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TGPSC Group 4"
+        }
+      }
+    },
+    {
+      "registryId": "telangana-telangana-police-constable",
+      "displayName": "Telangana Police Constable",
+      "packageName": "com.independent.examapps.telangana.telanganapoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Telangana Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "telangana-telangana-police-si",
+      "displayName": "Telangana Police SI",
+      "packageName": "com.independent.examapps.telangana.telanganapolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Telangana Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "telangana-telangana-forest-beat-officer",
+      "displayName": "Telangana Forest Beat Officer",
+      "packageName": "com.independent.examapps.telangana.telanganaforestbeatofficer",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Telangana Forest Beat Officer"
+        }
+      }
+    },
+    {
+      "registryId": "telangana-telangana-forest-section-officer",
+      "displayName": "Telangana Forest Section Officer",
+      "packageName": "com.independent.examapps.telangana.telanganaforestsectionofficer",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Telangana Forest Section Officer"
+        }
+      }
+    },
+    {
+      "registryId": "karnataka-kartet",
+      "displayName": "KARTET",
+      "packageName": "com.independent.examapps.karnataka.kartet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "KARTET"
+        }
+      }
+    },
+    {
+      "registryId": "karnataka-karnataka-teacher-recruitment",
+      "displayName": "Karnataka Teacher Recruitment",
+      "packageName": "com.independent.examapps.karnataka.karnatakateacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Karnataka Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "karnataka-kpsc-group-a",
+      "displayName": "KPSC Group A",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupa",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "KPSC Group A"
+        }
+      }
+    },
+    {
+      "registryId": "karnataka-kpsc-group-b",
+      "displayName": "KPSC Group B",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupb",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "KPSC Group B"
+        }
+      }
+    },
+    {
+      "registryId": "karnataka-kpsc-group-c",
+      "displayName": "KPSC Group C",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "KPSC Group C"
+        }
+      }
+    },
+    {
+      "registryId": "karnataka-karnataka-police-constable",
+      "displayName": "Karnataka Police Constable",
+      "packageName": "com.independent.examapps.karnataka.karnatakapoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Karnataka Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "karnataka-karnataka-police-si",
+      "displayName": "Karnataka Police SI",
+      "packageName": "com.independent.examapps.karnataka.karnatakapolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Karnataka Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "karnataka-karnataka-forest-guard",
+      "displayName": "Karnataka Forest Guard",
+      "packageName": "com.independent.examapps.karnataka.karnatakaforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Karnataka Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "karnataka-karnataka-forest-officer",
+      "displayName": "Karnataka Forest Officer",
+      "packageName": "com.independent.examapps.karnataka.karnatakaforestofficer",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Karnataka Forest Officer"
+        }
+      }
+    },
+    {
+      "registryId": "karnataka-karnataka-pdo",
+      "displayName": "Karnataka PDO",
+      "packageName": "com.independent.examapps.karnataka.karnatakapdo",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Karnataka PDO"
+        }
+      }
+    },
+    {
+      "registryId": "karnataka-karnataka-fda",
+      "displayName": "Karnataka FDA",
+      "packageName": "com.independent.examapps.karnataka.karnatakafda",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Karnataka FDA"
+        }
+      }
+    },
+    {
+      "registryId": "karnataka-karnataka-sda",
+      "displayName": "Karnataka SDA",
+      "packageName": "com.independent.examapps.karnataka.karnatakasda",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Karnataka SDA"
+        }
+      }
+    },
+    {
+      "registryId": "tamil-nadu-tntet",
+      "displayName": "TNTET",
+      "packageName": "com.independent.examapps.tamilnadu.tntet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TNTET"
+        }
+      }
+    },
+    {
+      "registryId": "tamil-nadu-tn-trb",
+      "displayName": "TN TRB",
+      "packageName": "com.independent.examapps.tamilnadu.tntrb",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TN TRB"
+        }
+      }
+    },
+    {
+      "registryId": "tamil-nadu-tnpsc-group-1",
+      "displayName": "TNPSC Group 1",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup1",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TNPSC Group 1"
+        }
+      }
+    },
+    {
+      "registryId": "tamil-nadu-tnpsc-group-2",
+      "displayName": "TNPSC Group 2",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup2",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TNPSC Group 2"
+        }
+      }
+    },
+    {
+      "registryId": "tamil-nadu-tnpsc-group-2a",
+      "displayName": "TNPSC Group 2A",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup2a",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TNPSC Group 2A"
+        }
+      }
+    },
+    {
+      "registryId": "tamil-nadu-tnpsc-group-4",
+      "displayName": "TNPSC Group 4",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup4",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TNPSC Group 4"
+        }
+      }
+    },
+    {
+      "registryId": "tamil-nadu-tnusrb-police-constable",
+      "displayName": "TNUSRB Police Constable",
+      "packageName": "com.independent.examapps.tamilnadu.tnusrbpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TNUSRB Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "tamil-nadu-tnusrb-police-si",
+      "displayName": "TNUSRB Police SI",
+      "packageName": "com.independent.examapps.tamilnadu.tnusrbpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TNUSRB Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "tamil-nadu-tamil-nadu-forest-guard",
+      "displayName": "Tamil Nadu Forest Guard",
+      "packageName": "com.independent.examapps.tamilnadu.tamilnaduforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Tamil Nadu Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "tamil-nadu-tamil-nadu-forest-watcher",
+      "displayName": "Tamil Nadu Forest Watcher",
+      "packageName": "com.independent.examapps.tamilnadu.tamilnaduforestwatcher",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Tamil Nadu Forest Watcher"
+        }
+      }
+    },
+    {
+      "registryId": "kerala-ktet",
+      "displayName": "KTET",
+      "packageName": "com.independent.examapps.kerala.ktet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "KTET"
+        }
+      }
+    },
+    {
+      "registryId": "kerala-kerala-psc-degree",
+      "displayName": "Kerala PSC Degree",
+      "packageName": "com.independent.examapps.kerala.keralapscdegree",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Kerala PSC Degree"
+        }
+      }
+    },
+    {
+      "registryId": "kerala-kerala-psc-plus-two",
+      "displayName": "Kerala PSC Plus Two",
+      "packageName": "com.independent.examapps.kerala.keralapscplustwo",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Kerala PSC Plus Two"
+        }
+      }
+    },
+    {
+      "registryId": "kerala-kerala-psc-10th-level",
+      "displayName": "Kerala PSC 10th Level",
+      "packageName": "com.independent.examapps.kerala.keralapsc10thlevel",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Kerala PSC 10th Level"
+        }
+      }
+    },
+    {
+      "registryId": "kerala-kerala-psc-ldc",
+      "displayName": "Kerala PSC LDC",
+      "packageName": "com.independent.examapps.kerala.keralapscldc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Kerala PSC LDC"
+        }
+      }
+    },
+    {
+      "registryId": "kerala-kerala-psc-lgs",
+      "displayName": "Kerala PSC LGS",
+      "packageName": "com.independent.examapps.kerala.keralapsclgs",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Kerala PSC LGS"
+        }
+      }
+    },
+    {
+      "registryId": "kerala-kerala-police-constable",
+      "displayName": "Kerala Police Constable",
+      "packageName": "com.independent.examapps.kerala.keralapoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Kerala Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "kerala-kerala-police-si",
+      "displayName": "Kerala Police SI",
+      "packageName": "com.independent.examapps.kerala.keralapolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Kerala Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "kerala-kerala-forest-guard",
+      "displayName": "Kerala Forest Guard",
+      "packageName": "com.independent.examapps.kerala.keralaforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Kerala Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "kerala-kerala-excise-officer",
+      "displayName": "Kerala Excise Officer",
+      "packageName": "com.independent.examapps.kerala.keralaexciseofficer",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Kerala Excise Officer"
+        }
+      }
+    },
+    {
+      "registryId": "maharashtra-maha-tet",
+      "displayName": "MAHA TET",
+      "packageName": "com.independent.examapps.maharashtra.mahatet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MAHA TET"
+        }
+      }
+    },
+    {
+      "registryId": "maharashtra-tait",
+      "displayName": "TAIT",
+      "packageName": "com.independent.examapps.maharashtra.tait",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TAIT"
+        }
+      }
+    },
+    {
+      "registryId": "maharashtra-maharashtra-teacher-recruitment",
+      "displayName": "Maharashtra Teacher Recruitment",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrateacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Maharashtra Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "maharashtra-mpsc-rajyaseva",
+      "displayName": "MPSC Rajyaseva",
+      "packageName": "com.independent.examapps.maharashtra.mpscrajyaseva",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MPSC Rajyaseva"
+        }
+      }
+    },
+    {
+      "registryId": "maharashtra-mpsc-group-b",
+      "displayName": "MPSC Group B",
+      "packageName": "com.independent.examapps.maharashtra.mpscgroupb",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MPSC Group B"
+        }
+      }
+    },
+    {
+      "registryId": "maharashtra-mpsc-group-c",
+      "displayName": "MPSC Group C",
+      "packageName": "com.independent.examapps.maharashtra.mpscgroupc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MPSC Group C"
+        }
+      }
+    },
+    {
+      "registryId": "maharashtra-maharashtra-police-constable",
+      "displayName": "Maharashtra Police Constable",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrapoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Maharashtra Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "maharashtra-maharashtra-police-si",
+      "displayName": "Maharashtra Police SI",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrapolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Maharashtra Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "maharashtra-maharashtra-talathi",
+      "displayName": "Maharashtra Talathi",
+      "packageName": "com.independent.examapps.maharashtra.maharashtratalathi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Maharashtra Talathi"
+        }
+      }
+    },
+    {
+      "registryId": "maharashtra-maharashtra-forest-guard",
+      "displayName": "Maharashtra Forest Guard",
+      "packageName": "com.independent.examapps.maharashtra.maharashtraforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Maharashtra Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "gujarat-gujarat-tet",
+      "displayName": "Gujarat TET",
+      "packageName": "com.independent.examapps.gujarat.gujarattet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Gujarat TET"
+        }
+      }
+    },
+    {
+      "registryId": "gujarat-gujarat-tat",
+      "displayName": "Gujarat TAT",
+      "packageName": "com.independent.examapps.gujarat.gujarattat",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Gujarat TAT"
+        }
+      }
+    },
+    {
+      "registryId": "gujarat-gpsc-class-1",
+      "displayName": "GPSC Class 1",
+      "packageName": "com.independent.examapps.gujarat.gpscclass1",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "GPSC Class 1"
+        }
+      }
+    },
+    {
+      "registryId": "gujarat-gpsc-class-2",
+      "displayName": "GPSC Class 2",
+      "packageName": "com.independent.examapps.gujarat.gpscclass2",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "GPSC Class 2"
+        }
+      }
+    },
+    {
+      "registryId": "gujarat-gsssb",
+      "displayName": "GSSSB",
+      "packageName": "com.independent.examapps.gujarat.gsssb",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "GSSSB"
+        }
+      }
+    },
+    {
+      "registryId": "gujarat-gpssb",
+      "displayName": "GPSSB",
+      "packageName": "com.independent.examapps.gujarat.gpssb",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "GPSSB"
+        }
+      }
+    },
+    {
+      "registryId": "gujarat-gujarat-police-constable",
+      "displayName": "Gujarat Police Constable",
+      "packageName": "com.independent.examapps.gujarat.gujaratpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Gujarat Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "gujarat-gujarat-psi",
+      "displayName": "Gujarat PSI",
+      "packageName": "com.independent.examapps.gujarat.gujaratpsi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Gujarat PSI"
+        }
+      }
+    },
+    {
+      "registryId": "gujarat-gujarat-forest-guard",
+      "displayName": "Gujarat Forest Guard",
+      "packageName": "com.independent.examapps.gujarat.gujaratforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Gujarat Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "gujarat-gujarat-revenue-talati",
+      "displayName": "Gujarat Revenue Talati",
+      "packageName": "com.independent.examapps.gujarat.gujaratrevenuetalati",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Gujarat Revenue Talati"
+        }
+      }
+    },
+    {
+      "registryId": "rajasthan-reet",
+      "displayName": "REET",
+      "packageName": "com.independent.examapps.rajasthan.reet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "REET"
+        }
+      }
+    },
+    {
+      "registryId": "rajasthan-rajasthan-teacher-recruitment",
+      "displayName": "Rajasthan Teacher Recruitment",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Rajasthan Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "rajasthan-rpsc-ras",
+      "displayName": "RPSC RAS",
+      "packageName": "com.independent.examapps.rajasthan.rpscras",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RPSC RAS"
+        }
+      }
+    },
+    {
+      "registryId": "rajasthan-rpsc-school-lecturer",
+      "displayName": "RPSC School Lecturer",
+      "packageName": "com.independent.examapps.rajasthan.rpscschoollecturer",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RPSC School Lecturer"
+        }
+      }
+    },
+    {
+      "registryId": "rajasthan-rpsc-senior-teacher",
+      "displayName": "RPSC Senior Teacher",
+      "packageName": "com.independent.examapps.rajasthan.rpscseniorteacher",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RPSC Senior Teacher"
+        }
+      }
+    },
+    {
+      "registryId": "rajasthan-rpsc-assistant-professor",
+      "displayName": "RPSC Assistant Professor",
+      "packageName": "com.independent.examapps.rajasthan.rpscassistantprofessor",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RPSC Assistant Professor"
+        }
+      }
+    },
+    {
+      "registryId": "rajasthan-rssb-cet",
+      "displayName": "RSSB CET",
+      "packageName": "com.independent.examapps.rajasthan.rssbcet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RSSB CET"
+        }
+      }
+    },
+    {
+      "registryId": "rajasthan-rajasthan-patwari",
+      "displayName": "Rajasthan Patwari",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpatwari",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Rajasthan Patwari"
+        }
+      }
+    },
+    {
+      "registryId": "rajasthan-rajasthan-police-constable",
+      "displayName": "Rajasthan Police Constable",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Rajasthan Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "rajasthan-rajasthan-police-si",
+      "displayName": "Rajasthan Police SI",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Rajasthan Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "rajasthan-rajasthan-forest-guard",
+      "displayName": "Rajasthan Forest Guard",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Rajasthan Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "uttar-pradesh-uptet",
+      "displayName": "UPTET",
+      "packageName": "com.independent.examapps.uttarpradesh.uptet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UPTET"
+        }
+      }
+    },
+    {
+      "registryId": "uttar-pradesh-up-teacher-recruitment",
+      "displayName": "UP Teacher Recruitment",
+      "packageName": "com.independent.examapps.uttarpradesh.upteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UP Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "uttar-pradesh-uppsc-pcs",
+      "displayName": "UPPSC PCS",
+      "packageName": "com.independent.examapps.uttarpradesh.uppscpcs",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UPPSC PCS"
+        }
+      }
+    },
+    {
+      "registryId": "uttar-pradesh-uppsc-ro-aro",
+      "displayName": "UPPSC RO/ARO",
+      "packageName": "com.independent.examapps.uttarpradesh.uppscroaro",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UPPSC RO/ARO"
+        }
+      }
+    },
+    {
+      "registryId": "uttar-pradesh-upsssc-pet",
+      "displayName": "UPSSSC PET",
+      "packageName": "com.independent.examapps.uttarpradesh.upssscpet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UPSSSC PET"
+        }
+      }
+    },
+    {
+      "registryId": "uttar-pradesh-upsssc-junior-assistant",
+      "displayName": "UPSSSC Junior Assistant",
+      "packageName": "com.independent.examapps.uttarpradesh.upssscjuniorassistant",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UPSSSC Junior Assistant"
+        }
+      }
+    },
+    {
+      "registryId": "uttar-pradesh-upsssc-lekhpal",
+      "displayName": "UPSSSC Lekhpal",
+      "packageName": "com.independent.examapps.uttarpradesh.upsssclekhpal",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UPSSSC Lekhpal"
+        }
+      }
+    },
+    {
+      "registryId": "uttar-pradesh-up-police-constable",
+      "displayName": "UP Police Constable",
+      "packageName": "com.independent.examapps.uttarpradesh.uppoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UP Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "uttar-pradesh-up-police-si",
+      "displayName": "UP Police SI",
+      "packageName": "com.independent.examapps.uttarpradesh.uppolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UP Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "uttar-pradesh-up-forest-guard",
+      "displayName": "UP Forest Guard",
+      "packageName": "com.independent.examapps.uttarpradesh.upforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UP Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "bihar-btet",
+      "displayName": "BTET",
+      "packageName": "com.independent.examapps.bihar.btet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "BTET"
+        }
+      }
+    },
+    {
+      "registryId": "bihar-stet",
+      "displayName": "STET",
+      "packageName": "com.independent.examapps.bihar.stet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "STET"
+        }
+      }
+    },
+    {
+      "registryId": "bihar-bpsc-teacher-recruitment",
+      "displayName": "BPSC Teacher Recruitment",
+      "packageName": "com.independent.examapps.bihar.bpscteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "BPSC Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "bihar-bpsc-tre",
+      "displayName": "BPSC TRE",
+      "packageName": "com.independent.examapps.bihar.bpsctre",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "BPSC TRE"
+        }
+      }
+    },
+    {
+      "registryId": "bihar-bpsc-cce",
+      "displayName": "BPSC CCE",
+      "packageName": "com.independent.examapps.bihar.bpsccce",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "BPSC CCE"
+        }
+      }
+    },
+    {
+      "registryId": "bihar-bssc-cgl",
+      "displayName": "BSSC CGL",
+      "packageName": "com.independent.examapps.bihar.bssccgl",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "BSSC CGL"
+        }
+      }
+    },
+    {
+      "registryId": "bihar-bssc-inter-level",
+      "displayName": "BSSC Inter Level",
+      "packageName": "com.independent.examapps.bihar.bsscinterlevel",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "BSSC Inter Level"
+        }
+      }
+    },
+    {
+      "registryId": "bihar-bihar-police-constable",
+      "displayName": "Bihar Police Constable",
+      "packageName": "com.independent.examapps.bihar.biharpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Bihar Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "bihar-bihar-police-si",
+      "displayName": "Bihar Police SI",
+      "packageName": "com.independent.examapps.bihar.biharpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Bihar Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "bihar-bihar-forest-guard",
+      "displayName": "Bihar Forest Guard",
+      "packageName": "com.independent.examapps.bihar.biharforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Bihar Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-otet",
+      "displayName": "OTET",
+      "packageName": "com.independent.examapps.odisha.otet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "OTET"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-osstet",
+      "displayName": "OSSTET",
+      "packageName": "com.independent.examapps.odisha.osstet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "OSSTET"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-odisha-teacher-recruitment",
+      "displayName": "Odisha Teacher Recruitment",
+      "packageName": "com.independent.examapps.odisha.odishateacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Odisha Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-opsc-oas",
+      "displayName": "OPSC OAS",
+      "packageName": "com.independent.examapps.odisha.opscoas",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "OPSC OAS"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-opsc-group-b",
+      "displayName": "OPSC Group B",
+      "packageName": "com.independent.examapps.odisha.opscgroupb",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "OPSC Group B"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-ossc-cgl",
+      "displayName": "OSSC CGL",
+      "packageName": "com.independent.examapps.odisha.ossccgl",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "OSSC CGL"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-ossc-chsl",
+      "displayName": "OSSC CHSL",
+      "packageName": "com.independent.examapps.odisha.osscchsl",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "OSSC CHSL"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-osssc-ri",
+      "displayName": "OSSSC RI",
+      "packageName": "com.independent.examapps.odisha.ossscri",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "OSSSC RI"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-osssc-ari",
+      "displayName": "OSSSC ARI",
+      "packageName": "com.independent.examapps.odisha.ossscari",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "OSSSC ARI"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-osssc-amin",
+      "displayName": "OSSSC Amin",
+      "packageName": "com.independent.examapps.odisha.ossscamin",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "OSSSC Amin"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-odisha-police-constable",
+      "displayName": "Odisha Police Constable",
+      "packageName": "com.independent.examapps.odisha.odishapoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Odisha Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-odisha-police-si",
+      "displayName": "Odisha Police SI",
+      "packageName": "com.independent.examapps.odisha.odishapolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Odisha Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-odisha-forest-guard",
+      "displayName": "Odisha Forest Guard",
+      "packageName": "com.independent.examapps.odisha.odishaforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Odisha Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "odisha-odisha-forest-ranger",
+      "displayName": "Odisha Forest Ranger",
+      "packageName": "com.independent.examapps.odisha.odishaforestranger",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Odisha Forest Ranger"
+        }
+      }
+    },
+    {
+      "registryId": "west-bengal-wb-tet",
+      "displayName": "WB TET",
+      "packageName": "com.independent.examapps.westbengal.wbtet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "WB TET"
+        }
+      }
+    },
+    {
+      "registryId": "west-bengal-wb-primary-teacher",
+      "displayName": "WB Primary Teacher",
+      "packageName": "com.independent.examapps.westbengal.wbprimaryteacher",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "WB Primary Teacher"
+        }
+      }
+    },
+    {
+      "registryId": "west-bengal-wb-slst",
+      "displayName": "WB SLST",
+      "packageName": "com.independent.examapps.westbengal.wbslst",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "WB SLST"
+        }
+      }
+    },
+    {
+      "registryId": "west-bengal-wbpsc-wbcs",
+      "displayName": "WBPSC WBCS",
+      "packageName": "com.independent.examapps.westbengal.wbpscwbcs",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "WBPSC WBCS"
+        }
+      }
+    },
+    {
+      "registryId": "west-bengal-wbpsc-miscellaneous",
+      "displayName": "WBPSC Miscellaneous",
+      "packageName": "com.independent.examapps.westbengal.wbpscmiscellaneous",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "WBPSC Miscellaneous"
+        }
+      }
+    },
+    {
+      "registryId": "west-bengal-wbpsc-clerkship",
+      "displayName": "WBPSC Clerkship",
+      "packageName": "com.independent.examapps.westbengal.wbpscclerkship",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "WBPSC Clerkship"
+        }
+      }
+    },
+    {
+      "registryId": "west-bengal-west-bengal-police-constable",
+      "displayName": "West Bengal Police Constable",
+      "packageName": "com.independent.examapps.westbengal.westbengalpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "West Bengal Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "west-bengal-west-bengal-police-si",
+      "displayName": "West Bengal Police SI",
+      "packageName": "com.independent.examapps.westbengal.westbengalpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "West Bengal Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "west-bengal-west-bengal-forest-guard",
+      "displayName": "West Bengal Forest Guard",
+      "packageName": "com.independent.examapps.westbengal.westbengalforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "West Bengal Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "west-bengal-west-bengal-excise-constable",
+      "displayName": "West Bengal Excise Constable",
+      "packageName": "com.independent.examapps.westbengal.westbengalexciseconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "West Bengal Excise Constable"
+        }
+      }
+    },
+    {
+      "registryId": "madhya-pradesh-mp-tet",
+      "displayName": "MP TET",
+      "packageName": "com.independent.examapps.madhyapradesh.mptet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MP TET"
+        }
+      }
+    },
+    {
+      "registryId": "madhya-pradesh-mp-teacher-recruitment",
+      "displayName": "MP Teacher Recruitment",
+      "packageName": "com.independent.examapps.madhyapradesh.mpteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MP Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "madhya-pradesh-mppsc-state-service",
+      "displayName": "MPPSC State Service",
+      "packageName": "com.independent.examapps.madhyapradesh.mppscstateservice",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MPPSC State Service"
+        }
+      }
+    },
+    {
+      "registryId": "madhya-pradesh-mppsc-forest-service",
+      "displayName": "MPPSC Forest Service",
+      "packageName": "com.independent.examapps.madhyapradesh.mppscforestservice",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MPPSC Forest Service"
+        }
+      }
+    },
+    {
+      "registryId": "madhya-pradesh-mpesb-group-1",
+      "displayName": "MPESB Group 1",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup1",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MPESB Group 1"
+        }
+      }
+    },
+    {
+      "registryId": "madhya-pradesh-mpesb-group-2",
+      "displayName": "MPESB Group 2",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup2",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MPESB Group 2"
+        }
+      }
+    },
+    {
+      "registryId": "madhya-pradesh-mpesb-group-4",
+      "displayName": "MPESB Group 4",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup4",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MPESB Group 4"
+        }
+      }
+    },
+    {
+      "registryId": "madhya-pradesh-mp-police-constable",
+      "displayName": "MP Police Constable",
+      "packageName": "com.independent.examapps.madhyapradesh.mppoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MP Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "madhya-pradesh-mp-police-si",
+      "displayName": "MP Police SI",
+      "packageName": "com.independent.examapps.madhyapradesh.mppolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MP Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "madhya-pradesh-mp-patwari",
+      "displayName": "MP Patwari",
+      "packageName": "com.independent.examapps.madhyapradesh.mppatwari",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MP Patwari"
+        }
+      }
+    },
+    {
+      "registryId": "madhya-pradesh-mp-forest-guard",
+      "displayName": "MP Forest Guard",
+      "packageName": "com.independent.examapps.madhyapradesh.mpforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "MP Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "chhattisgarh-cg-tet",
+      "displayName": "CG TET",
+      "packageName": "com.independent.examapps.chhattisgarh.cgtet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "CG TET"
+        }
+      }
+    },
+    {
+      "registryId": "chhattisgarh-chhattisgarh-teacher-recruitment",
+      "displayName": "Chhattisgarh Teacher Recruitment",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Chhattisgarh Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "chhattisgarh-cgpsc-state-service",
+      "displayName": "CGPSC State Service",
+      "packageName": "com.independent.examapps.chhattisgarh.cgpscstateservice",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "CGPSC State Service"
+        }
+      }
+    },
+    {
+      "registryId": "chhattisgarh-cg-vyapam",
+      "displayName": "CG Vyapam",
+      "packageName": "com.independent.examapps.chhattisgarh.cgvyapam",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "CG Vyapam"
+        }
+      }
+    },
+    {
+      "registryId": "chhattisgarh-chhattisgarh-police-constable",
+      "displayName": "Chhattisgarh Police Constable",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Chhattisgarh Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "chhattisgarh-chhattisgarh-police-si",
+      "displayName": "Chhattisgarh Police SI",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Chhattisgarh Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "chhattisgarh-chhattisgarh-forest-guard",
+      "displayName": "Chhattisgarh Forest Guard",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Chhattisgarh Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "chhattisgarh-chhattisgarh-patwari",
+      "displayName": "Chhattisgarh Patwari",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpatwari",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Chhattisgarh Patwari"
+        }
+      }
+    },
+    {
+      "registryId": "jharkhand-jtet",
+      "displayName": "JTET",
+      "packageName": "com.independent.examapps.jharkhand.jtet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "JTET"
+        }
+      }
+    },
+    {
+      "registryId": "jharkhand-jharkhand-teacher-recruitment",
+      "displayName": "Jharkhand Teacher Recruitment",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Jharkhand Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "jharkhand-jpsc-civil-services",
+      "displayName": "JPSC Civil Services",
+      "packageName": "com.independent.examapps.jharkhand.jpsccivilservices",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "JPSC Civil Services"
+        }
+      }
+    },
+    {
+      "registryId": "jharkhand-jssc-cgl",
+      "displayName": "JSSC CGL",
+      "packageName": "com.independent.examapps.jharkhand.jssccgl",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "JSSC CGL"
+        }
+      }
+    },
+    {
+      "registryId": "jharkhand-jssc-inter-level",
+      "displayName": "JSSC Inter Level",
+      "packageName": "com.independent.examapps.jharkhand.jsscinterlevel",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "JSSC Inter Level"
+        }
+      }
+    },
+    {
+      "registryId": "jharkhand-jharkhand-police-constable",
+      "displayName": "Jharkhand Police Constable",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Jharkhand Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "jharkhand-jharkhand-police-si",
+      "displayName": "Jharkhand Police SI",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Jharkhand Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "jharkhand-jharkhand-forest-guard",
+      "displayName": "Jharkhand Forest Guard",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Jharkhand Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "haryana-htet",
+      "displayName": "HTET",
+      "packageName": "com.independent.examapps.haryana.htet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "HTET"
+        }
+      }
+    },
+    {
+      "registryId": "haryana-haryana-teacher-recruitment",
+      "displayName": "Haryana Teacher Recruitment",
+      "packageName": "com.independent.examapps.haryana.haryanateacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Haryana Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "haryana-hpsc-hcs",
+      "displayName": "HPSC HCS",
+      "packageName": "com.independent.examapps.haryana.hpschcs",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "HPSC HCS"
+        }
+      }
+    },
+    {
+      "registryId": "haryana-hssc-cet",
+      "displayName": "HSSC CET",
+      "packageName": "com.independent.examapps.haryana.hssccet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "HSSC CET"
+        }
+      }
+    },
+    {
+      "registryId": "haryana-hssc-group-c",
+      "displayName": "HSSC Group C",
+      "packageName": "com.independent.examapps.haryana.hsscgroupc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "HSSC Group C"
+        }
+      }
+    },
+    {
+      "registryId": "haryana-hssc-group-d",
+      "displayName": "HSSC Group D",
+      "packageName": "com.independent.examapps.haryana.hsscgroupd",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "HSSC Group D"
+        }
+      }
+    },
+    {
+      "registryId": "haryana-haryana-police-constable",
+      "displayName": "Haryana Police Constable",
+      "packageName": "com.independent.examapps.haryana.haryanapoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Haryana Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "haryana-haryana-police-si",
+      "displayName": "Haryana Police SI",
+      "packageName": "com.independent.examapps.haryana.haryanapolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Haryana Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "haryana-haryana-patwari",
+      "displayName": "Haryana Patwari",
+      "packageName": "com.independent.examapps.haryana.haryanapatwari",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Haryana Patwari"
+        }
+      }
+    },
+    {
+      "registryId": "haryana-haryana-forest-guard",
+      "displayName": "Haryana Forest Guard",
+      "packageName": "com.independent.examapps.haryana.haryanaforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Haryana Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "punjab-pstet",
+      "displayName": "PSTET",
+      "packageName": "com.independent.examapps.punjab.pstet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "PSTET"
+        }
+      }
+    },
+    {
+      "registryId": "punjab-punjab-teacher-recruitment",
+      "displayName": "Punjab Teacher Recruitment",
+      "packageName": "com.independent.examapps.punjab.punjabteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Punjab Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "punjab-ppsc-pcs",
+      "displayName": "PPSC PCS",
+      "packageName": "com.independent.examapps.punjab.ppscpcs",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "PPSC PCS"
+        }
+      }
+    },
+    {
+      "registryId": "punjab-psssb",
+      "displayName": "PSSSB",
+      "packageName": "com.independent.examapps.punjab.psssb",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "PSSSB"
+        }
+      }
+    },
+    {
+      "registryId": "punjab-punjab-police-constable",
+      "displayName": "Punjab Police Constable",
+      "packageName": "com.independent.examapps.punjab.punjabpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Punjab Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "punjab-punjab-police-si",
+      "displayName": "Punjab Police SI",
+      "packageName": "com.independent.examapps.punjab.punjabpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Punjab Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "punjab-punjab-patwari",
+      "displayName": "Punjab Patwari",
+      "packageName": "com.independent.examapps.punjab.punjabpatwari",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Punjab Patwari"
+        }
+      }
+    },
+    {
+      "registryId": "punjab-punjab-forest-guard",
+      "displayName": "Punjab Forest Guard",
+      "packageName": "com.independent.examapps.punjab.punjabforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Punjab Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "himachal-pradesh-hp-tet",
+      "displayName": "HP TET",
+      "packageName": "com.independent.examapps.himachalpradesh.hptet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "HP TET"
+        }
+      }
+    },
+    {
+      "registryId": "himachal-pradesh-himachal-pradesh-teacher-recruitment",
+      "displayName": "Himachal Pradesh Teacher Recruitment",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Himachal Pradesh Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "himachal-pradesh-hppsc-hpas",
+      "displayName": "HPPSC HPAS",
+      "packageName": "com.independent.examapps.himachalpradesh.hppschpas",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "HPPSC HPAS"
+        }
+      }
+    },
+    {
+      "registryId": "himachal-pradesh-hpssc",
+      "displayName": "HPSSC",
+      "packageName": "com.independent.examapps.himachalpradesh.hpssc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "HPSSC"
+        }
+      }
+    },
+    {
+      "registryId": "himachal-pradesh-himachal-pradesh-police-constable",
+      "displayName": "Himachal Pradesh Police Constable",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Himachal Pradesh Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "himachal-pradesh-himachal-pradesh-police-si",
+      "displayName": "Himachal Pradesh Police SI",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Himachal Pradesh Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "himachal-pradesh-himachal-pradesh-forest-guard",
+      "displayName": "Himachal Pradesh Forest Guard",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Himachal Pradesh Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "uttarakhand-utet",
+      "displayName": "UTET",
+      "packageName": "com.independent.examapps.uttarakhand.utet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UTET"
+        }
+      }
+    },
+    {
+      "registryId": "uttarakhand-uttarakhand-teacher-recruitment",
+      "displayName": "Uttarakhand Teacher Recruitment",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Uttarakhand Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "uttarakhand-ukpsc-pcs",
+      "displayName": "UKPSC PCS",
+      "packageName": "com.independent.examapps.uttarakhand.ukpscpcs",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UKPSC PCS"
+        }
+      }
+    },
+    {
+      "registryId": "uttarakhand-uksssc",
+      "displayName": "UKSSSC",
+      "packageName": "com.independent.examapps.uttarakhand.uksssc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UKSSSC"
+        }
+      }
+    },
+    {
+      "registryId": "uttarakhand-uttarakhand-police-constable",
+      "displayName": "Uttarakhand Police Constable",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Uttarakhand Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "uttarakhand-uttarakhand-police-si",
+      "displayName": "Uttarakhand Police SI",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Uttarakhand Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "uttarakhand-uttarakhand-patwari",
+      "displayName": "Uttarakhand Patwari",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpatwari",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Uttarakhand Patwari"
+        }
+      }
+    },
+    {
+      "registryId": "uttarakhand-uttarakhand-lekhpal",
+      "displayName": "Uttarakhand Lekhpal",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandlekhpal",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Uttarakhand Lekhpal"
+        }
+      }
+    },
+    {
+      "registryId": "uttarakhand-uttarakhand-forest-guard",
+      "displayName": "Uttarakhand Forest Guard",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Uttarakhand Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "goa-goa-tet",
+      "displayName": "Goa TET",
+      "packageName": "com.independent.examapps.goa.goatet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Goa TET"
+        }
+      }
+    },
+    {
+      "registryId": "goa-goa-teacher-recruitment",
+      "displayName": "Goa Teacher Recruitment",
+      "packageName": "com.independent.examapps.goa.goateacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Goa Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "goa-gpsc",
+      "displayName": "GPSC",
+      "packageName": "com.independent.examapps.goa.gpsc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "GPSC"
+        }
+      }
+    },
+    {
+      "registryId": "goa-goa-police-constable",
+      "displayName": "Goa Police Constable",
+      "packageName": "com.independent.examapps.goa.goapoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Goa Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "goa-goa-police-si",
+      "displayName": "Goa Police SI",
+      "packageName": "com.independent.examapps.goa.goapolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Goa Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "goa-goa-forest-guard",
+      "displayName": "Goa Forest Guard",
+      "packageName": "com.independent.examapps.goa.goaforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Goa Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "assam-assam-tet",
+      "displayName": "Assam TET",
+      "packageName": "com.independent.examapps.assam.assamtet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Assam TET"
+        }
+      }
+    },
+    {
+      "registryId": "assam-assam-teacher-recruitment",
+      "displayName": "Assam Teacher Recruitment",
+      "packageName": "com.independent.examapps.assam.assamteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Assam Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "assam-apsc-cce",
+      "displayName": "APSC CCE",
+      "packageName": "com.independent.examapps.assam.apsccce",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "APSC CCE"
+        }
+      }
+    },
+    {
+      "registryId": "assam-assam-direct-recruitment",
+      "displayName": "Assam Direct Recruitment",
+      "packageName": "com.independent.examapps.assam.assamdirectrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Assam Direct Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "assam-assam-police-constable",
+      "displayName": "Assam Police Constable",
+      "packageName": "com.independent.examapps.assam.assampoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Assam Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "assam-assam-police-si",
+      "displayName": "Assam Police SI",
+      "packageName": "com.independent.examapps.assam.assampolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Assam Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "assam-assam-forest-guard",
+      "displayName": "Assam Forest Guard",
+      "packageName": "com.independent.examapps.assam.assamforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Assam Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "assam-assam-forest-ranger",
+      "displayName": "Assam Forest Ranger",
+      "packageName": "com.independent.examapps.assam.assamforestranger",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Assam Forest Ranger"
+        }
+      }
+    },
+    {
+      "registryId": "arunachal-pradesh-arunachal-pradesh-tet",
+      "displayName": "Arunachal Pradesh TET",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshtet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Arunachal Pradesh TET"
+        }
+      }
+    },
+    {
+      "registryId": "arunachal-pradesh-arunachal-pradesh-teacher-recruitment",
+      "displayName": "Arunachal Pradesh Teacher Recruitment",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Arunachal Pradesh Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "arunachal-pradesh-appsc-civil-services",
+      "displayName": "APPSC Civil Services",
+      "packageName": "com.independent.examapps.arunachalpradesh.appsccivilservices",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "APPSC Civil Services"
+        }
+      }
+    },
+    {
+      "registryId": "arunachal-pradesh-arunachal-pradesh-police-constable",
+      "displayName": "Arunachal Pradesh Police Constable",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Arunachal Pradesh Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "arunachal-pradesh-arunachal-pradesh-police-si",
+      "displayName": "Arunachal Pradesh Police SI",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Arunachal Pradesh Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "arunachal-pradesh-arunachal-pradesh-forest-guard",
+      "displayName": "Arunachal Pradesh Forest Guard",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Arunachal Pradesh Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "manipur-manipur-tet",
+      "displayName": "Manipur TET",
+      "packageName": "com.independent.examapps.manipur.manipurtet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Manipur TET"
+        }
+      }
+    },
+    {
+      "registryId": "manipur-manipur-teacher-recruitment",
+      "displayName": "Manipur Teacher Recruitment",
+      "packageName": "com.independent.examapps.manipur.manipurteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Manipur Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "manipur-manipur-psc",
+      "displayName": "Manipur PSC",
+      "packageName": "com.independent.examapps.manipur.manipurpsc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Manipur PSC"
+        }
+      }
+    },
+    {
+      "registryId": "manipur-manipur-police-constable",
+      "displayName": "Manipur Police Constable",
+      "packageName": "com.independent.examapps.manipur.manipurpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Manipur Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "manipur-manipur-police-si",
+      "displayName": "Manipur Police SI",
+      "packageName": "com.independent.examapps.manipur.manipurpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Manipur Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "manipur-manipur-forest-guard",
+      "displayName": "Manipur Forest Guard",
+      "packageName": "com.independent.examapps.manipur.manipurforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Manipur Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "meghalaya-meghalaya-tet",
+      "displayName": "Meghalaya TET",
+      "packageName": "com.independent.examapps.meghalaya.meghalayatet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Meghalaya TET"
+        }
+      }
+    },
+    {
+      "registryId": "meghalaya-meghalaya-teacher-recruitment",
+      "displayName": "Meghalaya Teacher Recruitment",
+      "packageName": "com.independent.examapps.meghalaya.meghalayateacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Meghalaya Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "meghalaya-meghalaya-psc",
+      "displayName": "Meghalaya PSC",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapsc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Meghalaya PSC"
+        }
+      }
+    },
+    {
+      "registryId": "meghalaya-meghalaya-police-constable",
+      "displayName": "Meghalaya Police Constable",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Meghalaya Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "meghalaya-meghalaya-police-si",
+      "displayName": "Meghalaya Police SI",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Meghalaya Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "meghalaya-meghalaya-forest-guard",
+      "displayName": "Meghalaya Forest Guard",
+      "packageName": "com.independent.examapps.meghalaya.meghalayaforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Meghalaya Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "mizoram-mizoram-tet",
+      "displayName": "Mizoram TET",
+      "packageName": "com.independent.examapps.mizoram.mizoramtet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Mizoram TET"
+        }
+      }
+    },
+    {
+      "registryId": "mizoram-mizoram-teacher-recruitment",
+      "displayName": "Mizoram Teacher Recruitment",
+      "packageName": "com.independent.examapps.mizoram.mizoramteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Mizoram Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "mizoram-mizoram-psc",
+      "displayName": "Mizoram PSC",
+      "packageName": "com.independent.examapps.mizoram.mizorampsc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Mizoram PSC"
+        }
+      }
+    },
+    {
+      "registryId": "mizoram-mizoram-police-constable",
+      "displayName": "Mizoram Police Constable",
+      "packageName": "com.independent.examapps.mizoram.mizorampoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Mizoram Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "mizoram-mizoram-police-si",
+      "displayName": "Mizoram Police SI",
+      "packageName": "com.independent.examapps.mizoram.mizorampolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Mizoram Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "mizoram-mizoram-forest-guard",
+      "displayName": "Mizoram Forest Guard",
+      "packageName": "com.independent.examapps.mizoram.mizoramforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Mizoram Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "nagaland-n-tet",
+      "displayName": "N-TET",
+      "packageName": "com.independent.examapps.nagaland.ntet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "N-TET"
+        }
+      }
+    },
+    {
+      "registryId": "nagaland-nagaland-teacher-recruitment",
+      "displayName": "Nagaland Teacher Recruitment",
+      "packageName": "com.independent.examapps.nagaland.nagalandteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Nagaland Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "nagaland-npsc",
+      "displayName": "NPSC",
+      "packageName": "com.independent.examapps.nagaland.npsc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "NPSC"
+        }
+      }
+    },
+    {
+      "registryId": "nagaland-nagaland-police-constable",
+      "displayName": "Nagaland Police Constable",
+      "packageName": "com.independent.examapps.nagaland.nagalandpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Nagaland Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "nagaland-nagaland-police-si",
+      "displayName": "Nagaland Police SI",
+      "packageName": "com.independent.examapps.nagaland.nagalandpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Nagaland Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "nagaland-nagaland-forest-guard",
+      "displayName": "Nagaland Forest Guard",
+      "packageName": "com.independent.examapps.nagaland.nagalandforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Nagaland Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "tripura-tripura-tet",
+      "displayName": "Tripura TET",
+      "packageName": "com.independent.examapps.tripura.tripuratet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Tripura TET"
+        }
+      }
+    },
+    {
+      "registryId": "tripura-tripura-teacher-recruitment",
+      "displayName": "Tripura Teacher Recruitment",
+      "packageName": "com.independent.examapps.tripura.tripurateacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Tripura Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "tripura-tpsc",
+      "displayName": "TPSC",
+      "packageName": "com.independent.examapps.tripura.tpsc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "TPSC"
+        }
+      }
+    },
+    {
+      "registryId": "tripura-tripura-police-constable",
+      "displayName": "Tripura Police Constable",
+      "packageName": "com.independent.examapps.tripura.tripurapoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Tripura Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "tripura-tripura-police-si",
+      "displayName": "Tripura Police SI",
+      "packageName": "com.independent.examapps.tripura.tripurapolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Tripura Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "tripura-tripura-forest-guard",
+      "displayName": "Tripura Forest Guard",
+      "packageName": "com.independent.examapps.tripura.tripuraforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Tripura Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "sikkim-sikkim-tet",
+      "displayName": "Sikkim TET",
+      "packageName": "com.independent.examapps.sikkim.sikkimtet",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Sikkim TET"
+        }
+      }
+    },
+    {
+      "registryId": "sikkim-sikkim-teacher-recruitment",
+      "displayName": "Sikkim Teacher Recruitment",
+      "packageName": "com.independent.examapps.sikkim.sikkimteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Sikkim Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "sikkim-spsc",
+      "displayName": "SPSC",
+      "packageName": "com.independent.examapps.sikkim.spsc",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "SPSC"
+        }
+      }
+    },
+    {
+      "registryId": "sikkim-sikkim-police-constable",
+      "displayName": "Sikkim Police Constable",
+      "packageName": "com.independent.examapps.sikkim.sikkimpoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Sikkim Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "sikkim-sikkim-police-si",
+      "displayName": "Sikkim Police SI",
+      "packageName": "com.independent.examapps.sikkim.sikkimpolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Sikkim Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "sikkim-sikkim-forest-guard",
+      "displayName": "Sikkim Forest Guard",
+      "packageName": "com.independent.examapps.sikkim.sikkimforestguard",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Sikkim Forest Guard"
+        }
+      }
+    },
+    {
+      "registryId": "central-ssc-ssc-cgl",
+      "displayName": "SSC CGL",
+      "packageName": "com.independent.examapps.centralssc.ssccgl",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "SSC CGL"
+        }
+      }
+    },
+    {
+      "registryId": "central-ssc-ssc-chsl",
+      "displayName": "SSC CHSL",
+      "packageName": "com.independent.examapps.centralssc.sscchsl",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "SSC CHSL"
+        }
+      }
+    },
+    {
+      "registryId": "central-ssc-ssc-mts",
+      "displayName": "SSC MTS",
+      "packageName": "com.independent.examapps.centralssc.sscmts",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "SSC MTS"
+        }
+      }
+    },
+    {
+      "registryId": "central-ssc-ssc-gd-constable",
+      "displayName": "SSC GD Constable",
+      "packageName": "com.independent.examapps.centralssc.sscgdconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "SSC GD Constable"
+        }
+      }
+    },
+    {
+      "registryId": "central-ssc-ssc-cpo",
+      "displayName": "SSC CPO",
+      "packageName": "com.independent.examapps.centralssc.ssccpo",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "SSC CPO"
+        }
+      }
+    },
+    {
+      "registryId": "central-ssc-ssc-je",
+      "displayName": "SSC JE",
+      "packageName": "com.independent.examapps.centralssc.sscje",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "SSC JE"
+        }
+      }
+    },
+    {
+      "registryId": "central-rrb-rrb-ntpc-graduate",
+      "displayName": "RRB NTPC Graduate",
+      "packageName": "com.independent.examapps.centralrrb.rrbntpcgraduate",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RRB NTPC Graduate"
+        }
+      }
+    },
+    {
+      "registryId": "central-rrb-rrb-ntpc-undergraduate",
+      "displayName": "RRB NTPC Undergraduate",
+      "packageName": "com.independent.examapps.centralrrb.rrbntpcundergraduate",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RRB NTPC Undergraduate"
+        }
+      }
+    },
+    {
+      "registryId": "central-rrb-rrb-group-d",
+      "displayName": "RRB Group D",
+      "packageName": "com.independent.examapps.centralrrb.rrbgroupd",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RRB Group D"
+        }
+      }
+    },
+    {
+      "registryId": "central-rrb-rrb-alp",
+      "displayName": "RRB ALP",
+      "packageName": "com.independent.examapps.centralrrb.rrbalp",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RRB ALP"
+        }
+      }
+    },
+    {
+      "registryId": "central-rrb-rrb-technician",
+      "displayName": "RRB Technician",
+      "packageName": "com.independent.examapps.centralrrb.rrbtechnician",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RRB Technician"
+        }
+      }
+    },
+    {
+      "registryId": "central-rrb-rrb-je",
+      "displayName": "RRB JE",
+      "packageName": "com.independent.examapps.centralrrb.rrbje",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RRB JE"
+        }
+      }
+    },
+    {
+      "registryId": "central-rrb-rpf-constable",
+      "displayName": "RPF Constable",
+      "packageName": "com.independent.examapps.centralrrb.rpfconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RPF Constable"
+        }
+      }
+    },
+    {
+      "registryId": "central-rrb-rpf-si",
+      "displayName": "RPF SI",
+      "packageName": "com.independent.examapps.centralrrb.rpfsi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "RPF SI"
+        }
+      }
+    },
+    {
+      "registryId": "central-upsc-upsc-civil-services",
+      "displayName": "UPSC Civil Services",
+      "packageName": "com.independent.examapps.centralupsc.upsccivilservices",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "UPSC Civil Services"
+        }
+      }
+    },
+    {
+      "registryId": "central-central-teaching-kvs-teacher-recruitment",
+      "displayName": "KVS Teacher Recruitment",
+      "packageName": "com.independent.examapps.centralcentralteaching.kvsteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "KVS Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "central-central-teaching-nvs-teacher-recruitment",
+      "displayName": "NVS Teacher Recruitment",
+      "packageName": "com.independent.examapps.centralcentralteaching.nvsteacherrecruitment",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "NVS Teacher Recruitment"
+        }
+      }
+    },
+    {
+      "registryId": "central-other-central-epfo",
+      "displayName": "EPFO",
+      "packageName": "com.independent.examapps.centralothercentral.epfo",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "EPFO"
+        }
+      }
+    },
+    {
+      "registryId": "central-other-central-esic",
+      "displayName": "ESIC",
+      "packageName": "com.independent.examapps.centralothercentral.esic",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "ESIC"
+        }
+      }
+    },
+    {
+      "registryId": "central-other-central-india-post-postal-assistant",
+      "displayName": "India Post Postal Assistant",
+      "packageName": "com.independent.examapps.centralothercentral.indiapostpostalassistant",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "India Post Postal Assistant"
+        }
+      }
+    },
+    {
+      "registryId": "central-other-central-delhi-police-constable",
+      "displayName": "Delhi Police Constable",
+      "packageName": "com.independent.examapps.centralothercentral.delhipoliceconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Delhi Police Constable"
+        }
+      }
+    },
+    {
+      "registryId": "central-other-central-delhi-police-si",
+      "displayName": "Delhi Police SI",
+      "packageName": "com.independent.examapps.centralothercentral.delhipolicesi",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Delhi Police SI"
+        }
+      }
+    },
+    {
+      "registryId": "central-other-central-delhi-police-head-constable",
+      "displayName": "Delhi Police Head Constable",
+      "packageName": "com.independent.examapps.centralothercentral.delhipoliceheadconstable",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "Delhi Police Head Constable"
+        }
+      }
+    },
+    {
+      "registryId": "central-other-central-cbi-sub-inspector",
+      "displayName": "CBI Sub Inspector",
+      "packageName": "com.independent.examapps.centralothercentral.cbisubinspector",
+      "platform": "ANDROID",
+      "registrationStatus": "NOT_REGISTERED",
+      "admobAppId": "",
+      "remoteDisplayName": "",
+      "remotePackageName": "",
+      "proposedRegistration": "MANUAL_UNPUBLISHED_ANDROID",
+      "packageSentToAdMob": false,
+      "planStatus": "PENDING_EXPLICIT_APPROVAL",
+      "registrationTimestamp": "",
+      "batchNumber": "",
+      "proposedManualRequestBody": {
+        "platform": "ANDROID",
+        "manualAppInfo": {
+          "displayName": "CBI Sub Inspector"
+        }
+      }
+    }
+  ],
+  "extraRemoteApps": [],
+  "duplicateRemoteAppIds": [],
+  "apiRequests": [
+    {
+      "method": "POST",
+      "endpoint": "https://admob.googleapis.com/v1beta/accounts/{account}/apps",
+      "callsMade": 1
+    }
+  ],
+  "errors": [],
+  "readOnlyApiCalls": true,
+  "niaRegistryMatches": [],
+  "account": {
+    "name": "accounts/pub-3955274649048436",
+    "publisherId": "pub-3955274649048436"
+  },
+  "accounts": [
+    {
+      "name": "accounts/pub-3955274649048436",
+      "publisherId": "pub-3955274649048436",
+      "reportingTimeZone": "Asia/Calcutta",
+      "currencyCode": "USD"
+    }
+  ],
+  "newRemoteAppIdsSincePreviousAudit": [],
+  "newRemoteAppsMatchedToRegistry": [],
+  "creationResults": [
+    {
+      "registry_id": "andhra-pradesh-ap-tet",
+      "app_display_name": "AP TET",
+      "package_name": "com.independent.examapps.andhrapradesh.aptet",
+      "result": "FAILED",
+      "admob_app_id": "",
+      "registration_timestamp": "",
+      "batch_number": 1,
+      "note": "PERMISSION_DENIED: The caller does not have permission"
+    }
+  ],
+  "creationErrors": [
+    {
+      "registry_id": "andhra-pradesh-ap-tet",
+      "app_display_name": "AP TET",
+      "package_name": "com.independent.examapps.andhrapradesh.aptet",
+      "batch_number": 1,
+      "http_status": 403,
+      "reason": "PERMISSION_DENIED",
+      "message": "The caller does not have permission",
+      "stop_condition": "HTTP_403"
+    }
+  ],
+  "batchSummaries": [
+    {
+      "batchNumber": 1,
+      "planned": 25,
+      "attempted": 1,
+      "created": 0,
+      "failed": 1,
+      "skippedExisting": 0,
+      "remaining": 269,
+      "returnedAppIds": [],
+      "verifiedAt": ""
+    }
+  ],
+  "stopCondition": "HTTP_403",
+  "updatedAt": "2026-12-21T09:16:48.019582+00:00",
+  "executionComplete": false,
+  "creationRequestLog": [
+    {
+      "method": "POST",
+      "endpoint": "https://admob.googleapis.com/v1beta/accounts/pub-3955274649048436/apps",
+      "registryId": "andhra-pradesh-ap-tet",
+      "displayName": "AP TET",
+      "packageSent": false,
+      "requestTimestamp": null,
+      "outcome": "HTTP_ERROR",
+      "httpStatus": 403,
+      "reason": "PERMISSION_DENIED",
+      "message": "The caller does not have permission",
+      "timestampUnavailableInInitialExecution": true
+    }
+  ]
+}
