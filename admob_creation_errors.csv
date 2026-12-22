@@ -1,2 +1,0 @@
-registry_id,app_display_name,package_name,batch_number,http_status,reason,message,stop_condition
-andhra-pradesh-ap-tet,AP TET,com.independent.examapps.andhrapradesh.aptet,1,403,PERMISSION_DENIED,The caller does not have permission,HTTP_403
