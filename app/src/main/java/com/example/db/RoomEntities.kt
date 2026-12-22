@@ -347,6 +347,26 @@ data class SubjectEntity(
     val heroQuote: String = "Explore the Past\nBuild a Better Future",
     val color: String = "from-amber-600 to-orange-700",
     val units: List<com.example.model.UnitModel> = emptyList(),
+    @ColumnInfo(defaultValue = "1")
+    val showMcq: Boolean = true,
+    @ColumnInfo(defaultValue = "1")
+    val showTheory: Boolean = true,
+    @ColumnInfo(defaultValue = "1")
+    val showPdf: Boolean = true,
+    @ColumnInfo(defaultValue = "1")
+    val mcqPublished: Boolean = true,
+    @ColumnInfo(defaultValue = "1")
+    val theoryPublished: Boolean = true,
+    @ColumnInfo(defaultValue = "1")
+    val pdfPublished: Boolean = true,
+    @ColumnInfo(defaultValue = "''")
+    val theoryTitle: String = "",
+    @ColumnInfo(defaultValue = "''")
+    val theoryUrl: String = "",
+    @ColumnInfo(defaultValue = "''")
+    val theoryContent: String = "",
+    @ColumnInfo(defaultValue = "'{}'")
+    val theoryLocalizedContents: Map<String, String> = emptyMap(),
     val lastUpdated: Long = System.currentTimeMillis()
 )
 
@@ -455,7 +475,17 @@ fun SubjectEntity.toDomain(): com.example.model.Subject {
         imageUrl = imageUrl,
         heroQuote = heroQuote,
         color = color,
-        units = units
+        units = units,
+        showMcq = showMcq,
+        showTheory = showTheory,
+        showPdf = showPdf,
+        mcqPublished = mcqPublished,
+        theoryPublished = theoryPublished,
+        pdfPublished = pdfPublished,
+        theoryTitle = theoryTitle,
+        theoryUrl = theoryUrl,
+        theoryContent = theoryContent,
+        theoryLocalizedContents = theoryLocalizedContents
     )
 }
 
@@ -471,6 +501,16 @@ fun com.example.model.Subject.toEntity(): SubjectEntity {
         heroQuote = heroQuote,
         color = color,
         units = units,
+        showMcq = showMcq,
+        showTheory = showTheory,
+        showPdf = showPdf,
+        mcqPublished = mcqPublished,
+        theoryPublished = theoryPublished,
+        pdfPublished = pdfPublished,
+        theoryTitle = theoryTitle,
+        theoryUrl = theoryUrl,
+        theoryContent = theoryContent,
+        theoryLocalizedContents = theoryLocalizedContents,
         lastUpdated = System.currentTimeMillis()
     )
 }

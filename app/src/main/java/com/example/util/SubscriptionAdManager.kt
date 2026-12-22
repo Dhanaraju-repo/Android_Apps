@@ -62,9 +62,9 @@ enum class AdSubscriptionStatus {
  * Admin-configurable Ad Provider, Format, Placement, Unit IDs & Frequency Configuration.
  */
 data class AdManagementConfig(
-    val adProvider: String = "DISABLED", // "DISABLED", "ADMOB", "MEDIATION"
-    val isAdsGloballyEnabledForFreeUsers: Boolean = false,
-    val isAdMobEnabled: Boolean = false,
+    val adProvider: String = if (AdMobConfigProvider.shouldAutoEnableConfiguredProductionAds()) "ADMOB" else "DISABLED", // "DISABLED", "ADMOB", "MEDIATION"
+    val isAdsGloballyEnabledForFreeUsers: Boolean = AdMobConfigProvider.shouldAutoEnableConfiguredProductionAds(),
+    val isAdMobEnabled: Boolean = AdMobConfigProvider.shouldAutoEnableConfiguredProductionAds(),
     val isThirdPartyAdsEnabled: Boolean = false,
     val androidAppId: String = AdMobConfigProvider.buildDefaultAppId(),
     val isTestMode: Boolean = AdMobConfigProvider.isDebugBuild(),
@@ -484,34 +484,41 @@ object SubscriptionAdManager {
             return
         }
 
-        AdMobConsentManager.initializeMobileAdsIfEligible(context)
-        try {
-            val adRequest = AdRequest.Builder().build()
-            InterstitialAd.load(
-                context,
-                unitId,
-                adRequest,
-                object : InterstitialAdLoadCallback() {
-                    override fun onAdLoaded(ad: InterstitialAd) {
-                        loadedInterstitialAd = ad
-                        _isInterstitialAdReady.value = true
-                        safeLogI("InterstitialAd preloaded for format INTERSTITIAL")
-                        onLoaded?.invoke(true)
-                    }
+        AdMobConsentManager.ensureInitializedAndRun(context) { initialized ->
+            if (!initialized || !canLoadOrShowAd(AdFormat.INTERSTITIAL, placement)) {
+                loadedInterstitialAd = null
+                _isInterstitialAdReady.value = false
+                onLoaded?.invoke(false)
+                return@ensureInitializedAndRun
+            }
+            try {
+                val adRequest = AdRequest.Builder().build()
+                InterstitialAd.load(
+                    context,
+                    unitId,
+                    adRequest,
+                    object : InterstitialAdLoadCallback() {
+                        override fun onAdLoaded(ad: InterstitialAd) {
+                            loadedInterstitialAd = ad
+                            _isInterstitialAdReady.value = true
+                            safeLogI("InterstitialAd preloaded for format INTERSTITIAL")
+                            onLoaded?.invoke(true)
+                        }
 
-                    override fun onAdFailedToLoad(adError: LoadAdError) {
-                        loadedInterstitialAd = null
-                        _isInterstitialAdReady.value = false
-                        safeLogW("InterstitialAd failed to load: ${adError.message} (code ${adError.code})")
-                        onLoaded?.invoke(false)
+                        override fun onAdFailedToLoad(adError: LoadAdError) {
+                            loadedInterstitialAd = null
+                            _isInterstitialAdReady.value = false
+                            safeLogW("InterstitialAd failed to load: ${adError.message} (code ${adError.code})")
+                            onLoaded?.invoke(false)
+                        }
                     }
-                }
-            )
-        } catch (e: Exception) {
-            loadedInterstitialAd = null
-            _isInterstitialAdReady.value = false
-            safeLogW("InterstitialAd load exception: ${e.message}")
-            onLoaded?.invoke(false)
+                )
+            } catch (e: Exception) {
+                loadedInterstitialAd = null
+                _isInterstitialAdReady.value = false
+                safeLogW("InterstitialAd load exception: ${e.message}")
+                onLoaded?.invoke(false)
+            }
         }
     }
 
@@ -573,32 +580,41 @@ object SubscriptionAdManager {
             return
         }
 
-        AdMobConsentManager.initializeMobileAdsIfEligible(context)
+        if (loadedRewardedAd != null && _isRewardedAdReady.value) {
+            return
+        }
 
-        try {
-            val adRequest = AdRequest.Builder().build()
-            RewardedAd.load(
-                context,
-                unitId,
-                adRequest,
-                object : RewardedAdLoadCallback() {
-                    override fun onAdLoaded(ad: RewardedAd) {
-                        loadedRewardedAd = ad
-                        _isRewardedAdReady.value = true
-                        safeLogI("Genuine Google Mobile Ads RewardedAd preloaded.")
-                    }
+        AdMobConsentManager.ensureInitializedAndRun(context) { initialized ->
+            if (!initialized || !canLoadOrShowAd(AdFormat.REWARDED, AdPlacement.DAILY_REWARDED)) {
+                loadedRewardedAd = null
+                _isRewardedAdReady.value = false
+                return@ensureInitializedAndRun
+            }
+            try {
+                val adRequest = AdRequest.Builder().build()
+                RewardedAd.load(
+                    context,
+                    unitId,
+                    adRequest,
+                    object : RewardedAdLoadCallback() {
+                        override fun onAdLoaded(ad: RewardedAd) {
+                            loadedRewardedAd = ad
+                            _isRewardedAdReady.value = true
+                            safeLogI("Genuine Google Mobile Ads RewardedAd preloaded.")
+                        }
 
-                    override fun onAdFailedToLoad(adError: LoadAdError) {
-                        loadedRewardedAd = null
-                        _isRewardedAdReady.value = false
-                        safeLogW("RewardedAd failed to load: ${adError.message} (code ${adError.code})")
+                        override fun onAdFailedToLoad(adError: LoadAdError) {
+                            loadedRewardedAd = null
+                            _isRewardedAdReady.value = false
+                            safeLogW("RewardedAd failed to load: ${adError.message} (code ${adError.code})")
+                        }
                     }
-                }
-            )
-        } catch (e: Exception) {
-            loadedRewardedAd = null
-            _isRewardedAdReady.value = false
-            safeLogW("RewardedAd load exception: ${e.message}")
+                )
+            } catch (e: Exception) {
+                loadedRewardedAd = null
+                _isRewardedAdReady.value = false
+                safeLogW("RewardedAd load exception: ${e.message}")
+            }
         }
     }
 
@@ -611,13 +627,34 @@ object SubscriptionAdManager {
         onAdClosed: () -> Unit
     ) {
         val ad = loadedRewardedAd
-        if (ad == null || !_isRewardedAdReady.value) {
+        if (ad == null || !_isRewardedAdReady.value || !canLoadOrShowAd(AdFormat.REWARDED, AdPlacement.DAILY_REWARDED)) {
             onAdClosed()
             return
         }
 
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdImpression() {
+                recordAdShown(AdFormat.REWARDED, AdPlacement.DAILY_REWARDED, "Google AdMob", 0.05)
+            }
+
+            override fun onAdDismissedFullScreenContent() {
+                loadedRewardedAd = null
+                _isRewardedAdReady.value = false
+                onAdClosed()
+                preloadRewardedAd(activity)
+            }
+
+            override fun onAdFailedToShowFullScreenContent(adError: AdError) {
+                safeLogW("RewardedAd failed to show: ${adError.message} (code ${adError.code})")
+                loadedRewardedAd = null
+                _isRewardedAdReady.value = false
+                onAdClosed()
+                preloadRewardedAd(activity)
+            }
+        }
+
         try {
-            ad.show(activity) { rewardItem ->
+            ad.show(activity) { _ ->
                 val xpGrant = _adConfig.value.bonusXpAmount
                 val claimId = "reward_${System.currentTimeMillis()}_BONUS_XP"
                 grantVerifiedReward(
@@ -626,16 +663,13 @@ object SubscriptionAdManager {
                     overrideAmount = xpGrant
                 ) { amount, type ->
                     onRewardEarned(amount, type)
-                    recordAdShown(AdFormat.REWARDED, AdPlacement.DAILY_REWARDED, "Google AdMob", 0.05)
                 }
             }
         } catch (e: Exception) {
             safeLogW("Error showing RewardedAd: ${e.message}")
-        } finally {
             loadedRewardedAd = null
             _isRewardedAdReady.value = false
             onAdClosed()
-            // Preload next rewarded ad
             preloadRewardedAd(activity)
         }
     }

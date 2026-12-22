@@ -961,61 +961,55 @@ fun ExamContentSourceConsistencyCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Exam-Wise Content Source Model",
+                        text = "Multi-Format Learning Content Studio",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = Color(0xFF0F172A)
                     )
                     Text(
-                        text = "$appName • Enforced across Subject → Unit → Topic",
+                        text = "$appName • MCQs, Theory & PDFs coexist independently",
                         fontSize = 11.sp,
                         color = Color(0xFF475569)
                     )
                 }
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = when (activeModel) {
-                        ExamContentSourceModel.JSON -> Color(0xFFDBEAFE)
-                        ExamContentSourceModel.PDF -> Color(0xFFFEE2E2)
-                        ExamContentSourceModel.URL -> Color(0xFFDCFCE7)
-                    }
+                    color = Color(0xFFECFDF5),
+                    border = BorderStroke(1.dp, Color(0xFF86EFAC))
                 ) {
                     Text(
-                        text = "ACTIVE: ${activeModel.shortBadge}",
-                        fontSize = 10.5.sp,
+                        text = "ALL 3 ACTIVE",
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Black,
-                        color = when (activeModel) {
-                            ExamContentSourceModel.JSON -> Color(0xFF1D4ED8)
-                            ExamContentSourceModel.PDF -> Color(0xFFDC2626)
-                            ExamContentSourceModel.URL -> Color(0xFF15803D)
-                        },
+                        color = Color(0xFF15803D),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
 
-            // Three Content Source Model options (Model A: JSON, Model B: PDF, Model C: Website URL)
+            // Three Independent Format Summary Tiles (never mutually exclusive)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ExamContentSourceModel.entries.forEach { model ->
-                    val isSelected = activeModel == model
+                listOf(
+                    Triple(ExamContentSourceModel.JSON, "MCQs (JSON)", "${appStats.mcqsCount} Qs • ${appStats.setsCount} Sets"),
+                    Triple(ExamContentSourceModel.URL, "Theory / URL", "${appStats.urlsCount} Links"),
+                    Triple(ExamContentSourceModel.PDF, "PDF Docs", "${appStats.pdfsCount} Files")
+                ).forEach { (model, label, countText) ->
                     val accentColor = when (model) {
                         ExamContentSourceModel.JSON -> Color(0xFF1D4ED8)
-                        ExamContentSourceModel.PDF -> Color(0xFFDC2626)
                         ExamContentSourceModel.URL -> Color(0xFF047857)
+                        ExamContentSourceModel.PDF -> Color(0xFFDC2626)
                     }
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) accentColor else Color(0xFFF8FAFC),
-                        border = BorderStroke(1.2.dp, if (isSelected) accentColor else Color(0xFFCBD5E1)),
+                        color = accentColor.copy(alpha = 0.08f),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("source_model_option_${model.value.lowercase()}")
-                            .clickable {
-                                if (!isSelected) onRequestSwitchModel(model)
-                            }
+                            .clickable { onRequestSwitchModel(model) }
                     ) {
                         Column(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
@@ -1023,25 +1017,17 @@ fun ExamContentSourceConsistencyCard(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = when (model) {
-                                    ExamContentSourceModel.JSON -> "Option A: JSON"
-                                    ExamContentSourceModel.PDF -> "Option B: PDF"
-                                    ExamContentSourceModel.URL -> "Option C: URL"
-                                },
+                                text = label,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (isSelected) Color.White else Color(0xFF0F172A),
+                                color = accentColor,
                                 maxLines = 1
                             )
                             Text(
-                                text = when (model) {
-                                    ExamContentSourceModel.JSON -> "MCQ Practice"
-                                    ExamContentSourceModel.PDF -> "PDF Documents"
-                                    ExamContentSourceModel.URL -> "Website Links"
-                                },
+                                text = countText,
                                 fontSize = 9.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = if (isSelected) Color.White.copy(alpha = 0.88f) else Color(0xFF64748B),
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF334155),
                                 maxLines = 1
                             )
                         }
@@ -1049,48 +1035,27 @@ fun ExamContentSourceConsistencyCard(
                 }
             }
 
-            // Hierarchical Exam App Statistics Summary Banner
+            // Combined Hierarchical Exam App Statistics Summary Banner
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = Color(0xFFF8FAFC),
                 border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val summaryItems = when (activeModel) {
-                        ExamContentSourceModel.JSON -> listOf(
-                            "${appStats.subjectsCount} Subjects",
-                            "${appStats.unitsCount} Units",
-                            "${appStats.topicsCount} Topics",
-                            "${appStats.setsCount} Sets",
-                            "${appStats.mcqsCount} MCQs"
-                        )
-                        ExamContentSourceModel.PDF -> listOf(
-                            "${appStats.subjectsCount} Subjects",
-                            "${appStats.unitsCount} Units",
-                            "${appStats.topicsCount} Topics",
-                            "${appStats.pdfsCount} PDFs"
-                        )
-                        ExamContentSourceModel.URL -> listOf(
-                            "${appStats.subjectsCount} Subjects",
-                            "${appStats.unitsCount} Units",
-                            "${appStats.topicsCount} Topics",
-                            "${appStats.urlsCount} URLs"
-                        )
-                    }
-                    Text(
-                        text = summaryItems.joinToString(" • "),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1E293B)
-                    )
-                }
+                Text(
+                    text = listOf(
+                        "${appStats.subjectsCount} Subjects",
+                        "${appStats.unitsCount} Units",
+                        "${appStats.topicsCount} Topics",
+                        "${appStats.mcqsCount} MCQs",
+                        "${appStats.urlsCount} URLs",
+                        "${appStats.pdfsCount} PDFs"
+                    ).joinToString(" • "),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1E293B),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                )
             }
         }
     }

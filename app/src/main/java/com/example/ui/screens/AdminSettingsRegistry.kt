@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContactSupport
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FilterList
@@ -415,6 +416,15 @@ object AdminSettingsRegistry {
                     icon = Icons.Default.AutoAwesome,
                     description = "Subject, Unit, Topic & PDF card layout styling across exam apps",
                     keywords = listOf("content design", "design studio", "subject card", "unit card", "topic card", "pdf card")
+                ),
+                AdminNavDestination(
+                    id = "content_visibility",
+                    label = "Content Visibility Settings",
+                    categoryId = AdminCategoryId.CONTENT_MGMT,
+                    tabIndex = 28,
+                    icon = Icons.Default.Visibility,
+                    description = "Independent MCQ, Theory & PDF visibility, publishing & 8-mode preview for Subjects, Units & Topics",
+                    keywords = listOf("visibility", "content visibility", "show mcq", "show theory", "show pdf", "publish", "draft", "hide")
                 )
             )
         ),

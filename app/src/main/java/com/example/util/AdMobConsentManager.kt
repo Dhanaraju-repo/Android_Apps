@@ -36,6 +36,41 @@ object AdMobConsentManager {
     val consentStatus: StateFlow<Int> = _consentStatus.asStateFlow()
 
     private val isInitializing = AtomicBoolean(false)
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val pendingInitCallbacks = mutableListOf<(Boolean) -> Unit>()
+
+    private fun dispatchInitCallbacks(success: Boolean) {
+        val callbacks = synchronized(pendingInitCallbacks) {
+            val copy = pendingInitCallbacks.toList()
+            pendingInitCallbacks.clear()
+            copy
+        }
+        mainHandler.post {
+            callbacks.forEach { it(success) }
+        }
+    }
+
+    /**
+     * Initializes Google Mobile Ads SDK if eligible and runs [onComplete] on the main thread
+     * once initialization finishes (or immediately with `false` if blocked/unconfigured).
+     */
+    fun ensureInitializedAndRun(context: Context, onComplete: (Boolean) -> Unit) {
+        if (SampleData.isUserPremium() ||
+            !SubscriptionAdManager.shouldShowAds.value ||
+            !SubscriptionAdManager.canInitializeMobileAds()
+        ) {
+            mainHandler.post { onComplete(false) }
+            return
+        }
+        if (_isMobileAdsInitialized.value) {
+            mainHandler.post { onComplete(true) }
+            return
+        }
+        synchronized(pendingInitCallbacks) {
+            pendingInitCallbacks.add(onComplete)
+        }
+        initializeMobileAdsIfEligible(context)
+    }
 
     /**
      * Initializes Google Mobile Ads SDK if eligible (Free user with ads enabled & provider configured).
@@ -50,10 +85,15 @@ object AdMobConsentManager {
             !SubscriptionAdManager.canInitializeMobileAds()
         ) {
             Log.d(TAG, "Mobile Ads initialization skipped: User is Premium, ads disabled, or app awaiting AdMob registration.")
+            dispatchInitCallbacks(false)
             return
         }
 
-        if (_isMobileAdsInitialized.value || isInitializing.getAndSet(true)) {
+        if (_isMobileAdsInitialized.value) {
+            dispatchInitCallbacks(true)
+            return
+        }
+        if (isInitializing.getAndSet(true)) {
             return
         }
 
@@ -70,11 +110,13 @@ object AdMobConsentManager {
                 _isMobileAdsInitialized.value = true
                 isInitializing.set(false)
                 Log.i(TAG, "Google Mobile Ads SDK initialized (${AdMobConfigProvider.statusSummary()}). Adapters: ${initStatus.adapterStatusMap.keys}")
+                dispatchInitCallbacks(true)
             }
         } catch (e: Exception) {
             isInitializing.set(false)
             _isMobileAdsInitialized.value = false
             Log.w(TAG, "Mobile Ads SDK init exception: ${e.message}")
+            dispatchInitCallbacks(false)
         }
     }
 

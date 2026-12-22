@@ -1049,7 +1049,7 @@ fun AdminSyllabusManagementView(
                     if (topicToEdit == null) pendingTopicId = null
                 }
             },
-            onSave = { name, imageUrl, estimatedMcqs, difficulty, subtitle, displayOrder ->
+            onSave = { name, imageUrl, estimatedMcqs, difficulty, subtitle, displayOrder, showMcq, showTheory, showPdf, theoryTitle, theoryUrl, theoryContent ->
                 val topic = if (topicToEdit != null) {
                     topicToEdit!!.copy(
                         name = name,
@@ -1057,7 +1057,13 @@ fun AdminSyllabusManagementView(
                         estimatedMcqs = estimatedMcqs.ifBlank { null },
                         difficulty = difficulty,
                         subtitle = subtitle.ifBlank { null },
-                        displayOrder = displayOrder
+                        displayOrder = displayOrder,
+                        showMcq = showMcq,
+                        showTheory = showTheory,
+                        showPdf = showPdf,
+                        theoryTitle = theoryTitle,
+                        theoryUrl = theoryUrl,
+                        theoryContent = theoryContent
                     )
                 } else {
                     TopicModel(
@@ -1071,7 +1077,13 @@ fun AdminSyllabusManagementView(
                         difficulty = difficulty,
                         subtitle = subtitle.ifBlank { null },
                         practiceSetsCount = 3,
-                        displayOrder = displayOrder
+                        displayOrder = displayOrder,
+                        showMcq = showMcq,
+                        showTheory = showTheory,
+                        showPdf = showPdf,
+                        theoryTitle = theoryTitle,
+                        theoryUrl = theoryUrl,
+                        theoryContent = theoryContent
                     )
                 }
                 val updatedSubject = selectedSubject.copy(
@@ -4206,7 +4218,20 @@ private fun TopicEditDialog(
     initialTopic: TopicModel?,
     saving: Boolean,
     onDismiss: () -> Unit,
-    onSave: (name: String, imageUrl: String, estimatedMcqs: String, difficulty: String, subtitle: String, displayOrder: Int) -> Unit
+    onSave: (
+        name: String,
+        imageUrl: String,
+        estimatedMcqs: String,
+        difficulty: String,
+        subtitle: String,
+        displayOrder: Int,
+        showMcq: Boolean,
+        showTheory: Boolean,
+        showPdf: Boolean,
+        theoryTitle: String,
+        theoryUrl: String,
+        theoryContent: String
+    ) -> Unit
 ) {
     var name by remember { mutableStateOf(initialTopic?.name ?: "") }
     var imageUrl by remember { mutableStateOf(initialTopic?.imageUrl ?: "") }
@@ -4214,6 +4239,15 @@ private fun TopicEditDialog(
     var difficulty by remember { mutableStateOf(initialTopic?.difficulty ?: "Medium") }
     var subtitle by remember { mutableStateOf(initialTopic?.subtitle ?: "") }
     var displayOrder by remember { mutableStateOf((initialTopic?.displayOrder ?: 0).toString()) }
+
+    // Three Independent Content Formats & Visibility Toggles
+    var showMcq by remember { mutableStateOf(initialTopic?.showMcq ?: true) }
+    var showTheory by remember { mutableStateOf(initialTopic?.showTheory ?: true) }
+    var showPdf by remember { mutableStateOf(initialTopic?.showPdf ?: true) }
+    var theoryTitle by remember { mutableStateOf(initialTopic?.theoryTitle ?: "") }
+    var theoryUrl by remember { mutableStateOf(initialTopic?.theoryUrl ?: "") }
+    var theoryContent by remember { mutableStateOf(initialTopic?.theoryContent ?: "") }
+
     var showPreview by remember { mutableStateOf(false) }
 
     if (showPreview) {
@@ -4226,14 +4260,8 @@ private fun TopicEditDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Topic: ${name.ifBlank { "(Untitled Topic)" }}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
                     Text("Parent: $subjectName • Unit $unitNumber", fontSize = 12.sp, color = Color(0xFF059669), fontWeight = FontWeight.SemiBold)
+                    Text("Formats Enabled -> MCQ: $showMcq | Theory: $showTheory | PDF: $showPdf", fontSize = 11.sp, color = Color(0xFF2563EB))
                     Text("Display Order: ${displayOrder.ifBlank { "0" }}", fontSize = 13.sp, color = Color(0xFF334155))
-                    Text("Estimated MCQs: $estimatedMcqs • Difficulty: $difficulty", fontSize = 12.sp, color = Color(0xFF2563EB))
-                    if (subtitle.isNotBlank()) {
-                        Text("Subtitle: $subtitle", fontSize = 12.sp, color = Color(0xFF64748B))
-                    }
-                    if (imageUrl.isNotBlank()) {
-                        Text("Image URL: $imageUrl", fontSize = 11.sp, color = Color(0xFF94A3B8), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
                 }
             },
             confirmButton = {
@@ -4269,7 +4297,7 @@ private fun TopicEditDialog(
                 ) {
                     Column {
                         Text(
-                            text = if (initialTopic != null) "Edit Topic" else "Create New Topic",
+                            text = if (initialTopic != null) "Edit Topic & Multi-Format Content" else "Create New Topic",
                             fontWeight = FontWeight.Black,
                             fontSize = 17.sp,
                             color = Color(0xFF0F172A)
@@ -4294,7 +4322,7 @@ private fun TopicEditDialog(
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
                         .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Topic Name
                     Column {
@@ -4401,6 +4429,111 @@ private fun TopicEditDialog(
                             shape = RoundedCornerShape(10.dp)
                         )
                     }
+
+                    HorizontalDivider(color = Color(0xFFE2E8F0))
+
+                    // ==========================================================
+                    // 3 INDEPENDENT CONTENT FORMATS & VISIBILITY CONTROLS
+                    // ==========================================================
+                    Text(
+                        text = "Independent Content Formats & Visibility",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                    Text(
+                        text = "Enable/disable content formats independently without overwriting each other.",
+                        fontSize = 11.sp,
+                        color = Color(0xFF64748B)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = showMcq,
+                            onClick = { showMcq = !showMcq },
+                            label = { Text("MCQ Practice", fontSize = 11.sp) },
+                            leadingIcon = { Icon(Icons.Default.Layers, contentDescription = null, modifier = Modifier.size(14.dp)) }
+                        )
+                        FilterChip(
+                            selected = showTheory,
+                            onClick = { showTheory = !showTheory },
+                            label = { Text("Theory Learning", fontSize = 11.sp) },
+                            leadingIcon = { Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(14.dp)) }
+                        )
+                        FilterChip(
+                            selected = showPdf,
+                            onClick = { showPdf = !showPdf },
+                            label = { Text("PDF Materials", fontSize = 11.sp) },
+                            leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(14.dp)) }
+                        )
+                    }
+
+                    // Theory Content Management Section (always editable — decoupled from visibility toggle)
+                    run {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFF8FAFC),
+                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = "Theory Learning Content Management",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF2563EB)
+                                )
+
+                                Column {
+                                    Text("Theory Title / Heading", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF334155))
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    OutlinedTextField(
+                                        value = theoryTitle,
+                                        onValueChange = { theoryTitle = it },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        placeholder = { Text("e.g. Comprehensive Notes on Indus Valley Civilization") },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(8.dp)
+                                    )
+                                }
+
+                                Column {
+                                    Text("Theory URL / Website Import Link", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF334155))
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    OutlinedTextField(
+                                        value = theoryUrl,
+                                        onValueChange = { theoryUrl = it },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        placeholder = { Text("https://example.com/educational-article") },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(8.dp)
+                                    )
+                                }
+
+                                Column {
+                                    Text("Theory Notes / Manual Content", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF334155))
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    OutlinedTextField(
+                                        value = theoryContent,
+                                        onValueChange = { theoryContent = it },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(120.dp),
+                                        placeholder = { Text("Enter formatted educational content, bullet points, definitions, and explanations...") },
+                                        shape = RoundedCornerShape(8.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 HorizontalDivider(color = Color(0xFFE2E8F0))
@@ -4434,7 +4567,20 @@ private fun TopicEditDialog(
                         Button(
                             onClick = {
                                 if (canSaveTopic) {
-                                    onSave(name.trim(), imageUrl.trim(), estimatedMcqs.trim(), difficulty, subtitle.trim(), displayOrder.toIntOrNull() ?: 0)
+                                    onSave(
+                                        name.trim(),
+                                        imageUrl.trim(),
+                                        estimatedMcqs.trim(),
+                                        difficulty,
+                                        subtitle.trim(),
+                                        displayOrder.toIntOrNull() ?: 0,
+                                        showMcq,
+                                        showTheory,
+                                        showPdf,
+                                        theoryTitle.trim(),
+                                        theoryUrl.trim(),
+                                        theoryContent.trim()
+                                    )
                                 }
                             },
                             enabled = canSaveTopic && !saving,

@@ -124,12 +124,25 @@ fun SyllabusExplorerScreen(
                 val totalMcqs = remember(currentSubject.id, activeQuestionSig) {
                     SampleData.getQuestionsCountForSubject(currentSubject.id, currentSubject.appId)
                 }
-                val subjectPdfs = remember(currentSubject.appId, currentSubject.id, SampleData.pdfDocumentsState.size) {
-                    SampleData.getPdfsForSubject(currentSubject.appId, currentSubject.id)
+                val subjectPdfs = remember(currentSubject.appId, currentSubject.id, SampleData.pdfDocumentsState.size, currentSubject.showPdf, currentSubject.pdfPublished) {
+                    if (currentSubject.showPdf && currentSubject.pdfPublished) {
+                        SampleData.getPdfsForSubject(currentSubject.appId, currentSubject.id)
+                    } else emptyList()
                 }
-                val subjectDirectMcqs = remember(currentSubject.appId, currentSubject.id, activeQuestionSig) {
-                    SampleData.getDirectSubjectQuestions(currentSubject.id, currentSubject.appId)
+                val subjectUrls = remember(currentSubject.appId, currentSubject.id, SampleData.webUrlContentsState.size, currentSubject.showTheory, currentSubject.theoryPublished) {
+                    if (currentSubject.showTheory && currentSubject.theoryPublished) {
+                        SampleData.getUrlsForSubject(currentSubject.appId, currentSubject.id)
+                    } else emptyList()
                 }
+                val subjectDirectMcqs = remember(currentSubject.appId, currentSubject.id, activeQuestionSig, currentSubject.showMcq, currentSubject.mcqPublished) {
+                    if (currentSubject.showMcq && currentSubject.mcqPublished) {
+                        SampleData.getDirectSubjectQuestions(currentSubject.id, currentSubject.appId)
+                    } else emptyList()
+                }
+                val subjectHasManualTheory = currentSubject.showTheory && currentSubject.theoryPublished &&
+                    com.example.util.ContentVisibilityResolver.hasManualTheory(
+                        currentSubject.theoryTitle, currentSubject.theoryUrl, currentSubject.theoryContent, currentSubject.theoryLocalizedContents
+                    )
                 val subjGradient = remember(currentSubject.id, currentSubject.name) {
                     com.example.ui.theme.PremiumCardColorSystem.getGradientForSubject(
                         currentSubject.name,
@@ -231,7 +244,7 @@ fun SyllabusExplorerScreen(
                         )
                     }
 
-                    if (subjectDirectMcqs.isNotEmpty()) {
+                    if (subjectDirectMcqs.isNotEmpty() || subjectUrls.isNotEmpty() || subjectPdfs.isNotEmpty() || subjectHasManualTheory) {
                         item(key = "subject_study_materials_block") {
                             Column(
                                 modifier = Modifier
@@ -287,6 +300,48 @@ fun SyllabusExplorerScreen(
                                             }
                                         }
                                     }
+                                }
+                                if (subjectHasManualTheory) {
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = Color.White,
+                                        border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text("SUBJECT THEORY", fontSize = 10.sp, fontWeight = FontWeight.Black, color = Color(0xFF1D4ED8))
+                                            Text(currentSubject.theoryTitle.ifBlank { "${currentSubject.name} Theory Notes" }, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
+                                            if (currentSubject.theoryContent.isNotBlank()) {
+                                                Text(currentSubject.theoryContent, fontSize = 12.5.sp, color = Color(0xFF334155))
+                                            }
+                                        }
+                                    }
+                                }
+                                subjectUrls.forEach { urlDoc ->
+                                    OutlinedButton(
+                                        onClick = {
+                                            if (onNavigateToWebUrl != null) onNavigateToWebUrl(urlDoc, "SUBJECT ARTICLE")
+                                            else com.example.util.ContentStatisticsEngine.openExternalUrlSafely(context, urlDoc.url)
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(urlDoc.title.ifBlank { "Open Subject Theory Article" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                                subjectPdfs.forEach { pdfDoc ->
+                                    val pdfCardAppearance = SampleData.getPdfCardAppearanceConfigForApp(currentSubject.appId)
+                                    com.example.ui.components.SubjectStyledPdfCard(
+                                        pdfDoc = pdfDoc,
+                                        appearance = pdfCardAppearance,
+                                        levelBadgeLabel = "SUBJECT PDF",
+                                        onClick = {
+                                            onNavigateToPdfViewer(pdfDoc.pdfUrl, pdfDoc.title, currentSubject.id, "", "", null)
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -593,12 +648,26 @@ fun UnitTopicsScreen(
                 }
 
                 val sortedTopics = remember(currentUnit.topics) { currentUnit.topics.sortedBy { it.displayOrder } }
-                val unitPdfs = remember(currentSubject.appId, currentSubject.id, currentUnit.id, SampleData.pdfDocumentsState.size) {
-                    SampleData.getPdfsForUnit(currentSubject.appId, currentSubject.id, currentUnit.id)
+                val unitPdfs = remember(currentSubject.appId, currentSubject.id, currentUnit.id, SampleData.pdfDocumentsState.size, currentSubject.showPdf, currentUnit.showPdf, currentSubject.pdfPublished, currentUnit.pdfPublished) {
+                    if (currentSubject.showPdf && currentUnit.showPdf && currentSubject.pdfPublished && currentUnit.pdfPublished) {
+                        SampleData.getPdfsForUnit(currentSubject.appId, currentSubject.id, currentUnit.id)
+                    } else emptyList()
                 }
-                val unitDirectMcqs = remember(currentSubject.appId, currentSubject.id, currentUnit.id, activeUnitQuestionSig) {
-                    SampleData.getDirectUnitQuestions(currentSubject.id, currentUnit.id, currentSubject.appId)
+                val unitUrls = remember(currentSubject.appId, currentSubject.id, currentUnit.id, SampleData.webUrlContentsState.size, currentSubject.showTheory, currentUnit.showTheory, currentSubject.theoryPublished, currentUnit.theoryPublished) {
+                    if (currentSubject.showTheory && currentUnit.showTheory && currentSubject.theoryPublished && currentUnit.theoryPublished) {
+                        SampleData.getUrlsForUnit(currentSubject.appId, currentSubject.id, currentUnit.id)
+                    } else emptyList()
                 }
+                val unitDirectMcqs = remember(currentSubject.appId, currentSubject.id, currentUnit.id, activeUnitQuestionSig, currentSubject.showMcq, currentUnit.showMcq, currentSubject.mcqPublished, currentUnit.mcqPublished) {
+                    if (currentSubject.showMcq && currentUnit.showMcq && currentSubject.mcqPublished && currentUnit.mcqPublished) {
+                        SampleData.getDirectUnitQuestions(currentSubject.id, currentUnit.id, currentSubject.appId)
+                    } else emptyList()
+                }
+                val unitHasManualTheory = currentSubject.showTheory && currentUnit.showTheory &&
+                    currentSubject.theoryPublished && currentUnit.theoryPublished &&
+                    com.example.util.ContentVisibilityResolver.hasManualTheory(
+                        currentUnit.theoryTitle, currentUnit.theoryUrl, currentUnit.theoryContent, currentUnit.theoryLocalizedContents
+                    )
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
@@ -692,54 +761,100 @@ fun UnitTopicsScreen(
                         )
                     }
 
-                    if (unitDirectMcqs.isNotEmpty()) {
-                        item(key = "unit_direct_mcqs_${currentUnit.id}") {
-                            Card(
-                                shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A).copy(alpha = 0.88f)),
-                                border = BorderStroke(1.5.dp, Color(0xFF38BDF8)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                                    .clickable {
-                                        onPracticeDirectMcqs(
-                                            currentSubject,
-                                            currentUnit.id,
-                                            "${currentUnit.name} • Unit MCQs",
-                                            unitDirectMcqs
-                                        )
+                    if (unitDirectMcqs.isNotEmpty() || unitUrls.isNotEmpty() || unitPdfs.isNotEmpty() || unitHasManualTheory) {
+                        item(key = "unit_direct_materials_${currentUnit.id}") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (unitDirectMcqs.isNotEmpty()) {
+                                    Card(
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A).copy(alpha = 0.88f)),
+                                        border = BorderStroke(1.5.dp, Color(0xFF38BDF8)),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp)
+                                            .clickable {
+                                                onPracticeDirectMcqs(
+                                                    currentSubject,
+                                                    currentUnit.id,
+                                                    "${currentUnit.name} • Unit MCQs",
+                                                    unitDirectMcqs
+                                                )
+                                            }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = "UNIT PRACTICE BANK",
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Black,
+                                                    color = Color(0xFF38BDF8)
+                                                )
+                                                Text(
+                                                    text = "Practice ${unitDirectMcqs.size} Unit-Level MCQs",
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color.White
+                                                )
+                                            }
+                                            Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF38BDF8)) {
+                                                Text(
+                                                    text = "Practice",
+                                                    color = Color(0xFF0F172A),
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 12.sp,
+                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                                )
+                                            }
+                                        }
                                     }
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "UNIT PRACTICE BANK",
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Black,
-                                            color = Color(0xFF38BDF8)
-                                        )
-                                        Text(
-                                            text = "Practice ${unitDirectMcqs.size} Unit-Level MCQs",
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White
-                                        )
+                                }
+                                if (unitHasManualTheory) {
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = Color.White,
+                                        border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text("UNIT THEORY", fontSize = 10.sp, fontWeight = FontWeight.Black, color = Color(0xFF1D4ED8))
+                                            Text(currentUnit.theoryTitle.ifBlank { "${currentUnit.name} Theory Notes" }, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
+                                            if (currentUnit.theoryContent.isNotBlank()) {
+                                                Text(currentUnit.theoryContent, fontSize = 12.5.sp, color = Color(0xFF334155))
+                                            }
+                                        }
                                     }
-                                    Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF38BDF8)) {
-                                        Text(
-                                            text = "Practice",
-                                            color = Color(0xFF0F172A),
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                        )
+                                }
+                                unitUrls.forEach { urlDoc ->
+                                    OutlinedButton(
+                                        onClick = {
+                                            if (onNavigateToWebUrl != null) onNavigateToWebUrl(urlDoc, "UNIT ARTICLE")
+                                            else com.example.util.ContentStatisticsEngine.openExternalUrlSafely(context, urlDoc.url)
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(urlDoc.title.ifBlank { "Open Unit Theory Article" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
+                                }
+                                unitPdfs.forEach { pdfDoc ->
+                                    val pdfCardAppearance = SampleData.getPdfCardAppearanceConfigForApp(currentSubject.appId)
+                                    com.example.ui.components.SubjectStyledPdfCard(
+                                        pdfDoc = pdfDoc,
+                                        appearance = pdfCardAppearance,
+                                        levelBadgeLabel = "UNIT PDF",
+                                        onClick = {
+                                            onNavigateToPdfViewer(pdfDoc.pdfUrl, pdfDoc.title, currentSubject.id, currentUnit.id, "", null)
+                                        }
+                                    )
                                 }
                             }
                         }

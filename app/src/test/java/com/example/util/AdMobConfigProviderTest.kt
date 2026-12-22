@@ -153,4 +153,75 @@ class AdMobConfigProviderTest {
             )
         )
     }
+
+    @Test
+    fun appscGroup2ProductionIdsValidateAndAutoEnableOnlyInRelease() {
+        val publisherId = "pub-3955274649048436"
+        val appId = "ca-app-pub-3955274649048436~5487222121"
+        val interstitialId = "ca-app-pub-3955274649048436/8097977553"
+        val rewardedId = "ca-app-pub-3955274649048436/2107284271"
+
+        assertTrue(AdMobConfigProvider.isValidPublisherId(publisherId, allowDemo = false))
+        assertTrue(AdMobConfigProvider.validateAppId(appId, allowDemo = false, expectedPublisherId = publisherId).isValid)
+        assertTrue(AdMobConfigProvider.validateUnitId(interstitialId, allowDemo = false, expectedPublisherId = publisherId, expectedAppId = appId).isValid)
+        assertTrue(AdMobConfigProvider.validateUnitId(rewardedId, allowDemo = false, expectedPublisherId = publisherId, expectedAppId = appId).isValid)
+
+        assertTrue(
+            AdMobConfigProvider.shouldAutoEnableConfiguredProductionAds(
+                isDebugBuild = false,
+                adsConfiguredFlag = true,
+                buildManifestAppId = appId,
+                expectedPublisherId = publisherId
+            )
+        )
+        assertFalse(
+            AdMobConfigProvider.shouldAutoEnableConfiguredProductionAds(
+                isDebugBuild = true,
+                adsConfiguredFlag = true,
+                buildManifestAppId = appId,
+                expectedPublisherId = publisherId
+            )
+        )
+        assertFalse(
+            AdMobConfigProvider.shouldAutoEnableConfiguredProductionAds(
+                isDebugBuild = false,
+                adsConfiguredFlag = false,
+                buildManifestAppId = "",
+                expectedPublisherId = publisherId
+            )
+        )
+        assertEquals(
+            interstitialId,
+            AdMobConfigProvider.resolveEffectiveUnitId(
+                format = AdFormat.INTERSTITIAL,
+                configuredUnitId = interstitialId,
+                isDebugBuild = false,
+                effectiveAppId = appId,
+                buildDefaultUnitId = interstitialId,
+                expectedPublisherId = publisherId
+            )
+        )
+        assertEquals(
+            rewardedId,
+            AdMobConfigProvider.resolveEffectiveUnitId(
+                format = AdFormat.REWARDED,
+                configuredUnitId = rewardedId,
+                isDebugBuild = false,
+                effectiveAppId = appId,
+                buildDefaultUnitId = rewardedId,
+                expectedPublisherId = publisherId
+            )
+        )
+        assertEquals(
+            "",
+            AdMobConfigProvider.resolveEffectiveUnitId(
+                format = AdFormat.BANNER,
+                configuredUnitId = "",
+                isDebugBuild = false,
+                effectiveAppId = appId,
+                buildDefaultUnitId = "",
+                expectedPublisherId = publisherId
+            )
+        )
+    }
 }

@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -230,7 +232,8 @@ fun TopicSetsScreen(
     testResults: List<com.example.model.TestResult> = emptyList(),
     onNavigateToPdfViewer: (pdfUrl: String, pdfTitle: String, subjectId: String, unitId: String, topicId: String, fallbackTopic: TopicModel?) -> Unit = { _, _, _, _, _, _ -> },
     onNavigateToSubscription: () -> Unit = {},
-    onNavigateToVoiceLesson: (subjectId: String, topicId: String) -> Unit = { _, _ -> }
+    onNavigateToVoiceLesson: (subjectId: String, topicId: String) -> Unit = { _, _ -> },
+    onNavigateToWebUrl: ((com.example.model.WebUrlContentModel, String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val setsListState = rememberSaveable(subjectId, unitId, topicId, saver = androidx.compose.foundation.lazy.LazyListState.Saver) { androidx.compose.foundation.lazy.LazyListState() }
@@ -310,8 +313,34 @@ fun TopicSetsScreen(
         testResults.map { it.testName.lowercase() }.toSet()
     }
 
-    var selectedTab by remember(activeTopicVal.id, setsList.isEmpty(), topicSubtopics.isNotEmpty()) {
-        mutableStateOf(if (setsList.isEmpty() && topicSubtopics.isNotEmpty()) "SUBTOPICS" else "SETS")
+    val topicTheoryUrls = remember(subject.appId, subject.id, unit?.id, activeTopicVal.id, SampleData.webUrlContentsState.size, SampleData.subjectUpdateRevision.intValue) {
+        SampleData.getUrlsForTopic(subject.appId, subject.id, unit?.id ?: "", activeTopicVal.id)
+    }
+    val selectedLangCode by com.example.util.MultilingualExamManager.selectedLanguageCode.collectAsState()
+    val topicVisibility = remember(
+        subject,
+        unit,
+        activeTopicVal,
+        topicQuestions.size,
+        topicTheoryUrls.size,
+        topicStudyPdfs.size
+    ) {
+        com.example.util.ContentVisibilityResolver.resolveForTopic(
+            subject = subject,
+            unit = unit,
+            topic = activeTopicVal,
+            mcqCount = topicQuestions.size,
+            theoryUrlCount = topicTheoryUrls.size,
+            pdfCount = topicStudyPdfs.size
+        )
+    }
+
+    val availableTabs = remember(activeTopicVal.id, topicVisibility, topicSubtopics.size) {
+        topicVisibility.visibleTabs(hasSubtopics = topicSubtopics.isNotEmpty())
+    }
+
+    var selectedTab by remember(activeTopicVal.id, availableTabs) {
+        mutableStateOf(availableTabs.firstOrNull().orEmpty())
     }
 
     val adminThemeConfig = SampleData.getDynamicThemeConfigForApp(subject.appId)
@@ -419,47 +448,20 @@ fun TopicSetsScreen(
                         topics = listOf(activeTopicVal)
                     )
                     val topicHeaderStats = remember(
-                        subject.id,
-                        effectiveUnitForStats.id,
-                        activeTopicVal.id,
-                        subject.appId,
-                        setsList.size,
-                        subtopicsCount,
+                        subject,
+                        effectiveUnitForStats,
+                        activeTopicVal,
                         topicQuestions.size,
-                        SampleData.pdfDocumentsState.size,
-                        SampleData.webUrlContentsState.size,
+                        topicStudyPdfs.size,
+                        topicTheoryUrls.size,
                         SampleData.subjectUpdateRevision.intValue
                     ) {
-                        val model = com.example.util.ContentStatisticsEngine.getExamContentSourceModel(subject.appId)
-                        if (model == com.example.model.ExamContentSourceModel.JSON) {
-                            listOf(
-                                CompactDashboardStat(
-                                    label = "Sets",
-                                    value = "${setsList.size}",
-                                    color = EntityColorScheme.Tests.border,
-                                    icon = Icons.Default.Layers
-                                ),
-                                CompactDashboardStat(
-                                    label = "Subtopics",
-                                    value = "$subtopicsCount",
-                                    color = EntityColorScheme.Topics.border,
-                                    icon = Icons.Default.Category
-                                ),
-                                CompactDashboardStat(
-                                    label = "MCQs",
-                                    value = "${topicQuestions.size}",
-                                    color = EntityColorScheme.Mcqs.border,
-                                    isMcq = true
-                                )
-                            )
-                        } else {
-                            com.example.util.ContentStatisticsEngine.buildTopicDashboardStats(
-                                subject = subject,
-                                unit = effectiveUnitForStats,
-                                topic = activeTopicVal,
-                                appId = subject.appId
-                            )
-                        }
+                        com.example.util.ContentStatisticsEngine.buildTopicDashboardStats(
+                            subject = subject,
+                            unit = effectiveUnitForStats,
+                            topic = activeTopicVal,
+                            appId = subject.appId
+                        )
                     }
                     CompactEntityDashboardCard(
                         title = activeTopicVal.name,
@@ -481,46 +483,55 @@ fun TopicSetsScreen(
                     )
                 }
 
-                // TOPIC STUDY PDF DOCUMENTS (MATCHING EXACT SUBJECT CARD DIMENSIONS & PER-APP DESIGN)
-                if (topicStudyPdfs.isNotEmpty()) {
-                    item(key = "topic_study_pdfs_${activeTopicVal.id}") {
-                        val pdfCardAppearance = SampleData.getPdfCardAppearanceConfigForApp(subject.appId)
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(com.example.ui.components.SubjectCardDesignTokens.GridItemSpacing)
-                        ) {
-                            topicStudyPdfs.forEach { pdfDoc ->
-                                com.example.ui.components.SubjectStyledPdfCard(
-                                    pdfDoc = pdfDoc,
-                                    appearance = pdfCardAppearance,
-                                    levelBadgeLabel = "TOPIC PDF",
-                                    onClick = {
-                                        onNavigateToPdfViewer(
-                                            pdfDoc.pdfUrl,
-                                            pdfDoc.title,
-                                            subject.id,
-                                            unit?.id ?: "",
-                                            activeTopicVal.id,
-                                            activeTopicVal
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                val showMcqSetsAndSubtopics = topicStudyPdfs.isEmpty() || setsList.isNotEmpty() || topicSubtopics.isNotEmpty()
-
-                // 2. TOP ROW: TWO OPTIONS SIDE BY SIDE (SETS & SUBTOPICS)
-                if (showMcqSetsAndSubtopics) {
-                    item(key = "topic_tabs_bar") {
-                        TopicSideBySideTabsBar(
+                // Multi-Format Tabs Bar (only enabled + published + available formats)
+                if (availableTabs.size > 1 || (availableTabs.size == 1 && availableTabs.first() != "SETS")) {
+                    item(key = "topic_multiformat_tabs_bar") {
+                        TopicMultiFormatTabsBar(
+                            availableTabs = availableTabs,
                             selectedTab = selectedTab,
                             setsCount = setsList.size,
                             subtopicsCount = topicSubtopics.size,
+                            pdfCount = topicStudyPdfs.size,
                             onTabSelected = { selectedTab = it }
                         )
+                    }
+                }
+
+                // Unavailable State when all 3 formats are hidden, draft, or empty (no bogus empty tabs!)
+                if (availableTabs.isEmpty()) {
+                    item(key = "topic_all_formats_unavailable") {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.5.dp, Color(0xFFE2E8F0)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("topic_unavailable_state_card")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(28.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.HourglassEmpty,
+                                    contentDescription = "Content unavailable",
+                                    tint = Color(0xFF94A3B8),
+                                    modifier = Modifier.size(40.dp)
+                                )
+                                Text(
+                                    text = "No Published Content Available",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = Color(0xFF334155)
+                                )
+                                Text(
+                                    text = topicVisibility.unavailableMessage(),
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF64748B)
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -530,7 +541,179 @@ fun TopicSetsScreen(
                     )
                 }
 
-                if (showMcqSetsAndSubtopics && selectedTab == "SETS") {
+                // -------------------------------------------------------------
+                // THEORY LEARNING CONTENT TAB (Manual Notes + Bilingual + URLs)
+                // -------------------------------------------------------------
+                if (selectedTab == "THEORY" && topicVisibility.theory.isVisibleToStudents) {
+                    item(key = "theory_content_section") {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.5.dp, Color(0xFFE2E8F0)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("topic_theory_content_section")
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.MenuBook,
+                                        contentDescription = "Theory Learning",
+                                        tint = Color(0xFF2563EB),
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Text(
+                                        text = activeTopicVal.theoryTitle.ifBlank { activeTopicVal.name },
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp,
+                                        color = Color(0xFF0F172A)
+                                    )
+                                }
+
+                                topicTheoryUrls.forEach { urlDoc ->
+                                    OutlinedButton(
+                                        onClick = {
+                                            if (onNavigateToWebUrl != null) {
+                                                onNavigateToWebUrl(urlDoc, "TOPIC ARTICLE")
+                                            } else {
+                                                com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
+                                                    context,
+                                                    urlDoc.normalizedUrl.ifBlank { urlDoc.url }
+                                                )
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.Default.Public, contentDescription = "Open article", modifier = Modifier.size(16.dp), tint = Color(0xFF2563EB))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = urlDoc.title.ifBlank { "Read Imported Theory Article" },
+                                            color = Color(0xFF2563EB),
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                if (activeTopicVal.theoryUrl.isNotBlank()) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val opened = com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
+                                                context,
+                                                activeTopicVal.theoryUrl
+                                            )
+                                            if (!opened) {
+                                                Toast.makeText(context, "Unable to open theory URL", Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.Default.Public, contentDescription = "Open source link", modifier = Modifier.size(16.dp), tint = Color(0xFF2563EB))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Open Educational Website / Source Link", color = Color(0xFF2563EB), fontWeight = FontWeight.Bold)
+                                    }
+                                }
+
+                                val localizedTheory = com.example.util.ContentVisibilityResolver.resolveLocalizedTheoryText(
+                                    languageCode = selectedLangCode,
+                                    englishContent = activeTopicVal.theoryContent,
+                                    localizedContents = activeTopicVal.theoryLocalizedContents,
+                                    notesFallback = activeTopicVal.notesContent
+                                )
+                                if (localizedTheory.isNotBlank()) {
+                                    com.example.ui.components.MathAndHighlightText(
+                                        text = localizedTheory,
+                                        highlights = emptyList(),
+                                        fontSize = 14.sp,
+                                        color = Color(0xFF334155)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // -------------------------------------------------------------
+                // PDF STUDY MATERIALS TAB
+                // -------------------------------------------------------------
+                if (selectedTab == "PDF") {
+                    item(key = "pdf_materials_section_header") {
+                        Text(
+                            text = "PDF Study Materials (${topicStudyPdfs.size})",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = Color(0xFF0F172A)
+                        )
+                    }
+                    if (topicStudyPdfs.isEmpty()) {
+                        item(key = "empty_pdf_state") {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.5.dp, Color(0xFFE2E8F0)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(28.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(40.dp))
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text("No PDF Materials Available", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF334155))
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text("PDF study documents for this topic are currently being prepared.", fontSize = 12.sp, color = Color(0xFF64748B))
+                                }
+                            }
+                        }
+                    } else {
+                        item(key = "pdf_materials_list") {
+                            val pdfCardAppearance = SampleData.getPdfCardAppearanceConfigForApp(subject.appId)
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(com.example.ui.components.SubjectCardDesignTokens.GridItemSpacing)
+                            ) {
+                                topicStudyPdfs.forEach { pdfDoc ->
+                                    com.example.ui.components.SubjectStyledPdfCard(
+                                        pdfDoc = pdfDoc,
+                                        appearance = pdfCardAppearance,
+                                        levelBadgeLabel = "TOPIC PDF",
+                                        onClick = {
+                                            onNavigateToPdfViewer(
+                                                pdfDoc.pdfUrl,
+                                                pdfDoc.title,
+                                                subject.id,
+                                                unit?.id ?: "",
+                                                activeTopicVal.id,
+                                                activeTopicVal
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // -------------------------------------------------------------
+                // MCQ PRACTICE SETS TAB
+                // -------------------------------------------------------------
+                if (selectedTab == "SETS") {
 
 
                     // 2-COLUMN GRID DISPLAY FOR SETS
@@ -657,7 +840,7 @@ fun TopicSetsScreen(
                     }
                 }
 
-                if (showMcqSetsAndSubtopics && selectedTab == "SUBTOPICS") {
+                if (selectedTab == "SUBTOPICS") {
                     // 2-COLUMN GRID DISPLAY FOR SUBTOPICS
                     if (topicSubtopics.isEmpty()) {
                         item(key = "empty_subtopics_state") {
@@ -1882,6 +2065,92 @@ private fun resolveProgressGreenTextColor(cardBackground: Color): Color {
         Color(0xFF0B5D27) // High-contrast rich emerald green on gold/light cards
     } else {
         Color(0xFF4ADE80) // High-contrast luminous green on dark cards
+    }
+}
+
+@Composable
+fun TopicMultiFormatTabsBar(
+    availableTabs: List<String>,
+    selectedTab: String,
+    setsCount: Int,
+    subtopicsCount: Int,
+    pdfCount: Int,
+    onTabSelected: (String) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xFFF1F5F9),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            availableTabs.forEach { tab ->
+                val isSelected = selectedTab == tab
+                val (label, icon, count) = when (tab) {
+                    "SETS" -> Triple("SETS", Icons.Default.Layers, setsCount)
+                    "SUBTOPICS" -> Triple("SUBTOPICS", Icons.Default.Category, subtopicsCount)
+                    "THEORY" -> Triple("THEORY", Icons.Default.MenuBook, -1)
+                    "PDF" -> Triple("PDF", Icons.Default.PictureAsPdf, pdfCount)
+                    else -> Triple(tab, Icons.Default.Layers, -1)
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isSelected) Color(0xFF0052CC) else Color.Transparent,
+                    shadowElevation = if (isSelected) 2.dp else 0.dp,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onTabSelected(tab) }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = if (isSelected) Color.White else Color(0xFF1E293B),
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = label,
+                            color = if (isSelected) Color.White else Color(0xFF1E293B),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (count >= 0) {
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isSelected) Color.White.copy(alpha = 0.25f) else Color(0xFFE2E8F0),
+                                modifier = Modifier.size(18.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "$count",
+                                        color = if (isSelected) Color.White else Color(0xFF1E293B),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -1061,8 +1061,17 @@ object SyllabusJsonParser {
             practiceSetsCount = obj.optInt("practiceSetsCount", 3),
             difficulty = obj.optString("difficulty", "Medium"),
             completionPercentage = if (obj.has("completionPercentage")) obj.optInt("completionPercentage") else 0,
-            notesContent = obj.optString("notesContent", ""),
-            subtopics = subtopics
+            notesContent = obj.optString("notesContent", "").ifBlank { obj.optString("theoryContent", "") },
+            subtopics = subtopics,
+            showMcq = if (obj.has("showMcq")) obj.optBoolean("showMcq", true) else true,
+            showTheory = if (obj.has("showTheory")) obj.optBoolean("showTheory", true) else true,
+            showPdf = if (obj.has("showPdf")) obj.optBoolean("showPdf", true) else true,
+            mcqPublished = if (obj.has("mcqPublished")) obj.optBoolean("mcqPublished", true) else true,
+            theoryPublished = if (obj.has("theoryPublished")) obj.optBoolean("theoryPublished", true) else true,
+            pdfPublished = if (obj.has("pdfPublished")) obj.optBoolean("pdfPublished", true) else true,
+            theoryContent = obj.optString("theoryContent", "").ifBlank { obj.optString("notesContent", "") },
+            theoryUrl = obj.optString("theoryUrl", ""),
+            theoryTitle = obj.optString("theoryTitle", "")
         )
     }
 }

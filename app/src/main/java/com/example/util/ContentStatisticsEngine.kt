@@ -367,65 +367,26 @@ object ContentStatisticsEngine {
     }
 
     /**
-     * Returns the locked content-source model if the Exam App has either:
-     * - An explicitly configured source model in SampleData.appContentSourceModelState, OR
-     * - Existing content of one source type (JSON MCQs, PDFs, or Website URLs).
-     * Returns null only when the Exam App has no explicit lock and zero content of any type.
+     * Multi-format learning content mode is enabled globally: an Exam App is never
+     * locked to a single content source (MCQ JSON, Theory URL/Notes, and PDF coexist).
      */
-    fun getEstablishedContentSourceLock(appId: String): ExamContentSourceModel? {
-        val cleanAppId = appId.trim().ifBlank { SampleData.currentActiveAppId.value }
-        val normAppId = normalizeAppId(cleanAppId)
-
-        SampleData.getConfiguredExamContentSourceModel(cleanAppId)?.let { return it }
-        SampleData.getConfiguredExamContentSourceModel(normAppId)?.let { return it }
-
-        val (mcqs, pdfs, urls) = getExistingContentCountsForApp(cleanAppId)
-        return when {
-            mcqs > 0 -> ExamContentSourceModel.JSON
-            pdfs > 0 -> ExamContentSourceModel.PDF
-            urls > 0 -> ExamContentSourceModel.URL
-            else -> null
-        }
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun getEstablishedContentSourceLock(appId: String): ExamContentSourceModel? = null
 
     /**
-     * Enforces Exam-Wise Content Source Consistency across Subject -> Unit -> Topic.
-     * Special Exception: Current Affairs (`isCurrentAffairs = true`) always permits JSON, PDF, and URL
-     * independently of the exam app's syllabus content-source model.
+     * Permits MCQ JSON, PDF study materials, and Theory URLs/notes to coexist
+     * simultaneously under the same Exam App, Subject, Unit, or Topic.
      */
+    @Suppress("UNUSED_PARAMETER")
     fun validateContentSourceForExam(
         appId: String,
         requestedType: ExamContentSourceModel,
         isCurrentAffairs: Boolean = false
-    ): Result<Unit> {
-        if (isCurrentAffairs) {
-            return Result.success(Unit)
-        }
-        val cleanAppId = appId.trim().ifBlank { SampleData.currentActiveAppId.value }
-        val establishedLock = getEstablishedContentSourceLock(cleanAppId) ?: return Result.success(Unit)
-
-        if (establishedLock != requestedType) {
-            val (mcqs, pdfs, urls) = getExistingContentCountsForApp(cleanAppId)
-            val details = buildList {
-                if (mcqs > 0) add("$mcqs MCQs")
-                if (pdfs > 0) add("$pdfs PDFs")
-                if (urls > 0) add("$urls Website URLs")
-            }.joinToString(", ").ifBlank { establishedLock.shortBadge }
-
-            return Result.failure(
-                IllegalStateException(
-                    "Exam-wise content source consistency violation: Exam app '$cleanAppId' is configured for " +
-                        "${establishedLock.displayName} ($details). Mixing ${requestedType.shortBadge} content with " +
-                        "${establishedLock.shortBadge} content inside the same Exam App's Subject → Unit → Topic hierarchy is not allowed. " +
-                        "Use the Controlled Content Source Migration tool to switch models safely."
-                )
-            )
-        }
-        return Result.success(Unit)
-    }
+    ): Result<Unit> = Result.success(Unit)
 
     /**
-     * Inspects what existing content would be affected if the administrator changes an exam's content-source model.
+     * Non-destructive migration inspection: switching the preferred default label
+     * never deletes or conflicts with existing MCQs, Theory URLs, or PDFs.
      */
     fun inspectMigrationImpact(
         appId: String,
@@ -435,21 +396,6 @@ object ContentStatisticsEngine {
         val currentModel = getExamContentSourceModel(cleanAppId)
         val (mcqs, pdfs, urls) = getExistingContentCountsForApp(cleanAppId)
 
-        val incompatibleExisting = when (targetModel) {
-            ExamContentSourceModel.JSON -> pdfs > 0 || urls > 0
-            ExamContentSourceModel.PDF -> mcqs > 0 || urls > 0
-            ExamContentSourceModel.URL -> mcqs > 0 || pdfs > 0
-        }
-
-        val message = if (currentModel == targetModel && !incompatibleExisting) {
-            "Exam app is already using ${targetModel.displayName}."
-        } else if (incompatibleExisting) {
-            "Switching to ${targetModel.displayName} requires clearing existing incompatible syllabus content " +
-                "(MCQs: $mcqs, PDFs: $pdfs, Website URLs: $urls) to prevent mixed content models."
-        } else {
-            "Ready to switch Exam App content source model to ${targetModel.displayName}."
-        }
-
         return ContentSourceMigrationReport(
             appId = cleanAppId,
             currentModel = currentModel,
@@ -457,17 +403,16 @@ object ContentStatisticsEngine {
             existingMcqsCount = mcqs,
             existingPdfsCount = pdfs,
             existingUrlsCount = urls,
-            requiresConfirmation = incompatibleExisting,
+            requiresConfirmation = false,
             migratedSuccess = false,
-            message = message
+            message = "Multi-format mode is active: MCQs ($mcqs), PDFs ($pdfs), and Theory URLs ($urls) are preserved and coexist safely."
         )
     }
 
     /**
-     * Controlled migration process that checks existing content and prevents accidental data loss.
-     * If existing incompatible content is present and `confirmClearExistingContent` is false,
-     * migration is rejected and `requiresConfirmation = true` is returned.
+     * Non-destructive preference update: never deletes existing MCQs, PDFs, or Theory URLs.
      */
+    @Suppress("UNUSED_PARAMETER")
     fun migrateExamContentSourceModel(
         appId: String,
         targetModel: ExamContentSourceModel,
@@ -475,33 +420,6 @@ object ContentStatisticsEngine {
     ): ContentSourceMigrationReport {
         val cleanAppId = appId.trim().ifBlank { SampleData.currentActiveAppId.value }
         val impact = inspectMigrationImpact(cleanAppId, targetModel)
-
-        if (impact.requiresConfirmation && !confirmClearExistingContent) {
-            return impact.copy(
-                migratedSuccess = false,
-                message = "Controlled migration blocked: Existing content detected (MCQs: ${impact.existingMcqsCount}, " +
-                    "PDFs: ${impact.existingPdfsCount}, URLs: ${impact.existingUrlsCount}). " +
-                    "Explicit administrator confirmation is required before migrating to ${targetModel.displayName}."
-            )
-        }
-
-        if (confirmClearExistingContent) {
-            when (targetModel) {
-                ExamContentSourceModel.JSON -> {
-                    SampleData.clearPdfsForApp(cleanAppId)
-                    SampleData.clearWebUrlsForApp(cleanAppId)
-                }
-                ExamContentSourceModel.PDF -> {
-                    SampleData.clearQuestionsForApp(cleanAppId)
-                    SampleData.clearWebUrlsForApp(cleanAppId)
-                }
-                ExamContentSourceModel.URL -> {
-                    SampleData.clearQuestionsForApp(cleanAppId)
-                    SampleData.clearPdfsForApp(cleanAppId)
-                }
-            }
-        }
-
         SampleData.setExamContentSourceModel(cleanAppId, targetModel)
 
         return impact.copy(
@@ -509,7 +427,7 @@ object ContentStatisticsEngine {
             targetModel = targetModel,
             requiresConfirmation = false,
             migratedSuccess = true,
-            message = "Successfully migrated Exam App '$cleanAppId' to ${targetModel.displayName}."
+            message = "Updated default studio view to ${targetModel.displayName}. All existing MCQs, Theory URLs, and PDFs were preserved."
         )
     }
 
@@ -852,23 +770,34 @@ object ContentStatisticsEngine {
         appId: String = subject.appId
     ): List<CompactDashboardStat> {
         val stats = calculateSubjectStats(appId, subject)
-        return when (stats.contentSourceModel) {
-            ExamContentSourceModel.JSON -> listOf(
-                CompactDashboardStat(
-                    value = stats.unitsCount.toString(),
-                    label = "Units",
-                    color = EntityColorScheme.Units.border
-                ),
-                CompactDashboardStat(
-                    value = stats.topicsCount.toString(),
-                    label = "Topics",
-                    color = EntityColorScheme.Topics.border
-                ),
+        val result = mutableListOf(
+            CompactDashboardStat(
+                value = stats.unitsCount.toString(),
+                label = "Units",
+                color = EntityColorScheme.Units.border
+            ),
+            CompactDashboardStat(
+                value = stats.topicsCount.toString(),
+                label = "Topics",
+                color = EntityColorScheme.Topics.border
+            )
+        )
+        val showMcqStat = subject.showMcq && subject.mcqPublished && stats.mcqsCount > 0
+        val showPdfStat = subject.showPdf && subject.pdfPublished && stats.totalPdfCount > 0
+        val hasTheory = subject.showTheory && subject.theoryPublished && (
+            stats.totalUrlCount > 0 || ContentVisibilityResolver.hasManualTheory(
+                subject.theoryTitle, subject.theoryUrl, subject.theoryContent, subject.theoryLocalizedContents
+            )
+        )
+        if (showMcqStat) {
+            result.add(
                 CompactDashboardStat(
                     value = stats.setsCount.toString(),
                     label = "Sets",
                     color = EntityColorScheme.Tests.border
-                ),
+                )
+            )
+            result.add(
                 CompactDashboardStat(
                     value = stats.mcqsCount.toString(),
                     label = "MCQs",
@@ -876,48 +805,58 @@ object ContentStatisticsEngine {
                     isMcq = true
                 )
             )
-            ExamContentSourceModel.PDF,
-            ExamContentSourceModel.URL -> listOf(
+        }
+        if (showPdfStat) {
+            result.add(
                 CompactDashboardStat(
-                    value = stats.unitsCount.toString(),
-                    label = "Units",
-                    color = EntityColorScheme.Units.border
-                ),
+                    value = stats.totalPdfCount.toString(),
+                    label = if (stats.totalPdfCount == 1) "PDF" else "PDFs",
+                    color = EntityColorScheme.Tests.border
+                )
+            )
+        }
+        if (hasTheory && !showMcqStat) {
+            val theoryItems = stats.totalUrlCount.coerceAtLeast(1)
+            result.add(
                 CompactDashboardStat(
-                    value = stats.topicsCount.toString(),
-                    label = "Topics",
+                    value = theoryItems.toString(),
+                    label = "Theory",
                     color = EntityColorScheme.Topics.border
                 )
             )
         }
+        return result
     }
 
-    /**
-     * Builds the unified statistics items for BOTH Unit Cards and the Top Units Statistics Dashboard
-     * (located at the top of the Topics screen).
-     *
-     * - JSON Model: Topics, Sets, MCQs
-     * - PDF Model: Topics
-     * - Website URL Model: Topics
-     */
     fun buildUnitDashboardStats(
         subject: Subject,
         unit: UnitModel,
         appId: String = subject.appId
     ): List<CompactDashboardStat> {
         val stats = calculateUnitStats(appId, subject.id, unit)
-        return when (stats.contentSourceModel) {
-            ExamContentSourceModel.JSON -> listOf(
-                CompactDashboardStat(
-                    value = stats.topicsCount.toString(),
-                    label = "Topics",
-                    color = EntityColorScheme.Topics.border
-                ),
+        val result = mutableListOf(
+            CompactDashboardStat(
+                value = stats.topicsCount.toString(),
+                label = "Topics",
+                color = EntityColorScheme.Topics.border
+            )
+        )
+        val showMcqStat = subject.showMcq && unit.showMcq && subject.mcqPublished && unit.mcqPublished && stats.mcqsCount > 0
+        val showPdfStat = subject.showPdf && unit.showPdf && subject.pdfPublished && unit.pdfPublished && stats.totalPdfCount > 0
+        val hasTheory = subject.showTheory && unit.showTheory && subject.theoryPublished && unit.theoryPublished && (
+            stats.totalUrlCount > 0 || ContentVisibilityResolver.hasManualTheory(
+                unit.theoryTitle, unit.theoryUrl, unit.theoryContent, unit.theoryLocalizedContents
+            )
+        )
+        if (showMcqStat) {
+            result.add(
                 CompactDashboardStat(
                     value = stats.setsCount.toString(),
                     label = "Sets",
                     color = EntityColorScheme.Tests.border
-                ),
+                )
+            )
+            result.add(
                 CompactDashboardStat(
                     value = stats.mcqsCount.toString(),
                     label = "MCQs",
@@ -925,25 +864,28 @@ object ContentStatisticsEngine {
                     isMcq = true
                 )
             )
-            ExamContentSourceModel.PDF,
-            ExamContentSourceModel.URL -> listOf(
+        }
+        if (showPdfStat) {
+            result.add(
                 CompactDashboardStat(
-                    value = stats.topicsCount.toString(),
-                    label = "Topics",
+                    value = stats.totalPdfCount.toString(),
+                    label = if (stats.totalPdfCount == 1) "PDF" else "PDFs",
+                    color = EntityColorScheme.Tests.border
+                )
+            )
+        }
+        if (hasTheory && !showMcqStat) {
+            result.add(
+                CompactDashboardStat(
+                    value = stats.totalUrlCount.coerceAtLeast(1).toString(),
+                    label = "Theory",
                     color = EntityColorScheme.Topics.border
                 )
             )
         }
+        return result
     }
 
-    /**
-     * Builds the unified statistics items for BOTH Topic Cards and the Top Topics Statistics Dashboard
-     * (located at the top of the Sets & Subtopics screen).
-     *
-     * - JSON Model: Sets, Subtopics, MCQs
-     * - PDF Model: Document availability & document count
-     * - Website URL Model: URL availability & linked resource info
-     */
     fun buildTopicDashboardStats(
         subject: Subject,
         unit: UnitModel,
@@ -951,18 +893,24 @@ object ContentStatisticsEngine {
         appId: String = subject.appId
     ): List<CompactDashboardStat> {
         val stats = calculateTopicStats(appId, subject.id, unit, topic)
-        return when (stats.contentSourceModel) {
-            ExamContentSourceModel.JSON -> listOf(
+        val visibility = ContentVisibilityResolver.resolveForTopic(
+            subject = subject,
+            unit = unit,
+            topic = topic,
+            mcqCount = stats.mcqsCount,
+            theoryUrlCount = stats.urlCount,
+            pdfCount = stats.pdfCount
+        )
+        val result = mutableListOf<CompactDashboardStat>()
+        if (visibility.mcq.isVisibleToStudents) {
+            result.add(
                 CompactDashboardStat(
                     value = stats.setsCount.toString(),
                     label = "Sets",
                     color = EntityColorScheme.Tests.border
-                ),
-                CompactDashboardStat(
-                    value = stats.subtopicsCount.toString(),
-                    label = "Subtopics",
-                    color = EntityColorScheme.Topics.border
-                ),
+                )
+            )
+            result.add(
                 CompactDashboardStat(
                     value = stats.mcqsCount.toString(),
                     label = "MCQs",
@@ -970,44 +918,40 @@ object ContentStatisticsEngine {
                     isMcq = true
                 )
             )
-            ExamContentSourceModel.PDF -> listOf(
+        }
+        if (visibility.theory.isVisibleToStudents) {
+            result.add(
                 CompactDashboardStat(
-                    value = if (stats.isPdfAvailable) "Ready" else "Pending",
-                    label = "Document",
+                    value = visibility.theory.itemCount.toString(),
+                    label = "Theory",
                     color = EntityColorScheme.Topics.border
-                ),
+                )
+            )
+        }
+        if (visibility.pdf.isVisibleToStudents) {
+            result.add(
                 CompactDashboardStat(
                     value = stats.pdfCount.toString(),
                     label = if (stats.pdfCount == 1) "PDF" else "PDFs",
                     color = EntityColorScheme.Tests.border
                 )
             )
-            ExamContentSourceModel.URL -> listOf(
+        }
+        if (result.isEmpty()) {
+            result.add(
                 CompactDashboardStat(
-                    value = if (stats.isUrlAvailable) "Active" else "Unlinked",
-                    label = "Web URL",
+                    value = if (visibility.areAllFormatsDisabled) "Hidden" else "Soon",
+                    label = "Content",
                     color = EntityColorScheme.Topics.border
-                ),
-                CompactDashboardStat(
-                    value = if (stats.isUrlAvailable) {
-                        stats.directUrl?.sourceHost?.takeIf { it.isNotBlank() }?.take(14) ?: "1 Link"
-                    } else {
-                        "0 Links"
-                    },
-                    label = "Resource",
-                    color = EntityColorScheme.Tests.border
                 )
             )
         }
+        return result
     }
 
     /**
-     * Resolves direct student navigation when clicking a Subject Card:
-     * - PDF Model: Directly opens Subject-level PDF if uploaded at Subject level;
-     *   otherwise navigates to Units screen if Units exist, or returns EmptyContentState.
-     * - Website URL Model: Directly opens Subject-level URL if configured at Subject level;
-     *   otherwise navigates to Units screen if Units exist, or returns EmptyContentState.
-     * - JSON Model: Navigates to Units screen (or direct Subject MCQ practice if no units exist and direct MCQs exist).
+     * Multi-format Subject Card navigation: respects visibility & publishing flags and
+     * keeps child Units reachable when multiple formats or Units exist.
      */
     fun resolveSubjectCardNavigation(
         subject: Subject,
@@ -1015,66 +959,48 @@ object ContentStatisticsEngine {
     ): DirectStudentNavigationTarget {
         val effectiveAppId = appId.trim().ifBlank { subject.appId.ifBlank { SampleData.currentActiveAppId.value } }
         val stats = calculateSubjectStats(effectiveAppId, subject)
+        val directSubjectQuestions = SampleData.getDirectSubjectQuestions(subject.id, effectiveAppId)
+        val visibility = ContentVisibilityResolver.resolveForSubject(
+            subject = subject,
+            mcqCount = directSubjectQuestions.size,
+            theoryUrlCount = stats.directUrlCount,
+            pdfCount = stats.directPdfCount
+        )
 
-        return when (stats.contentSourceModel) {
-            ExamContentSourceModel.PDF -> {
-                val directPdf = stats.directPdf
-                if (directPdf != null && directPdf.pdfUrl.isNotBlank()) {
-                    DirectStudentNavigationTarget.OpenPdfDirectly(
-                        pdf = directPdf,
-                        subjectId = subject.id,
-                        unitId = "",
-                        topicId = "",
-                        subject = subject
-                    )
-                } else if (subject.units.isNotEmpty()) {
-                    DirectStudentNavigationTarget.NavigateToUnitsScreen(subject)
-                } else {
-                    DirectStudentNavigationTarget.NavigateToUnitsScreen(subject)
-                }
-            }
-            ExamContentSourceModel.URL -> {
-                val directUrl = stats.directUrl
-                if (directUrl != null && directUrl.url.isNotBlank()) {
-                    DirectStudentNavigationTarget.OpenWebsiteUrlDirectly(
-                        urlContent = directUrl,
-                        subjectId = subject.id,
-                        unitId = "",
-                        topicId = ""
-                    )
-                } else if (subject.units.isNotEmpty()) {
-                    DirectStudentNavigationTarget.NavigateToUnitsScreen(subject)
-                } else {
-                    DirectStudentNavigationTarget.EmptyContentState(
-                        level = ContentLevel.SUBJECT,
-                        sourceModel = ExamContentSourceModel.URL,
-                        message = "No Website URL has been configured for ${subject.name} yet."
-                    )
-                }
-            }
-            ExamContentSourceModel.JSON -> {
-                val directSubjectQuestions = SampleData.getDirectSubjectQuestions(subject.id, effectiveAppId)
-                if (subject.units.isEmpty() && directSubjectQuestions.isNotEmpty()) {
-                    DirectStudentNavigationTarget.NavigateToDirectMcqPractice(
-                        subjectId = subject.id,
-                        unitId = "",
-                        topicId = "",
-                        title = subject.name
-                    )
-                } else {
-                    DirectStudentNavigationTarget.NavigateToUnitsScreen(subject)
-                }
-            }
+        if (subject.units.isNotEmpty()) {
+            return DirectStudentNavigationTarget.NavigateToUnitsScreen(subject)
+        }
+        return when {
+            visibility.visibleFormats.size > 1 -> DirectStudentNavigationTarget.NavigateToUnitsScreen(subject)
+            visibility.pdf.isVisibleToStudents && stats.directPdf?.pdfUrl?.isNotBlank() == true ->
+                DirectStudentNavigationTarget.OpenPdfDirectly(
+                    pdf = stats.directPdf,
+                    subjectId = subject.id,
+                    unitId = "",
+                    topicId = "",
+                    subject = subject
+                )
+            visibility.theory.isVisibleToStudents && stats.directUrl?.url?.isNotBlank() == true ->
+                DirectStudentNavigationTarget.OpenWebsiteUrlDirectly(
+                    urlContent = stats.directUrl,
+                    subjectId = subject.id,
+                    unitId = "",
+                    topicId = ""
+                )
+            visibility.mcq.isVisibleToStudents ->
+                DirectStudentNavigationTarget.NavigateToDirectMcqPractice(
+                    subjectId = subject.id,
+                    unitId = "",
+                    topicId = "",
+                    title = subject.name
+                )
+            else -> DirectStudentNavigationTarget.NavigateToUnitsScreen(subject)
         }
     }
 
     /**
-     * Resolves direct student navigation when clicking a Unit Card:
-     * - PDF Model: Directly opens Unit-level PDF if uploaded at Unit level;
-     *   otherwise navigates to Topics screen.
-     * - Website URL Model: Directly opens Unit-level Website URL if configured at Unit level;
-     *   otherwise navigates to Topics screen.
-     * - JSON Model: Navigates to Topics screen (or direct Unit MCQ practice if no topics exist and direct MCQs exist).
+     * Multi-format Unit Card navigation: keeps child Topics reachable and never bypasses
+     * sibling formats when multiple formats are enabled.
      */
     fun resolveUnitCardNavigation(
         subject: Subject,
@@ -1083,57 +1009,49 @@ object ContentStatisticsEngine {
     ): DirectStudentNavigationTarget {
         val effectiveAppId = appId.trim().ifBlank { subject.appId.ifBlank { SampleData.currentActiveAppId.value } }
         val stats = calculateUnitStats(effectiveAppId, subject.id, unit)
+        val directUnitQuestions = SampleData.getDirectUnitQuestions(subject.id, unit.id, effectiveAppId)
+        val visibility = ContentVisibilityResolver.resolveForUnit(
+            subject = subject,
+            unit = unit,
+            mcqCount = directUnitQuestions.size,
+            theoryUrlCount = stats.directUrlCount,
+            pdfCount = stats.directPdfCount
+        )
 
-        return when (stats.contentSourceModel) {
-            ExamContentSourceModel.PDF -> {
-                val directPdf = stats.directPdf
-                if (directPdf != null && directPdf.pdfUrl.isNotBlank()) {
-                    DirectStudentNavigationTarget.OpenPdfDirectly(
-                        pdf = directPdf,
-                        subjectId = subject.id,
-                        unitId = unit.id,
-                        topicId = ""
-                    )
-                } else {
-                    DirectStudentNavigationTarget.NavigateToTopicsScreen(subject, unit)
-                }
-            }
-            ExamContentSourceModel.URL -> {
-                val directUrl = stats.directUrl
-                if (directUrl != null && directUrl.url.isNotBlank()) {
-                    DirectStudentNavigationTarget.OpenWebsiteUrlDirectly(
-                        urlContent = directUrl,
-                        subjectId = subject.id,
-                        unitId = unit.id,
-                        topicId = ""
-                    )
-                } else {
-                    DirectStudentNavigationTarget.NavigateToTopicsScreen(subject, unit)
-                }
-            }
-            ExamContentSourceModel.JSON -> {
-                val directUnitQuestions = SampleData.getDirectUnitQuestions(subject.id, unit.id, effectiveAppId)
-                if (unit.topics.isEmpty() && directUnitQuestions.isNotEmpty()) {
-                    DirectStudentNavigationTarget.NavigateToDirectMcqPractice(
-                        subjectId = subject.id,
-                        unitId = unit.id,
-                        topicId = "",
-                        title = unit.name
-                    )
-                } else {
-                    DirectStudentNavigationTarget.NavigateToTopicsScreen(subject, unit)
-                }
-            }
+        if (unit.topics.isNotEmpty()) {
+            return DirectStudentNavigationTarget.NavigateToTopicsScreen(subject, unit)
+        }
+        return when {
+            visibility.visibleFormats.size > 1 -> DirectStudentNavigationTarget.NavigateToTopicsScreen(subject, unit)
+            visibility.pdf.isVisibleToStudents && stats.directPdf?.pdfUrl?.isNotBlank() == true ->
+                DirectStudentNavigationTarget.OpenPdfDirectly(
+                    pdf = stats.directPdf,
+                    subjectId = subject.id,
+                    unitId = unit.id,
+                    topicId = ""
+                )
+            visibility.theory.isVisibleToStudents && stats.directUrl?.url?.isNotBlank() == true ->
+                DirectStudentNavigationTarget.OpenWebsiteUrlDirectly(
+                    urlContent = stats.directUrl,
+                    subjectId = subject.id,
+                    unitId = unit.id,
+                    topicId = ""
+                )
+            visibility.mcq.isVisibleToStudents ->
+                DirectStudentNavigationTarget.NavigateToDirectMcqPractice(
+                    subjectId = subject.id,
+                    unitId = unit.id,
+                    topicId = "",
+                    title = unit.name
+                )
+            else -> DirectStudentNavigationTarget.NavigateToTopicsScreen(subject, unit)
         }
     }
 
     /**
-     * Resolves direct student navigation when clicking a Topic Card:
-     * - PDF Model: Directly opens Topic-level PDF if uploaded at Topic level;
-     *   otherwise returns EmptyContentState.
-     * - Website URL Model: Directly opens Topic-level Website URL if configured at Topic level;
-     *   otherwise returns EmptyContentState.
-     * - JSON Model: Navigates directly to Sets & Subtopics screen -> MCQ Practice.
+     * Multi-format Topic Card navigation: always routes to TopicSetsScreen so students can
+     * seamlessly switch between all enabled & published formats (MCQs, Theory, PDFs) or see
+     * the clean unavailable state when all formats are hidden/unpublished.
      */
     fun resolveTopicCardNavigation(
         subject: Subject,
@@ -1143,50 +1061,29 @@ object ContentStatisticsEngine {
     ): DirectStudentNavigationTarget {
         val effectiveAppId = appId.trim().ifBlank { subject.appId.ifBlank { SampleData.currentActiveAppId.value } }
         val stats = calculateTopicStats(effectiveAppId, subject.id, unit, topic)
-
-        return when (stats.contentSourceModel) {
-            ExamContentSourceModel.PDF -> {
-                val directPdf = stats.directPdf
-                if (directPdf != null && directPdf.pdfUrl.isNotBlank()) {
-                    DirectStudentNavigationTarget.OpenPdfDirectly(
-                        pdf = directPdf,
-                        subjectId = subject.id,
-                        unitId = unit.id,
-                        topicId = topic.id,
-                        topic = topic
-                    )
-                } else {
-                    DirectStudentNavigationTarget.EmptyContentState(
-                        level = ContentLevel.TOPIC,
-                        sourceModel = ExamContentSourceModel.PDF,
-                        message = "No PDF document has been uploaded for '${topic.name}' yet."
-                    )
-                }
-            }
-            ExamContentSourceModel.URL -> {
-                val directUrl = stats.directUrl
-                if (directUrl != null && directUrl.url.isNotBlank()) {
-                    DirectStudentNavigationTarget.OpenWebsiteUrlDirectly(
-                        urlContent = directUrl,
-                        subjectId = subject.id,
-                        unitId = unit.id,
-                        topicId = topic.id
-                    )
-                } else {
-                    DirectStudentNavigationTarget.EmptyContentState(
-                        level = ContentLevel.TOPIC,
-                        sourceModel = ExamContentSourceModel.URL,
-                        message = "No external Website URL has been configured for '${topic.name}' yet."
-                    )
-                }
-            }
-            ExamContentSourceModel.JSON -> {
-                DirectStudentNavigationTarget.NavigateToSetsAndSubtopicsScreen(
-                    subject = subject,
-                    unit = unit,
+        val visibility = ContentVisibilityResolver.resolveForTopic(
+            subject = subject,
+            unit = unit,
+            topic = topic,
+            mcqCount = stats.mcqsCount,
+            theoryUrlCount = stats.urlCount,
+            pdfCount = stats.pdfCount
+        )
+        return when {
+            visibility.visibleFormats.size == 1 && visibility.pdf.isVisibleToStudents &&
+                stats.pdfCount == 1 && stats.directPdf?.pdfUrl?.isNotBlank() == true ->
+                DirectStudentNavigationTarget.OpenPdfDirectly(
+                    pdf = stats.directPdf,
+                    subjectId = subject.id,
+                    unitId = unit.id,
+                    topicId = topic.id,
                     topic = topic
                 )
-            }
+            else -> DirectStudentNavigationTarget.NavigateToSetsAndSubtopicsScreen(
+                subject = subject,
+                unit = unit,
+                topic = topic
+            )
         }
     }
 

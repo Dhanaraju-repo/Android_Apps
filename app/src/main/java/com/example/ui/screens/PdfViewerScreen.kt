@@ -104,6 +104,88 @@ fun PdfViewerScreen(
     val resolvedTopic = remember(resolvedUnit, topicId, fallbackTopic) {
         resolvedUnit?.topics?.find { it.id == topicId } ?: fallbackTopic
     }
+    val isAdminViewingPdf = remember(context) {
+        com.example.util.AdminSessionManager.isAdminLoggedIn(context)
+    }
+    val matchedPdfRecord = remember(pdfUrl, subjectId, unitId, topicId, SampleData.pdfDocumentsState.size) {
+        SampleData.pdfDocumentsState.firstOrNull { doc ->
+            doc.pdfUrl.trim().equals(pdfUrl.trim(), ignoreCase = true) &&
+                (subjectId.isBlank() || doc.subjectId.equals(subjectId, ignoreCase = true)) &&
+                (unitId.isBlank() || doc.unitId.equals(unitId, ignoreCase = true)) &&
+                (topicId.isBlank() || doc.topicId.equals(topicId, ignoreCase = true))
+        }
+    }
+    val isPdfAccessAllowed = remember(isAdminViewingPdf, resolvedSubject, resolvedUnit, resolvedTopic, matchedPdfRecord, pdfUrl) {
+        val isSyllabusScoped = subjectId.isNotBlank() && !subjectId.equals("subj-current-affairs", ignoreCase = true)
+        if (!isSyllabusScoped) {
+            isAdminViewingPdf || (matchedPdfRecord?.isPublished ?: true)
+        } else {
+            com.example.util.ContentVisibilityResolver.canAccessFormat(
+                isAdmin = isAdminViewingPdf,
+                subject = resolvedSubject,
+                unit = resolvedUnit,
+                topic = resolvedTopic,
+                format = com.example.util.LearningContentFormat.PDF,
+                itemPublished = matchedPdfRecord?.isPublished ?: true
+            )
+        }
+    }
+    if (!isPdfAccessAllowed) {
+        androidx.activity.compose.BackHandler { onNavigateBack() }
+        Scaffold(
+            topBar = {
+                com.example.ui.components.PremiumSectionHeader(
+                    title = "Document Unavailable",
+                    level = com.example.ui.components.HeaderLevel.TOPIC,
+                    onBack = onNavigateBack,
+                    onNavigateToHome = onNavigateHome
+                )
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    modifier = Modifier.fillMaxWidth().testTag("pdf_access_blocked_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PictureAsPdf,
+                            contentDescription = "Document unavailable",
+                            tint = Color(0xFF94A3B8),
+                            modifier = Modifier.size(40.dp)
+                        )
+                        Text(
+                            text = "PDF Document Unavailable",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = Color(0xFF0F172A)
+                        )
+                        Text(
+                            text = "This PDF document is currently hidden or unpublished by the administrator.",
+                            fontSize = 13.sp,
+                            color = Color(0xFF475569)
+                        )
+                        Button(onClick = onNavigateBack, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text("Go Back")
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
 
     // Sequence topics calculation for end-of-document navigation
     val allTopicsInUnit = remember(resolvedUnit) {

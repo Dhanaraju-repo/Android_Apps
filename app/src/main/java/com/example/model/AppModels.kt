@@ -92,7 +92,18 @@ data class Subject(
     val approvedLanguages: Map<String, Boolean> = mapOf("en" to true),
     val translationStatuses: Map<String, String> = emptyMap(),
     val translationErrors: Map<String, String> = emptyMap(),
-    val translationRejectionNotes: Map<String, String> = emptyMap()
+    val translationRejectionNotes: Map<String, String> = emptyMap(),
+    // Independent Multi-Format Content Visibility, Publishing & Theory Controls
+    val showMcq: Boolean = true,
+    val showTheory: Boolean = true,
+    val showPdf: Boolean = true,
+    val mcqPublished: Boolean = true,
+    val theoryPublished: Boolean = true,
+    val pdfPublished: Boolean = true,
+    val theoryTitle: String = "",
+    val theoryUrl: String = "",
+    val theoryContent: String = "",
+    val theoryLocalizedContents: Map<String, String> = emptyMap()
 ) {
     /**
      * Resolves all normalized categories assigned to this subject (prelims, mains, general).
@@ -222,7 +233,18 @@ data class UnitModel(
     val approvedLanguages: Map<String, Boolean> = mapOf("en" to true),
     val translationStatuses: Map<String, String> = emptyMap(),
     val translationErrors: Map<String, String> = emptyMap(),
-    val translationRejectionNotes: Map<String, String> = emptyMap()
+    val translationRejectionNotes: Map<String, String> = emptyMap(),
+    // Independent Multi-Format Content Visibility, Publishing & Theory Controls
+    val showMcq: Boolean = true,
+    val showTheory: Boolean = true,
+    val showPdf: Boolean = true,
+    val mcqPublished: Boolean = true,
+    val theoryPublished: Boolean = true,
+    val pdfPublished: Boolean = true,
+    val theoryTitle: String = "",
+    val theoryUrl: String = "",
+    val theoryContent: String = "",
+    val theoryLocalizedContents: Map<String, String> = emptyMap()
 ) {
     fun resolvedTranslationStatus(languageCode: String): TranslationWorkflowStatus {
         val norm = normalizeTranslationLanguageCode(languageCode)
@@ -303,7 +325,19 @@ data class TopicModel(
     val approvedLanguages: Map<String, Boolean> = mapOf("en" to true),
     val translationStatuses: Map<String, String> = emptyMap(),
     val translationErrors: Map<String, String> = emptyMap(),
-    val translationRejectionNotes: Map<String, String> = emptyMap()
+    val translationRejectionNotes: Map<String, String> = emptyMap(),
+    // Three Independent Content Formats, Publishing & Visibility Controls
+    val showMcq: Boolean = true,
+    val showTheory: Boolean = true,
+    val showPdf: Boolean = true,
+    val mcqPublished: Boolean = true,
+    val theoryPublished: Boolean = true,
+    val pdfPublished: Boolean = true,
+    val theoryContent: String = "",
+    val theoryUrl: String = "",
+    val theoryTitle: String = "",
+    val theoryLocalizedContents: Map<String, String> = emptyMap(),
+    val pdfDocuments: List<PdfDocumentModel> = emptyList()
 ) {
     fun resolvedTranslationStatus(languageCode: String): TranslationWorkflowStatus {
         val norm = normalizeTranslationLanguageCode(languageCode)

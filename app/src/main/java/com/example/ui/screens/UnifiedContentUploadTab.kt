@@ -436,26 +436,14 @@ fun UnifiedContentUploadTab(
                 )
             }
 
-            // 1B. Exam-Wise Content Source Model Consistency & Controlled Migration Switcher
+            // 1B. Multi-Format Content Studio Overview (MCQ + Theory + PDF always active)
             item {
                 ExamContentSourceConsistencyCard(
                     appName = currentApp.name,
                     activeModel = activeSourceModel,
                     appStats = examAppStats,
                     onRequestSwitchModel = { targetModel ->
-                        val report = ContentStatisticsEngine.inspectMigrationImpact(selectedAppId, targetModel)
-                        if (!report.requiresConfirmation) {
-                            val result = ContentStatisticsEngine.migrateExamContentSourceModel(
-                                appId = selectedAppId,
-                                targetModel = targetModel,
-                                confirmClearExistingContent = false
-                            )
-                            lastActionMessage = result.message
-                            inspectedFile = null
-                            inspectionError = null
-                        } else {
-                            pendingMigrationReport = report
-                        }
+                        lastActionMessage = "Multi-format mode enabled: ${targetModel.displayName} is available alongside all other content formats."
                     }
                 )
             }
@@ -474,10 +462,9 @@ fun UnifiedContentUploadTab(
                 }
             }
 
-            // 2B. External Website URL Configuration Section (when Exam App uses Model C: URL)
-            if (activeSourceModel == ExamContentSourceModel.URL) {
-                item {
-                    UnifiedWebsiteUrlContentSection(
+            // 2B. Independent Section B: Theory Learning Content (Website URL & Import) — always accessible
+            item {
+                UnifiedWebsiteUrlContentSection(
                         destinationTarget = destinationTarget,
                         urlInput = websiteUrlInput,
                         onUrlInputChange = { websiteUrlInput = it },
@@ -543,39 +530,34 @@ fun UnifiedContentUploadTab(
                             }
                         }
                     )
-                }
             }
 
-            // 3. Single File Selection & Auto-Detection Pipeline Card (JSON or PDF Model)
-            if (activeSourceModel != ExamContentSourceModel.URL) {
-                item {
-                    Card(
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF6F9FC)),
-                        border = BorderStroke(1.dp, Color(0xFFDCE7F3)),
-                        modifier = Modifier.fillMaxWidth()
+            // 3. Independent Sections A & C: MCQ JSON & PDF Study Materials File Upload — always accessible
+            item {
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF6F9FC)),
+                    border = BorderStroke(1.dp, Color(0xFFDCE7F3)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = if (activeSourceModel == ExamContentSourceModel.PDF) {
-                                        "2. Select PDF Learning Document (.pdf)"
-                                    } else {
-                                        "2. Select Structured MCQ File (.json)"
-                                    },
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.5.sp,
-                                    color = Color(0xFF0F172A)
-                                )
-                                if (inspectedFile != null) {
-                                    TextButton(
+                            Text(
+                                text = "2. Upload MCQ JSON or PDF Study Material (.json / .pdf)",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = Color(0xFF0F172A),
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (inspectedFile != null) {
+                                TextButton(
                                         onClick = {
                                             inspectedFile = null
                                             inspectionError = null
@@ -1002,7 +984,6 @@ fun UnifiedContentUploadTab(
                     }
                 }
             }
-            }
 
             // 4. Scoped Destination Inventory (Synced MCQs Count + Published PDFs + Website URLs)
             item {
@@ -1029,8 +1010,8 @@ fun UnifiedContentUploadTab(
                             )
                             Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFEFF6FF)) {
                                 Text(
-                                    text = "${activeSourceModel.shortBadge} • $destinationMcqCount MCQs • ${destinationPdfs.size} PDFs • ${destinationUrls.size} URLs",
-                                    fontSize = 10.5.sp,
+                                    text = "MULTI-FORMAT • $destinationMcqCount MCQs • ${destinationUrls.size} URLs • ${destinationPdfs.size} PDFs",
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF1D4ED8),
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -1122,7 +1103,7 @@ fun UnifiedContentUploadTab(
 
                         if (destinationPdfs.isEmpty() && destinationUrls.isEmpty() && destinationMcqCount == 0) {
                             Text(
-                                text = "No ${activeSourceModel.shortBadge} content configured at this ${selectedLevel.value.lowercase()} destination yet.",
+                                text = "No MCQ, Theory URL, or PDF content configured at this ${selectedLevel.value.lowercase()} destination yet.",
                                 fontSize = 12.sp,
                                 color = Color(0xFF64748B)
                             )

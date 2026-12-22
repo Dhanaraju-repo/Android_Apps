@@ -365,8 +365,15 @@ class MainActivity : ComponentActivity(), com.razorpay.PaymentResultWithDataList
         setContent {
             val appConfigRepository = remember { com.example.repository.AppConfigRepository.getInstance() }
             val appConfig by appConfigRepository.currentAppConfig.collectAsStateWithLifecycle()
+            val shouldShowAds by com.example.util.SubscriptionAdManager.shouldShowAds.collectAsStateWithLifecycle()
             val isDarkTheme = androidx.compose.foundation.isSystemInDarkTheme()
             val rootBgColor = if (isDarkTheme) androidx.compose.ui.graphics.Color(0xFF0F172A) else androidx.compose.ui.graphics.Color(0xFFF8FAFC)
+
+            LaunchedEffect(shouldShowAds) {
+                if (shouldShowAds && com.example.util.SubscriptionAdManager.canInitializeMobileAds()) {
+                    com.example.util.AdMobConsentManager.gatherConsent(this@MainActivity)
+                }
+            }
 
             CompositionLocalProvider(
                 LocalAppConfig provides appConfig
@@ -1155,6 +1162,16 @@ fun AppNavigationHost() {
                                     fallbackSubject = screen.fallbackSubject,
                                     fallbackUnit = screen.fallbackUnit,
                                     fallbackTopic = fallbackTop
+                                )
+                            )
+                        },
+                        onNavigateToWebUrl = { urlDoc, label ->
+                            navigateTo(
+                                AppScreen.WebUrlReader(
+                                    urlDocId = urlDoc.id,
+                                    isUniversalCa = false,
+                                    fallbackUrlDoc = urlDoc,
+                                    levelLabel = label
                                 )
                             )
                         },

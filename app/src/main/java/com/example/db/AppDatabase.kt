@@ -38,7 +38,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         VoiceSessionHistoryEntity::class,
         VoiceErrorLogEntity::class
     ],
-    version = 23,
+    version = 24,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -228,6 +228,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_23_24 = object : Migration(23, 24) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE subjects ADD COLUMN showMcq INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE subjects ADD COLUMN showTheory INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE subjects ADD COLUMN showPdf INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE subjects ADD COLUMN mcqPublished INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE subjects ADD COLUMN theoryPublished INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE subjects ADD COLUMN pdfPublished INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE subjects ADD COLUMN theoryTitle TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE subjects ADD COLUMN theoryUrl TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE subjects ADD COLUMN theoryContent TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE subjects ADD COLUMN theoryLocalizedContents TEXT NOT NULL DEFAULT '{}'")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -246,7 +261,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_19_20,
                         MIGRATION_20_21,
                         MIGRATION_21_22,
-                        MIGRATION_22_23
+                        MIGRATION_22_23,
+                        MIGRATION_23_24
                     )
                     .fallbackToDestructiveMigration()
                     .build()

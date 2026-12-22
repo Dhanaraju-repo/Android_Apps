@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "publisherAccountEmail": "sobhadhanaraju1@gmail.com",
   "firebaseAccountEmail": "sobhadhanaraju2@gmail.com",
-  "publisherId": "",
+  "publisherId": "pub-3955274649048436",
   "testDeviceIds": [],
   "notes": "Central AdMob registry for all 270 Learning Academy Android apps. Enter publisherId (format: pub-XXXXXXXXXXXXXXXX) and each app's real app-specific AdMob App ID and Ad Unit IDs from the AdMob Console. Never paste Google demo IDs (3940256099942544), fake IDs, or another app's IDs here. Apps left blank stay safely ad-free in Release builds.",
   "apps": [
@@ -56,15 +56,15 @@
       "name": "APPSC Group 2",
       "package": "com.independent.examapps.andhrapradesh.appscgroup2",
       "firebaseProjectId": "android-apps-001",
-      "status": "AWAITING_REGISTRATION",
-      "adsEnabled": false,
-      "admobAppId": "",
+      "status": "PARTIAL",
+      "adsEnabled": true,
+      "admobAppId": "ca-app-pub-3955274649048436~5487222121",
       "bannerUnitId": "",
-      "interstitialUnitId": "",
-      "rewardedUnitId": "",
+      "interstitialUnitId": "ca-app-pub-3955274649048436/8097977553",
+      "rewardedUnitId": "ca-app-pub-3955274649048436/2107284271",
       "nativeUnitId": "",
       "appOpenUnitId": "",
-      "notes": ""
+      "notes": "Production App ID, Interstitial, and Rewarded configured for APPSC Group 2 only. Banner, Native, and App Open remain disabled until registered."
     },
     {
       "id": "andhra-pradesh-appsc-group-3",

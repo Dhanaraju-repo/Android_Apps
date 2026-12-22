@@ -38,6 +38,7 @@ import com.example.ui.components.AppFhdImage
 import com.example.ui.components.InstantLanguageSwitcher
 import com.example.ui.components.LightStatusBarIcons
 import com.example.ui.theme.applyLanguageTypography
+import com.example.util.AdminSessionManager
 import com.example.util.ContentStatisticsEngine
 import com.example.util.ContentDesignStudioManager
 import com.example.util.MultilingualExamManager
@@ -148,9 +149,41 @@ fun WebUrlArticleReaderScreen(
     val effectiveAppId = TenantAuthManager.normalizeInternalAppId(
         activeAppId.ifBlank { activeUrlDoc.appId.ifBlank { "APPSC_GROUP_2" } }
     ).ifBlank { "APPSC_GROUP_2" }
-    if (!activeUrlDoc.isPublished ||
-        !activeUrlDoc.isApprovedForStudent() ||
-        !activeUrlDoc.isVisibleInApp(effectiveAppId)
+    val isAdminViewingArticle = remember(context) {
+        AdminSessionManager.isAdminLoggedIn(context)
+    }
+    val scopeSubjectForUrl = remember(isSyllabusContent, activeUrlDoc.subjectId, SampleData.subjectsState.size, SampleData.subjectUpdateRevision.intValue) {
+        if (isSyllabusContent && activeUrlDoc.subjectId.isNotBlank()) {
+            SampleData.subjectsState.find { it.id == activeUrlDoc.subjectId }
+        } else null
+    }
+    val scopeUnitForUrl = remember(scopeSubjectForUrl, activeUrlDoc.unitId) {
+        if (activeUrlDoc.unitId.isNotBlank()) {
+            scopeSubjectForUrl?.units?.find { it.id == activeUrlDoc.unitId }
+        } else null
+    }
+    val scopeTopicForUrl = remember(scopeUnitForUrl, activeUrlDoc.topicId) {
+        if (activeUrlDoc.topicId.isNotBlank()) {
+            scopeUnitForUrl?.topics?.find { it.id == activeUrlDoc.topicId }
+        } else null
+    }
+    val isSyllabusTheoryAllowed = remember(isSyllabusContent, isAdminViewingArticle, scopeSubjectForUrl, scopeUnitForUrl, scopeTopicForUrl, activeUrlDoc.isPublished) {
+        if (!isSyllabusContent) true
+        else com.example.util.ContentVisibilityResolver.canAccessFormat(
+            isAdmin = isAdminViewingArticle,
+            subject = scopeSubjectForUrl,
+            unit = scopeUnitForUrl,
+            topic = scopeTopicForUrl,
+            format = com.example.util.LearningContentFormat.THEORY,
+            itemPublished = activeUrlDoc.isPublished
+        )
+    }
+    if (!isSyllabusTheoryAllowed ||
+        (!isAdminViewingArticle && (
+            !activeUrlDoc.isPublished ||
+                !activeUrlDoc.isApprovedForStudent() ||
+                !activeUrlDoc.isVisibleInApp(effectiveAppId)
+            ))
     ) {
         BackHandler { onBack() }
         Scaffold(

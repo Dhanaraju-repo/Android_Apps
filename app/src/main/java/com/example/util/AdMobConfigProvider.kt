@@ -204,6 +204,27 @@ object AdMobConfigProvider {
         return validateAppId(effectiveAppId, allowDemo = false, expectedPublisherId = expectedPublisherId).isValid
     }
 
+    /**
+     * True only for Release builds that explicitly bundle verified, non-demo production AdMob IDs.
+     * Debug builds and unregistered Release builds remain disabled by default until opted in.
+     */
+    fun shouldAutoEnableConfiguredProductionAds(
+        isDebugBuild: Boolean = isDebugBuild(),
+        adsConfiguredFlag: Boolean = isBuildConfiguredForAds(),
+        buildManifestAppId: String = BuildConfig.ADMOB_APP_ID,
+        expectedPublisherId: String = expectedPublisherId()
+    ): Boolean {
+        if (isDebugBuild || !adsConfiguredFlag) return false
+        val effective = resolveEffectiveAppId(
+            configuredOverride = buildManifestAppId,
+            isDebugBuild = false,
+            buildManifestAppId = buildManifestAppId,
+            expectedPublisherId = expectedPublisherId,
+            adsConfiguredFlag = true
+        )
+        return effective.isNotBlank()
+    }
+
     fun testDeviceIds(
         isDebugBuild: Boolean = isDebugBuild(),
         rawCsv: String = BuildConfig.ADMOB_TEST_DEVICE_IDS
