@@ -490,7 +490,7 @@ service cloud.firestore {
         allow write: if false;
       }
       match /pdf_documents/{docId} {
-        allow read: if isAdminForApp(appId) || !('isPublished' in resource.data) || resource.data.isPublished == true;
+        allow read: if isAdminForApp(appId) || (resource.data.isPublished == true);
         allow create, update: if isAdminForApp(appId) &&
           request.resource.data.appId == appId &&
           ('tenantId' in request.resource.data) &&
@@ -499,7 +499,7 @@ service cloud.firestore {
         allow delete: if isAdminForApp(appId);
       }
       match /web_url_contents/{docId} {
-        allow read: if isAdminForApp(appId) || !('isPublished' in resource.data) || resource.data.isPublished == true;
+        allow read: if isAdminForApp(appId) || (resource.data.isPublished == true);
         allow create, update: if isAdminForApp(appId) &&
           request.resource.data.appId == appId &&
           ('tenantId' in request.resource.data) &&
@@ -807,7 +807,7 @@ service cloud.firestore {
     // 4b. STUDY PDF DOCUMENTS (Single-Admin write-only; candidate read-only)
     // =========================================================================
     match /pdf_documents/{docId} {
-      allow read: if isAuthorizedAdmin() || !('isPublished' in resource.data) || resource.data.isPublished == true;
+      allow read: if isAuthorizedAdmin() || (resource.data.isPublished == true);
       allow create, update: if isAuthorizedAdmin() &&
         ('appId' in request.resource.data) &&
         request.resource.data.appId is string &&
@@ -819,7 +819,7 @@ service cloud.firestore {
     }
 
     match /web_url_contents/{docId} {
-      allow read: if isAuthorizedAdmin() || !('isPublished' in resource.data) || resource.data.isPublished == true;
+      allow read: if isAuthorizedAdmin() || (resource.data.isPublished == true);
       allow create, update: if isAuthorizedAdmin() &&
         ('appId' in request.resource.data) &&
         request.resource.data.appId is string &&

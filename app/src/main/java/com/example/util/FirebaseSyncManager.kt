@@ -99,6 +99,8 @@ object FirebaseSyncManager {
     private val initializedCategoryCountApps = ConcurrentHashMap.newKeySet<String>()
     @Volatile
     private var activeAdminConfigAppId: String? = null
+    @Volatile
+    private var activeAdminConfigIsAdmin: Boolean = false
 
     data class StorageExceptionDiagnosis(
         val userFriendlyMessage: String,
@@ -1460,6 +1462,7 @@ object FirebaseSyncManager {
             activeListeners.clear()
         }
         activeAdminConfigAppId = null
+        activeAdminConfigIsAdmin = false
         previousAppId?.let { appId ->
             runCatching { AppProfilePictureManager.stopObservingAppDefault(appId) }
             runCatching { FirebaseAdminSettingsStore.stopObservingApp(appId) }
@@ -1473,13 +1476,15 @@ object FirebaseSyncManager {
     ) {
         val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
         if (cleanAppId.isBlank()) return
-        if (activeAdminConfigAppId == cleanAppId && activeListeners.isNotEmpty()) return
+        val appContext = SampleData.getAppContext()
+        val isAdminSession = isCurrentSessionSingleAdmin(appContext)
+        if (activeAdminConfigAppId == cleanAppId && activeAdminConfigIsAdmin == isAdminSession && activeListeners.isNotEmpty()) return
 
         // The listener callbacks are tenant-specific even for global documents, so all old
         // registrations must be removed before attaching the new tenant's set.
         stopMasterAdminConfigSync()
         activeAdminConfigAppId = cleanAppId
-        val appContext = SampleData.getAppContext()
+        activeAdminConfigIsAdmin = isAdminSession
 
         // 0. Real-time per-app Admin Default Profile Picture listener
         try {
@@ -1748,9 +1753,11 @@ object FirebaseSyncManager {
 
         // 8. Real-time PDF Documents listener (apps/{cleanAppId}/pdf_documents)
         try {
-            val pdfReg = firestore.collection("apps")
+            val pdfCollection = firestore.collection("apps")
                 .document(cleanAppId)
                 .collection("pdf_documents")
+            val pdfQuery = if (isAdminSession) pdfCollection else pdfCollection.whereEqualTo("isPublished", true)
+            val pdfReg = pdfQuery
                 .addSnapshotListener { snapshot, error ->
                     if (error != null || snapshot == null) return@addSnapshotListener
                     val docs = snapshot.documents.mapNotNull { doc ->
@@ -1995,9 +2002,11 @@ object FirebaseSyncManager {
 
         // 15. Real-time Syllabus Website URLs listener (apps/{cleanAppId}/web_url_contents)
         try {
-            val webUrlsReg = firestore.collection("apps")
+            val webUrlsCollection = firestore.collection("apps")
                 .document(cleanAppId)
                 .collection("web_url_contents")
+            val webUrlsQuery = if (isAdminSession) webUrlsCollection else webUrlsCollection.whereEqualTo("isPublished", true)
+            val webUrlsReg = webUrlsQuery
                 .addSnapshotListener { snapshot, error ->
                     if (error != null || snapshot == null) return@addSnapshotListener
                     val parsedUrls = snapshot.documents.mapNotNull { doc ->
