@@ -539,15 +539,16 @@ fun generateAdMobManifestOverlay(buildType: String, appId: String): File {
     } else {
         "        <!-- AdMob awaiting registration: APPLICATION_ID intentionally omitted for Release safety -->"
     }
-    overlayFile.writeText(
-        """<?xml version="1.0" encoding="utf-8"?>
+    val content = """<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
 $metaBlock
     </application>
 </manifest>
 """
-    )
+    if (!overlayFile.isFile || overlayFile.readText() != content) {
+        overlayFile.writeText(content)
+    }
     return overlayFile
 }
 
@@ -899,7 +900,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.coil.compose)
-    implementation(libs.accompanist.permissions)
+    // implementation(libs.accompanist.permissions) // Unused; commented out to speed up dexing & reduce APK size
     implementation(libs.androidx.datastore.preferences)
 
 
@@ -918,13 +919,13 @@ dependencies {
     // Retrofit, OkHttp, Moshi, Gson
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.moshi)
-    implementation(libs.retrofit.converter.gson)
+    // implementation(libs.retrofit.converter.gson) // Unused; Retrofit uses Moshi
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.moshi)
     implementation(libs.moshi.kotlin)
     implementation(libs.gson)
-    implementation("net.objecthunter:exp4j:0.4.8")
+    // implementation("net.objecthunter:exp4j:0.4.8") // Unused; commented out to speed up dexing & reduce APK size
 
     // Google Mobile Ads & UMP
     implementation(libs.play.services.ads)
@@ -955,5 +956,5 @@ dependencies {
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
-    debugImplementation(libs.leakcanary.android)
+    // debugImplementation(libs.leakcanary.android) // Unused; commented out to avoid heavy debug dexing overhead
 }
