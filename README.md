@@ -22,7 +22,7 @@ View your app in AI Studio: https://ai.studio/apps/817fd8e3-f80a-4220-8151-66277
 
 ## Building tenant Android App Bundles
 
-The tenant catalog is `app/src/main/assets/apps_config.json`. A customized launcher icon is optional: tenant builds use the existing APPSC Group-2 launcher icon, while the manifest label and in-app branding are resolved from that tenant's catalog record.
+The tenant catalog is `app/src/main/assets/apps_config.json`. Tenant-specific launcher resources live in `app/tenant-icons/<app-config-id>/res`; Gradle selects the matching icon set using the requested catalog ID. Tenants without a dedicated icon set use `app/tenant-icons/default/res`. The manifest label and in-app branding are resolved from that tenant's catalog record.
 
 Build one tenant's **signed release AAB** by passing its exact catalog `id`:
 

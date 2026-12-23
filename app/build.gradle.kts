@@ -75,6 +75,10 @@ fun resolveTenantIdentity(tenantId: String): TenantBuildIdentity {
 }
 
 val selectedTenant = resolveTenantIdentity(requestedTenantId)
+val tenantIconResourceDirectory = file("tenant-icons/${selectedTenant.id}/res")
+val defaultTenantIconResourceDirectory = file("tenant-icons/default/res")
+val selectedTenantIconResourceDirectory =
+    if (tenantIconResourceDirectory.isDirectory) tenantIconResourceDirectory else defaultTenantIconResourceDirectory
 
 val baseFirebaseConfig = file("google-services.json")
 val explicitGoogleServicesPath = providers.gradleProperty("googleServicesFile")
@@ -777,6 +781,9 @@ android {
     }
 
     sourceSets {
+        getByName("main") {
+            res.srcDir(selectedTenantIconResourceDirectory)
+        }
         getByName("debug") {
             manifest.srcFile(debugAdMobManifestOverlay)
         }
@@ -827,21 +834,30 @@ tasks.register("verifyTenantBuildReadiness") {
     group = "verification"
     description = "Checks the selected tenant's launcher icon availability."
     doLast {
-        val mipmapDir = file("src/main/res/mipmap-hdpi")
-        mipmapDir.mkdirs()
-        val anyDpiDir = file("src/main/res/mipmap-anydpi-v26").apply { mkdirs() }
-        file("src/main/res/mipmap-anydpi-v26/$buildAppIconName.xml").writeText("""<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background"/>
-    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-</adaptive-icon>
-""")
-        file("src/main/res/mipmap-anydpi-v26/$buildAppRoundIconName.xml").writeText("""<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background"/>
-    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-</adaptive-icon>
-""")
+        val requiredIconPaths = mutableListOf(
+            "mipmap-anydpi-v26/$buildAppIconName.xml",
+            "mipmap-anydpi-v26/$buildAppRoundIconName.xml"
+        )
+        if (selectedTenantIconResourceDirectory == tenantIconResourceDirectory) {
+            val legacyDensities = listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
+            val foregroundDensities = listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
+            legacyDensities.forEach { density ->
+                requiredIconPaths += "mipmap-$density/$buildAppIconName.png"
+                requiredIconPaths += "mipmap-$density/${buildAppRoundIconName}.png"
+            }
+            foregroundDensities.forEach { density ->
+                requiredIconPaths += "mipmap-$density/ic_launcher_foreground.png"
+            }
+            requiredIconPaths += "values/ic_launcher_background.xml"
+        }
+        val missingIconPaths = requiredIconPaths.filterNot {
+            selectedTenantIconResourceDirectory.resolve(it).isFile
+        }
+        if (missingIconPaths.isNotEmpty()) {
+            throw GradleException(
+                "Launcher icon resources missing for ${selectedTenant.id}: ${missingIconPaths.joinToString()}"
+            )
+        }
         logger.lifecycle("Tenant build readiness for ${selectedTenant.id}: launcher icon available.")
     }
 }

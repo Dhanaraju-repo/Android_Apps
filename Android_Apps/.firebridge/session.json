@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "pid": 2384,
+  "transport": "streamable-http",
+  "url": "http://127.0.0.1:54337/mcp",
+  "sessionToken": "722822d0aeb444179b30247daa8efa52707cce9dd840af0498a2ef0b3c1dd8da",
+  "workspaceFolders": [
+    "c:\\Android_Apps\\Android_Apps"
+  ],
+  "createdAt": "2026-12-23T15:24:34.808Z"
+}
