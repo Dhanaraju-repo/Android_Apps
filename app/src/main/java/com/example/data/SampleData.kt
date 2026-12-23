@@ -1778,7 +1778,7 @@ object SampleData {
             totalUnits = uniqueUnits.size,
             totalTopics = uniqueTopics.size,
             totalSets = subjectTopicSets + unitLevelSets + caMonthlySets + subjectLevelSets,
-            totalMcqs = subjectMcqs + caMonthlyMcqs + caAttachedMcqs + otherAppMcqs,
+            totalMcqs = subjectMcqs + caMonthlyMcqs + caAttachedMcqs,
             subjectsWithImages = subjectsWithImages,
             unitsWithImages = unitsWithImages,
             topicsWithImages = topicsWithImages,
@@ -4787,15 +4787,88 @@ object SampleData {
     }
     
     private fun hasCurrentProfileIdentity(): Boolean {
+        return hasProfileIdentityForApp(currentActiveAppId.value)
+    }
+
+    private fun hasProfileIdentityForApp(appId: String): Boolean {
+        val normalizedTarget = com.example.util.TenantAuthManager.normalizeInternalAppId(
+            appId.ifBlank { currentActiveAppId.value }
+        )
+        if (normalizedTarget.isBlank()) return false
         val identity = com.example.util.TenantAuthManager.currentAccountIdentity(
-            appIdOverride = currentActiveAppId.value,
+            appIdOverride = normalizedTarget,
             context = appContext
         ) ?: return false
         val profile = userProfileState.value
         return profile.firebaseUid == identity.uid &&
             profile.firebaseAuthTenantId == identity.firebaseAuthTenantId &&
             profile.firebaseProjectId == identity.firebaseProjectId &&
-            com.example.util.TenantAuthManager.normalizeInternalAppId(profile.targetAppId) == identity.appId
+            com.example.util.TenantAuthManager.normalizeInternalAppId(profile.targetAppId) == normalizedTarget &&
+            com.example.util.TenantAuthManager.normalizeInternalAppId(identity.appId) == normalizedTarget
+    }
+
+    /**
+     * Pure entitlement evaluator enforcing strict per-app isolation, non-cancelled status,
+     * and non-expired timestamp for both production validation and unit tests.
+     */
+    fun evaluateSubscriptionEntitlement(
+        isProSubscribed: Boolean,
+        isSubscriptionCancelled: Boolean,
+        expiresAt: Long,
+        profileTargetAppId: String,
+        requestedAppId: String,
+        identityMatches: Boolean,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Boolean {
+        if (!identityMatches) return false
+        val normProfileApp = com.example.util.TenantAuthManager.normalizeInternalAppId(profileTargetAppId)
+        val normRequestedApp = com.example.util.TenantAuthManager.normalizeInternalAppId(requestedAppId)
+        if (normProfileApp.isBlank() || normRequestedApp.isBlank()) return false
+        if (normProfileApp != normRequestedApp) return false
+        return isProSubscribed && !isSubscriptionCancelled && expiresAt > nowMillis
+    }
+
+    /**
+     * Pure check determining whether a Topic contains protected URL-link or PDF document content.
+     */
+    fun evaluateTopicHasProtectedContent(
+        hasTopicPdfs: Boolean,
+        hasTopicUrls: Boolean,
+        theoryUrl: String
+    ): Boolean {
+        return hasTopicPdfs || hasTopicUrls || theoryUrl.trim().isNotBlank()
+    }
+
+    /**
+     * Returns true iff the given Topic contains published (or admin-visible) PDF documents,
+     * linked web URL articles, or a direct theory URL that requires active Premium entitlement.
+     */
+    fun topicHasProtectedLinksOrPdfs(
+        appId: String,
+        subjectId: String,
+        unitId: String,
+        topic: TopicModel
+    ): Boolean {
+        val resolvedAppId = appId.ifBlank { currentActiveAppId.value }
+        val hasPdfs = getPdfsForTopic(
+            appId = resolvedAppId,
+            subjectId = subjectId,
+            unitId = unitId,
+            topicId = topic.id,
+            includeUnpublished = false
+        ).isNotEmpty()
+        val hasUrls = getUrlsForTopic(
+            appId = resolvedAppId,
+            subjectId = subjectId,
+            unitId = unitId,
+            topicId = topic.id,
+            includeUnpublished = false
+        ).isNotEmpty()
+        return evaluateTopicHasProtectedContent(
+            hasTopicPdfs = hasPdfs,
+            hasTopicUrls = hasUrls,
+            theoryUrl = topic.theoryUrl
+        )
     }
 
     fun updateSubscription(planName: String, durationHours: Long = 24L) {
@@ -4832,15 +4905,30 @@ object SampleData {
     }
 
     fun isUserPremium(): Boolean {
-        if (!hasCurrentProfileIdentity()) return false
+        return hasPremiumEntitlementForApp(currentActiveAppId.value)
+    }
+
+    /**
+     * Authoritative per-app Premium entitlement check bound strictly to the active examination
+     * app's verified Firebase tenant identity.
+     */
+    fun hasPremiumEntitlementForApp(appId: String = currentActiveAppId.value): Boolean {
+        val resolvedAppId = appId.ifBlank { currentActiveAppId.value }
         val profile = userProfileState.value
-        val now = System.currentTimeMillis()
-        return profile.isProSubscribed && !profile.isSubscriptionCancelled && profile.expiresAt > now
+        return evaluateSubscriptionEntitlement(
+            isProSubscribed = profile.isProSubscribed,
+            isSubscriptionCancelled = profile.isSubscriptionCancelled,
+            expiresAt = profile.expiresAt,
+            profileTargetAppId = profile.targetAppId,
+            requestedAppId = resolvedAppId,
+            identityMatches = hasProfileIdentityForApp(resolvedAppId)
+        )
     }
 
     /**
      * Retrieves the first subject displayed on the Home Screen for the given app.
-     * This subject is completely free for every user without requiring any subscription.
+     * Kept for legacy compatibility; browsing Subjects, Units, and ordinary Topics is free for all users,
+     * while Sets, Subtopics, and protected Topic URLs/PDFs require an active per-app Premium entitlement.
      */
     fun getFirstSubjectForApp(appId: String = currentActiveAppId.value): Subject? {
         val subjects = getSubjectsForApp(appId)
@@ -4849,9 +4937,7 @@ object SampleData {
     }
 
     /**
-     * Checks if a subject is completely free.
-     * The first Subject displayed on the Home Screen is 100% FREE for every user,
-     * allowing full access to all its Units, Topics, Sets, Subtopics, MCQs, and explanations.
+     * Legacy helper retained for compatibility with callers checking first-subject status.
      */
     fun isSubjectCompletelyFree(subjectId: String, appId: String = currentActiveAppId.value): Boolean {
         val firstSubject = getFirstSubjectForApp(appId) ?: return false
@@ -4859,14 +4945,11 @@ object SampleData {
     }
 
     /**
-     * Centralized secure backend check for content access.
-     * Returns true if user is premium OR if the subject is the free first subject.
+     * Browsing Subjects is unrestricted for all users. Protected Sets, Subtopics, URLs, and PDFs
+     * are gated individually via [hasPremiumEntitlementForApp].
      */
     fun hasAccessToSubject(subjectId: String, appId: String = currentActiveAppId.value): Boolean {
-        if (isSubjectCompletelyFree(subjectId, appId)) {
-            return true
-        }
-        return isUserPremium()
+        return true
     }
 
     fun hasAccessToContent(
@@ -4880,8 +4963,8 @@ object SampleData {
         )
         return when (override) {
             com.example.model.ContentSubscriptionAccess.FREE -> true
-            com.example.model.ContentSubscriptionAccess.SUBSCRIPTION_REQUIRED -> isUserPremium()
-            com.example.model.ContentSubscriptionAccess.INHERIT_SUBJECT -> hasAccessToSubject(subjectId, appId)
+            com.example.model.ContentSubscriptionAccess.SUBSCRIPTION_REQUIRED -> hasPremiumEntitlementForApp(appId)
+            com.example.model.ContentSubscriptionAccess.INHERIT_SUBJECT -> hasPremiumEntitlementForApp(appId)
         }
     }
 
@@ -5239,10 +5322,27 @@ object SampleData {
         } catch (_: Exception) {}
     }
 
+    private fun removeQuestionsForHierarchyLocal(
+        appId: String,
+        subjectId: String,
+        unitId: String = "",
+        topicId: String = ""
+    ) {
+        if (subjectId.isBlank()) return
+        questionsState.removeAll { q ->
+            if (!matchesStrictAppId(q.appId, appId)) return@removeAll false
+            if (q.subjectId != subjectId) return@removeAll false
+            if (unitId.isNotBlank() && q.unitId != unitId) return@removeAll false
+            if (topicId.isNotBlank() && q.topicId != topicId) return@removeAll false
+            true
+        }
+    }
+
     fun deleteSubject(subjectId: String) {
         val target = subjectsState.find { it.id == subjectId }
         val targetApp = target?.appId ?: currentActiveAppId.value
         subjectsState.removeAll { it.id == subjectId }
+        removeQuestionsForHierarchyLocal(appId = targetApp, subjectId = subjectId)
         com.example.util.TranslationHierarchyInventoryEngine.purgeDeletedScopeCascade(
             appId = targetApp,
             subjectId = subjectId,
@@ -5303,6 +5403,7 @@ object SampleData {
             val updatedUnits = subject.units.filter { it.id != unitId }
             val updated = subject.copy(units = updatedUnits)
             subjectsState[idx] = updated
+            removeQuestionsForHierarchyLocal(appId = subject.appId, subjectId = subjectId, unitId = unitId)
             com.example.util.TranslationHierarchyInventoryEngine.purgeDeletedScopeCascade(
                 appId = subject.appId,
                 subjectId = subjectId,
@@ -5381,6 +5482,12 @@ object SampleData {
             }
             val updated = subject.copy(units = updatedUnits)
             subjectsState[idx] = updated
+            removeQuestionsForHierarchyLocal(
+                appId = subject.appId,
+                subjectId = subjectId,
+                unitId = unitId,
+                topicId = topicId
+            )
             com.example.util.TranslationHierarchyInventoryEngine.purgeDeletedScopeCascade(
                 appId = subject.appId,
                 subjectId = subjectId,

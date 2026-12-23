@@ -289,27 +289,34 @@ fun FullLengthMockTestScreen(
     Scaffold(
         containerColor = if (hasCustomAppearance) Color(mockTestAppearanceSettings.screenBgColor) else Color(0xFFF8FAFC),
         topBar = {
+            val flTheme = com.example.ui.components.PremiumHeaderThemes.FullLengthMockTest
+            com.example.ui.components.LightStatusBarIcons()
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White)
-                    .statusBarsPadding()
+                    .background(flTheme.gradientBrush())
             ) {
-                // 1. Top Header Bar matching reference image
+                // 1. Top Header Bar with pastel gradient & crisp border
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(58.dp)
+                        .windowInsetsPadding(
+                            WindowInsets.statusBars.union(
+                                WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                            )
+                        )
+                        .height(60.dp)
                         .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Back button (rounded white card with subtle border)
+                    // Back button (rounded pastel pill with subtle border)
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        color = flTheme.buttonBgColor,
+                        border = BorderStroke(1.dp, flTheme.buttonBorderColor),
                         shadowElevation = 1.dp,
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .size(40.dp)
                             .clickable { showExitConfirmDialog = true }
                     ) {
@@ -317,7 +324,7 @@ fun FullLengthMockTestScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color(0xFF0F172A),
+                                tint = flTheme.inkColor,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -331,7 +338,7 @@ fun FullLengthMockTestScreen(
                             text = "Full-Length Mock Test",
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.5.sp,
-                            color = Color(0xFF0F172A),
+                            color = flTheme.inkColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -339,7 +346,7 @@ fun FullLengthMockTestScreen(
                             text = SampleData.getActiveApp().name.uppercase(),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.5.sp,
-                            color = Color(0xFF64748B),
+                            color = flTheme.subtitleColor,
                             letterSpacing = 0.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -450,7 +457,7 @@ fun FullLengthMockTestScreen(
                     }
                 }
 
-                HorizontalDivider(color = Color(0xFFE2E8F0), thickness = 1.dp)
+                HorizontalDivider(color = flTheme.borderColor, thickness = 1.2.dp)
 
                 // 2. Sub-header Stat Bar matching reference layout
                 Surface(

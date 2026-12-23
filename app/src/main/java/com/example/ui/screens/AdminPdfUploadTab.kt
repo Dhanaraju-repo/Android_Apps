@@ -158,7 +158,7 @@ fun AdminPdfUploadTab(
     var documentToReplace by remember { mutableStateOf<PdfDocumentModel?>(null) }
     var previewDocument by remember { mutableStateOf<PdfDocumentModel?>(null) }
     var documentToDelete by remember { mutableStateOf<PdfDocumentModel?>(null) }
-    var isMovingPdfToTrash by remember { mutableStateOf(false) }
+    var isDeletingPdf by remember { mutableStateOf(false) }
 
     val isUploadBusy = uploadState.isBusy
     val isUploadActiveOrPaused = uploadState.isUploadActiveOrPaused
@@ -1460,23 +1460,23 @@ fun AdminPdfUploadTab(
         }
     }
 
-    // Delete Confirmation Dialog
+    // Permanent Delete Confirmation Dialog
     documentToDelete?.let { doc ->
         AlertDialog(
-        onDismissRequest = { if (!isMovingPdfToTrash) documentToDelete = null },
+            onDismissRequest = { if (!isDeletingPdf) documentToDelete = null },
             containerColor = Color.White,
             shape = RoundedCornerShape(16.dp),
             title = {
                 Text(
-                    text = "Delete PDF Document?",
+                    text = "Delete PDF Permanently?",
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    color = Color(0xFF0F172A)
+                    color = Color(0xFF9F1239)
                 )
             },
             text = {
                 Text(
-                    text = "Move '${doc.title}' to Trash? Candidates will no longer see this document. You can restore it later from the Admin Panel Trash.",
+                    text = "Permanently delete '${doc.title}' from Cloudflare R2 / Firebase Storage, Firestore, and local cache? This action cannot be undone.",
                     fontSize = 12.5.sp,
                     color = Color(0xFF475569)
                 )
@@ -1484,37 +1484,36 @@ fun AdminPdfUploadTab(
             confirmButton = {
                 Button(
                     onClick = {
-                        if (!com.example.util.AdminSessionManager.checkPermissionOrNotify(context, "Move PDF to Trash")) return@Button
-                        isMovingPdfToTrash = true
+                        if (!com.example.util.AdminSessionManager.checkPermissionOrNotify(context, "Permanently Delete PDF")) return@Button
+                        isDeletingPdf = true
                         coroutineScope.launch {
                             try {
-                                AdminContentLifecycleService.moveFileToTrash(
+                                AdminContentLifecycleService.permanentlyDeleteFile(
                                     appId = doc.appId.ifBlank { selectedAppId },
                                     fileType = "PDF",
                                     resourceId = doc.id
                                 )
-                                SampleData.removePdfDocumentFromLocalState(doc.id)
-                                Toast.makeText(context, "PDF moved to Trash", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "PDF permanently deleted", Toast.LENGTH_SHORT).show()
                                 documentToDelete = null
                             } catch (error: Exception) {
-                                val message = error.message ?: "PDF could not be moved to Trash."
+                                val message = error.message ?: "PDF could not be permanently deleted. Please retry."
                                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                             } finally {
-                                isMovingPdfToTrash = false
+                                isDeletingPdf = false
                             }
                         }
                     },
-                    enabled = !isMovingPdfToTrash,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB45309)),
+                    enabled = !isDeletingPdf,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBE123C)),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text(if (isMovingPdfToTrash) "Moving..." else "Move to Trash", fontWeight = FontWeight.Bold)
+                    Text(if (isDeletingPdf) "Deleting..." else "Delete Permanently", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 OutlinedButton(
-                    onClick = { if (!isMovingPdfToTrash) documentToDelete = null },
-                    enabled = !isMovingPdfToTrash,
+                    onClick = { if (!isDeletingPdf) documentToDelete = null },
+                    enabled = !isDeletingPdf,
                     shape = RoundedCornerShape(8.dp),
                     border = BorderStroke(1.dp, Color(0xFFCBD5E1))
                 ) {

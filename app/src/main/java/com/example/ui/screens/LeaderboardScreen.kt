@@ -212,6 +212,7 @@ fun LeaderboardScreen(
                     subtitleColor = LbInkSecondary,
                     topBarBgColor = LbTopBarBg,
                     topBarBorderColor = LbTopBarBorder,
+                    headerTheme = com.example.ui.components.PremiumHeaderThemes.Leaderboard,
                     onBack = onBack,
                     onNavigateToHome = onNavigateToHome,
                     trailingContent = {

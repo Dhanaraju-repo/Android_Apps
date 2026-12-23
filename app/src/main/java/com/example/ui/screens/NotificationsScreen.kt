@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,63 +87,62 @@ fun NotificationsScreen(
     AppLuminousBackground(screenName = "Notifications") {
         Scaffold(
             topBar = {
-                // Soft Learning Academy palette keeps the header bright and readable.
-                Surface(
-                    color = Color.Transparent,
-                    border = BorderStroke(1.dp, Color(0xFFDCE7F8)),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    Color(0xFFFFF8F0),
-                                    Color(0xFFEAF5FF),
-                                    Color(0xFFF4ECFF)
-                                )
-                            )
-                        )
+                val notifTheme = com.example.ui.components.PremiumHeaderThemes.Notifications
+                com.example.ui.components.PremiumPastelHeaderSurface(
+                    theme = notifTheme,
+                    modifier = Modifier.testTag("notifications_top_bar")
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             IconButton(
                                 onClick = onBack,
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFF1F5F9))
-                                    .border(1.dp, Color(0xFFE2E8F0), CircleShape)
+                                modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Back",
-                                    tint = AppTextDark
-                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = notifTheme.buttonBgColor,
+                                    border = BorderStroke(1.dp, notifTheme.buttonBorderColor),
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = "Back",
+                                            tint = notifTheme.inkColor,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                }
                             }
 
                             IconButton(
                                 onClick = onNavigateToHome,
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFF1F5F9))
-                                    .border(1.dp, Color(0xFFE2E8F0), CircleShape)
+                                modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Home,
-                                    contentDescription = "Home",
-                                    tint = Color(0xFF2563EB)
-                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = notifTheme.buttonBgColor,
+                                    border = BorderStroke(1.dp, notifTheme.buttonBorderColor),
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Home,
+                                            contentDescription = "Home",
+                                            tint = notifTheme.accentColor,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                }
                             }
 
                             Column(modifier = Modifier.padding(start = 4.dp)) {
@@ -152,10 +152,10 @@ fun NotificationsScreen(
                                 ) {
                                     Text(
                                         text = "Notifications",
-                                        fontSize = 19.sp,
+                                        fontSize = 18.5.sp,
                                         fontWeight = FontWeight.Black,
-                                        color = AppTextDark,
-                                        letterSpacing = (-0.5).sp
+                                        color = notifTheme.inkColor,
+                                        letterSpacing = (-0.4).sp
                                     )
 
                                     if (unreadCount > 0) {

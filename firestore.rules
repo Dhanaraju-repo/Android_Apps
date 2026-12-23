@@ -521,14 +521,10 @@ service cloud.firestore {
           request.resource.data.storagePath.matches('^json_packages/' + appId + '/.*');
         allow delete: if isAdminForApp(appId);
       }
+      // Legacy Trash staging disabled: new writes blocked; admins may read/delete only for cleanup
       match /trash/{trashId} {
-        allow read: if isAdminForApp(appId);
-        allow create, update: if isAdminForApp(appId) &&
-          request.resource.data.appId == appId &&
-          ('tenantId' in request.resource.data) &&
-          request.resource.data.tenantId is string &&
-          request.resource.data.tenantId != '';
-        allow delete: if isAdminForApp(appId);
+        allow read, delete: if isAdminForApp(appId);
+        allow create, update: if false;
       }
       match /pdf_upload_jobs/{jobId} {
         allow read, write: if isAdminForApp(appId) &&

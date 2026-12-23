@@ -488,17 +488,15 @@ private fun CurrentAffairsHomeContent(
         Scaffold(
             containerColor = if (activeCaWallpaper != null) Color.Transparent else CaPalette.IvoryBg,
             topBar = {
-                Surface(
-                    color = if (activeCaWallpaper != null) CaPalette.IvoryBg.copy(alpha = 0.90f) else CaPalette.IvoryBg,
-                    shadowElevation = 0.5.dp,
-                    modifier = Modifier.fillMaxWidth()
+                val caTheme = com.example.ui.components.PremiumHeaderThemes.CurrentAffairs
+                com.example.ui.components.PremiumPastelHeaderSurface(
+                    theme = caTheme,
+                    modifier = Modifier.testTag("ca_home_top_bar")
                 ) {
-                Column {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(
@@ -507,11 +505,21 @@ private fun CurrentAffairsHomeContent(
                                 .size(48.dp)
                                 .testTag("ca_home_back_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = CaPalette.InkPrimary
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = caTheme.buttonBgColor,
+                                border = BorderStroke(1.dp, caTheme.buttonBorderColor),
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Back",
+                                        tint = caTheme.inkColor,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                         }
                         IconButton(
                             onClick = onHome,
@@ -519,11 +527,21 @@ private fun CurrentAffairsHomeContent(
                                 .size(48.dp)
                                 .testTag("ca_home_home_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Home,
-                                contentDescription = "Home",
-                                tint = CaPalette.Emerald
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = caTheme.buttonBgColor,
+                                border = BorderStroke(1.dp, caTheme.buttonBorderColor),
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Home,
+                                        contentDescription = "Home",
+                                        tint = caTheme.accentColor,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                         }
                         Spacer(modifier = Modifier.width(6.dp))
                         // Properly positioned Monthly eyebrow + Current Affairs title — NO subtitle
@@ -534,26 +552,24 @@ private fun CurrentAffairsHomeContent(
                         ) {
                             Text(
                                 text = "MONTHLY",
-                                fontSize = 11.sp,
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = 1.4.sp,
-                                color = CaPalette.Emerald,
+                                color = caTheme.accentColor,
                                 maxLines = 1
                             )
                             Text(
                                 text = "Current Affairs",
-                                fontSize = 21.sp,
+                                fontSize = 19.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = CaPalette.InkPrimary,
+                                color = caTheme.inkColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
-                    HorizontalDivider(color = CaPalette.SubtleGoldBorder.copy(alpha = 0.65f), thickness = 1.dp)
                 }
             }
-        }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier

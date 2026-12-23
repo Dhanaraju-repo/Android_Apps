@@ -941,55 +941,60 @@ private fun HomeSubjectCardItem(
         com.example.util.ContentStatisticsEngine.buildSubjectDashboardStats(subject, currentAppId)
     }
     val openSubjectFullScreen = {
-        if (!SampleData.hasAccessToSubject(subject.id, currentAppId)) {
-            Toast.makeText(context, "🔒 ${subject.name} is a Premium Subject. Upgrade to unlock full access!", Toast.LENGTH_SHORT).show()
-            onNavigateToSubscription()
-        } else {
-            when (val navTarget = com.example.util.ContentStatisticsEngine.resolveSubjectCardNavigation(subject, currentAppId)) {
-                is com.example.util.DirectStudentNavigationTarget.OpenPdfDirectly -> {
-                    if (onNavigateToPdfViewer != null) {
-                        onNavigateToPdfViewer(
-                            navTarget.pdf.pdfUrl,
-                            navTarget.pdf.title,
-                            subject.id,
-                            "",
-                            "",
-                            subject
-                        )
-                    } else {
-                        onNavigateToSubject(subject)
-                    }
-                }
-                is com.example.util.DirectStudentNavigationTarget.OpenWebsiteUrlDirectly -> {
-                    if (onNavigateToWebUrl != null) {
-                        onNavigateToWebUrl(navTarget.urlContent, "SUBJECT ARTICLE")
-                    } else {
-                        com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
-                            context,
-                            navTarget.urlContent.normalizedUrl.ifBlank { navTarget.urlContent.url }
-                        )
-                    }
-                }
-                is com.example.util.DirectStudentNavigationTarget.NavigateToDirectMcqPractice -> {
-                    val subjectDirectMcqs = SampleData.getDirectSubjectQuestions(subject.id, subject.appId)
-                    if (onPracticeDirectMcqs != null && subjectDirectMcqs.isNotEmpty()) {
-                        onPracticeDirectMcqs(
-                            subject,
-                            "",
-                            "${subject.name.ifBlank { "Subject" }} • Practice MCQs",
-                            subjectDirectMcqs
-                        )
-                    } else {
-                        onNavigateToSubject(subject)
-                    }
-                }
-                is com.example.util.DirectStudentNavigationTarget.EmptyContentState -> {
-                    Toast.makeText(context, navTarget.message, Toast.LENGTH_SHORT).show()
+        val isPremiumForApp = SampleData.hasPremiumEntitlementForApp(currentAppId)
+        when (val navTarget = com.example.util.ContentStatisticsEngine.resolveSubjectCardNavigation(subject, currentAppId)) {
+            is com.example.util.DirectStudentNavigationTarget.OpenPdfDirectly -> {
+                if (!isPremiumForApp) {
+                    Toast.makeText(context, "Active Premium subscription required to open this PDF.", Toast.LENGTH_SHORT).show()
+                    onNavigateToSubscription()
+                } else if (onNavigateToPdfViewer != null) {
+                    onNavigateToPdfViewer(
+                        navTarget.pdf.pdfUrl,
+                        navTarget.pdf.title,
+                        subject.id,
+                        "",
+                        "",
+                        subject
+                    )
+                } else {
                     onNavigateToSubject(subject)
                 }
-                else -> {
+            }
+            is com.example.util.DirectStudentNavigationTarget.OpenWebsiteUrlDirectly -> {
+                if (!isPremiumForApp) {
+                    Toast.makeText(context, "Active Premium subscription required to open this link.", Toast.LENGTH_SHORT).show()
+                    onNavigateToSubscription()
+                } else if (onNavigateToWebUrl != null) {
+                    onNavigateToWebUrl(navTarget.urlContent, "SUBJECT ARTICLE")
+                } else {
+                    com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
+                        context,
+                        navTarget.urlContent.normalizedUrl.ifBlank { navTarget.urlContent.url }
+                    )
+                }
+            }
+            is com.example.util.DirectStudentNavigationTarget.NavigateToDirectMcqPractice -> {
+                val subjectDirectMcqs = SampleData.getDirectSubjectQuestions(subject.id, subject.appId)
+                if (!isPremiumForApp && subjectDirectMcqs.isNotEmpty()) {
+                    Toast.makeText(context, "Active Premium subscription required to practice MCQs.", Toast.LENGTH_SHORT).show()
+                    onNavigateToSubscription()
+                } else if (onPracticeDirectMcqs != null && subjectDirectMcqs.isNotEmpty()) {
+                    onPracticeDirectMcqs(
+                        subject,
+                        "",
+                        "${subject.name.ifBlank { "Subject" }} • Practice MCQs",
+                        subjectDirectMcqs
+                    )
+                } else {
                     onNavigateToSubject(subject)
                 }
+            }
+            is com.example.util.DirectStudentNavigationTarget.EmptyContentState -> {
+                Toast.makeText(context, navTarget.message, Toast.LENGTH_SHORT).show()
+                onNavigateToSubject(subject)
+            }
+            else -> {
+                onNavigateToSubject(subject)
             }
         }
     }
@@ -1006,13 +1011,10 @@ private fun HomeSubjectCardItem(
         configuredHex = subjectAppearance.borderColorHex
     )
     val hasUploadedSubjectImage = com.example.ui.theme.hasUploadedImageUrl(subject.imageUrl)
-    val isFirstSubjectFree = SampleData.isSubjectCompletelyFree(subject.id, currentAppId)
-    val hasAccess = SampleData.hasAccessToSubject(subject.id, currentAppId)
+    val isPremiumForApp = SampleData.hasPremiumEntitlementForApp(currentAppId)
     val isSubjectDownloaded = com.example.util.OfflineSyncManager.isSubjectDownloaded(subject.id)
     val onDownloadSubjectClick = {
-        val profile = SampleData.userProfileState.value
-        val isSubscribed = profile.isProSubscribed || profile.expiresAt > System.currentTimeMillis()
-        if (!isSubscribed && !isFirstSubjectFree) {
+        if (!SampleData.hasPremiumEntitlementForApp(currentAppId)) {
             Toast.makeText(context, "Active Subscription required to download MCQs for offline practice.", Toast.LENGTH_LONG).show()
             onNavigateToSubscription()
         } else {
@@ -1062,7 +1064,7 @@ private fun HomeSubjectCardItem(
                     imageUrl = subject.imageUrl,
                     contentDescription = displaySubjectName,
                     cacheBustKey = "subj_${subject.id}",
-                    isLocked = !hasAccess && !isFirstSubjectFree,
+                    isLocked = false,
                     isDownloaded = isSubjectDownloaded,
                     onDownloadClick = onDownloadSubjectClick,
                     downloadContentDescription = "Download Subject",
@@ -1116,45 +1118,7 @@ private fun HomeSubjectCardItem(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    if (isFirstSubjectFree) {
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = Color(0xFF16A34A)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(Icons.Default.LockOpen, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text(
-                                                    text = "100% FREE",
-                                                    color = Color.White,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 10.sp
-                                                )
-                                            }
-                                        }
-                                    } else if (!hasAccess) {
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = Color(0xFFDC2626)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(Icons.Default.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text(
-                                                    text = "LOCKED (PRO)",
-                                                    color = Color.White,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 10.sp
-                                                )
-                                            }
-                                        }
-                                    } else {
+                                    if (isPremiumForApp) {
                                         Surface(
                                             shape = RoundedCornerShape(8.dp),
                                             color = Color(0xFF2563EB)
@@ -2153,7 +2117,7 @@ fun HomeUnitPreviewCard(
                         imageUrl = unit.imageUrl,
                         contentDescription = unitFormattedName,
                         cacheBustKey = "unit_${unit.id}",
-                        isLocked = isLocked,
+                        isLocked = false,
                         isDownloaded = false,
                         appearance = unitAppearance,
                         category = "UNIT",
@@ -2198,9 +2162,7 @@ fun HomeUnitPreviewCard(
                                     horizontalArrangement = Arrangement.End,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    if (isLocked) {
-                                        PremiumLockBadge(text = "LOCKED (PRO)", isSmall = true)
-                                    }
+                                    // Units are freely browsable for all users (no lock icon)
                                 }
 
                                 com.example.ui.components.CardTitleBadge(
@@ -2265,8 +2227,23 @@ fun HomeUnitPreviewCard(
 
                     unit.topics.forEachIndexed { topicIndex, topic ->
                         key(topic.id) {
-                            val isSubjectFree = com.example.data.SampleData.isSubjectCompletelyFree(subject.id)
-                            val isTopicLocked = !isSubjectFree && (isLocked || (!com.example.data.SampleData.isUserPremium() && (unit.unitNumber > 1 || topicIndex > 0)))
+                            val hasProtectedTopicAssets = remember(
+                                subject.appId,
+                                subject.id,
+                                unit.id,
+                                topic.id,
+                                topic.theoryUrl,
+                                SampleData.pdfDocumentsState.size,
+                                SampleData.webUrlContentsState.size
+                            ) {
+                                SampleData.topicHasProtectedLinksOrPdfs(
+                                    appId = subject.appId,
+                                    subjectId = subject.id,
+                                    unitId = unit.id,
+                                    topic = topic
+                                )
+                            }
+                            val isTopicLocked = hasProtectedTopicAssets && !SampleData.hasPremiumEntitlementForApp(subject.appId)
                             val topicAppearance = com.example.util.UserPersonalSettingsManager.resolveCardAppearance(
                                 context = unitContext,
                                 category = "topic",
@@ -2391,7 +2368,11 @@ fun HomeUnitPreviewCard(
                                                             verticalAlignment = Alignment.CenterVertically
                                                         ) {
                                                             if (isTopicLocked) {
-                                                                PremiumLockBadge(text = "LOCKED (PRO)", isSmall = true)
+                                                                com.example.ui.components.PremiumCornerLockIcon(
+                                                                    contentDescription = "Topic contains protected PDF or URL content",
+                                                                    sizeDp = 26,
+                                                                    iconSizeDp = 14
+                                                                )
                                                             }
                                                         }
 
@@ -2859,10 +2840,12 @@ fun HomeLiveContentDashboard(
                                             FirebaseSyncManager.fetchQuestionsAndSyncMetrics(
                                                 appId = currentAppId,
                                                 context = context
-                                            ) { _, _, message ->
+                                            ) { success, _, message ->
                                                 isRefreshing = false
                                                 refreshCounter++
-                                                lastSyncedTime = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(java.util.Date())
+                                                if (success) {
+                                                    lastSyncedTime = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(java.util.Date())
+                                                }
                                                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                                             }
                                             FirebaseSyncManager.fetchCategoryContentCounts(currentAppId) { updatedCounts ->

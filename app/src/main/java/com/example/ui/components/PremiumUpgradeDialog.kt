@@ -291,3 +291,32 @@ fun PremiumLockBadge(
         }
     }
 }
+
+/**
+ * Elegant compact circular lock emblem placed at the TOP-RIGHT corner of locked
+ * Sets, Subtopics, and protected Topic/PDF cards without obstructing titles or counts.
+ */
+@Composable
+fun PremiumCornerLockIcon(
+    modifier: Modifier = Modifier,
+    contentDescription: String = "Premium content locked",
+    sizeDp: Int = 26,
+    iconSizeDp: Int = 14
+) {
+    Surface(
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = Color(0xFF0F172A).copy(alpha = 0.90f),
+        border = BorderStroke(1.25.dp, Color(0xFFFFD700)),
+        shadowElevation = 3.dp,
+        modifier = modifier.size(sizeDp.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Default.Lock,
+                contentDescription = contentDescription,
+                tint = Color(0xFFFFD700),
+                modifier = Modifier.size(iconSizeDp.dp)
+            )
+        }
+    }
+}

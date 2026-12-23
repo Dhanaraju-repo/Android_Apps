@@ -1548,140 +1548,157 @@ fun AdminDashboardScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = handleAdminBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = Color(0xFF062C22)
-                        )
-                    }
-                },
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable {
-                            if (isSingleAdminAuthorized) {
-                                showSearchAppDialog = true
-                            } else {
-                                Toast.makeText(context, "Multi-app switching requires Single Admin permission.", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(Color(0xFF065F46), Color(0xFF059669))
+            val adminTheme = com.example.ui.components.PremiumHeaderThemes.AdminDashboard
+            com.example.ui.components.PremiumPastelHeaderSurface(
+                theme = adminTheme,
+                modifier = Modifier.testTag("admin_dashboard_top_bar")
+            ) {
+                TopAppBar(
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                    navigationIcon = {
+                        IconButton(onClick = handleAdminBack, modifier = Modifier.size(48.dp)) {
+                            Surface(
+                                shape = CircleShape,
+                                color = adminTheme.buttonBgColor,
+                                border = BorderStroke(1.dp, adminTheme.buttonBorderColor),
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Back",
+                                        tint = adminTheme.inkColor,
+                                        modifier = Modifier.size(18.dp)
                                     )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.AdminPanelSettings,
-                                contentDescription = null,
-                                tint = Color(0xFFFBBF24),
-                                modifier = Modifier.size(20.dp)
-                            )
+                                }
+                            }
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column(modifier = Modifier.weight(1f, fill = false)) {
-                            val activeApp = SampleData.getActiveApp()
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = activeApp.name,
-                                    fontSize = 14.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF062C22),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
+                    },
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable {
                                 if (isSingleAdminAuthorized) {
-                                    Spacer(modifier = Modifier.width(2.dp))
-                                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Switch App", tint = Color(0xFF047857), modifier = Modifier.size(18.dp))
+                                    showSearchAppDialog = true
+                                } else {
+                                    Toast.makeText(context, "Multi-app switching requires Single Admin permission.", Toast.LENGTH_SHORT).show()
                                 }
                             }
-                            Text(
-                                text = if (isSingleAdminAuthorized) "Admin Portal" else "Reviewer Portal (Read-Only)",
-                                fontSize = 10.5.sp,
-                                color = Color(0xFF047857),
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    // Manual Cloud Sync Fallback Button
-                    IconButton(
-                        onClick = {
-                            if (!isCloudSyncing) {
-                                com.example.util.FirebaseSyncManager.triggerManualAdminSync(
-                                    appId = SampleData.currentActiveAppId.value
-                                ) { _, msg ->
-                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFF065F46), Color(0xFF059669))
+                                        )
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.AdminPanelSettings,
+                                    contentDescription = null,
+                                    tint = Color(0xFFFBBF24),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f, fill = false)) {
+                                val activeApp = SampleData.getActiveApp()
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = activeApp.name,
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = adminTheme.inkColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (isSingleAdminAuthorized) {
+                                        Spacer(modifier = Modifier.width(2.dp))
+                                        Icon(Icons.Default.ArrowDropDown, contentDescription = "Switch App", tint = adminTheme.accentColor, modifier = Modifier.size(18.dp))
+                                    }
                                 }
+                                Text(
+                                    text = if (isSingleAdminAuthorized) "Admin Portal" else "Reviewer Portal (Read-Only)",
+                                    fontSize = 10.5.sp,
+                                    color = adminTheme.subtitleColor,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
-                    ) {
-                        if (isCloudSyncing) {
-                            com.example.ui.components.PremiumRainbowLoader(
-                                size = com.example.ui.components.RainbowLoaderSize.SMALL,
-                                customDiameter = 18.dp,
-                                showHaloBackdrop = false,
-                                contentDesc = "Syncing to cloud"
-                            )
-                        } else {
+                    },
+                    actions = {
+                        // Manual Cloud Sync Fallback Button
+                        IconButton(
+                            onClick = {
+                                if (!isCloudSyncing) {
+                                    com.example.util.FirebaseSyncManager.triggerManualAdminSync(
+                                        appId = SampleData.currentActiveAppId.value
+                                    ) { _, msg ->
+                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+                        ) {
+                            if (isCloudSyncing) {
+                                com.example.ui.components.PremiumRainbowLoader(
+                                    size = com.example.ui.components.RainbowLoaderSize.SMALL,
+                                    customDiameter = 18.dp,
+                                    showHaloBackdrop = false,
+                                    contentDesc = "Syncing to cloud"
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Sync,
+                                    contentDescription = "Manual Cloud Sync ($lastCloudSyncStatus)",
+                                    tint = adminTheme.accentColor,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        // Compact Quick Search Button (Authorized Single Admin only)
+                        if (isSingleAdminAuthorized) {
+                            IconButton(onClick = { showSearchAppDialog = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.Search,
+                                    contentDescription = "Search Apps",
+                                    tint = adminTheme.accentColor,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        // Compact Switch to User View Chip Button
+                        IconButton(onClick = requestExitToUserView) {
                             Icon(
-                                imageVector = Icons.Default.Sync,
-                                contentDescription = "Manual Cloud Sync ($lastCloudSyncStatus)",
-                                tint = Color(0xFF047857),
+                                imageVector = Icons.Default.School,
+                                contentDescription = "User View",
+                                tint = adminTheme.accentColor,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                    }
 
-                    // Compact Quick Search Button (Authorized Single Admin only)
-                    if (isSingleAdminAuthorized) {
-                        IconButton(onClick = { showSearchAppDialog = true }) {
+                        // Compact Logout Button
+                        IconButton(onClick = { showLogoutDialog = true }) {
                             Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search Apps",
-                                tint = Color(0xFF047857),
+                                imageVector = Icons.Default.Logout,
+                                contentDescription = "Logout",
+                                tint = Color(0xFFDC2626),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                    }
-
-                    // Compact Switch to User View Chip Button
-                    IconButton(onClick = requestExitToUserView) {
-                        Icon(
-                            imageVector = Icons.Default.School,
-                            contentDescription = "User View",
-                            tint = Color(0xFF10B981),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    // Compact Logout Button
-                    IconButton(onClick = { showLogoutDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Default.Logout,
-                            contentDescription = "Logout",
-                            tint = Color(0xFFDC2626),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFFFFF9F0)
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
+                    )
                 )
-            )
+            }
         },
         containerColor = Color(0xFFFFF9F0)
     ) { paddingValues ->

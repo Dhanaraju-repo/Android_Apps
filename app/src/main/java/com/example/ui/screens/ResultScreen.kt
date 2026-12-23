@@ -232,13 +232,25 @@ fun ResultScreen(
         ) {
             // Top Bar
             item {
-                Row(
+                val resTheme = com.example.ui.components.PremiumHeaderThemes.PracticeResult
+                com.example.ui.components.LightStatusBarIcons()
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.2.dp, resTheme.borderColor),
+                    shadowElevation = 2.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .background(resTheme.gradientBrush(), RoundedCornerShape(16.dp))
                 ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                     // Navigation Action buttons: Back (Return to Sets) + Direct Home Shortcut
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -344,10 +356,12 @@ fun ResultScreen(
                         // Share Button
                         Surface(
                             shape = CircleShape,
-                            color = Color.White,
-                            shadowElevation = 2.dp,
+                            color = resTheme.buttonBgColor,
+                            border = BorderStroke(1.dp, resTheme.buttonBorderColor),
+                            shadowElevation = 1.dp,
                             modifier = Modifier
-                                .size(32.dp)
+                                .minimumInteractiveComponentSize()
+                                .size(34.dp)
                                 .clip(CircleShape)
                                 .clickable {
                                     try {
@@ -371,11 +385,12 @@ fun ResultScreen(
                                 Icon(
                                     imageVector = Icons.Default.Share,
                                     contentDescription = "Share",
-                                    tint = Color(0xFF4338CA),
+                                    tint = resTheme.accentColor,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
+                    }
                     }
                 }
             }

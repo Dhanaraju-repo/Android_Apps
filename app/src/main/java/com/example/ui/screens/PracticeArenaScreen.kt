@@ -474,69 +474,199 @@ fun PracticeArenaScreen(
             containerColor = Color.Transparent,
             topBar = {
                 // Floating Card Header with 2 clean rows
-                Box(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .statusBarsPadding()
+                        .statusBarsPadding(),
+                    contentAlignment = Alignment.TopCenter
                 ) {
+                val isCompactHeader = maxWidth < 520.dp
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1E293B) else Color.White),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .widthIn(max = 1260.dp)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                     border = BorderStroke(1.dp, Lavender.copy(alpha = 0.5f))
                 ) {
+                    val isBookmarked = activeQuestions.getOrNull(currentIndex)?.id in bookmarkedQuestionIds
+                    val utilityActions: @Composable () -> Unit = {
+                        if (onAskAiVoiceTutor != null && !isMockTest) {
+                            Surface(
+                                shape = CircleShape,
+                                color = Color(0xFFF3ECFF),
+                                border = BorderStroke(1.dp, Color(0xFFC4B5FD)),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .size(34.dp)
+                                    .clickable {
+                                        activeQuestions.getOrNull(currentIndex)?.let { q ->
+                                            onAskAiVoiceTutor(q)
+                                        }
+                                    }
+                                    .testTag("practice_ai_voice_tutor_button")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.GraphicEq,
+                                        contentDescription = "Ask AI Voice Tutor",
+                                        tint = Color(0xFF7C3AED),
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Bookmark Button
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isBookmarked) Color(0xFFFEF3C7) else if (isDarkMode) Color(0xFF334155) else Color(0xFFF1F5F9),
+                            border = BorderStroke(1.dp, if (isBookmarked) Color(0xFFF59E0B) else if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1)),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .size(34.dp)
+                                .clickable {
+                                    val currentQ = activeQuestions.getOrNull(currentIndex)
+                                    if (currentQ != null) {
+                                        onToggleBookmark(currentQ)
+                                        if (isBookmarked) {
+                                            bookmarkedQuestionIds = bookmarkedQuestionIds - currentQ.id
+                                            Toast.makeText(context, "Bookmark removed", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            bookmarkedQuestionIds = bookmarkedQuestionIds + currentQ.id
+                                            Toast.makeText(context, "Question saved to Room Database!", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
+                                    contentDescription = "Bookmark Question",
+                                    tint = if (isBookmarked) Color(0xFFD97706) else if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF475569),
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+
+                        // Appearance Customization Palette Button (Sets, Subtopics, Current Affairs & Bookmarks)
+                        if (currentSectionType == PracticeSectionType.SETS_SUBTOPICS ||
+                            currentSectionType == PracticeSectionType.CURRENT_AFFAIRS ||
+                            currentSectionType == PracticeSectionType.BOOKMARKS) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isDarkMode) Color(0xFF334155) else Color(0xFFF1F5F9),
+                                border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1)),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .size(34.dp)
+                                    .clickable { showAppearanceSettings = true }
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Palette,
+                                        contentDescription = "Appearance Settings",
+                                        tint = if (isDarkMode) Color(0xFF38BDF8) else Color(0xFF2563EB),
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Dark / Light Theme Toggle Button
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isDarkMode) Color(0xFF334155) else Color(0xFFF1F5F9),
+                            border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1)),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .size(34.dp)
+                                .clickable { isDarkMode = !isDarkMode }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                    contentDescription = "Toggle Dark/Light Mode",
+                                    tint = if (isDarkMode) Color(0xFFFDE047) else Color(0xFF475569),
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+                    }
+
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // Row 1: Primary Controls Header (Back, Title, Actions)
+                        // Row 1: Primary Controls Header (Back, Home, Title, Actions, Submit)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            // Left: Two Back Buttons (Home + Previous Sets) + Subtopic Title
+                            // Left: Consistent Back + Home buttons + Title
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                // 1. Back Button: Return to immediately previous Sets screen
-                                PremiumBackButton(
-                                    onClick = {
-                                        pendingExitDestination = "previous"
-                                        showExitDialog = true
-                                    },
-                                    size = 36,
-                                    iconSize = 18
-                                )
-
-                                // 2. Direct Home Shortcut
-                                if (onNavigateToHome != null) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(0.dp)
+                                ) {
+                                    // 1. Back Button: Return to immediately previous screen
                                     Surface(
                                         shape = CircleShape,
                                         color = if (isDarkMode) Color(0xFF334155) else Color.White,
                                         shadowElevation = 2.dp,
                                         border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1)),
                                         modifier = Modifier
-                                            .size(36.dp)
+                                            .minimumInteractiveComponentSize()
+                                            .size(40.dp)
+                                            .testTag("practice_back_button")
                                             .clickable {
-                                                pendingExitDestination = "home"
+                                                pendingExitDestination = "previous"
                                                 showExitDialog = true
                                             }
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
-                                                imageVector = Icons.Default.Home,
-                                                contentDescription = "Go to Home",
-                                                tint = Color(0xFF2563EB),
-                                                modifier = Modifier.size(18.dp)
+                                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                                contentDescription = "Back",
+                                                tint = if (isDarkMode) Color.White else Color(0xFF0F172A),
+                                                modifier = Modifier.size(20.dp)
                                             )
+                                        }
+                                    }
+
+                                    // 2. Direct Home Shortcut
+                                    if (onNavigateToHome != null) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = if (isDarkMode) Color(0xFF334155) else Color.White,
+                                            shadowElevation = 2.dp,
+                                            border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFDBEAFE)),
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .size(40.dp)
+                                                .testTag("practice_home_button")
+                                                .clickable {
+                                                    pendingExitDestination = "home"
+                                                    showExitDialog = true
+                                                }
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Home,
+                                                    contentDescription = "Go to Home",
+                                                    tint = Color(0xFF2563EB),
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -548,113 +678,20 @@ fun PracticeArenaScreen(
                                     ),
                                     color = if (isDarkMode) Color.White else Color(0xFF0F172A),
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
 
-                            // Right Tools: AI Voice Tutor, Bookmark, Palette, Theme Toggle, Submit Button
+                            Spacer(modifier = Modifier.width(6.dp))
+
+                            // Right Tools: Utility icons (on tablet/desktop) + Submit Button
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                if (onAskAiVoiceTutor != null && !isMockTest) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = Color(0xFFF3ECFF),
-                                        border = BorderStroke(1.dp, Color(0xFFC4B5FD)),
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .size(36.dp)
-                                            .clickable {
-                                                activeQuestions.getOrNull(currentIndex)?.let { q ->
-                                                    onAskAiVoiceTutor(q)
-                                                }
-                                            }
-                                            .testTag("practice_ai_voice_tutor_button")
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.Default.GraphicEq,
-                                                contentDescription = "Ask AI Voice Tutor",
-                                                tint = Color(0xFF7C3AED),
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Bookmark Button
-                                val isBookmarked = activeQuestions.getOrNull(currentIndex)?.id in bookmarkedQuestionIds
-                                Surface(
-                                    shape = CircleShape,
-                                    color = if (isBookmarked) Color(0xFFFEF3C7) else if (isDarkMode) Color(0xFF334155) else Color(0xFFF1F5F9),
-                                    border = BorderStroke(1.dp, if (isBookmarked) Color(0xFFF59E0B) else if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1)),
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clickable {
-                                            val currentQ = activeQuestions.getOrNull(currentIndex)
-                                            if (currentQ != null) {
-                                                onToggleBookmark(currentQ)
-                                                if (isBookmarked) {
-                                                    bookmarkedQuestionIds = bookmarkedQuestionIds - currentQ.id
-                                                    Toast.makeText(context, "Bookmark removed", Toast.LENGTH_SHORT).show()
-                                                } else {
-                                                    bookmarkedQuestionIds = bookmarkedQuestionIds + currentQ.id
-                                                    Toast.makeText(context, "Question saved to Room Database!", Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
-                                        }
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
-                                            contentDescription = "Bookmark Question",
-                                            tint = if (isBookmarked) Color(0xFFD97706) else if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF475569),
-                                            modifier = Modifier.size(17.dp)
-                                        )
-                                    }
-                                }
-
-                                // Appearance Customization Palette Button (Sets, Subtopics, Current Affairs & Bookmarks)
-                                if (currentSectionType == PracticeSectionType.SETS_SUBTOPICS || 
-                                    currentSectionType == PracticeSectionType.CURRENT_AFFAIRS || 
-                                    currentSectionType == PracticeSectionType.BOOKMARKS) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = if (isDarkMode) Color(0xFF334155) else Color(0xFFF1F5F9),
-                                        border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1)),
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clickable { showAppearanceSettings = true }
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.Default.Palette,
-                                                contentDescription = "Appearance Settings",
-                                                tint = if (isDarkMode) Color(0xFF38BDF8) else Color(0xFF2563EB),
-                                                modifier = Modifier.size(17.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Dark / Light Theme Toggle Button
-                                Surface(
-                                    shape = CircleShape,
-                                    color = if (isDarkMode) Color(0xFF334155) else Color(0xFFF1F5F9),
-                                    border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1)),
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clickable { isDarkMode = !isDarkMode }
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                            contentDescription = "Toggle Dark/Light Mode",
-                                            tint = if (isDarkMode) Color(0xFFFDE047) else Color(0xFF475569),
-                                            modifier = Modifier.size(17.dp)
-                                        )
-                                    }
+                                if (!isCompactHeader) {
+                                    utilityActions()
                                 }
 
                                 // Submit Exam Button
@@ -667,7 +704,7 @@ fun PracticeArenaScreen(
                                     shape = RoundedCornerShape(10.dp),
                                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(34.dp)
+                                    modifier = Modifier.heightIn(min = 38.dp)
                                 ) {
                                     Text(
                                         text = "Submit",
@@ -691,6 +728,9 @@ fun PracticeArenaScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            if (isCompactHeader) {
+                                utilityActions()
+                            }
                             // Timer Pill (Interactive Play/Pause on Tap)
                             QuizTimerPill(
                                 accumulatedElapsedTime = accumulatedElapsedTime,

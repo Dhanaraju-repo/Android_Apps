@@ -256,6 +256,7 @@ fun ExternalArticleReaderScreen(
                 onBack = onBack,
                 onHome = onHome,
                 testTagPrefix = "ca_external_reader",
+                headerTheme = com.example.ui.components.PremiumHeaderThemes.ExternalArticleReader,
                 trailingAction = {
                     if (availableLanguages.size > 1) {
                         InstantLanguageSwitcher(

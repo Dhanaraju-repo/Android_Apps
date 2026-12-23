@@ -240,21 +240,12 @@ fun UploadedImageCornerActionIcon(
     modifier: Modifier = Modifier
 ) {
     if (isLocked) {
-        Surface(
-            shape = CircleShape,
-            color = Color(0xFF0F172A).copy(alpha = 0.72f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
-            modifier = modifier.size(30.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = "Locked",
-                    tint = Color.White,
-                    modifier = Modifier.size(15.dp)
-                )
-            }
-        }
+        PremiumCornerLockIcon(
+            contentDescription = "Premium content locked",
+            sizeDp = 28,
+            iconSizeDp = 14,
+            modifier = modifier
+        )
     }
 }
 

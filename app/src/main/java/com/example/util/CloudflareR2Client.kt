@@ -210,6 +210,12 @@ object CloudflareR2Client {
     ): R2UploadResult = withContext(Dispatchers.IO) {
         val cleanKey = sanitizeKey(objectKey)
         val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
+        if (cleanKey.startsWith("apps/")) {
+            val pathAppId = cleanKey.split("/").getOrNull(1).orEmpty()
+            require(pathAppId == cleanAppId) {
+                "Requested app ID '$cleanAppId' does not match storage path '$cleanKey'."
+            }
+        }
         val mediaType = contentType.toMediaType()
         val url = "$WORKER_BASE_URL/api/upload/asset?key=${encodeQuery(cleanKey)}"
 
@@ -636,7 +642,11 @@ object CloudflareR2Client {
         }
     }
 
-    suspend fun deleteObject(bucket: String, objectKey: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun deleteObject(
+        bucket: String,
+        objectKey: String,
+        appId: String? = null
+    ): Boolean = withContext(Dispatchers.IO) {
         val cleanKey = sanitizeKey(objectKey)
         val token = getFirebaseIdToken(false)
         val url = "$WORKER_BASE_URL/api/object?bucket=${encodeQuery(bucket)}&key=${encodeQuery(cleanKey)}"
@@ -644,6 +654,12 @@ object CloudflareR2Client {
             .url(url)
             .delete()
             .header("Authorization", "Bearer $token")
+            .apply {
+                val normalized = appId?.let { TenantAuthManager.normalizeInternalAppId(it) }.orEmpty()
+                if (normalized.isNotBlank() && normalized != "ALL") {
+                    header("X-App-Id", normalized)
+                }
+            }
             .build()
         httpClient.newCall(req).execute().use { res ->
             if (res.code == 404) return@withContext false

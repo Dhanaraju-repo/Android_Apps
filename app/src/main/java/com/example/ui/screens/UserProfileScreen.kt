@@ -258,70 +258,97 @@ fun UserProfileScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            Column(modifier = Modifier.background(pinkBackground)) {
-                TopAppBar(
-                    title = {
-                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text(
-                                text = "My Profile",
-                                style = TextStyle(
-                                    brush = profileGradientBrush,
-                                    fontFamily = displayFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.5.sp,
-                                    lineHeight = 21.sp,
-                                    letterSpacing = (-0.2).sp,
-                                    platformStyle = compactPlatformStyle
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "CANDIDATE ACCOUNT",
-                                style = TextStyle(
-                                    fontFamily = uiFont,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 9.sp,
-                                    lineHeight = 11.sp,
-                                    letterSpacing = 1.15.sp,
-                                    color = burgundyTextSecondary,
-                                    platformStyle = compactPlatformStyle
-                                ),
-                                maxLines = 1
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = handleProfileBack,
-                            modifier = Modifier.testTag("profile_back_button")
+            val profileTheme = com.example.ui.components.PremiumHeaderThemes.Profile
+            com.example.ui.components.PremiumPastelHeaderSurface(
+                theme = profileTheme,
+                modifier = Modifier.testTag("profile_top_bar")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconButton(
+                        onClick = handleProfileBack,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("profile_back_button")
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = profileTheme.buttonBgColor,
+                            border = BorderStroke(1.dp, profileTheme.buttonBorderColor),
+                            modifier = Modifier.size(36.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = burgundyTextPrimary
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Back",
+                                    tint = profileTheme.inkColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = { showEditProfileDialog = true },
-                            modifier = Modifier.testTag("profile_top_edit_button")
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        Text(
+                            text = "My Profile",
+                            style = TextStyle(
+                                color = profileTheme.inkColor,
+                                fontFamily = displayFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                lineHeight = 21.sp,
+                                letterSpacing = (-0.2).sp,
+                                platformStyle = compactPlatformStyle
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "CANDIDATE ACCOUNT",
+                            style = TextStyle(
+                                fontFamily = uiFont,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 9.5.sp,
+                                lineHeight = 11.sp,
+                                letterSpacing = 1.15.sp,
+                                color = profileTheme.accentColor,
+                                platformStyle = compactPlatformStyle
+                            ),
+                            maxLines = 1
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { showEditProfileDialog = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("profile_top_edit_button")
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = profileTheme.buttonBgColor,
+                            border = BorderStroke(1.dp, profileTheme.buttonBorderColor),
+                            modifier = Modifier.size(36.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "Edit Profile",
-                                tint = burgundyTextPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = "Edit Profile",
+                                    tint = profileTheme.accentColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = pinkBackground)
-                )
-                HorizontalDivider(
-                    thickness = 0.8.dp,
-                    color = champagneGoldBorder.copy(alpha = 0.45f)
-                )
+                    }
+                }
             }
         },
         containerColor = pinkBackground
@@ -2396,8 +2423,38 @@ private fun LegalDocumentViewerWrapper(
             .fillMaxSize()
             .background(Color(0xFFFDF0F4))
     ) {
-        TopAppBar(
-            title = {
+        val legalTheme = com.example.ui.components.PremiumHeaderThemes.ProfileLegalViewer
+        com.example.ui.components.PremiumPastelHeaderSurface(
+            theme = legalTheme,
+            modifier = Modifier.testTag("profile_legal_top_bar")
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = legalTheme.buttonBgColor,
+                        border = BorderStroke(1.dp, legalTheme.buttonBorderColor),
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = legalTheme.inkColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = doc.title,
                     style = TextStyle(
@@ -2405,24 +2462,15 @@ private fun LegalDocumentViewerWrapper(
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.5.sp,
                         lineHeight = 20.sp,
-                        color = Color(0xFF581825),
+                        color = legalTheme.inkColor,
                         platformStyle = ProfileTypography.compactPlatformStyle
                     ),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-            },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = Color(0xFF581825)
-                    )
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFDF0F4))
-        )
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()

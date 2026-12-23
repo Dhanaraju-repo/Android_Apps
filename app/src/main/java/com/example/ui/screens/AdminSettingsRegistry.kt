@@ -110,7 +110,7 @@ enum class AdminCategoryId {
 
 /**
  * Represents one authoritative navigation destination inside a consolidated Admin category.
- * Sub-sections (e.g., Login Screen Studio inside tab 10, or File Manager & Trash inside tab 2)
+ * Sub-sections (e.g., Login Screen Studio inside tab 10, or File Manager inside tab 2)
  * deep-link directly into the single canonical module instead of duplicating screens.
  */
 data class AdminNavDestination(
@@ -431,8 +431,8 @@ object AdminSettingsRegistry {
         AdminCategoryGroup(
             id = AdminCategoryId.FILE_MANAGER,
             title = "File Manager",
-            shortTitle = "Files & Trash",
-            subtitle = "Structured uploads browser, storage records, Trash restore & permanent deletion",
+            shortTitle = "Files",
+            subtitle = "Active uploads browser, storage records & permanent deletion",
             icon = Icons.Default.FolderOpen,
             activeBg = Color(0xFFFFF7ED),
             activeBorder = Color(0xFFC2410C),
@@ -445,18 +445,8 @@ object AdminSettingsRegistry {
                     tabIndex = 2,
                     subTabArg = 2,
                     icon = Icons.Default.FolderOpen,
-                    description = "Structured folders for JSON, PDF, URL & Current Affairs files with synced deletion",
-                    keywords = listOf("file", "files", "file manager", "storage", "uploads", "folders", "browser", "pdf files", "json files")
-                ),
-                AdminNavDestination(
-                    id = "files_trash",
-                    label = "Trash & Restore",
-                    categoryId = AdminCategoryId.FILE_MANAGER,
-                    tabIndex = 2,
-                    subTabArg = 1,
-                    icon = Icons.Default.DeleteSweep,
-                    description = "Soft-deleted items, safe restore & permanent deletion (excluded from live MCQ counts)",
-                    keywords = listOf("trash", "bin", "deleted", "soft delete", "permanent delete", "restore", "cleanup")
+                    description = "Active files only for JSON, PDF, URL & Current Affairs with permanent deletion",
+                    keywords = listOf("file", "files", "file manager", "storage", "uploads", "folders", "browser", "pdf files", "json files", "delete", "permanent delete")
                 )
             )
         ),
@@ -709,7 +699,7 @@ object AdminSettingsRegistry {
                 title = "Live Active MCQ Counts & Sync",
                 categoryTitle = "Home Screen & Branding",
                 locationLabel = "Home & Brand → Live Dashboard",
-                description = "Authoritative active MCQ, Subject, Unit, Topic & Set counts (excludes Trash)",
+                description = "Authoritative active MCQ, Subject, Unit, Topic & Set counts (active files only)",
                 tabIndex = 19,
                 icon = Icons.Default.Sensors,
                 accent = Color(0xFFC25E1A),

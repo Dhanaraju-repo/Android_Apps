@@ -388,97 +388,85 @@ private fun TopMockTestsAppBar(
         else -> "Official Exam Format & Evaluation"
     }
 
-    Surface(
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, Color(0xFFD6CCF7)),
-        shadowElevation = 3.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                Brush.horizontalGradient(
-                    listOf(
-                        Color(0xFFF4ECFF),
-                        Color(0xFFE9F2FF),
-                        Color(0xFFFFF1E6)
-                    )
-                )
-            )
-            .testTag("available_mock_tests_top_bar")
+    val mockTheme = com.example.ui.components.PremiumHeaderThemes.AvailableMockTests
+    com.example.ui.components.PremiumPastelHeaderSurface(
+        theme = mockTheme,
+        modifier = Modifier.testTag("available_mock_tests_top_bar")
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier.weight(1f)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
+                Surface(
+                    onClick = onNavigateBack,
+                    shape = CircleShape,
+                    color = mockTheme.buttonBgColor,
+                    border = BorderStroke(1.dp, mockTheme.buttonBorderColor),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(42.dp)
+                        .testTag("mock_tests_back_button")
                 ) {
-                    Surface(
-                        onClick = onNavigateBack,
-                        shape = CircleShape,
-                        color = Color(0xFFEDE9FE),
-                        border = BorderStroke(1.dp, Color(0xFFC4B5FD)),
-                        modifier = Modifier
-                            .size(44.dp)
-                            .testTag("mock_tests_back_button")
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = Color(0xFF312E81),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(6.dp))
-
-                    Surface(
-                        onClick = onNavigateToHome,
-                        shape = CircleShape,
-                        color = Color(0xFFDBEAFE),
-                        border = BorderStroke(1.dp, Color(0xFF93C5FD)),
-                        modifier = Modifier
-                            .size(44.dp)
-                            .testTag("mock_tests_home_button")
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Home,
-                                contentDescription = "Home",
-                                tint = Color(0xFF1D4ED8),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = titleText,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF1E1B4B),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = subtitleText,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF5B21B6),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = mockTheme.inkColor,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Surface(
+                    onClick = onNavigateToHome,
+                    shape = CircleShape,
+                    color = mockTheme.buttonBgColor,
+                    border = BorderStroke(1.dp, mockTheme.buttonBorderColor),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(42.dp)
+                        .testTag("mock_tests_home_button")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Home,
+                            contentDescription = "Home",
+                            tint = mockTheme.accentColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = titleText,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = mockTheme.inkColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subtitleText,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = mockTheme.subtitleColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
 
                 Spacer(modifier = Modifier.width(8.dp))
 
@@ -515,7 +503,6 @@ private fun TopMockTestsAppBar(
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
-                    }
                 }
             }
         }

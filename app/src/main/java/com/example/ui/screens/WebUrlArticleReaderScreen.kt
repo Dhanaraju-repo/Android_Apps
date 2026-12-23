@@ -63,7 +63,8 @@ fun WebUrlArticleReaderScreen(
     fallbackUrlDoc: WebUrlContentModel? = null,
     levelLabel: String = "ARTICLE",
     onBack: () -> Unit,
-    onHome: () -> Unit
+    onHome: () -> Unit,
+    onNavigateToSubscription: () -> Unit = {}
 ) {
     LightStatusBarIcons()
     val context = LocalContext.current
@@ -121,7 +122,8 @@ fun WebUrlArticleReaderScreen(
                     eyebrow = levelLabel,
                     onBack = onBack,
                     onHome = onHome,
-                    testTagPrefix = "web_url_reader"
+                    testTagPrefix = "web_url_reader",
+                    headerTheme = com.example.ui.components.PremiumHeaderThemes.WebUrlArticleReader
                 )
             }
         ) { innerPadding ->
@@ -178,6 +180,80 @@ fun WebUrlArticleReaderScreen(
             itemPublished = activeUrlDoc.isPublished
         )
     }
+    if (isSyllabusContent && !isAdminViewingArticle && !SampleData.hasPremiumEntitlementForApp(effectiveAppId)) {
+        BackHandler { onBack() }
+        Scaffold(
+            containerColor = CaPalette.IvoryBg,
+            topBar = {
+                CaFullScreenTopBar(
+                    title = "Premium Article",
+                    eyebrow = levelLabel,
+                    onBack = onBack,
+                    onHome = onHome,
+                    testTagPrefix = "web_url_reader",
+                    headerTheme = com.example.ui.components.PremiumHeaderThemes.WebUrlArticleReader
+                )
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .navigationBarsPadding()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.5.dp, Color(0xFFFFD700)),
+                    modifier = Modifier.fillMaxWidth().testTag("web_url_reader_premium_blocked")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        com.example.ui.components.PremiumCornerLockIcon(
+                            contentDescription = "Premium article locked",
+                            sizeDp = 52,
+                            iconSizeDp = 26
+                        )
+                        Text(
+                            text = "Premium Subscription Required",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            color = Color(0xFF0F172A)
+                        )
+                        Text(
+                            text = "This study article link is protected. Upgrade to an active Premium plan for this app to read it.",
+                            fontSize = 13.sp,
+                            color = Color(0xFF475569),
+                            textAlign = TextAlign.Center
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedButton(
+                                onClick = onBack,
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text("Go Back")
+                            }
+                            Button(
+                                onClick = onNavigateToSubscription,
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("web_url_upgrade_cta_btn")
+                            ) {
+                                Text("Upgrade Now")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     if (!isSyllabusTheoryAllowed ||
         (!isAdminViewingArticle && (
             !activeUrlDoc.isPublished ||
@@ -194,7 +270,8 @@ fun WebUrlArticleReaderScreen(
                     eyebrow = levelLabel,
                     onBack = onBack,
                     onHome = onHome,
-                    testTagPrefix = "web_url_reader"
+                    testTagPrefix = "web_url_reader",
+                    headerTheme = com.example.ui.components.PremiumHeaderThemes.WebUrlArticleReader
                 )
             }
         ) { innerPadding ->
@@ -370,6 +447,7 @@ fun WebUrlArticleReaderScreen(
                 onBack = onBack,
                 onHome = onHome,
                 testTagPrefix = "web_url_reader",
+                headerTheme = com.example.ui.components.PremiumHeaderThemes.WebUrlArticleReader,
                 trailingAction = {
                     IconButton(
                         onClick = {

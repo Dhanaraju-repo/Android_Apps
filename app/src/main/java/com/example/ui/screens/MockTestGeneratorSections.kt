@@ -50,28 +50,28 @@ internal fun GeneratorTopAppBar(
     onNavigateToHome: () -> Unit,
     onOpenTemplates: () -> Unit
 ) {
-    Surface(
-        color = Color.White,
-        shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+    val studioTheme = com.example.ui.components.PremiumHeaderThemes.ExamPaperStudio
+    com.example.ui.components.PremiumPastelHeaderSurface(
+        theme = studioTheme,
         modifier = Modifier.fillMaxWidth()
     ) {
         TopAppBar(
-            windowInsets = WindowInsets.statusBars,
+            windowInsets = WindowInsets(0, 0, 0, 0),
             title = {
                 Column {
                     Text(
                         text = "Exam Paper Studio",
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF0F172A),
-                        fontSize = 17.5.sp,
+                        color = studioTheme.inkColor,
+                        fontSize = 17.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = if (initialEditTest != null) "Editing v${initialEditTest.paperVersion}" else "Custom Question Paper Builder",
                         fontSize = 11.sp,
-                        color = Color(0xFF475569),
+                        fontWeight = FontWeight.SemiBold,
+                        color = studioTheme.subtitleColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -80,37 +80,68 @@ internal fun GeneratorTopAppBar(
             navigationIcon = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 6.dp)
+                    modifier = Modifier.padding(start = 4.dp)
                 ) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = Color(0xFF0F172A)
-                        )
+                    IconButton(onClick = onNavigateBack, modifier = Modifier.size(48.dp)) {
+                        Surface(
+                            shape = CircleShape,
+                            color = studioTheme.buttonBgColor,
+                            border = BorderStroke(1.dp, studioTheme.buttonBorderColor),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Back",
+                                    tint = studioTheme.inkColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                     }
-                    IconButton(onClick = onNavigateToHome) {
-                        Icon(
-                            imageVector = Icons.Default.Home,
-                            contentDescription = "Home",
-                            tint = Color(0xFF2563EB)
-                        )
+                    IconButton(onClick = onNavigateToHome, modifier = Modifier.size(48.dp)) {
+                        Surface(
+                            shape = CircleShape,
+                            color = studioTheme.buttonBgColor,
+                            border = BorderStroke(1.dp, studioTheme.buttonBorderColor),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Home,
+                                    contentDescription = "Home",
+                                    tint = studioTheme.accentColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                     }
                 }
             },
             actions = {
-                TextButton(onClick = onOpenTemplates) {
-                    Icon(
-                        Icons.Default.LibraryBooks,
-                        contentDescription = "Templates",
-                        modifier = Modifier.size(18.dp),
-                        tint = mainActionBtnColor
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Templates", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = mainActionBtnColor)
+                Surface(
+                    onClick = onOpenTemplates,
+                    shape = RoundedCornerShape(10.dp),
+                    color = studioTheme.buttonBgColor,
+                    border = BorderStroke(1.dp, studioTheme.buttonBorderColor),
+                    modifier = Modifier.padding(end = 10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.LibraryBooks,
+                            contentDescription = "Templates",
+                            modifier = Modifier.size(16.dp),
+                            tint = studioTheme.accentColor
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Templates", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = studioTheme.accentColor)
+                    }
                 }
             },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
         )
     }
 }

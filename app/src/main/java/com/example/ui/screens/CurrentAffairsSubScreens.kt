@@ -116,72 +116,88 @@ fun CaFullScreenTopBar(
     onBack: () -> Unit,
     onHome: () -> Unit,
     testTagPrefix: String,
+    headerTheme: com.example.ui.components.PremiumHeaderTheme = com.example.ui.components.PremiumHeaderThemes.CaArticles,
     trailingAction: (@Composable RowScope.() -> Unit)? = null
 ) {
-    Surface(
-        color = CaPalette.IvoryBg,
-        shadowElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth()
+    com.example.ui.components.PremiumPastelHeaderSurface(
+        theme = headerTheme,
+        modifier = Modifier.testTag("${testTagPrefix}_top_bar")
     ) {
-        Column {
-            Row(
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = onBack,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .size(48.dp)
+                    .testTag("${testTagPrefix}_back_button")
             ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("${testTagPrefix}_back_button")
+                Surface(
+                    shape = CircleShape,
+                    color = headerTheme.buttonBgColor,
+                    border = BorderStroke(1.dp, headerTheme.buttonBorderColor),
+                    modifier = Modifier.size(36.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = CaPalette.InkPrimary
-                    )
-                }
-                IconButton(
-                    onClick = onHome,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("${testTagPrefix}_home_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Home,
-                        contentDescription = "Home",
-                        tint = CaPalette.Emerald
-                    )
-                }
-                Spacer(modifier = Modifier.width(4.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    if (!eyebrow.isNullOrBlank()) {
-                        Text(
-                            text = eyebrow.uppercase(),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.1.sp,
-                            color = CaPalette.ChampagneGold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = headerTheme.inkColor,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
+                }
+            }
+            IconButton(
+                onClick = onHome,
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("${testTagPrefix}_home_button")
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = headerTheme.buttonBgColor,
+                    border = BorderStroke(1.dp, headerTheme.buttonBorderColor),
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Home,
+                            contentDescription = "Home",
+                            tint = headerTheme.accentColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                if (!eyebrow.isNullOrBlank()) {
                     Text(
-                        text = title,
-                        fontSize = 18.sp,
+                        text = eyebrow.uppercase(),
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = CaPalette.InkPrimary,
+                        letterSpacing = 1.1.sp,
+                        color = headerTheme.accentColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (trailingAction != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, content = trailingAction)
-                }
+                Text(
+                    text = title,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = headerTheme.inkColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            HorizontalDivider(color = CaPalette.SubtleGoldBorder.copy(alpha = 0.65f), thickness = 1.dp)
+            if (trailingAction != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, content = trailingAction)
+            }
         }
     }
 }
@@ -281,7 +297,8 @@ fun MonthlyPosterMagazineScreen(
                 eyebrow = "MONTHLY POSTER MAGAZINE",
                 onBack = onBack,
                 onHome = onHome,
-                testTagPrefix = "ca_magazine"
+                testTagPrefix = "ca_magazine",
+                headerTheme = com.example.ui.components.PremiumHeaderThemes.CaMagazine
             )
         }
     ) { innerPadding ->
@@ -694,7 +711,8 @@ fun CurrentAffairsArticlesListScreen(
                 eyebrow = if (selectedMonth == "All") "CURRENT AFFAIRS" else selectedMonth.uppercase(),
                 onBack = onBack,
                 onHome = onHome,
-                testTagPrefix = "ca_articles_list"
+                testTagPrefix = "ca_articles_list",
+                headerTheme = com.example.ui.components.PremiumHeaderThemes.CaArticles
             )
         }
     ) { innerPadding ->
@@ -1216,6 +1234,7 @@ fun CurrentAffairsArticleDetailScreen(
                 onBack = onBack,
                 onHome = onHome,
                 testTagPrefix = "ca_article_detail",
+                headerTheme = com.example.ui.components.PremiumHeaderThemes.CaArticleReader,
                 trailingAction = {
                     IconButton(
                         onClick = {
@@ -1939,7 +1958,8 @@ fun CurrentAffairsFactsListScreen(
                 eyebrow = activeEdition?.let { "${it.month} ${it.year}" } ?: "MONTH-WISE FACTS",
                 onBack = onBack,
                 onHome = onHome,
-                testTagPrefix = "ca_facts_list"
+                testTagPrefix = "ca_facts_list",
+                headerTheme = com.example.ui.components.PremiumHeaderThemes.CaFacts
             )
         }
     ) { innerPadding ->
@@ -2139,6 +2159,7 @@ fun CurrentAffairsFactDetailScreen(
                 onBack = onBack,
                 onHome = onHome,
                 testTagPrefix = "ca_fact_detail",
+                headerTheme = com.example.ui.components.PremiumHeaderThemes.CaFactDetail,
                 trailingAction = {
                     IconButton(
                         onClick = {
@@ -2329,7 +2350,8 @@ fun CurrentAffairsPracticeMcqsScreen(
                 eyebrow = activeEdition?.let { "${it.month} ${it.year} • ${it.sets.size} SETS" } ?: "CURRENT AFFAIRS SETS",
                 onBack = onBack,
                 onHome = onHome,
-                testTagPrefix = "ca_practice_mcqs"
+                testTagPrefix = "ca_practice_mcqs",
+                headerTheme = com.example.ui.components.PremiumHeaderThemes.CaPracticeMcqs
             )
         }
     ) { innerPadding ->
@@ -2479,7 +2501,8 @@ fun CurrentAffairsQuickStudyScreen(
                 eyebrow = activeEdition?.let { "${it.month} ${it.year} REVISION" } ?: "HIGH-YIELD NOTES",
                 onBack = onBack,
                 onHome = onHome,
-                testTagPrefix = "ca_quick_study"
+                testTagPrefix = "ca_quick_study",
+                headerTheme = com.example.ui.components.PremiumHeaderThemes.CaQuickStudy
             )
         }
     ) { innerPadding ->

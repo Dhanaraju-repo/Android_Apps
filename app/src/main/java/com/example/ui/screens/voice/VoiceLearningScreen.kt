@@ -107,49 +107,69 @@ fun VoiceLearningScreen(
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                Surface(
-                    color = Color(0x99FFFFFF),
-                    modifier = Modifier.fillMaxWidth()
+                val voiceTheme = com.example.ui.components.PremiumHeaderThemes.VoiceLearning
+                com.example.ui.components.PremiumPastelHeaderSurface(
+                    theme = voiceTheme,
+                    modifier = Modifier.testTag("voice_learning_top_bar")
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            IconButton(onClick = onBack, modifier = Modifier.testTag("voice_back_btn")) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = VoiceStudioPalette.InkPrimary)
+                            IconButton(
+                                onClick = onBack,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("voice_back_btn")
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = voiceTheme.buttonBgColor,
+                                    border = BorderStroke(1.dp, voiceTheme.buttonBorderColor),
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = "Back",
+                                            tint = voiceTheme.inkColor,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
                             }
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                                 Text(
                                     text = "Voice Learning Studio",
-                                    fontSize = 16.5.sp,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = VoiceStudioPalette.InkPrimary,
+                                    color = voiceTheme.inkColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "${playbackState.appDisplayName} • ${playbackState.audioOutputLabel}",
-                                    fontSize = 11.sp,
-                                    color = VoiceStudioPalette.InkSecondary,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = voiceTheme.subtitleColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
-                        Row {
-                            IconButton(onClick = { showSyllabusSheet = true }, modifier = Modifier.testTag("voice_syllabus_btn")) {
-                                Icon(Icons.Default.MenuBook, contentDescription = "Browse Subjects Units Topics", tint = VoiceStudioPalette.MintAccent)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { showSyllabusSheet = true }, modifier = Modifier.size(48.dp).testTag("voice_syllabus_btn")) {
+                                Icon(Icons.Default.MenuBook, contentDescription = "Browse Subjects Units Topics", tint = voiceTheme.accentColor)
                             }
-                            IconButton(onClick = { showSettingsSheet = true }, modifier = Modifier.testTag("voice_settings_btn")) {
-                                Icon(Icons.Default.Tune, contentDescription = "Voice & Highlight Settings", tint = VoiceStudioPalette.LavenderAccent)
+                            IconButton(onClick = { showSettingsSheet = true }, modifier = Modifier.size(48.dp).testTag("voice_settings_btn")) {
+                                Icon(Icons.Default.Tune, contentDescription = "Voice & Highlight Settings", tint = voiceTheme.inkColor)
                             }
-                            IconButton(onClick = onNavigateToHome, modifier = Modifier.testTag("voice_home_btn")) {
-                                Icon(Icons.Default.Home, contentDescription = "Home", tint = VoiceStudioPalette.InkPrimary)
+                            IconButton(onClick = onNavigateToHome, modifier = Modifier.size(48.dp).testTag("voice_home_btn")) {
+                                Icon(Icons.Default.Home, contentDescription = "Home", tint = voiceTheme.accentColor)
                             }
                         }
                     }

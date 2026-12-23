@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import com.example.data.SampleData
 import com.example.model.GeneratedMockTest
 import com.example.model.MockTestAttemptRecord
@@ -490,6 +491,9 @@ fun AppNavigationHost() {
     }
 
     fun goBack() {
+        val now = SystemClock.elapsedRealtime()
+        if ((now - lastNavigationTimeMs) < 180L) return
+        lastNavigationTimeMs = now
         val poppedScreen = currentScreen
         val last = screenHistory.lastOrNull()
         isNavigatingForward = false
@@ -516,10 +520,18 @@ fun AppNavigationHost() {
         homeDrawerOpenInBackstack = false
         reopenHomeDrawerNow = false
         lastNavigatedRouteKey = ""
-        if (currentScreen != AppScreen.Home) {
+        lastNavigationTimeMs = SystemClock.elapsedRealtime()
+        if (currentScreen != AppScreen.Home || screenHistory.isNotEmpty()) {
+            val routeKeysToClear = (screenHistory + currentScreen)
+                .filter { it != AppScreen.Home }
+                .map { it.routeKey }
+                .distinct()
             isNavigatingForward = false
             screenHistory = emptyList()
             currentScreen = AppScreen.Home
+            routeKeysToClear.forEach { key ->
+                saveableStateHolder.removeState(key)
+            }
         }
     }
 
@@ -963,41 +975,62 @@ fun AppNavigationHost() {
                                 navigateTo(AppScreen.Notifications)
                             },
                             onNavigateToPdfViewer = { pdfUrl, pdfTitle, subjId, uId, topId, fallbackSub ->
-                                navigateTo(
-                                    AppScreen.PdfViewer(
-                                        pdfUrl = pdfUrl,
-                                        pdfTitle = pdfTitle,
-                                        subjectId = subjId,
-                                        unitId = uId,
-                                        topicId = topId,
-                                        fallbackSubject = fallbackSub
+                                val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                    SampleData.hasPremiumEntitlementForApp(activeAppId)
+                                if (!allowed) {
+                                    Toast.makeText(context, "Active Premium subscription required to open protected PDF documents.", Toast.LENGTH_SHORT).show()
+                                    navigateTo(AppScreen.Subscription)
+                                } else {
+                                    navigateTo(
+                                        AppScreen.PdfViewer(
+                                            pdfUrl = pdfUrl,
+                                            pdfTitle = pdfTitle,
+                                            subjectId = subjId,
+                                            unitId = uId,
+                                            topicId = topId,
+                                            fallbackSubject = fallbackSub
+                                        )
                                     )
-                                )
+                                }
                             },
                             onNavigateToWebUrl = { urlDoc, label ->
-                                navigateTo(
-                                    AppScreen.WebUrlReader(
-                                        urlDocId = urlDoc.id,
-                                        isUniversalCa = false,
-                                        fallbackUrlDoc = urlDoc,
-                                        levelLabel = label
+                                val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                    SampleData.hasPremiumEntitlementForApp(activeAppId)
+                                if (!allowed) {
+                                    Toast.makeText(context, "Active Premium subscription required to open protected URL content.", Toast.LENGTH_SHORT).show()
+                                    navigateTo(AppScreen.Subscription)
+                                } else {
+                                    navigateTo(
+                                        AppScreen.WebUrlReader(
+                                            urlDocId = urlDoc.id,
+                                            isUniversalCa = false,
+                                            fallbackUrlDoc = urlDoc,
+                                            levelLabel = label
+                                        )
                                     )
-                                )
+                                }
                             },
                             onPracticeDirectMcqs = { subject, directUnitId, title, directQuestions ->
-                                navigateTo(
-                                    AppScreen.PracticeArena(
-                                        subjectId = subject.id,
-                                        unitId = directUnitId,
-                                        topicId = "",
-                                        setName = title,
-                                        setId = "direct-${subject.id}-${directUnitId.ifBlank { "subject" }}",
-                                        subtopicId = "",
-                                        subtopicTitle = title,
-                                        preloadedQuestions = directQuestions,
-                                        sectionType = PracticeSectionType.SETS_SUBTOPICS
+                                val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                    SampleData.hasPremiumEntitlementForApp(subject.appId.ifBlank { activeAppId })
+                                if (!allowed) {
+                                    Toast.makeText(context, "Active Premium subscription required to practice MCQs.", Toast.LENGTH_SHORT).show()
+                                    navigateTo(AppScreen.Subscription)
+                                } else {
+                                    navigateTo(
+                                        AppScreen.PracticeArena(
+                                            subjectId = subject.id,
+                                            unitId = directUnitId,
+                                            topicId = "",
+                                            setName = title,
+                                            setId = "direct-${subject.id}-${directUnitId.ifBlank { "subject" }}",
+                                            subtopicId = "",
+                                            subtopicTitle = title,
+                                            preloadedQuestions = directQuestions,
+                                            sectionType = PracticeSectionType.SETS_SUBTOPICS
+                                        )
                                     )
-                                )
+                                }
                             },
                             onNavigateToAiMentor = {
                                 Toast.makeText(context, "AI Mentor is available in study notes", Toast.LENGTH_SHORT).show()
@@ -1032,42 +1065,63 @@ fun AppNavigationHost() {
                             )
                         },
                         onNavigateToPdfViewer = { pdfUrl, pdfTitle, subjId, uId, topId, fallbackTop ->
-                            navigateTo(
-                                AppScreen.PdfViewer(
-                                    pdfUrl = pdfUrl,
-                                    pdfTitle = pdfTitle,
-                                    subjectId = subjId,
-                                    unitId = uId,
-                                    topicId = topId,
-                                    fallbackSubject = screen.fallbackSubject,
-                                    fallbackTopic = fallbackTop
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(activeAppId)
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to open protected PDF documents.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.PdfViewer(
+                                        pdfUrl = pdfUrl,
+                                        pdfTitle = pdfTitle,
+                                        subjectId = subjId,
+                                        unitId = uId,
+                                        topicId = topId,
+                                        fallbackSubject = screen.fallbackSubject,
+                                        fallbackTopic = fallbackTop
+                                    )
                                 )
-                            )
+                            }
                         },
                         onNavigateToWebUrl = { urlDoc, label ->
-                            navigateTo(
-                                AppScreen.WebUrlReader(
-                                    urlDocId = urlDoc.id,
-                                    isUniversalCa = false,
-                                    fallbackUrlDoc = urlDoc,
-                                    levelLabel = label
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(activeAppId)
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to open protected URL content.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.WebUrlReader(
+                                        urlDocId = urlDoc.id,
+                                        isUniversalCa = false,
+                                        fallbackUrlDoc = urlDoc,
+                                        levelLabel = label
+                                    )
                                 )
-                            )
+                            }
                         },
                         onPracticeDirectMcqs = { subject, directUnitId, title, directQuestions ->
-                            navigateTo(
-                                AppScreen.PracticeArena(
-                                    subjectId = subject.id,
-                                    unitId = directUnitId,
-                                    topicId = "",
-                                    setName = title,
-                                    setId = "direct-${subject.id}-${directUnitId.ifBlank { "subject" }}",
-                                    subtopicId = "",
-                                    subtopicTitle = title,
-                                    preloadedQuestions = directQuestions,
-                                    sectionType = PracticeSectionType.SETS_SUBTOPICS
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(subject.appId.ifBlank { activeAppId })
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to practice MCQs.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.PracticeArena(
+                                        subjectId = subject.id,
+                                        unitId = directUnitId,
+                                        topicId = "",
+                                        setName = title,
+                                        setId = "direct-${subject.id}-${directUnitId.ifBlank { "subject" }}",
+                                        subtopicId = "",
+                                        subtopicTitle = title,
+                                        preloadedQuestions = directQuestions,
+                                        sectionType = PracticeSectionType.SETS_SUBTOPICS
+                                    )
                                 )
-                            )
+                            }
                         },
                         onNavigateToSubscription = {
                             navigateTo(AppScreen.Subscription)
@@ -1105,43 +1159,64 @@ fun AppNavigationHost() {
                             )
                         },
                         onNavigateToPdfViewer = { pdfUrl, pdfTitle, subjId, uId, topId, fallbackTop ->
-                            navigateTo(
-                                AppScreen.PdfViewer(
-                                    pdfUrl = pdfUrl,
-                                    pdfTitle = pdfTitle,
-                                    subjectId = subjId,
-                                    unitId = uId,
-                                    topicId = topId,
-                                    fallbackSubject = screen.fallbackSubject,
-                                    fallbackUnit = screen.fallbackUnit,
-                                    fallbackTopic = fallbackTop
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(activeAppId)
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to open protected PDF documents.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.PdfViewer(
+                                        pdfUrl = pdfUrl,
+                                        pdfTitle = pdfTitle,
+                                        subjectId = subjId,
+                                        unitId = uId,
+                                        topicId = topId,
+                                        fallbackSubject = screen.fallbackSubject,
+                                        fallbackUnit = screen.fallbackUnit,
+                                        fallbackTopic = fallbackTop
+                                    )
                                 )
-                            )
+                            }
                         },
                         onNavigateToWebUrl = { urlDoc, label ->
-                            navigateTo(
-                                AppScreen.WebUrlReader(
-                                    urlDocId = urlDoc.id,
-                                    isUniversalCa = false,
-                                    fallbackUrlDoc = urlDoc,
-                                    levelLabel = label
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(activeAppId)
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to open protected URL content.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.WebUrlReader(
+                                        urlDocId = urlDoc.id,
+                                        isUniversalCa = false,
+                                        fallbackUrlDoc = urlDoc,
+                                        levelLabel = label
+                                    )
                                 )
-                            )
+                            }
                         },
                         onPracticeDirectMcqs = { subject, directUnitId, title, directQuestions ->
-                            navigateTo(
-                                AppScreen.PracticeArena(
-                                    subjectId = subject.id,
-                                    unitId = directUnitId,
-                                    topicId = "",
-                                    setName = title,
-                                    setId = "direct-${subject.id}-${directUnitId.ifBlank { "unit" }}",
-                                    subtopicId = "",
-                                    subtopicTitle = title,
-                                    preloadedQuestions = directQuestions,
-                                    sectionType = PracticeSectionType.SETS_SUBTOPICS
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(subject.appId.ifBlank { activeAppId })
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to practice MCQs.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.PracticeArena(
+                                        subjectId = subject.id,
+                                        unitId = directUnitId,
+                                        topicId = "",
+                                        setName = title,
+                                        setId = "direct-${subject.id}-${directUnitId.ifBlank { "unit" }}",
+                                        subtopicId = "",
+                                        subtopicTitle = title,
+                                        preloadedQuestions = directQuestions,
+                                        sectionType = PracticeSectionType.SETS_SUBTOPICS
+                                    )
                                 )
-                            )
+                            }
                         },
                         onNavigateToSubscription = {
                             navigateTo(AppScreen.Subscription)
@@ -1169,28 +1244,42 @@ fun AppNavigationHost() {
                         onBack = { goBack() },
                         onNavigateToHome = { navigateToHome() },
                         onNavigateToPdfViewer = { pdfUrl, pdfTitle, subjId, uId, topId, fallbackTop ->
-                            navigateTo(
-                                AppScreen.PdfViewer(
-                                    pdfUrl = pdfUrl,
-                                    pdfTitle = pdfTitle,
-                                    subjectId = subjId,
-                                    unitId = uId,
-                                    topicId = topId,
-                                    fallbackSubject = screen.fallbackSubject,
-                                    fallbackUnit = screen.fallbackUnit,
-                                    fallbackTopic = fallbackTop
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(activeAppId)
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to open protected PDF documents.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.PdfViewer(
+                                        pdfUrl = pdfUrl,
+                                        pdfTitle = pdfTitle,
+                                        subjectId = subjId,
+                                        unitId = uId,
+                                        topicId = topId,
+                                        fallbackSubject = screen.fallbackSubject,
+                                        fallbackUnit = screen.fallbackUnit,
+                                        fallbackTopic = fallbackTop
+                                    )
                                 )
-                            )
+                            }
                         },
                         onNavigateToWebUrl = { urlDoc, label ->
-                            navigateTo(
-                                AppScreen.WebUrlReader(
-                                    urlDocId = urlDoc.id,
-                                    isUniversalCa = false,
-                                    fallbackUrlDoc = urlDoc,
-                                    levelLabel = label
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(activeAppId)
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to open protected URL content.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.WebUrlReader(
+                                        urlDocId = urlDoc.id,
+                                        isUniversalCa = false,
+                                        fallbackUrlDoc = urlDoc,
+                                        levelLabel = label
+                                    )
                                 )
-                            )
+                            }
                         },
                         onNavigateToVoiceLesson = { subjId, topId ->
                             navigateTo(
@@ -1203,34 +1292,48 @@ fun AppNavigationHost() {
                             )
                         },
                         onSelectSet = { practiceSet, _ ->
-                            navigateTo(
-                                AppScreen.PracticeArena(
-                                    subjectId = screen.subjectId,
-                                    unitId = screen.unitId,
-                                    topicId = screen.topicId,
-                                    setName = practiceSet.title,
-                                    setId = practiceSet.id,
-                                    subtopicId = "",
-                                    subtopicTitle = "",
-                                    preloadedQuestions = practiceSet.questions,
-                                    sectionType = PracticeSectionType.SETS_SUBTOPICS
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(activeAppId)
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to access this practice set.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.PracticeArena(
+                                        subjectId = screen.subjectId,
+                                        unitId = screen.unitId,
+                                        topicId = screen.topicId,
+                                        setName = practiceSet.title,
+                                        setId = practiceSet.id,
+                                        subtopicId = "",
+                                        subtopicTitle = "",
+                                        preloadedQuestions = practiceSet.questions,
+                                        sectionType = PracticeSectionType.SETS_SUBTOPICS
+                                    )
                                 )
-                            )
+                            }
                         },
                         onSelectSubtopic = { subtopicPracticeSet, subtopicTitle ->
-                            navigateTo(
-                                AppScreen.PracticeArena(
-                                    subjectId = screen.subjectId,
-                                    unitId = screen.unitId,
-                                    topicId = screen.topicId,
-                                    setName = subtopicTitle,
-                                    setId = "",
-                                    subtopicId = subtopicPracticeSet.id,
-                                    subtopicTitle = subtopicTitle,
-                                    preloadedQuestions = subtopicPracticeSet.questions,
-                                    sectionType = PracticeSectionType.SETS_SUBTOPICS
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(activeAppId)
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to access this subtopic.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.PracticeArena(
+                                        subjectId = screen.subjectId,
+                                        unitId = screen.unitId,
+                                        topicId = screen.topicId,
+                                        setName = subtopicTitle,
+                                        setId = "",
+                                        subtopicId = subtopicPracticeSet.id,
+                                        subtopicTitle = subtopicTitle,
+                                        preloadedQuestions = subtopicPracticeSet.questions,
+                                        sectionType = PracticeSectionType.SETS_SUBTOPICS
+                                    )
                                 )
-                            )
+                            }
                         },
                         testResults = allTestResults,
                         onNavigateToSubscription = {
@@ -1253,19 +1356,26 @@ fun AppNavigationHost() {
                         onBack = { goBack() },
                         onNavigateToHome = { navigateToHome() },
                         onSelectSubtopic = { subtopicPracticeSet, subtopicTitle ->
-                            navigateTo(
-                                AppScreen.PracticeArena(
-                                    subjectId = screen.subjectId,
-                                    unitId = screen.unitId,
-                                    topicId = screen.topicId,
-                                    setName = subtopicTitle,
-                                    setId = screen.setId,
-                                    subtopicId = subtopicPracticeSet.id,
-                                    subtopicTitle = subtopicTitle,
-                                    preloadedQuestions = subtopicPracticeSet.questions,
-                                    sectionType = PracticeSectionType.SETS_SUBTOPICS
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(activeAppId)
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to access this subtopic.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.PracticeArena(
+                                        subjectId = screen.subjectId,
+                                        unitId = screen.unitId,
+                                        topicId = screen.topicId,
+                                        setName = subtopicTitle,
+                                        setId = screen.setId,
+                                        subtopicId = subtopicPracticeSet.id,
+                                        subtopicTitle = subtopicTitle,
+                                        preloadedQuestions = subtopicPracticeSet.questions,
+                                        sectionType = PracticeSectionType.SETS_SUBTOPICS
+                                    )
                                 )
-                            )
+                            }
                         },
                         onNavigateToSubscription = {
                             navigateTo(AppScreen.Subscription)
@@ -1284,6 +1394,29 @@ fun AppNavigationHost() {
                         screen.subjectId.contains("bookmark", ignoreCase = true) || screen.subjectId.equals("saved", ignoreCase = true) -> PracticeSectionType.BOOKMARKS
                         else -> PracticeSectionType.SETS_SUBTOPICS
                     }
+
+                    val requiresPremiumForSession = resolvedSectionType == PracticeSectionType.SETS_SUBTOPICS &&
+                        screen.subjectId != "subj-current-affairs" &&
+                        !screen.subjectId.equals("saved", ignoreCase = true) &&
+                        !screen.subjectId.contains("bookmark", ignoreCase = true)
+                    val isEntitledForSession = !requiresPremiumForSession ||
+                        com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                        SampleData.hasPremiumEntitlementForApp(activeAppId)
+                    if (!isEntitledForSession) {
+                        androidx.compose.runtime.LaunchedEffect(screen.setId, screen.subtopicId, activeAppId) {
+                            Toast.makeText(context, "Active Premium subscription required to access questions and explanations.", Toast.LENGTH_SHORT).show()
+                            goBack()
+                            navigateTo(AppScreen.Subscription)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("practice_arena_premium_gate"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator()
+                        }
+                    } else {
 
                     val questions = remember(
                         screen.subjectId,
@@ -1325,6 +1458,7 @@ fun AppNavigationHost() {
                             Toast.makeText(context, "AI Tutor is not available", Toast.LENGTH_SHORT).show()
                         },
                         onBack = { goBack() },
+                        onNavigateToHome = { navigateToHome() },
                         onSubmitTest = { correctCount, wrongCount, scoreVal, userAnsMap, elapsedSec ->
                             val practiceTitle = screen.subtopicTitle.ifBlank { screen.setName }
                             val totalQs = questions.size.coerceAtLeast(1)
@@ -1401,6 +1535,7 @@ fun AppNavigationHost() {
                             )
                         }
                     )
+                    }
                 }
 
                 is AppScreen.Result -> {
@@ -1410,18 +1545,25 @@ fun AppNavigationHost() {
                     val (hasNextItem, nextTitle, nextNavAction) = resolveNextNavigation(
                         screen = screen,
                         navigateToPractice = { nSub, nUnit, nTopic, nSetTitle, nSetId, nSubId, nSubTitle, nQs ->
-                            navigateTo(
-                                AppScreen.PracticeArena(
-                                    subjectId = nSub,
-                                    unitId = nUnit,
-                                    topicId = nTopic,
-                                    setName = nSetTitle,
-                                    setId = nSetId,
-                                    subtopicId = nSubId,
-                                    subtopicTitle = nSubTitle,
-                                    preloadedQuestions = nQs
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(activeAppId)
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to access this practice set.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.PracticeArena(
+                                        subjectId = nSub,
+                                        unitId = nUnit,
+                                        topicId = nTopic,
+                                        setName = nSetTitle,
+                                        setId = nSetId,
+                                        subtopicId = nSubId,
+                                        subtopicTitle = nSubTitle,
+                                        preloadedQuestions = nQs
+                                    )
                                 )
-                            )
+                            }
                         }
                     )
 
@@ -2055,19 +2197,27 @@ fun AppNavigationHost() {
                         fallbackTopic = screen.fallbackTopic,
                         onNavigateBack = { goBack() },
                         onNavigateHome = { navigateToHome() },
+                        onNavigateToSubscription = { navigateTo(AppScreen.Subscription) },
                         onNavigateToTopicPdf = { nSubj, nUnit, nTopic, nTitle, nPdfUrl, nTopicModel ->
-                            navigateTo(
-                                AppScreen.PdfViewer(
-                                    pdfUrl = nPdfUrl,
-                                    pdfTitle = nTitle,
-                                    subjectId = nSubj,
-                                    unitId = nUnit,
-                                    topicId = nTopic,
-                                    fallbackSubject = screen.fallbackSubject,
-                                    fallbackUnit = screen.fallbackUnit,
-                                    fallbackTopic = nTopicModel
+                            val allowed = com.example.util.AdminSessionManager.isAdminLoggedIn(context) ||
+                                SampleData.hasPremiumEntitlementForApp(activeAppId)
+                            if (!allowed) {
+                                Toast.makeText(context, "Active Premium subscription required to open protected PDF documents.", Toast.LENGTH_SHORT).show()
+                                navigateTo(AppScreen.Subscription)
+                            } else {
+                                navigateTo(
+                                    AppScreen.PdfViewer(
+                                        pdfUrl = nPdfUrl,
+                                        pdfTitle = nTitle,
+                                        subjectId = nSubj,
+                                        unitId = nUnit,
+                                        topicId = nTopic,
+                                        fallbackSubject = screen.fallbackSubject,
+                                        fallbackUnit = screen.fallbackUnit,
+                                        fallbackTopic = nTopicModel
+                                    )
                                 )
-                            )
+                            }
                         }
                     )
                 }
@@ -2079,7 +2229,8 @@ fun AppNavigationHost() {
                         fallbackUrlDoc = screen.fallbackUrlDoc,
                         levelLabel = screen.levelLabel,
                         onBack = { goBack() },
-                        onHome = { navigateToHome() }
+                        onHome = { navigateToHome() },
+                        onNavigateToSubscription = { navigateTo(AppScreen.Subscription) }
                     )
                 }
 

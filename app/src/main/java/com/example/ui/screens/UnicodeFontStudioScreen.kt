@@ -66,13 +66,10 @@ fun UnicodeFontStudioScreen(
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            Surface(
-                color = FontStudioPalette.TopBarSurface,
-                border = BorderStroke(1.dp, FontStudioPalette.TopBarBorder),
-                shadowElevation = 2.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
+            val fontTheme = com.example.ui.components.PremiumHeaderThemes.FontStudio
+            com.example.ui.components.PremiumPastelHeaderSurface(
+                theme = fontTheme,
+                modifier = Modifier.testTag("font_studio_top_bar")
             ) {
                 Row(
                     modifier = Modifier
@@ -97,14 +94,14 @@ fun UnicodeFontStudioScreen(
                                 text = "Font Studio",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.5.sp,
-                                color = FontStudioPalette.InkPrimary,
+                                color = fontTheme.inkColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "14 Integrated Fonts • 5 Syllabus Categories",
                                 fontSize = 11.sp,
-                                color = FontStudioPalette.InkSecondary,
+                                color = fontTheme.subtitleColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

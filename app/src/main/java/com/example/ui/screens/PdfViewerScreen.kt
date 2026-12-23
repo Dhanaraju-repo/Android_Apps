@@ -78,6 +78,7 @@ fun PdfViewerScreen(
     fallbackTopic: TopicModel? = null,
     onNavigateBack: () -> Unit,
     onNavigateHome: () -> Unit,
+    onNavigateToSubscription: () -> Unit = {},
     onNavigateToTopicPdf: (subjectId: String, unitId: String, topicId: String, pdfTitle: String, pdfUrl: String, topicModel: TopicModel) -> Unit = { _, _, _, _, _, _ -> }
 ) {
     val context = LocalContext.current
@@ -114,6 +115,88 @@ fun PdfViewerScreen(
                 (unitId.isBlank() || doc.unitId.equals(unitId, ignoreCase = true)) &&
                 (topicId.isBlank() || doc.topicId.equals(topicId, ignoreCase = true))
         }
+    }
+    val isSyllabusScopedPdf = remember(subjectId) {
+        subjectId.isNotBlank() && !subjectId.equals("subj-current-affairs", ignoreCase = true)
+    }
+    val isProtectedR2Url = remember(pdfUrl) {
+        com.example.util.CloudflareR2Client.isCloudflareDocumentUrl(pdfUrl.trim())
+    }
+    val resolvedPdfAppId = remember(resolvedSubject, matchedPdfRecord, currentAppId) {
+        resolvedSubject?.appId?.takeIf { it.isNotBlank() }
+            ?: matchedPdfRecord?.appId?.takeIf { it.isNotBlank() }
+            ?: currentAppId
+    }
+    val hasPremiumForPdf = isAdminViewingPdf || SampleData.hasPremiumEntitlementForApp(resolvedPdfAppId)
+    val requiresPremiumForPdf = isSyllabusScopedPdf || isProtectedR2Url
+    if (requiresPremiumForPdf && !hasPremiumForPdf) {
+        androidx.activity.compose.BackHandler { onNavigateBack() }
+        Scaffold(
+            topBar = {
+                com.example.ui.components.PremiumSectionHeader(
+                    title = "Premium Document",
+                    level = com.example.ui.components.HeaderLevel.TOPIC,
+                    onBack = onNavigateBack,
+                    onNavigateToHome = onNavigateHome
+                )
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.5.dp, Color(0xFFFFD700)),
+                    modifier = Modifier.fillMaxWidth().testTag("pdf_premium_blocked_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        com.example.ui.components.PremiumCornerLockIcon(
+                            contentDescription = "Premium PDF locked",
+                            sizeDp = 52,
+                            iconSizeDp = 26
+                        )
+                        Text(
+                            text = "Premium Subscription Required",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            color = Color(0xFF0F172A)
+                        )
+                        Text(
+                            text = "This PDF document is protected. Upgrade to an active Premium plan for this app to read study documents.",
+                            fontSize = 13.sp,
+                            color = Color(0xFF475569)
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedButton(
+                                onClick = onNavigateBack,
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text("Go Back")
+                            }
+                            Button(
+                                onClick = onNavigateToSubscription,
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("pdf_upgrade_cta_btn")
+                            ) {
+                                Text("Upgrade Now")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
     }
     val isPdfAccessAllowed = remember(isAdminViewingPdf, resolvedSubject, resolvedUnit, resolvedTopic, matchedPdfRecord, pdfUrl) {
         val isSyllabusScoped = subjectId.isNotBlank() && !subjectId.equals("subj-current-affairs", ignoreCase = true)
@@ -246,22 +329,20 @@ fun PdfViewerScreen(
                         pdfUrl = resolvedPdfUrl
                     )
                     val isProtectedR2Doc = com.example.util.CloudflareR2Client.isCloudflareDocumentUrl(resolvedPdfUrl)
-                    val isAuthorizedForCachedProtectedPdf = if (!isProtectedR2Doc) {
+                    val requiresEntitlementForDownload = isProtectedR2Doc || isSyllabusScopedPdf
+                    val isAuthorizedForCachedProtectedPdf = if (!requiresEntitlementForDownload) {
                         true
                     } else {
-                        val isAdminSession = com.example.util.AdminAuthorizationManager.isAuthorizedAdminSession(context)
-                        val activeIdentity = com.example.util.TenantAuthManager.currentAccountIdentity(
-                            appIdOverride = currentAppId,
-                            context = context
-                        )
-                        val hasVerifiedProAccess = activeIdentity != null &&
-                            SampleData.isUserPremium() &&
-                            SampleData.sampleUserProfile.firebaseUid == activeIdentity.uid &&
-                            SampleData.sampleUserProfile.targetAppId.equals(activeIdentity.appId, ignoreCase = true)
+                        val isAdminSession = com.example.util.AdminAuthorizationManager.isAuthorizedAdminSession(context) ||
+                            com.example.util.AdminSessionManager.isAdminLoggedIn(context)
+                        val hasVerifiedProAccess = SampleData.hasPremiumEntitlementForApp(resolvedPdfAppId)
                         isAdminSession || hasVerifiedProAccess
                     }
-                    if (isProtectedR2Doc && !isAuthorizedForCachedProtectedPdf && offlineCacheFile.exists()) {
-                        runCatching { offlineCacheFile.delete() }
+                    if (requiresEntitlementForDownload && !isAuthorizedForCachedProtectedPdf) {
+                        if (offlineCacheFile.exists()) {
+                            runCatching { offlineCacheFile.delete() }
+                        }
+                        throw SecurityException("Active Premium subscription required to access this protected PDF.")
                     }
                     if (isAuthorizedForCachedProtectedPdf &&
                         com.example.data.CatalogPersistenceStore.isValidPdfFile(offlineCacheFile)
@@ -439,91 +520,123 @@ fun PdfViewerScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = pdfTitle.ifBlank { "PDF Document" },
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (totalPages > 0) {
+            val pdfTheme = com.example.ui.components.PremiumHeaderThemes.PdfViewer
+            com.example.ui.components.PremiumPastelHeaderSurface(
+                theme = pdfTheme,
+                modifier = Modifier.testTag("pdf_viewer_top_bar")
+            ) {
+                TopAppBar(
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                    title = {
+                        Column {
                             Text(
-                                text = "Online Document • $totalPages Pages",
-                                fontSize = 11.sp,
-                                color = Color(0xFFFDE68A)
+                                text = pdfTitle.ifBlank { "PDF Document" },
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = pdfTheme.inkColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            if (totalPages > 0) {
+                                Text(
+                                    text = "Online Document • $totalPages Pages",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = pdfTheme.subtitleColor
+                                )
+                            }
                         }
-                    }
-                },
-                navigationIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    },
+                    navigationIcon = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = onNavigateBack,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("pdf_viewer_back_button")
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = pdfTheme.buttonBgColor,
+                                    border = BorderStroke(1.dp, pdfTheme.buttonBorderColor),
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = "Back",
+                                            tint = pdfTheme.inkColor,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            IconButton(
+                                onClick = onNavigateHome,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("pdf_viewer_home_button")
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = pdfTheme.buttonBgColor,
+                                    border = BorderStroke(1.dp, pdfTheme.buttonBorderColor),
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Home,
+                                            contentDescription = "Home",
+                                            tint = pdfTheme.accentColor,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    actions = {
+                        // Zoom Out (-)
                         IconButton(
-                            onClick = onNavigateBack,
-                            modifier = Modifier.testTag("pdf_viewer_back_button")
+                            onClick = { scale = (scale - 0.25f).coerceAtLeast(0.8f) },
+                            modifier = Modifier.testTag("pdf_viewer_zoom_out_button")
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = Color.White
+                                imageVector = Icons.Default.ZoomOut,
+                                contentDescription = "Zoom Out",
+                                tint = pdfTheme.inkColor
                             )
                         }
+                        // Zoom In (+)
                         IconButton(
-                            onClick = onNavigateHome,
-                            modifier = Modifier.testTag("pdf_viewer_home_button")
+                            onClick = { scale = (scale + 0.25f).coerceAtMost(3.5f) },
+                            modifier = Modifier.testTag("pdf_viewer_zoom_in_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Home,
-                                contentDescription = "Home",
-                                tint = Color.White
+                                imageVector = Icons.Default.ZoomIn,
+                                contentDescription = "Zoom In",
+                                tint = pdfTheme.accentColor
                             )
                         }
-                    }
-                },
-                actions = {
-                    // Zoom Out (-)
-                    IconButton(
-                        onClick = { scale = (scale - 0.25f).coerceAtLeast(0.8f) },
-                        modifier = Modifier.testTag("pdf_viewer_zoom_out_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ZoomOut,
-                            contentDescription = "Zoom Out",
-                            tint = Color.White
-                        )
-                    }
-                    // Zoom In (+)
-                    IconButton(
-                        onClick = { scale = (scale + 0.25f).coerceAtMost(3.5f) },
-                        modifier = Modifier.testTag("pdf_viewer_zoom_in_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ZoomIn,
-                            contentDescription = "Zoom In",
-                            tint = Color.White
-                        )
-                    }
-                    // Reset Zoom
-                    if (scale != 1f) {
-                        IconButton(
-                            onClick = { scale = 1f; offsetX = 0f; offsetY = 0f },
-                            modifier = Modifier.testTag("pdf_viewer_reset_zoom_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.RestartAlt,
-                                contentDescription = "Reset Zoom",
-                                tint = Color(0xFFFDE68A)
-                            )
+                        // Reset Zoom
+                        if (scale != 1f) {
+                            IconButton(
+                                onClick = { scale = 1f; offsetX = 0f; offsetY = 0f },
+                                modifier = Modifier.testTag("pdf_viewer_reset_zoom_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.RestartAlt,
+                                    contentDescription = "Reset Zoom",
+                                    tint = pdfTheme.accentColor
+                                )
+                            }
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF0F172A)
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
+                    )
                 )
-            )
+            }
         },
         bottomBar = {
             if (!isLoading && errorMessage == null && totalPages > 0) {

@@ -131,6 +131,19 @@ service firebase.storage {
       allow delete: if isAuthorizedAdmin() && hasValidMetadataTenant(resource.metadata.tenantId);
     }
 
+    // Per-app Launcher & Google Play Store Icons (strict appId + tenantId isolation)
+    match /apps/{appId}/app-icons/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 25 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(png|jpeg|jpg|webp)') &&
+        request.resource.metadata.appId == appId &&
+        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow delete: if isAuthorizedAdmin() && hasValidMetadataTenant(resource.metadata.tenantId);
+    }
+
     // Shared media assets (posters, thumbnails, gateway imagery)
     match /media_assets/{allPaths=**} {
       allow read: if true;
@@ -155,15 +168,10 @@ service firebase.storage {
       allow delete: if isAuthorizedAdmin();
     }
 
-    // Per-app Trash staging for deleted PDFs & JSON packages (Single-Admin Spark lifecycle)
+    // Legacy Trash staging disabled: new writes blocked; admins may read/delete only for cleanup
     match /trash/{appId}/{allPaths=**} {
       allow read, delete: if isAuthorizedAdmin();
-      allow create, update: if isAuthorizedAdmin() &&
-        request.resource != null &&
-        request.resource.size > 0 &&
-        request.resource.size <= 3 * 1024 * 1024 * 1024 &&
-        request.resource.metadata.appId == appId &&
-        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow create, update: if false;
     }
 
     // Study PDFs (Single-Admin write/delete up to 3 GB; authenticated tenant user read-only)

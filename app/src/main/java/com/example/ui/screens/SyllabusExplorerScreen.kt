@@ -66,7 +66,7 @@ fun SyllabusExplorerScreen(
     val currentSubject = remember(subjectId, SampleData.subjectsState.size, SampleData.subjectUpdateRevision.intValue) {
         SampleData.subjectsState.find { it.id == subjectId } ?: fallbackSubject
     }
-    val isPremium = SampleData.isUserPremium()
+    val isPremium = SampleData.hasPremiumEntitlementForApp(currentSubject?.appId.orEmpty())
     val isSubjectFree = remember(subjectId) { SampleData.isSubjectCompletelyFree(subjectId) }
     var upgradePromptFeature by remember { mutableStateOf<String?>(null) }
     val unitsListState = androidx.compose.runtime.saveable.rememberSaveable(subjectId, saver = androidx.compose.foundation.lazy.LazyListState.Saver) {
@@ -85,29 +85,18 @@ fun SyllabusExplorerScreen(
                     level = HeaderLevel.SUBJECT,
                     onBack = onBack,
                     onNavigateToHome = onNavigateToHome,
+                    useOriginalMinimalHeader = true,
                     rightAction = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        IconButton(
+                            onClick = { onNavigateToVoiceLesson(subjectId, null) },
+                            modifier = Modifier.testTag("subject_listen_voice_btn")
                         ) {
-                            IconButton(
-                                onClick = { onNavigateToVoiceLesson(subjectId, null) },
-                                modifier = Modifier.testTag("subject_listen_voice_btn")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Headphones,
-                                    contentDescription = "Listen to subject in Voice Learning Studio",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            if (isSubjectFree) {
-                                ScreenFreeBadge()
-                            } else {
-                                PremiumSubscriptionBadge(
-                                    onNavigateToSubscription = onNavigateToSubscription
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.Headphones,
+                                contentDescription = "Listen to subject in Voice Learning Studio",
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
                     }
                 )
@@ -233,9 +222,7 @@ fun SyllabusExplorerScreen(
                             isDownloaded = isSubjectDownloaded,
                             downloadContentDescription = "Download Subject",
                             onDownloadClick = {
-                                val profile = SampleData.userProfileState.value
-                                val isSubscribed = profile.isProSubscribed || profile.expiresAt > System.currentTimeMillis()
-                                if (!isSubscribed) {
+                                if (!SampleData.hasPremiumEntitlementForApp(currentSubject.appId)) {
                                     android.widget.Toast.makeText(context, "Active Subscription required to download MCQs for offline practice.", android.widget.Toast.LENGTH_LONG).show()
                                     onNavigateToSubscription()
                                 } else {
@@ -278,12 +265,17 @@ fun SyllabusExplorerScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clickable {
-                                                onPracticeDirectMcqs(
-                                                    currentSubject,
-                                                    "",
-                                                    "${currentSubject.name} • Subject MCQs",
-                                                    subjectDirectMcqs
-                                                )
+                                                if (!isPremium) {
+                                                    android.widget.Toast.makeText(context, "Active Premium subscription required to practice MCQs.", android.widget.Toast.LENGTH_SHORT).show()
+                                                    onNavigateToSubscription()
+                                                } else {
+                                                    onPracticeDirectMcqs(
+                                                        currentSubject,
+                                                        "",
+                                                        "${currentSubject.name} • Subject MCQs",
+                                                        subjectDirectMcqs
+                                                    )
+                                                }
                                             }
                                     ) {
                                         Row(
@@ -338,8 +330,14 @@ fun SyllabusExplorerScreen(
                                 subjectUrls.forEach { urlDoc ->
                                     OutlinedButton(
                                         onClick = {
-                                            if (onNavigateToWebUrl != null) onNavigateToWebUrl(urlDoc, "SUBJECT ARTICLE")
-                                            else com.example.util.ContentStatisticsEngine.openExternalUrlSafely(context, urlDoc.url)
+                                            if (!isPremium) {
+                                                android.widget.Toast.makeText(context, "Active Premium subscription required to open this link.", android.widget.Toast.LENGTH_SHORT).show()
+                                                onNavigateToSubscription()
+                                            } else if (onNavigateToWebUrl != null) {
+                                                onNavigateToWebUrl(urlDoc, "SUBJECT ARTICLE")
+                                            } else {
+                                                com.example.util.ContentStatisticsEngine.openExternalUrlSafely(context, urlDoc.url)
+                                            }
                                         },
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
@@ -347,7 +345,20 @@ fun SyllabusExplorerScreen(
                                     ) {
                                         Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text(urlDoc.title.ifBlank { "Open Subject Theory Article" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            text = urlDoc.title.ifBlank { "Open Subject Theory Article" },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        if (!isPremium) {
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            com.example.ui.components.PremiumCornerLockIcon(
+                                                contentDescription = "Premium article locked",
+                                                sizeDp = 24,
+                                                iconSizeDp = 13
+                                            )
+                                        }
                                     }
                                 }
                                 subjectPdfs.forEach { pdfDoc ->
@@ -356,8 +367,14 @@ fun SyllabusExplorerScreen(
                                         pdfDoc = pdfDoc,
                                         appearance = pdfCardAppearance,
                                         levelBadgeLabel = "SUBJECT PDF",
+                                        isLocked = !isPremium,
                                         onClick = {
-                                            onNavigateToPdfViewer(pdfDoc.pdfUrl, pdfDoc.title, currentSubject.id, "", "", null)
+                                            if (!isPremium) {
+                                                android.widget.Toast.makeText(context, "Active Premium subscription required to open this PDF.", android.widget.Toast.LENGTH_SHORT).show()
+                                                onNavigateToSubscription()
+                                            } else {
+                                                onNavigateToPdfViewer(pdfDoc.pdfUrl, pdfDoc.title, currentSubject.id, "", "", null)
+                                            }
                                         }
                                     )
                                 }
@@ -409,20 +426,19 @@ fun SyllabusExplorerScreen(
                             }
                         }
                     } else {
-                        val onRequestUnitClick: (Int, UnitModel) -> Unit = { unitIndex, unit ->
-                            val isUnitLocked = !isPremium && !isSubjectFree
-                            if (isUnitLocked) {
-                                upgradePromptFeature =
-                                    "Unit ${unit.unitNumber.takeIf { it > 0 } ?: (unitIndex + 1)}: ${unit.name}"
-                            } else {
-                                when (
-                                    val target = com.example.util.ContentStatisticsEngine.resolveUnitCardNavigation(
-                                        subject = currentSubject,
-                                        unit = unit,
-                                        appId = currentSubject.appId
-                                    )
-                                ) {
-                                    is com.example.util.DirectStudentNavigationTarget.OpenPdfDirectly -> {
+                        val onRequestUnitClick: (Int, UnitModel) -> Unit = { _, unit ->
+                            when (
+                                val target = com.example.util.ContentStatisticsEngine.resolveUnitCardNavigation(
+                                    subject = currentSubject,
+                                    unit = unit,
+                                    appId = currentSubject.appId
+                                )
+                            ) {
+                                is com.example.util.DirectStudentNavigationTarget.OpenPdfDirectly -> {
+                                    if (!isPremium) {
+                                        android.widget.Toast.makeText(context, "Active Premium subscription required to open this PDF.", android.widget.Toast.LENGTH_SHORT).show()
+                                        onNavigateToSubscription()
+                                    } else {
                                         onNavigateToPdfViewer(
                                             target.pdf.pdfUrl,
                                             target.pdf.title,
@@ -432,25 +448,33 @@ fun SyllabusExplorerScreen(
                                             null
                                         )
                                     }
-                                    is com.example.util.DirectStudentNavigationTarget.OpenWebsiteUrlDirectly -> {
-                                        if (onNavigateToWebUrl != null) {
-                                            onNavigateToWebUrl(target.urlContent, "UNIT ARTICLE")
-                                        } else {
-                                            val opened = com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
+                                }
+                                is com.example.util.DirectStudentNavigationTarget.OpenWebsiteUrlDirectly -> {
+                                    if (!isPremium) {
+                                        android.widget.Toast.makeText(context, "Active Premium subscription required to open this link.", android.widget.Toast.LENGTH_SHORT).show()
+                                        onNavigateToSubscription()
+                                    } else if (onNavigateToWebUrl != null) {
+                                        onNavigateToWebUrl(target.urlContent, "UNIT ARTICLE")
+                                    } else {
+                                        val opened = com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
+                                            context,
+                                            target.urlContent.url
+                                        )
+                                        if (!opened) {
+                                            android.widget.Toast.makeText(
                                                 context,
-                                                target.urlContent.url
-                                            )
-                                            if (!opened) {
-                                                android.widget.Toast.makeText(
-                                                    context,
-                                                    "Unable to open external link: ${target.urlContent.url}",
-                                                    android.widget.Toast.LENGTH_SHORT
-                                                ).show()
-                                            }
+                                                "Unable to open external link: ${target.urlContent.url}",
+                                                android.widget.Toast.LENGTH_SHORT
+                                            ).show()
                                         }
                                     }
-                                    is com.example.util.DirectStudentNavigationTarget.NavigateToDirectMcqPractice -> {
-                                        val unitMcqs = SampleData.getDirectUnitQuestions(currentSubject.id, unit.id, currentSubject.appId)
+                                }
+                                is com.example.util.DirectStudentNavigationTarget.NavigateToDirectMcqPractice -> {
+                                    val unitMcqs = SampleData.getDirectUnitQuestions(currentSubject.id, unit.id, currentSubject.appId)
+                                    if (!isPremium && unitMcqs.isNotEmpty()) {
+                                        android.widget.Toast.makeText(context, "Active Premium subscription required to practice MCQs.", android.widget.Toast.LENGTH_SHORT).show()
+                                        onNavigateToSubscription()
+                                    } else {
                                         onPracticeDirectMcqs(
                                             currentSubject,
                                             unit.id,
@@ -458,16 +482,16 @@ fun SyllabusExplorerScreen(
                                             unitMcqs
                                         )
                                     }
-                                    is com.example.util.DirectStudentNavigationTarget.EmptyContentState -> {
-                                        android.widget.Toast.makeText(
-                                            context,
-                                            target.message,
-                                            android.widget.Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                    else -> {
-                                        onSelectUnit(currentSubject, unit)
-                                    }
+                                }
+                                is com.example.util.DirectStudentNavigationTarget.EmptyContentState -> {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        target.message,
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                                else -> {
+                                    onSelectUnit(currentSubject, unit)
                                 }
                             }
                         }
@@ -482,7 +506,7 @@ fun SyllabusExplorerScreen(
                                     currentSubject = currentSubject,
                                     unit = unit,
                                     unitIndex = unitIndex,
-                                    isUnitLocked = !isPremium && !isSubjectFree,
+                                    isUnitLocked = false,
                                     onUnitClick = { onRequestUnitClick(unitIndex, unit) },
                                     onNavigateToSubscription = onNavigateToSubscription
                                 )
@@ -506,7 +530,7 @@ fun SyllabusExplorerScreen(
                                                 currentSubject = currentSubject,
                                                 unit = unit,
                                                 unitIndex = absoluteIndex,
-                                                isUnitLocked = !isPremium && !isSubjectFree,
+                                                isUnitLocked = false,
                                                 onUnitClick = { onRequestUnitClick(absoluteIndex, unit) },
                                                 onNavigateToSubscription = onNavigateToSubscription,
                                                 modifier = Modifier.weight(1f)
@@ -600,7 +624,7 @@ fun UnitTopicsScreen(
     val currentUnit = remember(currentSubject, unitId) {
         currentSubject?.units?.find { it.id == unitId } ?: fallbackUnit
     }
-    val isPremium = SampleData.isUserPremium()
+    val isPremium = SampleData.hasPremiumEntitlementForApp(currentSubject?.appId.orEmpty())
     val isSubjectFree = remember(subjectId) { SampleData.isSubjectCompletelyFree(subjectId) }
     var upgradePromptFeature by remember { mutableStateOf<String?>(null) }
     val topicsListState = androidx.compose.runtime.saveable.rememberSaveable(subjectId, unitId, saver = androidx.compose.foundation.lazy.LazyListState.Saver) {
@@ -619,29 +643,18 @@ fun UnitTopicsScreen(
                     level = HeaderLevel.UNIT,
                     onBack = onBack,
                     onNavigateToHome = onNavigateToHome,
+                    useOriginalMinimalHeader = true,
                     rightAction = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        IconButton(
+                            onClick = { onNavigateToVoiceLesson(subjectId, unitId) },
+                            modifier = Modifier.testTag("unit_listen_voice_btn")
                         ) {
-                            IconButton(
-                                onClick = { onNavigateToVoiceLesson(subjectId, unitId) },
-                                modifier = Modifier.testTag("unit_listen_voice_btn")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Headphones,
-                                    contentDescription = "Listen to unit in Voice Learning Studio",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            if (isSubjectFree) {
-                                ScreenFreeBadge()
-                            } else {
-                                PremiumSubscriptionBadge(
-                                    onNavigateToSubscription = onNavigateToSubscription
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.Headphones,
+                                contentDescription = "Listen to unit in Voice Learning Studio",
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
                     }
                 )
@@ -772,9 +785,7 @@ fun UnitTopicsScreen(
                             isDownloaded = isUnitDownloaded,
                             downloadContentDescription = "Download Unit",
                             onDownloadClick = {
-                                val profile = SampleData.userProfileState.value
-                                val isSubscribed = profile.isProSubscribed || profile.expiresAt > System.currentTimeMillis()
-                                if (!isSubscribed && !isSubjectFree) {
+                                if (!SampleData.hasPremiumEntitlementForApp(currentSubject.appId)) {
                                     android.widget.Toast.makeText(context, "Active Subscription required to download MCQs for offline practice.", android.widget.Toast.LENGTH_LONG).show()
                                     onNavigateToSubscription()
                                 } else {
@@ -808,12 +819,17 @@ fun UnitTopicsScreen(
                                             .fillMaxWidth()
                                             .padding(vertical = 4.dp)
                                             .clickable {
-                                                onPracticeDirectMcqs(
-                                                    currentSubject,
-                                                    currentUnit.id,
-                                                    "${currentUnit.name} • Unit MCQs",
-                                                    unitDirectMcqs
-                                                )
+                                                if (!isPremium) {
+                                                    android.widget.Toast.makeText(context, "Active Premium subscription required to practice MCQs.", android.widget.Toast.LENGTH_SHORT).show()
+                                                    onNavigateToSubscription()
+                                                } else {
+                                                    onPracticeDirectMcqs(
+                                                        currentSubject,
+                                                        currentUnit.id,
+                                                        "${currentUnit.name} • Unit MCQs",
+                                                        unitDirectMcqs
+                                                    )
+                                                }
                                             }
                                     ) {
                                         Row(
@@ -868,8 +884,14 @@ fun UnitTopicsScreen(
                                 unitUrls.forEach { urlDoc ->
                                     OutlinedButton(
                                         onClick = {
-                                            if (onNavigateToWebUrl != null) onNavigateToWebUrl(urlDoc, "UNIT ARTICLE")
-                                            else com.example.util.ContentStatisticsEngine.openExternalUrlSafely(context, urlDoc.url)
+                                            if (!isPremium) {
+                                                android.widget.Toast.makeText(context, "Active Premium subscription required to open this link.", android.widget.Toast.LENGTH_SHORT).show()
+                                                onNavigateToSubscription()
+                                            } else if (onNavigateToWebUrl != null) {
+                                                onNavigateToWebUrl(urlDoc, "UNIT ARTICLE")
+                                            } else {
+                                                com.example.util.ContentStatisticsEngine.openExternalUrlSafely(context, urlDoc.url)
+                                            }
                                         },
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
@@ -877,7 +899,20 @@ fun UnitTopicsScreen(
                                     ) {
                                         Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text(urlDoc.title.ifBlank { "Open Unit Theory Article" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            text = urlDoc.title.ifBlank { "Open Unit Theory Article" },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        if (!isPremium) {
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            com.example.ui.components.PremiumCornerLockIcon(
+                                                contentDescription = "Premium article locked",
+                                                sizeDp = 24,
+                                                iconSizeDp = 13
+                                            )
+                                        }
                                     }
                                 }
                                 unitPdfs.forEach { pdfDoc ->
@@ -886,8 +921,14 @@ fun UnitTopicsScreen(
                                         pdfDoc = pdfDoc,
                                         appearance = pdfCardAppearance,
                                         levelBadgeLabel = "UNIT PDF",
+                                        isLocked = !isPremium,
                                         onClick = {
-                                            onNavigateToPdfViewer(pdfDoc.pdfUrl, pdfDoc.title, currentSubject.id, currentUnit.id, "", null)
+                                            if (!isPremium) {
+                                                android.widget.Toast.makeText(context, "Active Premium subscription required to open this PDF.", android.widget.Toast.LENGTH_SHORT).show()
+                                                onNavigateToSubscription()
+                                            } else {
+                                                onNavigateToPdfViewer(pdfDoc.pdfUrl, pdfDoc.title, currentSubject.id, currentUnit.id, "", null)
+                                            }
                                         }
                                     )
                                 }
@@ -940,19 +981,19 @@ fun UnitTopicsScreen(
                         }
                     } else {
                         val onRequestTopicClick: (TopicModel) -> Unit = { topic ->
-                            val isTopicLocked = !isPremium && !isSubjectFree
-                            if (isTopicLocked) {
-                                upgradePromptFeature = "Topic: ${topic.name}"
-                            } else {
-                                when (
-                                    val target = com.example.util.ContentStatisticsEngine.resolveTopicCardNavigation(
-                                        subject = currentSubject,
-                                        unit = currentUnit,
-                                        topic = topic,
-                                        appId = currentSubject.appId
-                                    )
-                                ) {
-                                    is com.example.util.DirectStudentNavigationTarget.OpenPdfDirectly -> {
+                            when (
+                                val target = com.example.util.ContentStatisticsEngine.resolveTopicCardNavigation(
+                                    subject = currentSubject,
+                                    unit = currentUnit,
+                                    topic = topic,
+                                    appId = currentSubject.appId
+                                )
+                            ) {
+                                is com.example.util.DirectStudentNavigationTarget.OpenPdfDirectly -> {
+                                    if (!isPremium) {
+                                        android.widget.Toast.makeText(context, "Active Premium subscription required to open protected PDF documents.", android.widget.Toast.LENGTH_SHORT).show()
+                                        onNavigateToSubscription()
+                                    } else {
                                         onNavigateToPdfViewer(
                                             target.pdf.pdfUrl,
                                             target.pdf.title,
@@ -962,33 +1003,36 @@ fun UnitTopicsScreen(
                                             topic
                                         )
                                     }
-                                    is com.example.util.DirectStudentNavigationTarget.OpenWebsiteUrlDirectly -> {
-                                        if (onNavigateToWebUrl != null) {
-                                            onNavigateToWebUrl(target.urlContent, "TOPIC ARTICLE")
-                                        } else {
-                                            val opened = com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
+                                }
+                                is com.example.util.DirectStudentNavigationTarget.OpenWebsiteUrlDirectly -> {
+                                    if (!isPremium) {
+                                        android.widget.Toast.makeText(context, "Active Premium subscription required to open protected URL content.", android.widget.Toast.LENGTH_SHORT).show()
+                                        onNavigateToSubscription()
+                                    } else if (onNavigateToWebUrl != null) {
+                                        onNavigateToWebUrl(target.urlContent, "TOPIC ARTICLE")
+                                    } else {
+                                        val opened = com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
+                                            context,
+                                            target.urlContent.url
+                                        )
+                                        if (!opened) {
+                                            android.widget.Toast.makeText(
                                                 context,
-                                                target.urlContent.url
-                                            )
-                                            if (!opened) {
-                                                android.widget.Toast.makeText(
-                                                    context,
-                                                    "Unable to open external link: ${target.urlContent.url}",
-                                                    android.widget.Toast.LENGTH_SHORT
-                                                ).show()
-                                            }
+                                                "Unable to open external link: ${target.urlContent.url}",
+                                                android.widget.Toast.LENGTH_SHORT
+                                            ).show()
                                         }
                                     }
-                                    is com.example.util.DirectStudentNavigationTarget.EmptyContentState -> {
-                                        android.widget.Toast.makeText(
-                                            context,
-                                            target.message,
-                                            android.widget.Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                    else -> {
-                                        onSelectTopic(currentSubject, currentUnit, topic)
-                                    }
+                                }
+                                is com.example.util.DirectStudentNavigationTarget.EmptyContentState -> {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        target.message,
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                                else -> {
+                                    onSelectTopic(currentSubject, currentUnit, topic)
                                 }
                             }
                         }
@@ -999,12 +1043,28 @@ fun UnitTopicsScreen(
                                 key = { _, topic -> topic.id },
                                 contentType = { _, _ -> "topic_card_item" }
                             ) { topicIndex, topic ->
+                                val hasProtectedTopicAssets = remember(
+                                    currentSubject.appId,
+                                    currentSubject.id,
+                                    currentUnit.id,
+                                    topic.id,
+                                    topic.theoryUrl,
+                                    SampleData.pdfDocumentsState.size,
+                                    SampleData.webUrlContentsState.size
+                                ) {
+                                    SampleData.topicHasProtectedLinksOrPdfs(
+                                        appId = currentSubject.appId,
+                                        subjectId = currentSubject.id,
+                                        unitId = currentUnit.id,
+                                        topic = topic
+                                    )
+                                }
                                 UnitTopicCardItem(
                                     currentSubject = currentSubject,
                                     currentUnit = currentUnit,
                                     topic = topic,
                                     topicIndex = topicIndex,
-                                    isTopicLocked = !isPremium && !isSubjectFree,
+                                    isTopicLocked = hasProtectedTopicAssets && !isPremium,
                                     isSubjectFree = isSubjectFree,
                                     onTopicClick = { onRequestTopicClick(topic) },
                                     onNavigateToSubscription = onNavigateToSubscription
@@ -1025,12 +1085,28 @@ fun UnitTopicsScreen(
                                     rowTopics.forEachIndexed { colIndex, topic ->
                                         val absoluteIndex = rowIndex * topicColumns + colIndex
                                         key(topic.id) {
+                                            val hasProtectedTopicAssets = remember(
+                                                currentSubject.appId,
+                                                currentSubject.id,
+                                                currentUnit.id,
+                                                topic.id,
+                                                topic.theoryUrl,
+                                                SampleData.pdfDocumentsState.size,
+                                                SampleData.webUrlContentsState.size
+                                            ) {
+                                                SampleData.topicHasProtectedLinksOrPdfs(
+                                                    appId = currentSubject.appId,
+                                                    subjectId = currentSubject.id,
+                                                    unitId = currentUnit.id,
+                                                    topic = topic
+                                                )
+                                            }
                                             UnitTopicCardItem(
                                                 currentSubject = currentSubject,
                                                 currentUnit = currentUnit,
                                                 topic = topic,
                                                 topicIndex = absoluteIndex,
-                                                isTopicLocked = !isPremium && !isSubjectFree,
+                                                isTopicLocked = hasProtectedTopicAssets && !isPremium,
                                                 isSubjectFree = isSubjectFree,
                                                 onTopicClick = { onRequestTopicClick(topic) },
                                                 onNavigateToSubscription = onNavigateToSubscription,
@@ -1123,9 +1199,7 @@ private fun SyllabusUnitCardItem(
     val unitFormattedTitle = SampleData.formatUnitTitle(unit.unitNumber, localizedUnitName)
     val isUnitDownloaded = com.example.util.OfflineSyncManager.isUnitDownloaded(currentSubject.id, unit.id)
     val onDownloadUnitClick = {
-        val profile = SampleData.userProfileState.value
-        val isSubscribed = profile.isProSubscribed || profile.expiresAt > System.currentTimeMillis()
-        if (!isSubscribed) {
+        if (!SampleData.hasPremiumEntitlementForApp(currentSubject.appId)) {
             android.widget.Toast.makeText(context, "Active Subscription required to download MCQs for offline practice.", android.widget.Toast.LENGTH_LONG).show()
             onNavigateToSubscription()
         } else {
@@ -1177,7 +1251,7 @@ private fun SyllabusUnitCardItem(
                     imageUrl = unit.imageUrl,
                     contentDescription = unitFormattedTitle,
                     cacheBustKey = "unit_${unit.id}",
-                    isLocked = isUnitLocked,
+                    isLocked = false,
                     isDownloaded = isUnitDownloaded,
                     onDownloadClick = onDownloadUnitClick,
                     downloadContentDescription = "Download Unit",
@@ -1227,9 +1301,7 @@ private fun SyllabusUnitCardItem(
                                 horizontalArrangement = Arrangement.End,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (isUnitLocked) {
-                                    PremiumLockBadge(text = "LOCKED (PRO)", isSmall = true)
-                                }
+                                // Units are freely browsable for all users (no lock icon)
                             }
 
                             CardTitleBadge(
@@ -1338,9 +1410,7 @@ private fun UnitTopicCardItem(
     val hasUploadedTopicImage = com.example.ui.theme.hasUploadedImageUrl(topic.imageUrl)
     val isUnitDownloaded = com.example.util.OfflineSyncManager.isUnitDownloaded(currentSubject.id, currentUnit.id)
     val onDownloadTopicClick = {
-        val profile = SampleData.userProfileState.value
-        val isSubscribed = profile.isProSubscribed || profile.expiresAt > System.currentTimeMillis()
-        if (!isSubscribed && !isSubjectFree) {
+        if (!SampleData.hasPremiumEntitlementForApp(currentSubject.appId)) {
             android.widget.Toast.makeText(context, "Active Subscription required to download MCQs for offline practice.", android.widget.Toast.LENGTH_LONG).show()
             onNavigateToSubscription()
         } else {
@@ -1443,7 +1513,11 @@ private fun UnitTopicCardItem(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 if (isTopicLocked) {
-                                    PremiumLockBadge(text = "LOCKED (PRO)", isSmall = true)
+                                    com.example.ui.components.PremiumCornerLockIcon(
+                                        contentDescription = "Topic contains protected PDF or URL content",
+                                        sizeDp = 26,
+                                        iconSizeDp = 14
+                                    )
                                 }
                             }
 

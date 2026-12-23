@@ -55,7 +55,6 @@ import com.example.ui.components.CompactEntityDashboardCard
 import com.example.ui.components.HeaderLevel
 import com.example.ui.components.PracticeAppearancePanel
 import com.example.ui.components.PremiumSectionHeader
-import com.example.ui.components.PremiumSubscriptionBadge
 import com.example.ui.components.ScreenFreeBadge
 import com.example.ui.components.StatBadge
 import com.example.ui.components.applyCardBackgroundShadow
@@ -247,6 +246,7 @@ fun TopicSetsScreen(
     ) {
         resolveHierarchyContext(subjectId, unitId, topicId, fallbackSubject, fallbackUnit, fallbackTopic)
     }
+    val isPremiumForApp = SampleData.hasPremiumEntitlementForApp(subject.appId)
     val activeQuestionSig = SampleData.activeQuestionSignature()
     val topicQuestions = remember(activeTopicVal.id, subject.id, unit?.id, activeQuestionSig) {
         resolveTopicQuestions(subject, unit, activeTopicVal)
@@ -388,10 +388,11 @@ fun TopicSetsScreen(
                     level = HeaderLevel.TOPIC,
                     onBack = onBack,
                     onNavigateToHome = onNavigateToHome,
+                    useOriginalMinimalHeader = true,
                     rightAction = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
                             IconButton(
                                 onClick = { onNavigateToVoiceLesson(subject.id, activeTopicVal.id) },
@@ -404,30 +405,25 @@ fun TopicSetsScreen(
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.2f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clickable { showPracticeAppearanceSheet = true }
+                            IconButton(
+                                onClick = { showPracticeAppearanceSheet = true },
+                                modifier = Modifier.testTag("topic_appearance_btn")
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.Palette,
-                                        contentDescription = "Practice Appearance Settings",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color.White.copy(alpha = 0.2f),
+                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Palette,
+                                            contentDescription = "Practice Appearance Settings",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
                                 }
-                            }
-                            val isSubjectFree = remember(subject.id) { SampleData.isSubjectCompletelyFree(subject.id) }
-                            if (isSubjectFree) {
-                                ScreenFreeBadge()
-                            } else {
-                                PremiumSubscriptionBadge(
-                                    onNavigateToSubscription = onNavigateToSubscription
-                                )
                             }
                         }
                     }
@@ -593,7 +589,10 @@ fun TopicSetsScreen(
                                 topicTheoryUrls.forEach { urlDoc ->
                                     OutlinedButton(
                                         onClick = {
-                                            if (onNavigateToWebUrl != null) {
+                                            if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                                Toast.makeText(context, "Active Premium subscription required to open this article.", Toast.LENGTH_SHORT).show()
+                                                onNavigateToSubscription()
+                                            } else if (onNavigateToWebUrl != null) {
                                                 onNavigateToWebUrl(urlDoc, "TOPIC ARTICLE")
                                             } else {
                                                 com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
@@ -614,20 +613,34 @@ fun TopicSetsScreen(
                                             color = Color(0xFF2563EB),
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
                                         )
+                                        if (!isPremiumForApp) {
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            com.example.ui.components.PremiumCornerLockIcon(
+                                                contentDescription = "Premium article locked",
+                                                sizeDp = 24,
+                                                iconSizeDp = 13
+                                            )
+                                        }
                                     }
                                 }
 
                                 if (activeTopicVal.theoryUrl.isNotBlank()) {
                                     OutlinedButton(
                                         onClick = {
-                                            val opened = com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
-                                                context,
-                                                activeTopicVal.theoryUrl
-                                            )
-                                            if (!opened) {
-                                                Toast.makeText(context, "Unable to open theory URL", Toast.LENGTH_SHORT).show()
+                                            if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                                Toast.makeText(context, "Active Premium subscription required to open this link.", Toast.LENGTH_SHORT).show()
+                                                onNavigateToSubscription()
+                                            } else {
+                                                val opened = com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
+                                                    context,
+                                                    activeTopicVal.theoryUrl
+                                                )
+                                                if (!opened) {
+                                                    Toast.makeText(context, "Unable to open theory URL", Toast.LENGTH_SHORT).show()
+                                                }
                                             }
                                         },
                                         shape = RoundedCornerShape(10.dp),
@@ -637,7 +650,20 @@ fun TopicSetsScreen(
                                     ) {
                                         Icon(Icons.Default.Public, contentDescription = "Open source link", modifier = Modifier.size(16.dp), tint = Color(0xFF2563EB))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Open Educational Website / Source Link", color = Color(0xFF2563EB), fontWeight = FontWeight.Bold)
+                                        Text(
+                                            text = "Open Educational Website / Source Link",
+                                            color = Color(0xFF2563EB),
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        if (!isPremiumForApp) {
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            com.example.ui.components.PremiumCornerLockIcon(
+                                                contentDescription = "Premium URL locked",
+                                                sizeDp = 24,
+                                                iconSizeDp = 13
+                                            )
+                                        }
                                     }
                                 }
 
@@ -705,15 +731,21 @@ fun TopicSetsScreen(
                                         pdfDoc = pdfDoc,
                                         appearance = pdfCardAppearance,
                                         levelBadgeLabel = "TOPIC PDF",
+                                        isLocked = !isPremiumForApp,
                                         onClick = {
-                                            onNavigateToPdfViewer(
-                                                pdfDoc.pdfUrl,
-                                                pdfDoc.title,
-                                                subject.id,
-                                                unit?.id ?: "",
-                                                activeTopicVal.id,
-                                                activeTopicVal
-                                            )
+                                            if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                                Toast.makeText(context, "Active Premium subscription required to open protected PDF documents.", Toast.LENGTH_SHORT).show()
+                                                onNavigateToSubscription()
+                                            } else {
+                                                onNavigateToPdfViewer(
+                                                    pdfDoc.pdfUrl,
+                                                    pdfDoc.title,
+                                                    subject.id,
+                                                    unit?.id ?: "",
+                                                    activeTopicVal.id,
+                                                    activeTopicVal
+                                                )
+                                            }
                                         }
                                     )
                                 }
@@ -813,10 +845,9 @@ fun TopicSetsScreen(
                                             cornerRadiusDp = personalSetsDesign?.cardCornerRadiusDp ?: adminBorderConfig.cornerRadiusDp,
                                             appearance = personalSetsDesign,
                                             isDownloaded = isSetDownloaded,
+                                            isLocked = !isPremiumForApp,
                                             onDownloadClick = {
-                                                val profile = SampleData.userProfileState.value
-                                                val isSubscribed = profile.isProSubscribed || profile.expiresAt > System.currentTimeMillis()
-                                                if (!isSubscribed) {
+                                                if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
                                                     Toast.makeText(context, "Active Subscription required to download MCQs for offline practice.", Toast.LENGTH_LONG).show()
                                                     onNavigateToSubscription()
                                                 } else {
@@ -833,9 +864,8 @@ fun TopicSetsScreen(
                                                 }
                                             },
                                             onClick = {
-                                                val batchId = pSet.questions.firstOrNull()?.importBatchId
-                                                if (!SampleData.hasAccessToContent(subject.id, batchId)) {
-                                                    Toast.makeText(context, "🔒 ${subject.name} requires a Premium Subscription in this app!", Toast.LENGTH_SHORT).show()
+                                                if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                                    Toast.makeText(context, "Active Premium subscription required to access this practice set.", Toast.LENGTH_SHORT).show()
                                                     onNavigateToSubscription()
                                                 } else {
                                                     onSelectSet(pSet, setsList)
@@ -938,10 +968,9 @@ fun TopicSetsScreen(
                                     cornerRadiusDp = personalSubtopicsDesign?.cardCornerRadiusDp ?: adminBorderConfig.cornerRadiusDp,
                                     appearance = personalSubtopicsDesign,
                                     isDownloaded = isSubtopicDownloaded,
+                                    isLocked = !isPremiumForApp,
                                     onDownloadClick = {
-                                        val profile = SampleData.userProfileState.value
-                                        val isSubscribed = profile.isProSubscribed || profile.expiresAt > System.currentTimeMillis()
-                                        if (!isSubscribed) {
+                                        if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
                                             Toast.makeText(context, "Active Subscription required to download MCQs for offline practice.", Toast.LENGTH_LONG).show()
                                             onNavigateToSubscription()
                                         } else {
@@ -965,9 +994,8 @@ fun TopicSetsScreen(
                                         }
                                     },
                                     onClick = {
-                                        val batchId = subItem.practiceSet.questions.firstOrNull()?.importBatchId
-                                        if (!SampleData.hasAccessToContent(subject.id, batchId)) {
-                                            Toast.makeText(context, "🔒 ${subject.name} requires a Premium Subscription in this app!", Toast.LENGTH_SHORT).show()
+                                        if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                            Toast.makeText(context, "Active Premium subscription required to access this subtopic.", Toast.LENGTH_SHORT).show()
                                             onNavigateToSubscription()
                                         } else {
                                             onSelectSubtopic(subItem.practiceSet, subItem.title)
@@ -1072,6 +1100,7 @@ fun SetSubtopicsScreen(
         resolveHierarchyContext(subjectId, unitId, topicId, fallbackSubject, fallbackUnit, fallbackTopic)
     }
 
+    val isPremiumForApp = SampleData.hasPremiumEntitlementForApp(subject.appId)
     val activeQuestionSig = SampleData.activeQuestionSignature()
     val topicQuestions = remember(activeTopicVal.id, subject.id, unit?.id, activeQuestionSig) {
         resolveTopicQuestions(subject, unit, activeTopicVal)
@@ -1202,18 +1231,17 @@ fun SetSubtopicsScreen(
                     level = HeaderLevel.SET,
                     onBack = onBack,
                     onNavigateToHome = onNavigateToHome,
+                    useOriginalMinimalHeader = true,
                     rightAction = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        IconButton(
+                            onClick = { showPracticeAppearanceSheet = true },
+                            modifier = Modifier.testTag("subtopic_appearance_btn")
                         ) {
                             Surface(
                                 shape = CircleShape,
                                 color = Color.White.copy(alpha = 0.2f),
                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clickable { showPracticeAppearanceSheet = true }
+                                modifier = Modifier.size(32.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
@@ -1223,14 +1251,6 @@ fun SetSubtopicsScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
-                            }
-                            val isSubjectFree = remember(subject.id) { SampleData.isSubjectCompletelyFree(subject.id) }
-                            if (isSubjectFree) {
-                                ScreenFreeBadge()
-                            } else {
-                                PremiumSubscriptionBadge(
-                                    onNavigateToSubscription = onNavigateToSubscription
-                                )
                             }
                         }
                     }
@@ -1420,10 +1440,10 @@ fun SetSubtopicsScreen(
                                 borderWidthDp = personalSubtopicsDesign?.borderThicknessDp?.toInt() ?: adminBorderConfig.otherBorderWidthDp,
                                 cornerRadiusDp = personalSubtopicsDesign?.cardCornerRadiusDp ?: adminBorderConfig.cornerRadiusDp,
                                 appearance = personalSubtopicsDesign,
+                                isLocked = !isPremiumForApp,
                                 onClick = {
-                                    val batchId = subItem.practiceSet.questions.firstOrNull()?.importBatchId
-                                    if (!SampleData.hasAccessToContent(subject.id, batchId)) {
-                                        Toast.makeText(context, "🔒 ${subject.name} requires a Premium Subscription in this app!", Toast.LENGTH_SHORT).show()
+                                    if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                        Toast.makeText(context, "Active Premium subscription required to access this subtopic.", Toast.LENGTH_SHORT).show()
                                         onNavigateToSubscription()
                                     } else {
                                         onSelectSubtopic(subItem.practiceSet, subItem.title)
@@ -1663,6 +1683,7 @@ fun CompactGridSetCard(
     cornerRadiusDp: Int = 20,
     appearance: CardTypeAppearanceConfig? = null,
     isDownloaded: Boolean = false,
+    isLocked: Boolean = false,
     onDownloadClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
@@ -1753,20 +1774,31 @@ fun CompactGridSetCard(
                 }
 
                 Row(
+                    modifier = Modifier.weight(1f, fill = false),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = badgeColor
+                        color = badgeColor,
+                        modifier = Modifier.weight(1f, fill = false)
                     ) {
                         Text(
                             text = "• $badgeText",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = if (isLocked) 6.dp else 8.dp, vertical = 4.dp),
                             color = contrastTextColor(badgeColor),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (isLocked) {
+                        com.example.ui.components.PremiumCornerLockIcon(
+                            contentDescription = "Premium set locked",
+                            sizeDp = 24,
+                            iconSizeDp = 13,
+                            modifier = Modifier.testTag("set_premium_lock_icon")
                         )
                     }
                 }
@@ -1874,6 +1906,7 @@ fun CompactGridSubtopicCard(
     cornerRadiusDp: Int = 20,
     appearance: CardTypeAppearanceConfig? = null,
     isDownloaded: Boolean = false,
+    isLocked: Boolean = false,
     onDownloadClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
@@ -1962,20 +1995,31 @@ fun CompactGridSubtopicCard(
                 }
 
                 Row(
+                    modifier = Modifier.weight(1f, fill = false),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = badgeColor
+                        color = badgeColor,
+                        modifier = Modifier.weight(1f, fill = false)
                     ) {
                         Text(
                             text = "• $badgeText",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = if (isLocked) 6.dp else 8.dp, vertical = 4.dp),
                             color = contrastTextColor(badgeColor),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (isLocked) {
+                        com.example.ui.components.PremiumCornerLockIcon(
+                            contentDescription = "Premium subtopic locked",
+                            sizeDp = 24,
+                            iconSizeDp = 13,
+                            modifier = Modifier.testTag("subtopic_premium_lock_icon")
                         )
                     }
                 }

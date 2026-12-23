@@ -142,7 +142,9 @@ fun UnifiedContentUploadTab(
         )
     }
 
-    var sectionMode by remember(initialSectionMode) { mutableIntStateOf(initialSectionMode.coerceIn(0, 2)) } // 0 = Upload, 1 = Trash, 2 = File Manager
+    var sectionMode by remember(initialSectionMode) {
+        mutableIntStateOf(if (initialSectionMode == 1 || initialSectionMode == 2) 2 else 0)
+    } // 0 = Upload, 2 = File Manager
     var isInspecting by remember { mutableStateOf(false) }
     var inspectedFile by remember { mutableStateOf<UnifiedFileInspectionResult?>(null) }
     var inspectionError by remember { mutableStateOf<String?>(null) }
@@ -154,13 +156,13 @@ fun UnifiedContentUploadTab(
     var documentToReplace by remember { mutableStateOf<PdfDocumentModel?>(null) }
     var lastActionMessage by remember { mutableStateOf<String?>(null) }
     var isImportingJson by remember { mutableStateOf(false) }
-    var isMovingPdfToTrash by remember { mutableStateOf(false) }
+    var isDeletingPdf by remember { mutableStateOf(false) }
 
     var previewDocument by remember { mutableStateOf<PdfDocumentModel?>(null) }
     var documentToDelete by remember { mutableStateOf<PdfDocumentModel?>(null) }
     var activeJsonPackage by remember { mutableStateOf<ActiveJsonPackage?>(null) }
     var jsonPackageToDelete by remember { mutableStateOf<ActiveJsonPackage?>(null) }
-    var isMovingJsonToTrash by remember { mutableStateOf(false) }
+    var isDeletingJson by remember { mutableStateOf(false) }
 
     // Website URL state & Controlled Content Source Migration dialog state
     var websiteUrlInput by remember { mutableStateOf("") }
@@ -349,18 +351,17 @@ fun UnifiedContentUploadTab(
                                 color = Color(0xFF064E3B)
                             )
                             Text(
-                                text = "Single upload entry, category file manager & synchronized deletion",
+                                text = "Single upload entry, active file manager & permanent deletion",
                                 fontSize = 11.sp,
                                 color = Color(0xFF047857)
                             )
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         listOf(
                             0 to "Upload Content",
-                            2 to "File Manager",
-                            1 to "Trash"
+                            2 to "File Manager"
                         ).forEach { (idx, label) ->
                             val isSel = sectionMode == idx
                             Surface(
@@ -373,10 +374,10 @@ fun UnifiedContentUploadTab(
                                     .testTag("unified_mode_tab_$idx")
                                     .clickable { sectionMode = idx }
                             ) {
-                                Box(modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                                Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                                     Text(
                                         text = label,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isSel) Color(0xFFECFDF5) else Color(0xFF065F46),
                                         maxLines = 1,
@@ -391,11 +392,7 @@ fun UnifiedContentUploadTab(
             }
         }
 
-        if (sectionMode == 1) {
-            item {
-                AdminContentTrashSection(appId = selectedAppId)
-            }
-        } else if (sectionMode == 2) {
+        if (sectionMode == 2) {
             item {
                 AdminContentFileManagerSection(selectedAppId = selectedAppId)
             }
@@ -1043,14 +1040,16 @@ fun UnifiedContentUploadTab(
                                     }
                                     TextButton(
                                         onClick = {
-                                            if (AdminSessionManager.checkPermissionOrNotify(context, "Move JSON to Trash")) {
+                                            if (AdminSessionManager.checkPermissionOrNotify(context, "Permanently Delete JSON")) {
                                                 jsonPackageToDelete = jsonPackage
                                             }
                                         },
-                                        enabled = !isMovingJsonToTrash,
-                                        modifier = Modifier.testTag("unified_json_move_to_trash")
+                                        enabled = !isDeletingJson,
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("unified_json_delete_permanently")
                                     ) {
-                                        Text("Move to Trash", color = Color(0xFFB45309), fontSize = 11.sp)
+                                        Text("Delete", color = Color(0xFFBE123C), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -1192,48 +1191,44 @@ fun UnifiedContentUploadTab(
 
     documentToDelete?.let { doc ->
         AlertDialog(
-            onDismissRequest = { if (!isMovingPdfToTrash) documentToDelete = null },
-            containerColor = Color(0xFFFFF3EB),
-            title = { Text("Move PDF to Trash?", fontWeight = FontWeight.Bold) },
-            text = { Text("Remove '${doc.title}' from the active syllabus? You can restore it later from Trash.") },
+            onDismissRequest = { if (!isDeletingPdf) documentToDelete = null },
+            containerColor = Color(0xFFFFECEF),
+            title = { Text("Delete PDF Permanently?", fontWeight = FontWeight.Bold, color = Color(0xFF9F1239)) },
+            text = {
+                Text(
+                    "Permanently deletes '${doc.title}' from Cloudflare R2 / Firebase Storage, Firestore, and local cache. This cannot be undone."
+                )
+            },
             confirmButton = {
                 Button(
                     onClick = {
-                        isMovingPdfToTrash = true
+                        isDeletingPdf = true
                         coroutineScope.launch {
                             try {
-                                AdminContentLifecycleService.moveFileToTrash(
+                                AdminContentLifecycleService.permanentlyDeleteFile(
                                     appId = doc.appId.ifBlank { selectedAppId },
                                     fileType = "PDF",
                                     resourceId = doc.id
                                 )
-                                SampleData.removePdfDocumentFromLocalState(doc.id)
-                                SharedContentReferenceManager.recordAuditLog(
-                                    context = context,
-                                    actionType = "PDF_MOVED_TO_TRASH",
-                                    appId = doc.appId.ifBlank { selectedAppId },
-                                    details = "Moved PDF '${doc.title}' to Trash from Content Upload",
-                                    fileId = "file_pdf_${doc.id}"
-                                )
-                                Toast.makeText(context, "PDF moved to Trash", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "PDF permanently deleted", Toast.LENGTH_SHORT).show()
                                 documentToDelete = null
                             } catch (error: Exception) {
-                                val message = error.message ?: "PDF could not be moved to Trash."
+                                val message = error.message ?: "PDF could not be permanently deleted. Please retry."
                                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                             } finally {
-                                isMovingPdfToTrash = false
+                                isDeletingPdf = false
                             }
                         }
                     },
-                    enabled = !isMovingPdfToTrash,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB45309))
+                    enabled = !isDeletingPdf,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBE123C))
                 ) {
-                    Text(if (isMovingPdfToTrash) "Moving..." else "Move to Trash")
+                    Text(if (isDeletingPdf) "Deleting..." else "Delete Permanently")
                 }
             },
             dismissButton = {
                 TextButton(
-                    enabled = !isMovingPdfToTrash,
+                    enabled = !isDeletingPdf,
                     onClick = { documentToDelete = null }
                 ) { Text("Cancel") }
             }
@@ -1242,46 +1237,51 @@ fun UnifiedContentUploadTab(
 
     jsonPackageToDelete?.let { jsonPackage ->
         AlertDialog(
-            onDismissRequest = { if (!isMovingJsonToTrash) jsonPackageToDelete = null },
-            containerColor = Color(0xFFFFF3EB),
-            title = { Text("Move JSON Package to Trash?", fontWeight = FontWeight.Bold) },
+            onDismissRequest = { if (!isDeletingJson) jsonPackageToDelete = null },
+            containerColor = Color(0xFFFFECEF),
+            title = { Text("Delete JSON Package Permanently?", fontWeight = FontWeight.Bold, color = Color(0xFF9F1239)) },
             text = {
                 Text(
-                    "Moves '${jsonPackage.fileName}' to Trash for this app. It can be restored later; shared content referenced by other Exam Apps stays preserved."
+                    "Permanently deletes '${jsonPackage.fileName}' and its app-scoped MCQs from Storage, Firestore, and local cache. If this package is shared across other Exam Apps, only this app's reference is detached."
                 )
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        isMovingJsonToTrash = true
+                        isDeletingJson = true
                         coroutineScope.launch {
                             try {
-                                AdminContentLifecycleService.moveFileToTrash(
+                                val result = AdminContentLifecycleService.permanentlyDeleteFile(
                                     appId = jsonPackage.appId,
                                     fileType = "JSON",
-                                    resourceId = jsonPackage.id
+                                    resourceId = jsonPackage.id,
+                                    deleteSharedEverywhere = false
                                 )
                                 activeJsonPackage = null
-                                lastActionMessage = "JSON package moved to Trash."
+                                lastActionMessage = if (result.detachedSharedReferenceOnly) {
+                                    "Shared JSON reference detached from this app (other apps preserved)."
+                                } else {
+                                    "JSON package permanently deleted."
+                                }
                                 Toast.makeText(context, lastActionMessage, Toast.LENGTH_SHORT).show()
                                 jsonPackageToDelete = null
                             } catch (error: Exception) {
-                                val message = error.message ?: "JSON package could not be moved to Trash."
+                                val message = error.message ?: "JSON package could not be permanently deleted. Please retry."
                                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                             } finally {
-                                isMovingJsonToTrash = false
+                                isDeletingJson = false
                             }
                         }
                     },
-                    enabled = !isMovingJsonToTrash,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB45309))
+                    enabled = !isDeletingJson,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBE123C))
                 ) {
-                    Text(if (isMovingJsonToTrash) "Moving..." else "Move to Trash")
+                    Text(if (isDeletingJson) "Deleting..." else "Delete Permanently")
                 }
             },
             dismissButton = {
                 TextButton(
-                    enabled = !isMovingJsonToTrash,
+                    enabled = !isDeletingJson,
                     onClick = { jsonPackageToDelete = null }
                 ) {
                     Text("Cancel")

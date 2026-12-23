@@ -202,18 +202,30 @@ fun UnifiedLuxuryScreenTopBar(
     onBack: () -> Unit,
     onNavigateToHome: () -> Unit,
     modifier: Modifier = Modifier,
+    headerTheme: PremiumHeaderTheme? = null,
     trailingContent: @Composable () -> Unit = {}
 ) {
-    Surface(
-        color = topBarBgColor,
-        border = BorderStroke(1.dp, topBarBorderColor),
-        shadowElevation = 2.dp,
+    val resolvedTheme = headerTheme ?: PremiumHeaderTheme(
+        startColor = topBarBgColor,
+        midColor = topBarBgColor.copy(alpha = 0.92f),
+        endColor = emblemBgColor,
+        borderColor = topBarBorderColor,
+        inkColor = titleColor,
+        subtitleColor = subtitleColor,
+        accentColor = emblemTintColor,
+        buttonBgColor = emblemBgColor,
+        buttonBorderColor = emblemBorderColor,
+        emblemBgColor = emblemBgColor,
+        emblemBorderColor = emblemBorderColor
+    )
+
+    PremiumPastelHeaderSurface(
+        theme = resolvedTheme,
         modifier = modifier
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -225,15 +237,15 @@ fun UnifiedLuxuryScreenTopBar(
 
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = emblemBgColor,
-                border = BorderStroke(1.dp, emblemBorderColor),
+                color = resolvedTheme.emblemBgColor,
+                border = BorderStroke(1.dp, resolvedTheme.emblemBorderColor),
                 modifier = Modifier.size(34.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = emblemIcon,
                         contentDescription = null,
-                        tint = emblemTintColor,
+                        tint = resolvedTheme.accentColor,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -246,7 +258,7 @@ fun UnifiedLuxuryScreenTopBar(
                     text = title,
                     fontSize = 15.5.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = titleColor,
+                    color = resolvedTheme.inkColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -254,7 +266,7 @@ fun UnifiedLuxuryScreenTopBar(
                     text = subtitle,
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = subtitleColor,
+                    color = resolvedTheme.subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -264,4 +276,3 @@ fun UnifiedLuxuryScreenTopBar(
         }
     }
 }
-

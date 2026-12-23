@@ -247,7 +247,7 @@ object AppIconManager {
                 val binding = TenantAuthManager.resolveBindingForAppId(cleanAppId)
                 val tenantId = binding.firebaseAuthTenantId.ifBlank { "tenant-$cleanAppId" }
                 val defaultIconUrl = app.iconUrl.ifBlank { app.logoUrl }.ifBlank {
-                    CdnConfigManager.buildAssetUrl("app-icons/$assignedProject/$cleanAppId/launcher/default_icon.png")
+                    CdnConfigManager.buildAssetUrl("apps/$cleanAppId/app-icons/launcher/default_icon.png")
                 }
 
                 val initialLauncherVer = AppIconVersion(
@@ -255,7 +255,7 @@ object AppIconManager {
                     versionId = "launcher_v1_${cleanAppId.hashCode()}",
                     iconTarget = AppIconTarget.LAUNCHER,
                     iconUrl = defaultIconUrl,
-                    r2StoragePath = "app-icons/$assignedProject/$cleanAppId/launcher/icon_v1.png",
+                    r2StoragePath = "apps/$cleanAppId/app-icons/launcher/icon_v1.png",
                     uploadedAtMs = System.currentTimeMillis() - 86_400_000L * 7L,
                     uploadedByEmail = "admin@learning-academy.in",
                     fileSizeBytes = 42_500L,
@@ -270,7 +270,7 @@ object AppIconManager {
                     versionId = "playstore_v1_${cleanAppId.hashCode()}",
                     iconTarget = AppIconTarget.PLAY_STORE,
                     iconUrl = defaultIconUrl,
-                    r2StoragePath = "app-icons/$assignedProject/$cleanAppId/playstore/icon_v1.png",
+                    r2StoragePath = "apps/$cleanAppId/app-icons/playstore/icon_v1.png",
                     uploadedAtMs = System.currentTimeMillis() - 86_400_000L * 7L,
                     uploadedByEmail = "admin@learning-academy.in",
                     fileSizeBytes = 42_500L,
@@ -323,14 +323,14 @@ object AppIconManager {
         val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
         val binding = TenantAuthManager.resolveBindingForAppId(cleanAppId)
         val projectId = binding.firebaseProjectId.ifBlank { "android-apps-001" }
-        val iconUrl = CdnConfigManager.buildAssetUrl("app-icons/$projectId/$cleanAppId/launcher/icon_v1.png")
+        val iconUrl = CdnConfigManager.buildAssetUrl("apps/$cleanAppId/app-icons/launcher/icon_v1.png")
 
         val lVer = AppIconVersion(
             versionNumber = 1,
             versionId = "launcher_v1_${cleanAppId.hashCode()}",
             iconTarget = AppIconTarget.LAUNCHER,
             iconUrl = iconUrl,
-            r2StoragePath = "app-icons/$projectId/$cleanAppId/launcher/icon_v1.png",
+            r2StoragePath = "apps/$cleanAppId/app-icons/launcher/icon_v1.png",
             uploadedAtMs = System.currentTimeMillis(),
             uploadedByEmail = "system",
             dimensions = "512x512",
@@ -343,7 +343,7 @@ object AppIconManager {
             versionId = "playstore_v1_${cleanAppId.hashCode()}",
             iconTarget = AppIconTarget.PLAY_STORE,
             iconUrl = iconUrl,
-            r2StoragePath = "app-icons/$projectId/$cleanAppId/playstore/icon_v1.png",
+            r2StoragePath = "apps/$cleanAppId/app-icons/playstore/icon_v1.png",
             uploadedAtMs = System.currentTimeMillis(),
             uploadedByEmail = "system",
             dimensions = "512x512",
@@ -513,10 +513,10 @@ object AppIconManager {
             "Invalid app ID '$appId' for icon upload. Please select a specific app."
         }
 
-        // Validate that the storage path prefix contains the app ID for path integrity
-        val expectedPathPrefix = "^app-icons/[^/]+/${Regex.escape(cleanAppId)}/.+$"
+        // Validate that the storage path prefix uses the canonical per-app R2 layout: apps/{appId}/app-icons/{track}/...
+        val expectedPathPrefix = "^apps/${Regex.escape(cleanAppId)}/app-icons/(launcher|playstore)/.+$"
         require(objectKeyPrefix.matches(Regex(expectedPathPrefix))) {
-            "Storage path prefix '$objectKeyPrefix' does not contain app ID '$cleanAppId'. App identity and storage path validation failed."
+            "Storage path prefix '$objectKeyPrefix' does not match requested app ID '$cleanAppId'. App identity and storage path validation failed."
         }
 
         val isRemoteUrl = sourceUriOrUrl.startsWith("http://", ignoreCase = true) ||
@@ -605,16 +605,18 @@ object AppIconManager {
         val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
         appContext = context.applicationContext ?: context
         val existingConfig = getConfigForApp(cleanAppId)
+        require(TenantAuthManager.normalizeInternalAppId(existingConfig.appId) == cleanAppId) {
+            "Selected app config '${existingConfig.appId}' does not match requested app '$cleanAppId'."
+        }
         val previousUrl = existingConfig.launcherIconUrl
 
         val nextVersionNumber = existingConfig.launcherVersion + 1
         val timestamp = System.currentTimeMillis()
         val uuid = UUID.randomUUID().toString().take(8)
-        val projectId = existingConfig.firebaseProjectId.ifBlank { "android-apps-001" }
         val uploadedAsset = uploadIconSource(
             context = context,
             sourceUriOrUrl = sourceUriOrUrl,
-            objectKeyPrefix = "app-icons/$projectId/$cleanAppId/launcher/launcher_v${nextVersionNumber}_${timestamp}_$uuid",
+            objectKeyPrefix = "apps/$cleanAppId/app-icons/launcher/launcher_v${nextVersionNumber}_${timestamp}_$uuid",
             appId = cleanAppId,
             tenantId = existingConfig.tenantId,
             onProgress = onProgress
@@ -828,16 +830,18 @@ object AppIconManager {
         val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
         appContext = context.applicationContext ?: context
         val existingConfig = getConfigForApp(cleanAppId)
+        require(TenantAuthManager.normalizeInternalAppId(existingConfig.appId) == cleanAppId) {
+            "Selected app config '${existingConfig.appId}' does not match requested app '$cleanAppId'."
+        }
         val previousUrl = existingConfig.playStoreIconUrl
 
         val nextVersionNumber = existingConfig.playStoreVersion + 1
         val timestamp = System.currentTimeMillis()
         val uuid = UUID.randomUUID().toString().take(8)
-        val projectId = existingConfig.firebaseProjectId.ifBlank { "android-apps-001" }
         val uploadedAsset = uploadIconSource(
             context = context,
             sourceUriOrUrl = sourceUriOrUrl,
-            objectKeyPrefix = "app-icons/$projectId/$cleanAppId/playstore/playstore_v${nextVersionNumber}_${timestamp}_$uuid",
+            objectKeyPrefix = "apps/$cleanAppId/app-icons/playstore/playstore_v${nextVersionNumber}_${timestamp}_$uuid",
             appId = cleanAppId,
             tenantId = existingConfig.tenantId,
             onProgress = onProgress

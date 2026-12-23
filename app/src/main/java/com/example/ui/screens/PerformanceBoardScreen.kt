@@ -239,6 +239,7 @@ fun PerformanceBoardScreen(
                     subtitleColor = PfInkSecondary,
                     topBarBgColor = PfTopBarBg,
                     topBarBorderColor = PfTopBarBorder,
+                    headerTheme = com.example.ui.components.PremiumHeaderThemes.PerformanceBoard,
                     onBack = onBack,
                     onNavigateToHome = onNavigateToHome,
                     trailingContent = {

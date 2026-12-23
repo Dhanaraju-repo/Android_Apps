@@ -46,6 +46,10 @@ object ContentFileRegistryEngine {
     private const val KEY_TOMBSTONE_IDS = "tombstoned_resource_ids"
 
     val registryRevision = mutableIntStateOf(0)
+
+    fun notifyRegistryChanged() {
+        registryRevision.intValue += 1
+    }
     private val memoryTombstones = mutableStateListOf<String>()
 
     fun clearTombstonesForTesting(context: Context? = null) {
@@ -64,7 +68,7 @@ object ContentFileRegistryEngine {
         return clean in persisted
     }
 
-    private fun addTombstones(ids: Collection<String>, context: Context?) {
+    fun addTombstones(ids: Collection<String>, context: Context?) {
         val cleanIds = ids.map { it.trim() }.filter { it.isNotBlank() }.distinct()
         if (cleanIds.isEmpty()) return
         cleanIds.forEach { id ->
@@ -587,23 +591,24 @@ object ContentFileRegistryEngine {
         val storagePaths = safety.storagePathsToDelete
         val summary = if (safety.mode == SynchronizedDeletionMode.DETACH_SHARED_REFERENCE) {
             buildString {
-                append("Moves shared reference '${record.title}' for '${record.category.appName.ifBlank { record.category.appId }}' to Trash ")
-                append("(${record.linkedQuestionIds.size} app-scoped MCQ binding(s)). ")
-                append("The shared original, translated files, and ${safety.remainingReferencingAppIds.size} referencing exam app(s) (${safety.remainingReferencingAppIds.joinToString(", ")}) are PRESERVED.")
+                append("This file '${record.title}' is shared across ${safety.remainingReferencingAppIds.size + 1} exam apps. ")
+                append("Choose whether to permanently detach it from '${record.category.appName.ifBlank { record.category.appId }}' only ")
+                append("(${record.linkedQuestionIds.size} app-scoped MCQ binding(s), preserving ${safety.remainingReferencingAppIds.joinToString(", ")}), ")
+                append("or delete it everywhere.")
             }
         } else {
             buildString {
-                append("Moves '${record.title}' (${record.assetType.label}) to Trash")
+                append("Permanently deletes '${record.title}' (${record.assetType.label}) from Cloudflare R2 / Firebase Storage, Firestore, and local cache")
                 if (translationIds.isNotEmpty()) {
-                    append(", ${translationIds.size} linked translation file/record(s)")
+                    append(", along with ${translationIds.size} linked translation record(s)")
                 }
                 if (record.linkedQuestionIds.isNotEmpty()) {
-                    append(", ${record.linkedQuestionIds.size} linked MCQ(s) from this batch only")
+                    append(" and ${record.linkedQuestionIds.size} linked MCQ(s)")
                 }
                 if (cacheKeys.isNotEmpty()) {
-                    append(", and cached URL translation segments")
+                    append(" and cached URL translation segments")
                 }
-                append(". The file can be restored later; unrelated files, MCQs, and $otherAppsCount exam app(s) stay untouched.")
+                append(". This cannot be undone. Unrelated files and $otherAppsCount other exam app(s) stay untouched.")
             }
         }
         return SynchronizedDeletionPlan(

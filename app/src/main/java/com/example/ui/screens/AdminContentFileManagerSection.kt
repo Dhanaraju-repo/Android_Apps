@@ -75,6 +75,8 @@ fun AdminContentFileManagerSection(
     var showAuditLogDialog by remember { mutableStateOf(false) }
     var pendingDeletePlan by remember { mutableStateOf<SynchronizedDeletionPlan?>(null) }
     var isDeleting by remember { mutableStateOf(false) }
+    var deleteError by remember { mutableStateOf<String?>(null) }
+    var isRefreshing by remember { mutableStateOf(false) }
     var lastSyncMessage by remember { mutableStateOf<String?>(null) }
 
     val revision = ContentFileRegistryEngine.registryRevision.intValue
@@ -178,22 +180,50 @@ fun AdminContentFileManagerSection(
                                 color = Color(0xFF312E81)
                             )
                             Text(
-                                text = "${filteredRecords.distinctBy { it.fileId }.size} unique files • Stats counted once per source file",
+                                text = "${filteredRecords.distinctBy { it.fileId }.size} active files • Permanently deleted items excluded",
                                 fontSize = 11.sp,
                                 color = Color(0xFF4338CA)
                             )
                         }
                     }
 
-                    TextButton(
-                        onClick = { showAuditLogDialog = true },
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("view_audit_logs_button")
-                    ) {
-                        Icon(Icons.Default.History, contentDescription = "View audit logs", modifier = Modifier.size(16.dp), tint = Color(0xFF4338CA))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Audit (${auditLogs.size})", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4338CA))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = {
+                                if (!isRefreshing) {
+                                    isRefreshing = true
+                                    scope.launch {
+                                        val msg = try {
+                                            AdminContentLifecycleService.syncActiveContentAndCleanup(filterAppId)
+                                        } catch (error: Exception) {
+                                            "Refresh warning: ${error.message ?: "Could not sync active files."}"
+                                        }
+                                        lastSyncMessage = msg
+                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                        isRefreshing = false
+                                    }
+                                }
+                            },
+                            enabled = !isRefreshing,
+                            modifier = Modifier.testTag("file_manager_refresh_button")
+                        ) {
+                            Icon(
+                                Icons.Default.Refresh,
+                                contentDescription = "Refresh active files",
+                                tint = Color(0xFF4338CA),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        TextButton(
+                            onClick = { showAuditLogDialog = true },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("view_audit_logs_button")
+                        ) {
+                            Icon(Icons.Default.History, contentDescription = "View audit logs", modifier = Modifier.size(16.dp), tint = Color(0xFF4338CA))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Audit (${auditLogs.size})", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4338CA))
+                        }
                     }
                 }
 
@@ -711,25 +741,87 @@ fun AdminContentFileManagerSection(
         )
     }
 
-    // Reference-Safe Synchronized Deletion Dialog
+    // Permanent Deletion Dialog (with explicit scope confirmation for files shared across apps)
     pendingDeletePlan?.let { plan ->
-        val isDetachOnly = plan.deletionMode == SynchronizedDeletionMode.DETACH_SHARED_REFERENCE
+        val isShared = plan.deletionMode == SynchronizedDeletionMode.DETACH_SHARED_REFERENCE
+
+        fun executePermanentDelete(deleteSharedEverywhere: Boolean) {
+            isDeleting = true
+            deleteError = null
+            scope.launch {
+                try {
+                    val (fileType, resourceId) = when (plan.targetFile.assetType) {
+                        ManagedContentAssetType.JSON_PACKAGE -> "JSON" to
+                            plan.targetFile.importBatchId.ifBlank {
+                                plan.targetFile.fileId.substringAfterLast('_')
+                            }
+                        ManagedContentAssetType.PDF_DOCUMENT -> "PDF" to
+                            plan.targetFile.linkedPdfId.ifBlank {
+                                plan.targetFile.fileId.removePrefix("file_pdf_")
+                            }
+                        ManagedContentAssetType.SYLLABUS_URL -> "SYLLABUS_URL" to
+                            plan.targetFile.linkedUrlId.ifBlank {
+                                plan.targetFile.fileId.removePrefix("file_url_")
+                            }
+                        ManagedContentAssetType.CA_EXTERNAL_URL -> "CA_EXTERNAL_URL" to
+                            plan.targetFile.linkedUrlId.ifBlank {
+                                plan.targetFile.fileId.removePrefix("file_ca_url_")
+                            }
+                        ManagedContentAssetType.CA_ARTICLE -> "CA_ARTICLE" to
+                            plan.targetFile.linkedArticleId.ifBlank {
+                                plan.targetFile.fileId.removePrefix("file_ca_")
+                            }
+                        ManagedContentAssetType.CA_PDF_DOCUMENT ->
+                            throw IllegalStateException(
+                                "Current Affairs PDFs must be deleted through their owning editor."
+                            )
+                    }
+                    val result = AdminContentLifecycleService.permanentlyDeleteFile(
+                        appId = plan.targetFile.category.appId,
+                        fileType = fileType,
+                        resourceId = resourceId,
+                        deleteSharedEverywhere = deleteSharedEverywhere
+                    )
+                    val msg = if (result.detachedSharedReferenceOnly) {
+                        "Detached '${plan.targetFile.title}' from ${plan.targetFile.category.appId}. Other apps preserved."
+                    } else {
+                        "Permanently deleted '${plan.targetFile.title}' (${result.deletedQuestionCount} linked MCQ(s) removed)."
+                    }
+                    lastSyncMessage = msg
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    deleteError = null
+                    pendingDeletePlan = null
+                } catch (error: Exception) {
+                    val message = error.message ?: "Permanent deletion failed. Please retry."
+                    deleteError = message
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                } finally {
+                    isDeleting = false
+                }
+            }
+        }
+
         AlertDialog(
-            onDismissRequest = { if (!isDeleting) pendingDeletePlan = null },
-            containerColor = if (isDetachOnly) Color(0xFFE0F2FE) else Color(0xFFFFECEF),
+            onDismissRequest = {
+                if (!isDeleting) {
+                    deleteError = null
+                    pendingDeletePlan = null
+                }
+            },
+            containerColor = if (isShared) Color(0xFFE0F2FE) else Color(0xFFFFECEF),
             title = {
                 Text(
-                    text = if (isDetachOnly) "Move Shared Reference to Trash?" else "Move File to Trash?",
+                    text = if (isShared) "Delete Shared File — Choose Scope" else "Delete File Permanently?",
                     fontWeight = FontWeight.Bold,
-                    color = if (isDetachOnly) Color(0xFF0C4A6E) else Color(0xFF9F1239)
+                    color = if (isShared) Color(0xFF0C4A6E) else Color(0xFF9F1239)
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(plan.summary, fontSize = 12.sp, color = Color(0xFF1E293B))
-                    if (isDetachOnly) {
+                    if (isShared) {
                         Text(
-                            "Remaining referencing apps (${plan.remainingReferencingAppIds.size}): ${plan.remainingReferencingAppIds.joinToString(", ")}",
+                            "Other referencing apps (${plan.remainingReferencingAppIds.size}): ${plan.remainingReferencingAppIds.joinToString(", ")}",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF0369A1)
@@ -741,75 +833,68 @@ fun AdminContentFileManagerSection(
                             color = Color(0xFF881337)
                         )
                     }
+                    deleteError?.let { errMsg ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFFFEE2E2),
+                            border = BorderStroke(1.dp, Color(0xFFEF4444))
+                        ) {
+                            Text(
+                                text = "Error: $errMsg",
+                                fontSize = 11.sp,
+                                color = Color(0xFF991B1B),
+                                modifier = Modifier.padding(8.dp)
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        isDeleting = true
-                        scope.launch {
-                            val resultMessage = try {
-                                val (fileType, resourceId) = when (plan.targetFile.assetType) {
-                                    ManagedContentAssetType.JSON_PACKAGE -> "JSON" to
-                                        plan.targetFile.importBatchId.ifBlank {
-                                            plan.targetFile.fileId.substringAfterLast('_')
-                                        }
-                                    ManagedContentAssetType.PDF_DOCUMENT -> "PDF" to
-                                        plan.targetFile.linkedPdfId.ifBlank {
-                                            plan.targetFile.fileId.removePrefix("file_pdf_")
-                                        }
-                                    ManagedContentAssetType.SYLLABUS_URL -> "SYLLABUS_URL" to
-                                        plan.targetFile.linkedUrlId.ifBlank {
-                                            plan.targetFile.fileId.removePrefix("file_url_")
-                                        }
-                                    ManagedContentAssetType.CA_EXTERNAL_URL -> "CA_EXTERNAL_URL" to
-                                        plan.targetFile.linkedUrlId.ifBlank {
-                                            plan.targetFile.fileId.removePrefix("file_ca_url_")
-                                        }
-                                    ManagedContentAssetType.CA_ARTICLE -> "CA_ARTICLE" to
-                                        plan.targetFile.linkedArticleId.ifBlank {
-                                            plan.targetFile.fileId.removePrefix("file_ca_")
-                                        }
-                                    ManagedContentAssetType.CA_PDF_DOCUMENT ->
-                                        throw IllegalStateException(
-                                            "Current Affairs PDFs must be moved through their owning editor."
-                                        )
-                                }
-                                AdminContentLifecycleService.moveFileToTrash(
-                                    appId = plan.targetFile.category.appId,
-                                    fileType = fileType,
-                                    resourceId = resourceId
-                                )
-                                "Moved '${plan.targetFile.title}' to Trash."
-                            } catch (error: Exception) {
-                                error.message ?: "The file could not be moved to Trash."
-                            }
-                            lastSyncMessage = resultMessage
-                            Toast.makeText(context, resultMessage, Toast.LENGTH_LONG).show()
-                            isDeleting = false
-                            pendingDeletePlan = null
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (isShared) {
+                        OutlinedButton(
+                            onClick = { executePermanentDelete(deleteSharedEverywhere = true) },
+                            enabled = !isDeleting,
+                            border = BorderStroke(1.dp, Color(0xFFBE123C)),
+                            modifier = Modifier.testTag("confirm_delete_everywhere_btn")
+                        ) {
+                            Text(
+                                text = "Delete All",
+                                color = Color(0xFFBE123C),
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
-                    },
-                    enabled = !isDeleting,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isDetachOnly) Color(0xFF0284C7) else Color(0xFFBE123C)
-                    ),
-                    modifier = Modifier.testTag("confirm_synchronized_delete_btn")
-                ) {
-                    Text(
-                        text = when {
-                            isDeleting && isDetachOnly -> "Moving..."
-                            isDeleting -> "Deleting..."
-                            isDetachOnly -> "Move App Reference to Trash"
-                            else -> "Move to Trash"
-                        },
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                    }
+                    Button(
+                        onClick = { executePermanentDelete(deleteSharedEverywhere = false) },
+                        enabled = !isDeleting,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isShared) Color(0xFF0284C7) else Color(0xFFBE123C)
+                        ),
+                        modifier = Modifier.testTag("confirm_synchronized_delete_btn")
+                    ) {
+                        Text(
+                            text = when {
+                                isDeleting -> "Deleting..."
+                                deleteError != null -> "Retry Delete"
+                                isShared -> "Detach This App"
+                                else -> "Delete Permanently"
+                            },
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             },
             dismissButton = {
-                TextButton(enabled = !isDeleting, onClick = { pendingDeletePlan = null }) {
+                TextButton(
+                    enabled = !isDeleting,
+                    onClick = {
+                        deleteError = null
+                        pendingDeletePlan = null
+                    }
+                ) {
                     Text("Cancel", maxLines = 1, softWrap = false)
                 }
             }
@@ -1050,10 +1135,10 @@ private fun ContentFileItemCard(
                         .heightIn(min = 48.dp)
                         .testTag("delete_file_${record.fileId}")
                 ) {
-                    Icon(Icons.Default.DeleteForever, contentDescription = "Synchronized delete", tint = Color(0xFFBE123C), modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.DeleteForever, contentDescription = "Permanently delete", tint = Color(0xFFBE123C), modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (record.isSharedAcrossApps) "Detach Ref" else "Sync Delete",
+                        text = if (record.isSharedAcrossApps) "Detach" else "Delete",
                         color = Color(0xFFBE123C),
                         fontSize = 11.5.sp,
                         maxLines = 1,

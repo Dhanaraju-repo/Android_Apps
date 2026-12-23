@@ -341,93 +341,124 @@ fun SavedQuestionsScreen(
         }
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = {
-                        Column {
+                val savedTheme = com.example.ui.components.PremiumHeaderThemes.SavedQuestions
+                com.example.ui.components.PremiumPastelHeaderSurface(
+                    theme = savedTheme,
+                    modifier = Modifier.testTag("saved_questions_top_bar")
+                ) {
+                    TopAppBar(
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        title = {
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = savedTheme.buttonBgColor,
+                                        border = BorderStroke(1.dp, savedTheme.buttonBorderColor),
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Default.Bookmark,
+                                                contentDescription = null,
+                                                tint = savedTheme.accentColor,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Revision Hub",
+                                        color = savedTheme.inkColor,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 17.5.sp,
+                                        letterSpacing = (-0.3).sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Text(
+                                    text = "${savedQuestions.size} Bookmarked • 100% Offline Ready",
+                                    color = savedTheme.subtitleColor,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        },
+                        navigationIcon = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = LuxuryTheme.AccentAmberLight,
-                                    border = BorderStroke(1.dp, LuxuryTheme.AccentAmberBorder),
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.Bookmark,
-                                            contentDescription = null,
-                                            tint = LuxuryTheme.AccentAmber,
-                                            modifier = Modifier.size(16.dp)
-                                        )
+                                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = savedTheme.buttonBgColor,
+                                        border = BorderStroke(1.dp, savedTheme.buttonBorderColor),
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                                contentDescription = "Back",
+                                                tint = savedTheme.inkColor,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = " Revision Hub",
-                                    color = LuxuryTheme.TextPrimary,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 18.sp,
-                                    letterSpacing = (-0.3).sp
-                                )
+                                IconButton(onClick = onNavigateToHome, modifier = Modifier.size(48.dp)) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = savedTheme.buttonBgColor,
+                                        border = BorderStroke(1.dp, savedTheme.buttonBorderColor),
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Default.Home,
+                                                contentDescription = "Home",
+                                                tint = savedTheme.accentColor,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                            Text(
-                                text = "${savedQuestions.size} Bookmarked Questions • 100% Offline Ready",
-                                color = LuxuryTheme.AccentEmerald,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = onBack) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Back",
-                                    tint = LuxuryTheme.TextPrimary
-                                )
-                            }
-                            IconButton(onClick = onNavigateToHome) {
-                                Icon(
-                                    imageVector = Icons.Default.Home,
-                                    contentDescription = "Home",
-                                    tint = LuxuryTheme.AccentEmerald
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        Surface(
-                            onClick = {
-                                viewMode = if (viewMode == "hierarchy") "flat" else "hierarchy"
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (viewMode == "hierarchy") LuxuryTheme.AccentEmerald else LuxuryTheme.CardBg,
-                            border = BorderStroke(1.dp, if (viewMode == "hierarchy") LuxuryTheme.AccentEmerald else LuxuryTheme.CardBorder),
-                            shadowElevation = 1.dp,
-                            modifier = Modifier.padding(end = 12.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        },
+                        actions = {
+                            Surface(
+                                onClick = {
+                                    viewMode = if (viewMode == "hierarchy") "flat" else "hierarchy"
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (viewMode == "hierarchy") savedTheme.accentColor else savedTheme.buttonBgColor,
+                                border = BorderStroke(1.dp, if (viewMode == "hierarchy") savedTheme.accentColor else savedTheme.buttonBorderColor),
+                                shadowElevation = 1.dp,
+                                modifier = Modifier.padding(end = 10.dp)
                             ) {
-                                Icon(
-                                    imageVector = if (viewMode == "hierarchy") Icons.Default.AccountTree else Icons.Default.List,
-                                    contentDescription = null,
-                                    tint = if (viewMode == "hierarchy") Color.White else LuxuryTheme.AccentEmerald,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = if (viewMode == "hierarchy") "Grouped" else "Flat List",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (viewMode == "hierarchy") Color.White else LuxuryTheme.AccentEmerald
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (viewMode == "hierarchy") Icons.Default.AccountTree else Icons.Default.List,
+                                        contentDescription = null,
+                                        tint = if (viewMode == "hierarchy") Color.White else savedTheme.accentColor,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = if (viewMode == "hierarchy") "Grouped" else "Flat List",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (viewMode == "hierarchy") Color.White else savedTheme.accentColor
+                                    )
+                                }
                             }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = LuxuryTheme.ScreenBg)
-                )
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                    )
+                }
             },
             bottomBar = {
                 if (filteredQuestions.isNotEmpty()) {

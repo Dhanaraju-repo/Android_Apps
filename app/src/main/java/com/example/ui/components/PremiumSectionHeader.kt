@@ -42,55 +42,204 @@ fun PremiumSectionHeader(
     onBack: () -> Unit,
     onNavigateToHome: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    headerTheme: PremiumHeaderTheme? = null,
+    useOriginalMinimalHeader: Boolean = false,
     rightAction: (@Composable () -> Unit)? = null
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 8.dp)
-            .premiumTargetAnimation(
-                target = com.example.model.AnimatableTarget.TOP_APP_BAR_HEADER,
-                index = 0
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        // Navigation Action Buttons: Back (Previous screen) + Direct Home Shortcut
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+    if (useOriginalMinimalHeader) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .statusBarsPadding(),
+            contentAlignment = Alignment.Center
         ) {
-            // 1. Back Action: Return to immediately previous content screen
-            PremiumBackButton(onClick = onBack)
-
-            // 2. Direct Home Shortcut
-            if (onNavigateToHome != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = Color.White,
-                    shadowElevation = 2.dp,
-                    border = BorderStroke(1.dp, Color(0xFFDBEAFE)),
-                    modifier = Modifier
-                        .size(40.dp)
-                        .premiumPress(target = com.example.model.AnimatableTarget.BUTTONS_CTAS) {
-                            onNavigateToHome()
-                        }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 1260.dp)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .premiumTargetAnimation(
+                        target = com.example.model.AnimatableTarget.TOP_APP_BAR_HEADER,
+                        index = 0
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Home,
-                            contentDescription = "Go to Home",
-                            tint = Color(0xFF2563EB),
-                            modifier = Modifier.size(20.dp)
-                        )
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White,
+                        shadowElevation = 2.dp,
+                        border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .size(40.dp)
+                            .testTag("premium_section_back_button")
+                            .premiumPress(target = com.example.model.AnimatableTarget.BUTTONS_CTAS) {
+                                onBack()
+                            }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    if (onNavigateToHome != null) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White,
+                            shadowElevation = 2.dp,
+                            border = BorderStroke(1.dp, Color(0xFFDBEAFE)),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .size(40.dp)
+                                .testTag("premium_section_home_button")
+                                .premiumPress(target = com.example.model.AnimatableTarget.BUTTONS_CTAS) {
+                                    onNavigateToHome()
+                                }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Home,
+                                    contentDescription = "Go to Home",
+                                    tint = Color(0xFF2563EB),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (rightAction != null) {
+                    Box(contentAlignment = Alignment.CenterEnd) {
+                        rightAction()
                     }
                 }
             }
         }
+        return
+    }
 
-        if (rightAction != null) {
-            rightAction()
+    val theme = headerTheme ?: when (level) {
+        HeaderLevel.SUBJECT -> PremiumHeaderThemes.SubjectUnits
+        HeaderLevel.UNIT -> PremiumHeaderThemes.UnitTopics
+        HeaderLevel.TOPIC -> PremiumHeaderThemes.TopicSets
+        HeaderLevel.SET -> PremiumHeaderThemes.SetSubtopics
+        HeaderLevel.SUBTOPIC -> PremiumHeaderThemes.SubtopicDetail
+    }
+    val levelEyebrow = when (level) {
+        HeaderLevel.SUBJECT -> "SUBJECT"
+        HeaderLevel.UNIT -> "UNIT"
+        HeaderLevel.TOPIC -> "TOPIC"
+        HeaderLevel.SET -> "SET"
+        HeaderLevel.SUBTOPIC -> "SUBTOPIC"
+    }
+
+    PremiumPastelHeaderSurface(
+        theme = theme,
+        modifier = modifier.testTag("premium_section_header_${level.name.lowercase()}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .premiumTargetAnimation(
+                    target = com.example.model.AnimatableTarget.TOP_APP_BAR_HEADER,
+                    index = 0
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Left: Back & Home navigation pills
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = theme.buttonBgColor,
+                    shadowElevation = 1.dp,
+                    border = BorderStroke(1.dp, theme.buttonBorderColor),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(40.dp)
+                        .testTag("premium_section_back_button")
+                        .premiumPress(target = com.example.model.AnimatableTarget.BUTTONS_CTAS) {
+                            onBack()
+                        }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = theme.inkColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                if (onNavigateToHome != null) {
+                    Surface(
+                        shape = CircleShape,
+                        color = theme.buttonBgColor,
+                        shadowElevation = 1.dp,
+                        border = BorderStroke(1.dp, theme.buttonBorderColor),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .size(40.dp)
+                            .testTag("premium_section_home_button")
+                            .premiumPress(target = com.example.model.AnimatableTarget.BUTTONS_CTAS) {
+                                onNavigateToHome()
+                            }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Home,
+                                contentDescription = "Go to Home",
+                                tint = theme.accentColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Center: Level eyebrow & section title
+            if (title.isNotBlank()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = levelEyebrow,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.1.sp,
+                        color = theme.accentColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = title,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = theme.inkColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
+            }
+
+            if (rightAction != null) {
+                rightAction()
+            }
         }
     }
 }

@@ -6,15 +6,11 @@ import android.util.Log
 import com.example.data.SampleData
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.storage.StorageException
-import com.google.firebase.storage.StorageMetadata
-import com.google.firebase.storage.StorageReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -24,31 +20,17 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
 
-data class AdminTrashEntry(
-    val id: String,
-    val appId: String,
-    val fileType: String,
-    val fileName: String,
-    val title: String,
-    val subjectId: String,
-    val subjectName: String,
-    val unitId: String,
-    val unitName: String,
-    val topicId: String,
-    val topicName: String,
-    val fileSizeBytes: Long,
-    val deletedAtMs: Long,
-    val cleanupPending: Boolean
-) {
-    val destinationLabel: String
-        get() = listOf(subjectName, unitName, topicName)
-            .filter { it.isNotBlank() }
-            .joinToString(" → ")
-}
+data class SharedReferenceInfo(
+    val isSharedAcrossApps: Boolean,
+    val otherAppIds: List<String>
+)
 
-data class AdminTrashPage(
-    val entries: List<AdminTrashEntry>,
-    val nextCursor: String?
+data class PermanentDeleteResult(
+    val resourceId: String,
+    val deletedStoragePaths: List<String>,
+    val deletedQuestionCount: Int,
+    val detachedSharedReferenceOnly: Boolean,
+    val storageCleanupWarnings: List<String> = emptyList()
 )
 
 data class JsonPackagePublication(
@@ -82,15 +64,17 @@ data class ActiveJsonPackage(
 /**
  * Spark-native Single-Admin Content Lifecycle Service.
  *
- * Replaces Blaze-only Cloud Functions callables with direct client SDK operations against
- * Firestore (`FirebaseSyncManager.firestore`) and Firebase Storage (`FirebaseSyncManager.storage`),
+ * Performs direct client SDK operations against Firestore (`FirebaseSyncManager.firestore`),
+ * Firebase Storage (`FirebaseSyncManager.storage`), and Cloudflare R2 (`CloudflareR2Client`),
  * gated by [AdminFirebaseAuthManager.requireAuthorizedCloudAdmin] and enforced server-side by
  * deployment Security Rules (`authorizedAdminUid()`).
+ *
+ * Deletions are PERMANENT (no Trash or Recycle Bin staging).
  */
 object AdminContentLifecycleService {
     private const val TAG = "AdminContentLifecycle"
     private const val MAX_JSON_PACKAGE_BYTES = 50L * 1024L * 1024L
-    private const val MAX_TRASH_PAGE_SIZE = 50
+    private const val STORAGE_DELETE_MAX_ATTEMPTS = 3
     private val ALLOWED_MULTI_APP_CONTENT_TYPES = setOf(
         "POSTER",
         "WALLPAPER",
@@ -99,7 +83,7 @@ object AdminContentLifecycleService {
         "SYLLABUS_SUBJECT",
         "MONTHLY_CURRENT_AFFAIRS"
     )
-    private val METADATA_ONLY_TRASH_TYPES = setOf(
+    private val METADATA_ONLY_FILE_TYPES = setOf(
         "SYLLABUS_URL",
         "CA_EXTERNAL_URL",
         "CA_ARTICLE"
@@ -173,63 +157,34 @@ object AdminContentLifecycleService {
         return "pkg_${SyllabusJsonParser.calculateHash(scope).take(40)}"
     }
 
-    suspend fun listTrash(
+    suspend fun inspectSharedReference(
         appId: String,
-        search: String = "",
-        cursor: String? = null,
-        pageSize: Int = 25
-    ): AdminTrashPage = withContext(Dispatchers.IO) {
+        fileType: String,
+        resourceId: String
+    ): SharedReferenceInfo = withContext(Dispatchers.IO) {
         val (cleanAppId, _) = requireAuthorizedScope(appId)
-        val clampedSize = pageSize.coerceIn(1, MAX_TRASH_PAGE_SIZE)
-        val normalizedSearch = search.trim().lowercase().take(80)
-        val trashCol = FirebaseSyncManager.firestore
-            .collection("apps")
-            .document(cleanAppId)
-            .collection("trash")
-
-        var query: Query = if (normalizedSearch.isNotBlank()) {
-            trashCol.orderBy("fileNameLower")
-                .startAt(normalizedSearch)
-                .endAt("$normalizedSearch\uf8ff")
-        } else {
-            trashCol.orderBy("deletedAtMs", Query.Direction.DESCENDING)
+        val normalizedType = fileType.trim().uppercase()
+        if (normalizedType != "JSON") {
+            return@withContext SharedReferenceInfo(false, emptyList())
         }
-
-        val cleanCursor = cursor?.trim()?.takeIf { it.isNotBlank() }
-        if (cleanCursor != null) {
-            val cursorId = cleanId(cleanCursor, "cursor")
-            val cursorSnap = trashCol.document(cursorId).get().await()
-            if (cursorSnap.exists()) {
-                query = query.startAfter(cursorSnap)
-            }
+        val cleanResourceId = cleanId(resourceId, "resourceId")
+        val db = FirebaseSyncManager.firestore
+        val appSnap = db.collection("apps").document(cleanAppId)
+            .collection("json_upload_packages").document(cleanResourceId).get().await()
+        val rootSnap = db.collection("json_upload_packages").document(cleanResourceId).get().await()
+        val storagePath = (appSnap.getString("storagePath") ?: rootSnap.getString("storagePath")).orEmpty()
+        if (storagePath.isBlank()) {
+            return@withContext SharedReferenceInfo(false, emptyList())
         }
-
-        val snapshot = query.limit((clampedSize + 1).toLong()).get().await()
-        val hasMore = snapshot.documents.size > clampedSize
-        val pageDocs = snapshot.documents.take(clampedSize)
-        AdminTrashPage(
-            entries = pageDocs.mapNotNull { doc ->
-                val data = doc.data ?: return@mapNotNull null
-                if (data.stringValue("appId") != cleanAppId) return@mapNotNull null
-                AdminTrashEntry(
-                    id = doc.id,
-                    appId = data.stringValue("appId"),
-                    fileType = data.stringValue("fileType"),
-                    fileName = data.stringValue("fileName"),
-                    title = data.stringValue("title"),
-                    subjectId = data.stringValue("subjectId"),
-                    subjectName = data.stringValue("subjectName"),
-                    unitId = data.stringValue("unitId"),
-                    unitName = data.stringValue("unitName"),
-                    topicId = data.stringValue("topicId"),
-                    topicName = data.stringValue("topicName"),
-                    fileSizeBytes = data.longValue("fileSizeBytes"),
-                    deletedAtMs = data.longValue("deletedAtMs"),
-                    cleanupPending = data["cleanupPending"] == true
-                )
-            },
-            nextCursor = if (hasMore && pageDocs.isNotEmpty()) pageDocs.last().id else null
-        )
+        val otherApps = db.collection("json_upload_packages")
+            .whereEqualTo("storagePath", storagePath)
+            .get()
+            .await()
+            .documents
+            .map { TenantAuthManager.normalizeInternalAppId(it.getString("appId").orEmpty()) }
+            .filter { it.isNotBlank() && !it.equals(cleanAppId, ignoreCase = true) }
+            .distinct()
+        SharedReferenceInfo(isSharedAcrossApps = otherApps.isNotEmpty(), otherAppIds = otherApps)
     }
 
     suspend fun getActiveJsonPackage(
@@ -276,11 +231,20 @@ object AdminContentLifecycleService {
         )
     }
 
-    suspend fun moveFileToTrash(
+    /**
+     * Permanently deletes a file from its actual storage location (Cloudflare R2 + Firebase Storage),
+     * Firestore metadata and linked questions, Room local cache, and in-memory registries.
+     *
+     * No Trash or Recycle Bin copy is ever created.
+     * For files shared across multiple apps, set [deleteSharedEverywhere] = false to detach only
+     * this app's reference while preserving other apps' active content, or true to delete everywhere.
+     */
+    suspend fun permanentlyDeleteFile(
         appId: String,
         fileType: String,
-        resourceId: String
-    ): String = withContext(Dispatchers.IO) {
+        resourceId: String,
+        deleteSharedEverywhere: Boolean = false
+    ): PermanentDeleteResult = withContext(Dispatchers.IO) {
         val (cleanAppId, tenantId) = requireAuthorizedScope(appId)
         val normalizedType = fileType.trim().uppercase()
         val cleanResourceId = cleanId(resourceId, "resourceId")
@@ -292,623 +256,415 @@ object AdminContentLifecycleService {
         val allExistingRecords = snapshots.mapIndexedNotNull { index, snap ->
             if (snap.exists()) refs[index].path to (snap.data ?: emptyMap<String, Any>()) else null
         }
-        if (allExistingRecords.isEmpty()) {
+
+        val isMetadataOnly = normalizedType in METADATA_ONLY_FILE_TYPES
+        val primary = allExistingRecords.firstOrNull { it.first.startsWith("apps/$cleanAppId/") }
+            ?: allExistingRecords.firstOrNull()
+        val source = primary?.second ?: emptyMap()
+
+        if (allExistingRecords.isNotEmpty()) {
+            val sourceAppId = source.stringValue("appId")
+            if (sourceAppId.isNotBlank() &&
+                sourceAppId != cleanAppId &&
+                !(isMetadataOnly && sourceAppId.equals("ALL", ignoreCase = true))
+            ) {
+                throw SecurityException("The file reference belongs to a different app.")
+            }
+            val sourceTenant = source.stringValue("firebaseAuthTenantId").ifBlank { source.stringValue("tenantId") }
+            if (sourceTenant.isNotBlank() && sourceTenant != tenantId) {
+                throw SecurityException("Cross-tenant permanent file deletion rejected.")
+            }
+        } else if (normalizedType != "PDF" && normalizedType != "JSON" && !isMetadataOnly) {
             throw NoSuchElementException("The file reference '$cleanResourceId' was not found.")
         }
-        val primary = allExistingRecords.firstOrNull { it.first.startsWith("apps/$cleanAppId/") }
-            ?: allExistingRecords.first()
-        val source = primary.second
-        val sourceAppId = source.stringValue("appId")
-        val isMetadataOnly = normalizedType in METADATA_ONLY_TRASH_TYPES
-        if (sourceAppId != cleanAppId &&
-            !(isMetadataOnly && sourceAppId.equals("ALL", ignoreCase = true))
-        ) {
-            throw SecurityException("The file reference belongs to a different app.")
+
+        val rawStoragePath = source.stringValue("storagePath")
+        val storagePath = if (isMetadataOnly || rawStoragePath.isBlank()) "" else {
+            validateObjectPath(rawStoragePath, cleanAppId, normalizedType)
         }
-        val sourceTenant = source.stringValue("firebaseAuthTenantId").ifBlank { source.stringValue("tenantId") }
-        if (sourceTenant.isNotBlank() && sourceTenant != tenantId) {
-            throw SecurityException("Cross-tenant file operation rejected.")
-        }
-        val storagePath = if (isMetadataOnly) {
-            source.stringValue("storagePath")
-        } else {
-            validateObjectPath(source.stringValue("storagePath"), cleanAppId, normalizedType)
-        }
-        val sharedReferenceOnly = normalizedType == "JSON" && storagePath.isNotBlank() &&
+
+        // Detect cross-app references for shared JSON packages
+        val otherAppPackageDocs = if (normalizedType == "JSON" && storagePath.isNotBlank()) {
             db.collection("json_upload_packages")
                 .whereEqualTo("storagePath", storagePath)
                 .get()
                 .await()
                 .documents
-                .map { it.getString("appId").orEmpty() }
-                .any {
-                    it.isNotBlank() && !it.equals(cleanAppId, ignoreCase = true)
+                .filter { doc ->
+                    val docAppId = doc.getString("appId").orEmpty()
+                    docAppId.isNotBlank() && !docAppId.equals(cleanAppId, ignoreCase = true)
                 }
-        val refsToDelete = if (sharedReferenceOnly) {
-            refs.filter { it.path.startsWith("apps/$cleanAppId/") }
         } else {
-            refs
+            emptyList()
         }
-        val existingRecords = allExistingRecords.filter { (path, _) ->
-            refsToDelete.any { it.path == path }
-        }
-        if (existingRecords.isEmpty()) {
-            throw NoSuchElementException("The app-specific file reference '$cleanResourceId' was not found.")
-        }
-        val r2Bucket = if (normalizedType == "PDF") CloudflareR2Client.BUCKET_DOCUMENTS else CloudflareR2Client.BUCKET_CONTENT
-        val r2Meta = if (isMetadataOnly || storagePath.isBlank()) null else {
-            runCatching { CloudflareR2Client.getObjectMeta(r2Bucket, storagePath) }.getOrNull()
-        }
-        val isCloudflareObject = !isMetadataOnly && (r2Meta != null ||
-            source.stringValue("storageProvider").equals("cloudflare_r2", ignoreCase = true) ||
-            CloudflareR2Client.isCloudflareDocumentUrl(source.stringValue("pdfUrl")) ||
-            CloudflareR2Client.isCloudflareContentUrl(source.stringValue("contentCdnUrl")))
+        val otherAppIds = otherAppPackageDocs
+            .map { TenantAuthManager.normalizeInternalAppId(it.getString("appId").orEmpty()) }
+            .distinct()
 
-        val trashRef = db.collection("apps").document(cleanAppId).collection("trash").document()
+        val detachSharedOnly = otherAppIds.isNotEmpty() && !deleteSharedEverywhere
+        val r2Bucket = if (normalizedType == "PDF") {
+            CloudflareR2Client.BUCKET_DOCUMENTS
+        } else {
+            CloudflareR2Client.BUCKET_CONTENT
+        }
+
+        val deletedStoragePaths = mutableListOf<String>()
+        val storageWarnings = mutableListOf<String>()
+
+        // 1. Delete underlying Storage object FIRST (retryable up to 3x) unless detaching a shared ref only
+        if (!isMetadataOnly && !detachSharedOnly && storagePath.isNotBlank()) {
+            deleteStorageObjectFromBothProviders(r2Bucket, storage, storagePath, cleanAppId)
+            deletedStoragePaths += storagePath
+        }
+
+        // 2. Delete associated Firestore metadata docs
+        val refsToDelete = mutableListOf<DocumentReference>()
+        if (detachSharedOnly) {
+            refsToDelete += refs.filter { it.path.startsWith("apps/$cleanAppId/") }
+        } else {
+            refsToDelete += refs
+            if (deleteSharedEverywhere && otherAppPackageDocs.isNotEmpty()) {
+                otherAppPackageDocs.forEach { otherDoc ->
+                    refsToDelete += otherDoc.reference
+                    val otherAppId = TenantAuthManager.normalizeInternalAppId(otherDoc.getString("appId").orEmpty())
+                    if (otherAppId.isNotBlank()) {
+                        refsToDelete += db.collection("apps").document(otherAppId)
+                            .collection("json_upload_packages").document(otherDoc.id)
+                    }
+                }
+            }
+        }
+
+        refsToDelete.distinctBy { it.path }.chunked(450).forEach { chunk ->
+            val batch = db.batch()
+            chunk.forEach { batch.delete(it) }
+            batch.commit().await()
+        }
+
+        // 3. Delete associated questions (Firestore + Room) & purge in-memory caches + tombstones
         val fileName = source.stringValue("fileName")
             .ifBlank { source.stringValue("originalFileName") }
             .ifBlank { source.stringValue("title") }
-            .ifBlank { File(storagePath).name }
-        val trashStoragePath = if (isMetadataOnly) "" else {
-            makeTrashStoragePath(cleanAppId, trashRef.id, fileName)
-        }
-        val trashedQuestionIds = if (normalizedType == "JSON") {
-            val questionIds = LinkedHashSet<String>()
-            try {
-                val batchSnap = db.collection("apps").document(cleanAppId)
+            .ifBlank { if (storagePath.isNotBlank()) File(storagePath).name else "" }
+
+        var deletedQuestionCount = 0
+        val appContext = SampleData.getAppContext()
+
+        if (normalizedType == "JSON") {
+            val targetApps = if (deleteSharedEverywhere) (listOf(cleanAppId) + otherAppIds).distinct() else listOf(cleanAppId)
+            for (targetApp in targetApps) {
+                val qIds = LinkedHashSet<String>()
+                db.collection("apps").document(targetApp)
                     .collection("questions")
                     .whereEqualTo("importBatchId", cleanResourceId)
                     .get()
                     .await()
-                batchSnap.documents.forEach { questionIds.add(it.id) }
+                    .documents.forEach { qIds.add(it.id) }
                 if (fileName.isNotBlank()) {
-                    val sourceSnap = db.collection("apps").document(cleanAppId)
+                    db.collection("apps").document(targetApp)
                         .collection("questions")
                         .whereEqualTo("source", fileName)
                         .get()
                         .await()
-                    sourceSnap.documents.forEach { questionIds.add(it.id) }
-                }
-            } catch (e: Exception) {
-                throw IllegalStateException(
-                    "Could not snapshot JSON questions before moving the file to Trash.",
-                    e
-                )
-            }
-            questionIds.toList()
-        } else {
-            emptyList()
-        }
-
-        var resolvedSizeBytes = source.longValue("fileSizeBytes")
-        var resolvedMd5Hash = ""
-
-        if (isMetadataOnly || sharedReferenceOnly) {
-            resolvedSizeBytes = source.longValue("fileSizeBytes")
-        } else if (isCloudflareObject && r2Meta != null) {
-            val copied = CloudflareR2Client.copyObject(r2Bucket, storagePath, trashStoragePath)
-            if (!copied) {
-                throw IllegalStateException("Failed to copy Cloudflare R2 file to Trash.")
-            }
-            if (resolvedSizeBytes <= 0L) resolvedSizeBytes = r2Meta.sizeBytes
-            resolvedMd5Hash = r2Meta.etag
-        } else if (isCloudflareObject && r2Meta == null) {
-            // R2 object already missing — proceed with metadata-only cleanup (idempotent)
-            android.util.Log.w(TAG, "R2 object missing at '$storagePath'; proceeding with metadata-only trash cleanup.")
-        } else {
-            val sourceRef = storage.reference.child(storagePath)
-            val sourceMeta = try {
-                sourceRef.metadata.await()
-            } catch (e: Exception) {
-                throw IllegalStateException("The referenced Storage file is missing or inaccessible at '$storagePath'.", e)
-            }
-            val trashStorageRef = storage.reference.child(trashStoragePath)
-            val destContentType = sourceMeta.contentType?.takeIf { it.isNotBlank() }
-                ?: if (normalizedType == "PDF") "application/pdf" else "application/json"
-            copyStorageObject(
-                sourceRef = sourceRef,
-                destRef = trashStorageRef,
-                contentType = destContentType,
-                appId = cleanAppId,
-                tenantId = tenantId
-            )
-            if (resolvedSizeBytes <= 0L) resolvedSizeBytes = sourceMeta.sizeBytes
-            resolvedMd5Hash = sourceMeta.md5Hash.orEmpty()
-        }
-
-        val destNames = resolveDestinationNames(
-            appId = cleanAppId,
-            subjectId = source.stringValue("subjectId"),
-            unitId = source.stringValue("unitId"),
-            topicId = source.stringValue("topicId")
-        )
-        val nowMs = System.currentTimeMillis()
-        val serializedOriginalRecords = existingRecords.map { (path, data) ->
-            mapOf("path" to path, "data" to data)
-        }
-        val trashRecord = hashMapOf<String, Any>(
-            "id" to trashRef.id,
-            "appId" to cleanAppId,
-            "tenantId" to tenantId,
-            "fileType" to normalizedType,
-            "fileName" to fileName,
-            "fileNameLower" to fileName.lowercase(),
-            "title" to source.stringValue("title").ifBlank { fileName },
-            "subjectId" to source.stringValue("subjectId"),
-            "subjectName" to source.stringValue("subjectName").ifBlank { destNames.first },
-            "unitId" to source.stringValue("unitId"),
-            "unitName" to source.stringValue("unitName").ifBlank { destNames.second },
-            "topicId" to source.stringValue("topicId"),
-            "topicName" to source.stringValue("topicName").ifBlank { destNames.third },
-            "fileSizeBytes" to resolvedSizeBytes,
-            "originalStoragePath" to storagePath,
-            "originalMd5Hash" to resolvedMd5Hash,
-            "trashStoragePath" to trashStoragePath,
-            "storageProvider" to if (isMetadataOnly) "metadata_only" else {
-                if (isCloudflareObject) "cloudflare_r2" else "firebase_storage"
-            },
-            "metadataOnly" to isMetadataOnly,
-            "sharedReferenceOnly" to sharedReferenceOnly,
-            "originalResourceId" to cleanResourceId,
-            "trashedQuestionIds" to trashedQuestionIds,
-            "originalRecords" to serializedOriginalRecords,
-            "deletedAt" to FieldValue.serverTimestamp(),
-            "deletedAtMs" to nowMs,
-            "cleanupPending" to false
-        )
-
-        try {
-            val batch = db.batch()
-            batch.set(trashRef, trashRecord)
-            refsToDelete.forEach { batch.delete(it) }
-            batch.commit().await()
-        } catch (e: Exception) {
-            try {
-                if (isMetadataOnly || sharedReferenceOnly) {
-                    Unit
-                } else if (isCloudflareObject) {
-                    CloudflareR2Client.deleteObject(r2Bucket, trashStoragePath)
-                } else {
-                    storage.reference.child(trashStoragePath).delete().await()
-                }
-            } catch (cleanupEx: Exception) {
-                Log.w(TAG, "Failed to clean up Trash copy after Firestore batch error", cleanupEx)
-            }
-            throw IllegalStateException("The file could not be moved to Trash: ${e.message}", e)
-        }
-
-        try {
-            if (isMetadataOnly || sharedReferenceOnly) {
-                Unit
-            } else if (isCloudflareObject) {
-                CloudflareR2Client.deleteObject(r2Bucket, storagePath)
-            } else {
-                storage.reference.child(storagePath).delete().await()
-            }
-        } catch (deleteEx: Exception) {
-            val rollback = db.batch()
-            existingRecords.forEach { (path, data) -> rollback.set(db.document(path), data) }
-            rollback.delete(trashRef)
-            try {
-                rollback.commit().await()
-                if (isCloudflareObject) {
-                    CloudflareR2Client.deleteObject(r2Bucket, trashStoragePath)
-                } else {
-                    storage.reference.child(trashStoragePath).delete().await()
-                }
-            } catch (rbEx: Exception) {
-                Log.e(TAG, "Trash move rollback failed; manual repair may be needed.", rbEx)
-            }
-            throw IllegalStateException("The original Storage object could not be removed during Trash move.", deleteEx)
-        }
-
-        if (normalizedType == "PDF") {
-            SampleData.removePdfDocumentFromLocalState(cleanResourceId)
-        } else if (normalizedType == "JSON") {
-            TranslationHierarchyInventoryEngine.purgeDeletedFileCascade(
-                appId = cleanAppId,
-                fileId = cleanResourceId,
-                fileName = fileName,
-                batchId = cleanResourceId,
-                context = SampleData.getAppContext()
-            )
-        } else when (normalizedType) {
-            "SYLLABUS_URL" -> {
-                SampleData.deleteWebUrlContent(cleanResourceId)
-                TranslationHierarchyInventoryEngine.purgeDeletedResourceIds(
-                    listOf(cleanResourceId),
-                    SampleData.getAppContext()
-                )
-            }
-            "CA_EXTERNAL_URL" -> {
-                UniversalCurrentAffairsManager.removeCurrentAffairsWebsiteUrl(
-                    cleanResourceId,
-                    SampleData.getAppContext()
-                )
-                TranslationHierarchyInventoryEngine.purgeDeletedResourceIds(
-                    listOf(cleanResourceId),
-                    SampleData.getAppContext()
-                )
-            }
-            "CA_ARTICLE" -> {
-                SampleData.deleteCurrentAffairLocalOnly(cleanResourceId)
-                TranslationHierarchyInventoryEngine.purgeDeletedResourceIds(
-                    listOf(cleanResourceId),
-                    SampleData.getAppContext()
-                )
-            }
-        }
-
-        trashRef.id
-    }
-
-    suspend fun restoreFromTrash(appId: String, trashId: String) {
-        withContext(Dispatchers.IO) {
-            val (cleanAppId, tenantId) = requireAuthorizedScope(appId)
-            val cleanTrashId = cleanId(trashId, "trashId")
-            val db = FirebaseSyncManager.firestore
-            val storage = FirebaseSyncManager.storage
-
-            val trashRef = db.collection("apps").document(cleanAppId)
-                .collection("trash").document(cleanTrashId)
-            val trashSnap = trashRef.get().await()
-            if (!trashSnap.exists()) {
-                throw NoSuchElementException("The Trash item no longer exists.")
-            }
-            val trash = trashSnap.data ?: emptyMap()
-            if (trash.stringValue("appId") != cleanAppId ||
-                trash.stringValue("tenantId") != tenantId
-            ) {
-                throw SecurityException("Cross-tenant Trash restore rejected.")
-            }
-
-            val fileType = trash.stringValue("fileType").uppercase()
-            val isMetadataOnly = trash["metadataOnly"] == true ||
-                fileType in METADATA_ONLY_TRASH_TYPES
-            val originalStoragePath = if (isMetadataOnly) {
-                trash.stringValue("originalStoragePath")
-            } else {
-                validateObjectPath(
-                    trash.stringValue("originalStoragePath"),
-                    cleanAppId,
-                    fileType
-                )
-            }
-            val trashStoragePath = if (isMetadataOnly) "" else {
-                cleanStoragePath(trash.stringValue("trashStoragePath"))
-            }
-            if (!isMetadataOnly && !trashStoragePath.startsWith("trash/$cleanAppId/$cleanTrashId/")) {
-                throw SecurityException("The Trash Storage object is outside the app scope.")
-            }
-
-            @Suppress("UNCHECKED_CAST")
-            val originalRecords = (trash["originalRecords"] as? List<*>)
-                ?.mapNotNull { it as? Map<String, Any?> }
-                ?: emptyList()
-            if (originalRecords.isEmpty() || originalRecords.any { rec ->
-                    !validateOriginalRecordPath(cleanAppId, rec["path"] as? String, fileType)
-                }
-            ) {
-                throw IllegalStateException("Original file references are incomplete or invalid.")
-            }
-
-            val recordRefs = originalRecords.map { db.document(it["path"].toString()) }
-            val currentSnaps = recordRefs.map { it.get().await() }
-            if (currentSnaps.any { it.exists() }) {
-                throw IllegalStateException("A file already occupies the original location. Move it to Trash before restoring this version.")
-            }
-
-            val r2Bucket = if (fileType == "PDF") CloudflareR2Client.BUCKET_DOCUMENTS else CloudflareR2Client.BUCKET_CONTENT
-            val isCloudflareTrash = !isMetadataOnly && (
-                trash.stringValue("storageProvider").equals("cloudflare_r2", ignoreCase = true) ||
-                    runCatching {
-                        CloudflareR2Client.getObjectMeta(r2Bucket, trashStoragePath) != null
-                    }.getOrDefault(false)
-                )
-
-            if (isMetadataOnly) {
-                Unit
-            } else if (isCloudflareTrash) {
-                val copied = CloudflareR2Client.copyObject(r2Bucket, trashStoragePath, originalStoragePath)
-                if (!copied) {
-                    throw IllegalStateException("Failed to restore Cloudflare R2 object from Trash.")
-                }
-            } else {
-                val destRef = storage.reference.child(originalStoragePath)
-                val trashStorageRef = storage.reference.child(trashStoragePath)
-                val destExistingMeta = try {
-                    destRef.metadata.await()
-                } catch (_: Exception) {
-                    null
-                }
-                if (destExistingMeta != null) {
-                    val cleanupPending = trash["cleanupPending"] == true
-                    val origMd5 = trash.stringValue("originalMd5Hash")
-                    if (!cleanupPending || origMd5.isBlank() || destExistingMeta.md5Hash != origMd5) {
-                        throw IllegalStateException("The original Storage path is already occupied.")
-                    }
-                } else {
-                    val destContentType = if (fileType == "PDF") "application/pdf" else "application/json"
-                    copyStorageObject(
-                        sourceRef = trashStorageRef,
-                        destRef = destRef,
-                        contentType = destContentType,
-                        appId = cleanAppId,
-                        tenantId = tenantId
-                    )
-                }
-            }
-
-            val batch = db.batch()
-            originalRecords.forEachIndexed { index, rec ->
-                @Suppress("UNCHECKED_CAST")
-                val dataMap = rec["data"] as? Map<String, Any?> ?: emptyMap()
-                batch.set(recordRefs[index], dataMap)
-            }
-            batch.delete(trashRef)
-            try {
-                batch.commit().await()
-                try {
-                    if (!isMetadataOnly && isCloudflareTrash) {
-                        CloudflareR2Client.deleteObject(r2Bucket, trashStoragePath)
-                    } else if (!isMetadataOnly) {
-                        storage.reference.child(trashStoragePath).delete().await()
-                    }
-                } catch (e: Exception) {
-                    Log.w(TAG, "Restored metadata but could not remove Trash storage object '$trashStoragePath'", e)
-                }
-                if (fileType == "JSON") {
-                    val origId = trash.stringValue("originalResourceId").ifBlank { trash.stringValue("id") }
-                    val restoredFileName = trash.stringValue("fileName").ifBlank { trash.stringValue("title") }
-                    val questionIds = (trash["trashedQuestionIds"] as? List<*>)
-                        ?.mapNotNull { it?.toString()?.takeIf(String::isNotBlank) }
-                        .orEmpty()
-                    ContentFileRegistryEngine.clearTombstonesForIds(
-                        (listOf(origId, restoredFileName) + questionIds).filter { it.isNotBlank() },
-                        SampleData.getAppContext()
-                    )
-                } else if (isMetadataOnly) {
-                    ContentFileRegistryEngine.clearTombstonesForIds(
-                        listOf(
-                            trash.stringValue("originalResourceId"),
-                            trash.stringValue("fileName"),
-                            trash.stringValue("title")
-                        ).filter { it.isNotBlank() },
-                        SampleData.getAppContext()
-                    )
-                }
-            } catch (e: Exception) {
-                val rollback = db.batch()
-                recordRefs.forEach { rollback.delete(it) }
-                rollback.set(trashRef, trash)
-                try {
-                    rollback.commit().await()
-                    if (!isMetadataOnly && isCloudflareTrash) {
-                        CloudflareR2Client.deleteObject(r2Bucket, originalStoragePath)
-                    } else if (!isMetadataOnly) {
-                        storage.reference.child(originalStoragePath).delete().await()
-                    }
-                } catch (rbEx: Exception) {
-                    Log.e(TAG, "Trash restore rollback failed; manual repair required.", rbEx)
-                }
-                throw IllegalStateException("The file could not be restored; its Trash entry was retained.", e)
-            }
-        }
-    }
-
-    suspend fun permanentlyDeleteFromTrash(appId: String, trashId: String, confirmationText: String) {
-        withContext(Dispatchers.IO) {
-            val (cleanAppId, tenantId) = requireAuthorizedScope(appId)
-            if (confirmationText != "DELETE") {
-                throw IllegalArgumentException("Explicit DELETE confirmation is required.")
-            }
-            val cleanTrashId = cleanId(trashId, "trashId")
-            val db = FirebaseSyncManager.firestore
-            val storage = FirebaseSyncManager.storage
-
-            val trashRef = db.collection("apps").document(cleanAppId)
-                .collection("trash").document(cleanTrashId)
-            val snapshot = trashRef.get().await()
-            if (!snapshot.exists()) return@withContext
-
-            val trash = snapshot.data ?: emptyMap()
-            if (trash.stringValue("appId") != cleanAppId ||
-                trash.stringValue("tenantId") != tenantId
-            ) {
-                throw SecurityException("Cross-tenant Trash purge rejected.")
-            }
-
-            trashRef.set(
-                mapOf(
-                    "purgeState" to "PURGING",
-                    "purgeStartedAt" to FieldValue.serverTimestamp()
-                ),
-                SetOptions.merge()
-            ).await()
-
-            val trashFileType = trash.stringValue("fileType").uppercase()
-            val r2Bucket = if (trashFileType == "PDF") CloudflareR2Client.BUCKET_DOCUMENTS else CloudflareR2Client.BUCKET_CONTENT
-            val isMetadataOnly = trash["metadataOnly"] == true ||
-                trashFileType in METADATA_ONLY_TRASH_TYPES
-            val sharedReferenceOnly = trash["sharedReferenceOnly"] == true
-            val trashStoragePath = if (isMetadataOnly) "" else {
-                cleanStoragePath(trash.stringValue("trashStoragePath"))
-            }
-            if (!isMetadataOnly && !trashStoragePath.startsWith("trash/$cleanAppId/$cleanTrashId/")) {
-                throw SecurityException("The Trash Storage object is outside the app scope.")
-            }
-            if (trashFileType != "JSON" && trashFileType != "PDF" && !isMetadataOnly) {
-                throw IllegalStateException("Unsupported Trash file type '$trashFileType'.")
-            }
-
-            if (!isMetadataOnly && !sharedReferenceOnly &&
-                trash["cleanupPending"] == true &&
-                trash.stringValue("originalStoragePath").isNotBlank()
-            ) {
-                val origPath = validateObjectPath(trash.stringValue("originalStoragePath"), cleanAppId, trashFileType)
-                val refs = resourceRefs(cleanAppId, trashFileType, trash.stringValue("id").ifBlank { cleanTrashId })
-                val (rootMatches, appMatches) = coroutineScope {
-                    val rootQuery = async { refs[0].parent.whereEqualTo("storagePath", origPath).limit(1).get().await() }
-                    val appQuery = async { refs[1].parent.whereEqualTo("storagePath", origPath).limit(1).get().await() }
-                    rootQuery.await() to appQuery.await()
-                }
-                if (!rootMatches.isEmpty || !appMatches.isEmpty) {
-                    throw IllegalStateException("The original Storage object is still referenced and cannot be purged.")
-                }
-                deleteStorageObjectFromBothProviders(r2Bucket, storage, origPath)
-            }
-
-            if (!isMetadataOnly) {
-                deleteStorageObjectFromBothProviders(r2Bucket, storage, trashStoragePath)
-            }
-
-            if (trashFileType == "JSON") {
-                val originalResourceId = trash.stringValue("originalResourceId")
-                    .ifBlank { trash.stringValue("id") }
-                    .ifBlank { cleanTrashId }
-                val deletedFileName = trash.stringValue("fileName")
-                    .ifBlank { trash.stringValue("title") }
-
-                val firestoreQuestionIds = LinkedHashSet<String>()
-                try {
-                    val batchSnap = db.collection("apps").document(cleanAppId)
-                        .collection("questions")
-                        .whereEqualTo("importBatchId", originalResourceId)
-                        .get()
-                        .await()
-                    batchSnap.documents.forEach { firestoreQuestionIds.add(it.id) }
-                } catch (e: Exception) {
-                    throw IllegalStateException(
-                        "Could not inspect JSON questions before permanent deletion.",
-                        e
-                    )
-                }
-                if (deletedFileName.isNotBlank()) {
-                    try {
-                        val sourceSnap = db.collection("apps").document(cleanAppId)
-                            .collection("questions")
-                            .whereEqualTo("source", deletedFileName)
-                            .get()
-                            .await()
-                        sourceSnap.documents.forEach { firestoreQuestionIds.add(it.id) }
-                    } catch (e: Exception) {
-                        throw IllegalStateException(
-                            "Could not inspect JSON question sources before permanent deletion.",
-                            e
-                        )
-                    }
+                        .documents.forEach { qIds.add(it.id) }
                 }
                 SampleData.questionsState.forEach { q ->
-                    if (TenantAuthManager.normalizeInternalAppId(q.appId) == cleanAppId && (
-                            q.importBatchId?.trim().equals(originalResourceId, ignoreCase = true) ||
-                                (deletedFileName.isNotBlank() && q.source?.trim().equals(deletedFileName, ignoreCase = true))
+                    if (TenantAuthManager.normalizeInternalAppId(q.appId) == targetApp && (
+                            q.importBatchId?.trim().equals(cleanResourceId, ignoreCase = true) ||
+                                (fileName.isNotBlank() && q.source?.trim().equals(fileName, ignoreCase = true))
                             )
                     ) {
-                        firestoreQuestionIds.add(q.id)
+                        qIds.add(q.id)
                     }
                 }
 
-                // 1. Delete associated questions from Firestore
-                firestoreQuestionIds.toList().chunked(450).forEach { chunk ->
-                    try {
-                        val qBatch = db.batch()
-                        chunk.forEach { qId ->
-                            qBatch.delete(
-                                db.collection("apps").document(cleanAppId)
-                                    .collection("questions").document(qId)
-                            )
-                        }
-                        qBatch.commit().await()
-                    } catch (e: Exception) {
-                        throw IllegalStateException(
-                            "Could not delete all JSON questions during permanent deletion.",
-                            e
+                // Batch-delete questions from Firestore
+                qIds.toList().chunked(450).forEach { chunk ->
+                    val qBatch = db.batch()
+                    chunk.forEach { qId ->
+                        qBatch.delete(
+                            db.collection("apps").document(targetApp)
+                                .collection("questions").document(qId)
                         )
                     }
+                    qBatch.commit().await()
                 }
 
-                // 2. Delete associated questions from local Room cache
-                SampleData.getAppContext()?.let { appCtx ->
-                    if (firestoreQuestionIds.isNotEmpty()) {
-                        try {
-                            val dao = com.example.db.AppDatabase.getDatabase(appCtx).questionDao()
-                            firestoreQuestionIds.toList().chunked(400).forEach { chunk ->
-                                dao.deleteQuestionsByIds(chunk, cleanAppId)
-                            }
-                        } catch (e: Exception) {
-                            throw IllegalStateException(
-                                "Could not clear local JSON question cache during permanent deletion.",
-                                e
-                            )
-                        }
+                // Delete from local Room cache
+                if (appContext != null && qIds.isNotEmpty()) {
+                    val dao = com.example.db.AppDatabase.getDatabase(appContext).questionDao()
+                    qIds.toList().chunked(400).forEach { chunk ->
+                        dao.deleteQuestionsByIds(chunk, targetApp)
                     }
                 }
 
-                // 3. Cascade purge in-memory questions, tombstones, translation queues, and version history
+                // Cascade purge in-memory questions, tombstones, queues, version history
                 TranslationHierarchyInventoryEngine.purgeDeletedFileCascade(
-                    appId = cleanAppId,
-                    fileId = originalResourceId,
-                    fileName = deletedFileName,
-                    batchId = originalResourceId,
-                    explicitQuestionIds = firestoreQuestionIds,
-                    context = SampleData.getAppContext()
+                    appId = targetApp,
+                    fileId = cleanResourceId,
+                    fileName = fileName,
+                    batchId = cleanResourceId,
+                    explicitQuestionIds = qIds,
+                    context = appContext
                 )
+                deletedQuestionCount += qIds.size
             }
+        } else if (normalizedType == "PDF") {
+            SampleData.removePdfDocumentFromLocalState(cleanResourceId)
+            ContentFileRegistryEngine.addTombstones(
+                listOf(cleanResourceId, "file_pdf_$cleanResourceId"),
+                appContext
+            )
+            TranslationHierarchyInventoryEngine.purgeDeletedResourceIds(
+                listOf(cleanResourceId, "file_pdf_$cleanResourceId"),
+                appContext
+            )
+        } else {
+            when (normalizedType) {
+                "SYLLABUS_URL" -> SampleData.deleteWebUrlContent(cleanResourceId)
+                "CA_EXTERNAL_URL" -> UniversalCurrentAffairsManager.removeCurrentAffairsWebsiteUrl(
+                    cleanResourceId,
+                    appContext
+                )
+                "CA_ARTICLE" -> SampleData.deleteCurrentAffairLocalOnly(cleanResourceId)
+            }
+            ContentFileRegistryEngine.addTombstones(listOf(cleanResourceId), appContext)
+            TranslationHierarchyInventoryEngine.purgeDeletedResourceIds(listOf(cleanResourceId), appContext)
+        }
 
-            if (isMetadataOnly) {
-                val resourceId = trash.stringValue("originalResourceId")
-                    .ifBlank { trash.stringValue("id") }
-                    .ifBlank { cleanTrashId }
-                when (trashFileType) {
-                    "SYLLABUS_URL" -> SampleData.deleteWebUrlContent(resourceId)
-                    "CA_EXTERNAL_URL" -> UniversalCurrentAffairsManager.removeCurrentAffairsWebsiteUrl(
-                        resourceId,
-                        SampleData.getAppContext()
-                    )
-                    "CA_ARTICLE" -> SampleData.deleteCurrentAffairLocalOnly(resourceId)
+        // Remove stale references in SharedContentReferenceManager
+        runCatching {
+            val fileIdPrefix = when (normalizedType) {
+                "PDF" -> "file_pdf_$cleanResourceId"
+                "SYLLABUS_URL" -> "file_url_$cleanResourceId"
+                "CA_EXTERNAL_URL" -> "file_ca_url_$cleanResourceId"
+                "CA_ARTICLE" -> "file_ca_$cleanResourceId"
+                else -> cleanResourceId
+            }
+            SharedContentReferenceManager.recordAuditLog(
+                context = appContext,
+                actionType = if (detachSharedOnly) "SHARED_REF_DETACHED" else "FILE_PERMANENTLY_DELETED",
+                appId = cleanAppId,
+                details = if (detachSharedOnly) {
+                    "Detached shared reference '$fileName' ($cleanResourceId) from $cleanAppId. Preserved for: ${otherAppIds.joinToString(", ")}"
+                } else {
+                    "Permanently deleted '$fileName' ($normalizedType/$cleanResourceId); removed $deletedQuestionCount linked MCQ(s) and storage path(s): ${deletedStoragePaths.joinToString(", ").ifBlank { "metadata-only" }}"
+                },
+                fileId = fileIdPrefix
+            )
+        }
+
+        // Bump live content version so student clients immediately drop deleted content
+        runCatching {
+            FirebaseSyncManager.bumpLiveContentVersion(
+                appId = cleanAppId,
+                section = "permanent_delete_${normalizedType.lowercase()}",
+                contentKey = cleanResourceId,
+                contentUrl = ""
+            )
+        }
+
+        ContentFileRegistryEngine.notifyRegistryChanged()
+
+        PermanentDeleteResult(
+            resourceId = cleanResourceId,
+            deletedStoragePaths = deletedStoragePaths,
+            deletedQuestionCount = deletedQuestionCount,
+            detachedSharedReferenceOnly = detachSharedOnly,
+            storageCleanupWarnings = storageWarnings
+        )
+    }
+
+    /**
+     * Audits and permanently removes any legacy Trash documents (`apps/{appId}/trash`) and their
+     * leftover Storage objects so previously soft-deleted records cannot remain orphaned.
+     */
+    suspend fun cleanupLegacyTrashRecords(appId: String): Int = withContext(Dispatchers.IO) {
+        val (cleanAppId, _) = requireAuthorizedScope(appId)
+        val db = FirebaseSyncManager.firestore
+        val storage = FirebaseSyncManager.storage
+        val trashCol = db.collection("apps").document(cleanAppId).collection("trash")
+        var cleanedCount = 0
+
+        while (true) {
+            val snap = trashCol.limit(50).get().await()
+            if (snap.isEmpty) break
+            val batch = db.batch()
+            for (doc in snap.documents) {
+                val data = doc.data ?: emptyMap()
+                val trashType = data.stringValue("fileType").uppercase()
+                val bucket = if (trashType == "PDF") {
+                    CloudflareR2Client.BUCKET_DOCUMENTS
+                } else {
+                    CloudflareR2Client.BUCKET_CONTENT
                 }
-                TranslationHierarchyInventoryEngine.purgeDeletedResourceIds(
-                    listOf(resourceId),
+                val trashPath = data.stringValue("trashStoragePath")
+                if (trashPath.startsWith("trash/$cleanAppId/")) {
+                    runCatching {
+                        deleteStorageObjectFromBothProviders(bucket, storage, trashPath, cleanAppId)
+                    }.onFailure { err ->
+                        Log.w(TAG, "Legacy trash object cleanup warning for '$trashPath': ${err.message}")
+                    }
+                }
+                val origId = data.stringValue("originalResourceId").ifBlank { doc.id }
+                val fileName = data.stringValue("fileName")
+                ContentFileRegistryEngine.addTombstones(
+                    listOfNotNull(
+                        origId.takeIf { it.isNotBlank() },
+                        fileName.takeIf { it.isNotBlank() }
+                    ),
                     SampleData.getAppContext()
                 )
+                batch.delete(doc.reference)
+                cleanedCount++
+            }
+            batch.commit().await()
+            if (snap.size() < 50) break
+        }
+        cleanedCount
+    }
+
+    /**
+     * Authoritatively refreshes File Manager state from Firestore & cleans stale/legacy trash records.
+     */
+    suspend fun syncActiveContentAndCleanup(appIdFilter: String): String = withContext(Dispatchers.IO) {
+        val appIds = if (appIdFilter.isBlank() || appIdFilter.equals("ALL", ignoreCase = true)) {
+            SampleData.appsListState
+                .map { TenantAuthManager.normalizeInternalAppId(it.id) }
+                .filter { it.isNotBlank() && it != "ALL" }
+                .distinct()
+        } else {
+            listOf(TenantAuthManager.normalizeInternalAppId(appIdFilter))
+        }
+
+        var cleanedLegacy = 0
+        var removedStaleLocal = 0
+        val appContext = SampleData.getAppContext()
+        val db = FirebaseSyncManager.firestore
+
+        for (targetApp in appIds) {
+            runCatching {
+                cleanedLegacy += cleanupLegacyTrashRecords(targetApp)
+            }.onFailure { err ->
+                Log.w(TAG, "Legacy trash audit skipped for '$targetApp': ${err.message}")
             }
 
-            trashRef.delete().await()
+            // Reconcile active PDFs in memory against Firestore authoritative docs
+            val serverPdfIds = runCatching {
+                db.collection("apps").document(targetApp)
+                    .collection("pdf_documents")
+                    .get().await()
+                    .documents
+                    .filter { doc ->
+                        val status = doc.getString("status").orEmpty().uppercase()
+                        status != "DELETED" && status != "TRASHED"
+                    }
+                    .map { it.id }
+                    .toSet()
+            }.getOrNull()
+
+            if (serverPdfIds != null) {
+                val stalePdfs = SampleData.pdfDocumentsState.toList().filter { pdf ->
+                    TenantAuthManager.normalizeInternalAppId(pdf.appId) == targetApp &&
+                        ContentFileRegistryEngine.isTombstoned(pdf.id, appContext)
+                }
+                stalePdfs.forEach { pdf ->
+                    SampleData.removePdfDocumentFromLocalState(pdf.id)
+                    removedStaleLocal++
+                }
+            }
+
+            // Purge any tombstoned/deleted questions lingering in memory
+            val staleQuestions = SampleData.questionsState.toList().filter { q ->
+                TenantAuthManager.normalizeInternalAppId(q.appId) == targetApp &&
+                    (!SampleData.isValidActiveQuestion(q, appContext))
+            }
+            if (staleQuestions.isNotEmpty()) {
+                val staleIds = staleQuestions.map { it.id }.toSet()
+                SampleData.questionsState.removeAll { it.id in staleIds }
+                removedStaleLocal += staleIds.size
+            }
+        }
+
+        ContentFileRegistryEngine.notifyRegistryChanged()
+        buildString {
+            append("Refreshed active files for ${appIds.size} app(s).")
+            if (cleanedLegacy > 0) append(" Purged $cleanedLegacy legacy trash record(s).")
+            if (removedStaleLocal > 0) append(" Cleared $removedStaleLocal stale local entry/entries.")
         }
     }
 
     private suspend fun deleteStorageObjectFromBothProviders(
         r2Bucket: String,
         storage: com.google.firebase.storage.FirebaseStorage,
-        path: String
+        path: String,
+        appId: String? = null
     ) {
         val failures = mutableListOf<Exception>()
-        try {
-            CloudflareR2Client.deleteObject(r2Bucket, path)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            failures += e
+
+        // Retry Cloudflare R2 deletion up to STORAGE_DELETE_MAX_ATTEMPTS with backoff
+        var r2Deleted = false
+        var lastR2Error: Exception? = null
+        for (attempt in 1..STORAGE_DELETE_MAX_ATTEMPTS) {
+            try {
+                CloudflareR2Client.deleteObject(r2Bucket, path, appId = appId)
+                r2Deleted = true
+                lastR2Error = null
+                break
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastR2Error = e
+                if (attempt < STORAGE_DELETE_MAX_ATTEMPTS) {
+                    delay(300L * attempt)
+                }
+            }
+        }
+        if (!r2Deleted && lastR2Error != null) {
+            failures += lastR2Error
         }
 
-        try {
-            val storageRef = storage.reference.child(path)
-            storageRef.metadata.await()
-            storageRef.delete().await()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            val storageError = generateSequence(e as Throwable?) { it.cause }
-                .filterIsInstance<StorageException>()
-                .firstOrNull()
-            val isMissing = storageError?.httpResultCode == 404 ||
-                storageError?.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND
-            if (!isMissing) failures += e
+        // Retry Firebase Storage deletion up to STORAGE_DELETE_MAX_ATTEMPTS with backoff
+        var fbDone = false
+        var lastFbError: Exception? = null
+        for (attempt in 1..STORAGE_DELETE_MAX_ATTEMPTS) {
+            try {
+                val storageRef = storage.reference.child(path)
+                storageRef.metadata.await()
+                storageRef.delete().await()
+                fbDone = true
+                lastFbError = null
+                break
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val storageError = generateSequence(e as Throwable?) { it.cause }
+                    .filterIsInstance<StorageException>()
+                    .firstOrNull()
+                val isMissing = storageError?.httpResultCode == 404 ||
+                    storageError?.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND
+                if (isMissing) {
+                    fbDone = true
+                    lastFbError = null
+                    break
+                }
+                lastFbError = e
+                if (attempt < STORAGE_DELETE_MAX_ATTEMPTS) {
+                    delay(300L * attempt)
+                }
+            }
+        }
+        if (!fbDone && lastFbError != null) {
+            failures += lastFbError
         }
 
         if (failures.isNotEmpty()) {
-            val error = IllegalStateException("Storage cleanup failed for '$path'.", failures.first())
-            failures.drop(1).forEach(error::addSuppressed)
+            val detail = failures.joinToString("; ") { it.message ?: it.javaClass.simpleName }
+            val error = IllegalStateException(
+                "Permanent storage deletion failed for '$path' after $STORAGE_DELETE_MAX_ATTEMPTS attempts: $detail",
+                failures.first()
+            )
+            failures.drop(1).forEach { error.addSuppressed(it) }
             throw error
         }
     }
@@ -976,96 +732,18 @@ object AdminContentLifecycleService {
             val previous = if (previousSnap.exists()) previousSnap.data else null
             val previousPath = previous?.stringValue("storagePath").orEmpty()
 
-            var previousTrashRef: DocumentReference? = null
-            var previousTrashRecord: HashMap<String, Any>? = null
-            var previousTrashStoragePath: String? = null
-            var previousWasCloudflare = false
-
-            if (previous != null && previousPath.isNotBlank() && previousPath != storagePath) {
-                val validatedPrevPath = validateObjectPath(previousPath, cleanAppId, "JSON")
-                val prevR2Meta = runCatching {
-                    CloudflareR2Client.getObjectMeta(CloudflareR2Client.BUCKET_CONTENT, validatedPrevPath)
-                }.getOrNull()
-                previousWasCloudflare = prevR2Meta != null ||
-                    previous.stringValue("storageProvider").equals("cloudflare_r2", ignoreCase = true)
-
-                val trashRef = db.collection("apps").document(cleanAppId).collection("trash").document()
-                val prevFileName = previous.stringValue("fileName").ifBlank { File(validatedPrevPath).name }
-                val trashStoragePath = makeTrashStoragePath(cleanAppId, trashRef.id, prevFileName)
-                var prevSize = previous.longValue("fileSizeBytes")
-                var prevHash = ""
-
-                if (previousWasCloudflare && prevR2Meta != null) {
-                    CloudflareR2Client.copyObject(CloudflareR2Client.BUCKET_CONTENT, validatedPrevPath, trashStoragePath)
-                    if (prevSize <= 0L) prevSize = prevR2Meta.sizeBytes
-                    prevHash = prevR2Meta.etag
-                } else {
-                    val prevStorageRef = storage.reference.child(validatedPrevPath)
-                    val prevMeta = runCatching { prevStorageRef.metadata.await() }.getOrNull()
-                    if (prevMeta != null) {
-                        copyStorageObject(
-                            sourceRef = prevStorageRef,
-                            destRef = storage.reference.child(trashStoragePath),
-                            contentType = "application/json",
-                            appId = cleanAppId,
-                            tenantId = tenantId
-                        )
-                        if (prevSize <= 0L) prevSize = prevMeta.sizeBytes
-                        prevHash = prevMeta.md5Hash.orEmpty()
-                    }
-                }
-
-                previousTrashStoragePath = trashStoragePath
-                previousTrashRef = trashRef
-                previousTrashRecord = hashMapOf(
-                    "id" to trashRef.id,
-                    "appId" to cleanAppId,
-                    "tenantId" to tenantId,
-                    "fileType" to "JSON",
-                    "fileName" to prevFileName,
-                    "fileNameLower" to prevFileName.lowercase(),
-                    "title" to previous.stringValue("title").ifBlank { prevFileName },
-                    "subjectId" to previous.stringValue("subjectId"),
-                    "subjectName" to previous.stringValue("subjectName"),
-                    "unitId" to previous.stringValue("unitId"),
-                    "unitName" to previous.stringValue("unitName"),
-                    "topicId" to previous.stringValue("topicId"),
-                    "topicName" to previous.stringValue("topicName"),
-                    "fileSizeBytes" to prevSize,
-                    "originalStoragePath" to validatedPrevPath,
-                    "originalMd5Hash" to prevHash,
-                    "trashStoragePath" to trashStoragePath,
-                    "storageProvider" to if (previousWasCloudflare) "cloudflare_r2" else "firebase_storage",
-                    "originalRecords" to listOf(
-                        mapOf("path" to rootRef.path, "data" to (rootSnap.data ?: previous)),
-                        mapOf("path" to appRef.path, "data" to (appSnap.data ?: previous))
-                    ),
-                    "deletedAt" to FieldValue.serverTimestamp(),
-                    "deletedAtMs" to nowMs,
-                    "cleanupPending" to false
-                )
+            val validatedPrevPath = if (previous != null && previousPath.isNotBlank() && previousPath != storagePath) {
+                validateObjectPath(previousPath, cleanAppId, "JSON")
+            } else {
+                ""
             }
 
             val batch = db.batch()
             batch.set(rootRef, packageData)
             batch.set(appRef, packageData)
-            if (previousTrashRef != null && previousTrashRecord != null) {
-                batch.set(previousTrashRef, previousTrashRecord)
-            }
             try {
                 batch.commit().await()
             } catch (e: Exception) {
-                previousTrashStoragePath?.let { trashPath ->
-                    try {
-                        if (previousWasCloudflare) {
-                            CloudflareR2Client.deleteObject(CloudflareR2Client.BUCKET_CONTENT, trashPath)
-                        } else {
-                            storage.reference.child(trashPath).delete().await()
-                        }
-                    } catch (cleanupEx: Exception) {
-                        Log.w(TAG, "Failed to remove unpublished JSON Trash copy", cleanupEx)
-                    }
-                }
                 throw IllegalStateException("The JSON package could not be published: ${e.message}", e)
             }
 
@@ -1076,16 +754,17 @@ object AdminContentLifecycleService {
                 contentUrl = contentCdnUrl
             )
 
-            if (previousTrashRef != null && previousPath.isNotBlank()) {
-                try {
-                    if (previousWasCloudflare) {
-                        CloudflareR2Client.deleteObject(CloudflareR2Client.BUCKET_CONTENT, previousPath)
-                    } else {
-                        storage.reference.child(previousPath).delete().await()
-                    }
-                } catch (e: Exception) {
-                    Log.w(TAG, "Previous JSON Storage cleanup is pending: ${e.message}")
-                    previousTrashRef.set(mapOf("cleanupPending" to true), SetOptions.merge()).await()
+            // Permanently delete the superseded storage object (no Trash staging)
+            if (validatedPrevPath.isNotBlank()) {
+                runCatching {
+                    deleteStorageObjectFromBothProviders(
+                        CloudflareR2Client.BUCKET_CONTENT,
+                        storage,
+                        validatedPrevPath,
+                        cleanAppId
+                    )
+                }.onFailure { e ->
+                    Log.w(TAG, "Superseded JSON Storage cleanup warning for '$validatedPrevPath': ${e.message}")
                 }
             }
         }
@@ -1406,28 +1085,6 @@ object AdminContentLifecycleService {
         return total
     }
 
-    private suspend fun copyStorageObject(
-        sourceRef: StorageReference,
-        destRef: StorageReference,
-        contentType: String,
-        appId: String,
-        tenantId: String
-    ) {
-        val appContext = resolveAppContext()
-        val tempFile = File.createTempFile("storage_move_", ".tmp", appContext.cacheDir)
-        try {
-            sourceRef.getFile(tempFile).await()
-            val metadata = StorageMetadata.Builder()
-                .setContentType(contentType)
-                .setCustomMetadata("appId", appId)
-                .setCustomMetadata("tenantId", tenantId)
-                .build()
-            destRef.putFile(Uri.fromFile(tempFile), metadata).await()
-        } finally {
-            tempFile.delete()
-        }
-    }
-
     private suspend fun resolveDestinationNames(
         appId: String,
         subjectId: String,
@@ -1493,25 +1150,6 @@ object AdminContentLifecycleService {
         return clean
     }
 
-    private fun validateOriginalRecordPath(appId: String, recordPath: String?, fileType: String): Boolean {
-        if (recordPath.isNullOrBlank()) return false
-        val allowedPrefixes = when (fileType) {
-            "PDF" -> listOf("pdf_documents/", "apps/$appId/pdf_documents/")
-            "JSON" -> listOf("json_upload_packages/", "apps/$appId/json_upload_packages/")
-            "SYLLABUS_URL" -> listOf("apps/$appId/web_url_contents/")
-            "CA_EXTERNAL_URL" -> listOf("universal_ca_web_urls/")
-            "CA_ARTICLE" -> listOf("apps/$appId/current_affairs_articles/")
-            else -> emptyList()
-        }
-        return allowedPrefixes.any { prefix ->
-            if (!recordPath.startsWith(prefix)) false
-            else {
-                val suffix = recordPath.removePrefix(prefix)
-                suffix.isNotBlank() && !suffix.contains("/") && suffix != "." && suffix != ".."
-            }
-        }
-    }
-
     private fun validateContentLevelAndScope(
         contentLevel: String,
         subjectId: String,
@@ -1552,12 +1190,6 @@ object AdminContentLifecycleService {
             throw IllegalArgumentException("Invalid Storage path.")
         }
         return clean
-    }
-
-    private fun makeTrashStoragePath(appId: String, trashId: String, fileName: String): String {
-        val base = File(fileName.ifBlank { "file" }).name
-        val sanitized = base.replace(Regex("[^\\w.-]"), "_").take(160).ifBlank { "file" }
-        return "trash/$appId/$trashId/${UUID.randomUUID().toString().take(8)}_$sanitized"
     }
 
     private fun sha256Hex(text: String): String {

@@ -131,7 +131,8 @@ fun SubjectStyledPdfCard(
         else -> "TOPIC PDF"
     },
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLocked: Boolean = false
 ) {
     val cornerRadius = appearance.cornerRadiusDp.coerceIn(0, 32).dp
     val cardShape = RoundedCornerShape(cornerRadius)
@@ -385,32 +386,44 @@ fun SubjectStyledPdfCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = if (effectiveBadgeText != null) 8.dp else 0.dp)
+                            .padding(end = if (effectiveBadgeText != null || isLocked) 8.dp else 0.dp)
                     )
 
-                    if (effectiveBadgeText != null) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = badgeBg
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (effectiveBadgeText != null) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = badgeBg
                             ) {
-                                Icon(
-                                    imageVector = leadingIcon,
-                                    contentDescription = null,
-                                    tint = badgeText,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = effectiveBadgeText,
-                                    color = badgeText,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = leadingIcon,
+                                        contentDescription = null,
+                                        tint = badgeText,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = effectiveBadgeText,
+                                        color = badgeText,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp
+                                    )
+                                }
                             }
+                        }
+                        if (isLocked) {
+                            PremiumCornerLockIcon(
+                                contentDescription = "Premium PDF locked",
+                                sizeDp = 26,
+                                iconSizeDp = 14
+                            )
                         }
                     }
                 }

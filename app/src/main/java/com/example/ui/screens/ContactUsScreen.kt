@@ -220,6 +220,7 @@ fun ContactUsScreen(
             subtitleColor = Color(0xFF6B5363),
             topBarBgColor = Color(0xFFFFF6EC),
             topBarBorderColor = Color(0xFFEBD7C2),
+            headerTheme = com.example.ui.components.PremiumHeaderThemes.ContactUs,
             onBack = onBack,
             onNavigateToHome = onNavigateToHome,
             trailingContent = {

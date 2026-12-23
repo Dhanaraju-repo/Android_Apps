@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,16 +102,14 @@ fun MockTestResultScreen(
         modifier = Modifier.fillMaxSize(),
         containerColor = Color(0xFFF8FAFC),
         topBar = {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
-                shadowElevation = 2.dp,
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+            val resultTheme = com.example.ui.components.PremiumHeaderThemes.MockTestResult
+            com.example.ui.components.PremiumPastelHeaderSurface(
+                theme = resultTheme,
+                modifier = Modifier.testTag("mock_test_result_top_bar")
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .statusBarsPadding()
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -134,15 +133,15 @@ fun MockTestResultScreen(
                                 text = test.title.ifBlank { "$activeBrandName Mock Test - 01" },
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
-                                color = Color(0xFF0F172A),
+                                color = resultTheme.inkColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "Full Length Test",
                                 fontSize = 12.sp,
-                                color = Color(0xFF64748B),
-                                fontWeight = FontWeight.Medium
+                                color = resultTheme.subtitleColor,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }

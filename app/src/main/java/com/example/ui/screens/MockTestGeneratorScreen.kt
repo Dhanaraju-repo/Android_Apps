@@ -375,20 +375,19 @@ fun MockTestGeneratorScreen(
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            Surface(
-                color = MockGenPalette.TopBarSurface,
-                shadowElevation = 1.dp,
-                border = BorderStroke(1.dp, MockGenPalette.TopBarBorder),
-                modifier = Modifier.fillMaxWidth()
+            val genTheme = com.example.ui.components.PremiumHeaderThemes.MockTestGenerator
+            com.example.ui.components.PremiumPastelHeaderSurface(
+                theme = genTheme,
+                modifier = Modifier.testTag("mock_test_generator_top_bar")
             ) {
                 TopAppBar(
-                    windowInsets = WindowInsets.statusBars,
+                    windowInsets = WindowInsets(0, 0, 0, 0),
                     title = {
                         Column {
                             Text(
                                 text = "Mock Test Generator",
                                 fontWeight = FontWeight.ExtraBold,
-                                color = MockGenPalette.InkPrimary,
+                                color = genTheme.inkColor,
                                 fontSize = 17.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -397,7 +396,7 @@ fun MockTestGeneratorScreen(
                                 text = if (isUsingCustomSections) "Custom Sections Mode" else "Standard Generator",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (isUsingCustomSections) MockGenPalette.Lavender.accent else MockGenPalette.InkSecondary,
+                                color = genTheme.subtitleColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -408,24 +407,44 @@ fun MockTestGeneratorScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(start = 4.dp)
                         ) {
-                            IconButton(onClick = onNavigateBack) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Back",
-                                    tint = MockGenPalette.InkPrimary
-                                )
+                            IconButton(onClick = onNavigateBack, modifier = Modifier.size(48.dp)) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = genTheme.buttonBgColor,
+                                    border = BorderStroke(1.dp, genTheme.buttonBorderColor),
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = "Back",
+                                            tint = genTheme.inkColor,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
                             }
-                            IconButton(onClick = onNavigateToHome) {
-                                Icon(
-                                    imageVector = Icons.Default.Home,
-                                    contentDescription = "Home",
-                                    tint = mainActionBtnColor
-                                )
+                            IconButton(onClick = onNavigateToHome, modifier = Modifier.size(48.dp)) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = genTheme.buttonBgColor,
+                                    border = BorderStroke(1.dp, genTheme.buttonBorderColor),
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Home,
+                                            contentDescription = "Home",
+                                            tint = genTheme.accentColor,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MockGenPalette.TopBarSurface
+                        containerColor = Color.Transparent
                     )
                 )
             }

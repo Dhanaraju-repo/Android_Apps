@@ -1067,13 +1067,19 @@ object FirebaseSyncManager {
                 if (topicId.isNotBlank()) {
                     query = query.whereEqualTo("topicId", topicId)
                 }
-                val snapshot = query.get().await()
+                val snapshot = query.get(com.google.firebase.firestore.Source.SERVER).await()
                 if (!snapshot.isEmpty) {
-                    val batch = firestore.batch()
-                    snapshot.documents.forEach { doc ->
-                        batch.delete(doc.reference)
+                    var deletedCount = 0
+                    // Firestore WriteBatch supports at most 500 writes; chunk at 400 to avoid silent batch failures.
+                    snapshot.documents.chunked(400).forEach { chunk ->
+                        val batch = firestore.batch()
+                        chunk.forEach { doc ->
+                            batch.delete(doc.reference)
+                        }
+                        batch.commit().await()
+                        deletedCount += chunk.size
                     }
-                    batch.commit().await()
+                    Log.d(TAG, "Deleted $deletedCount Firestore question(s) for $cleanAppId ($subjectId/$unitId/$topicId)")
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "deleteQuestionsForHierarchyFromFirestore notice: ${e.message}")
@@ -1350,13 +1356,14 @@ object FirebaseSyncManager {
         onComplete: (success: Boolean, count: Int, message: String) -> Unit = { _, _, _ -> }
     ) {
         masterSyncScope.launch {
+            val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
             try {
-                val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
+                // Force live server fetch so manual refresh never reports stale cached question documents.
                 val snap = firestore.collection("apps").document(cleanAppId)
                     .collection("questions")
-                    .get()
+                    .get(com.google.firebase.firestore.Source.SERVER)
                     .await()
-                val remoteQuestions = snap.documents.mapNotNull { doc ->
+                val rawRemoteQuestions = snap.documents.mapNotNull { doc ->
                     try {
                         val parsed = doc.toObject(Question::class.java) ?: return@mapNotNull null
                         val qId = if (doc.id.isNotBlank()) doc.id else parsed.id
@@ -1365,6 +1372,46 @@ object FirebaseSyncManager {
                         null
                     }
                 }
+
+                // Best-effort live syllabus check so orphaned questions from deleted subjects/units/topics
+                // are excluded from the synchronized active state and never inflate the dashboard refresh toast.
+                val authoritativeSubjects = runCatching {
+                    firestore.collection("apps").document(cleanAppId)
+                        .collection("syllabus")
+                        .get(com.google.firebase.firestore.Source.SERVER)
+                        .await()
+                        .documents
+                        .mapNotNull { doc ->
+                            try {
+                                val parsed = doc.toObject(Subject::class.java) ?: return@mapNotNull null
+                                val sId = if (doc.id.isNotBlank()) doc.id else parsed.id
+                                parsed.copy(id = sId, appId = cleanAppId)
+                            } catch (_: Exception) {
+                                null
+                            }
+                        }
+                        .filterNot { SampleData.isExcludedFromSubjectCount(it) }
+                }.getOrNull()
+
+                val remoteQuestions = if (authoritativeSubjects != null) {
+                    val subjectsById = authoritativeSubjects.associateBy { it.id }
+                    val validQuestions = rawRemoteQuestions.filter { q ->
+                        if (q.subjectId.isBlank()) return@filter true
+                        val subj = subjectsById[q.subjectId] ?: return@filter false
+                        if (q.unitId.isBlank()) return@filter true
+                        val unit = subj.units.find { it.id == q.unitId } ?: return@filter false
+                        if (q.topicId.isBlank()) return@filter true
+                        unit.topics.any { it.id == q.topicId }
+                    }
+                    val orphanCount = rawRemoteQuestions.size - validQuestions.size
+                    if (orphanCount > 0) {
+                        Log.w(TAG, "Excluded $orphanCount orphaned question doc(s) for $cleanAppId whose subject/unit/topic no longer exists.")
+                    }
+                    validQuestions
+                } else {
+                    rawRemoteQuestions
+                }
+
                 withContext(Dispatchers.Main) {
                     SampleData.reconcileRemoteQuestionsForApp(
                         appId = cleanAppId,
@@ -1374,14 +1421,14 @@ object FirebaseSyncManager {
                     )
                     reconcileSubjectsFromRemoteQuestions(cleanAppId, remoteQuestions)
                     SampleData.syncCategoryCountsForApp(cleanAppId)
-                    val total = SampleData.getActiveQuestionsForApp(cleanAppId, context).size
-                    onComplete(true, total, "Synchronized $total active MCQs.")
+                    // Use the exact same Live Content Dashboard metrics calculator so toast count always matches the UI.
+                    val dashboardTotal = SampleData.calculateContentDashboardMetricsForApp(cleanAppId).totalMcqs
+                    onComplete(true, dashboardTotal, "Synchronized $dashboardTotal active MCQs.")
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
-                    val localCount = SampleData.getActiveQuestionsForApp(cleanAppId, context).size
-                    onComplete(false, localCount, e.message ?: "Offline cache active ($localCount MCQs).")
+                    val localDashboardTotal = SampleData.calculateContentDashboardMetricsForApp(cleanAppId).totalMcqs
+                    onComplete(false, localDashboardTotal, e.message ?: "Offline cache active ($localDashboardTotal MCQs).")
                 }
             }
         }

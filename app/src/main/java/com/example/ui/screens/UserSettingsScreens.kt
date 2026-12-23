@@ -140,22 +140,15 @@ fun SettingsScreen(
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
-                val topBarShape = RoundedCornerShape(20.dp)
-                Surface(
-                    shape = topBarShape,
-                    color = Color(0xFFEFE3D3),
-                    border = BorderStroke(1.dp, Color(0xFFD9C2A3)),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .clip(topBarShape)
+                val settingsTheme = com.example.ui.components.PremiumHeaderThemes.Settings
+                com.example.ui.components.PremiumPastelHeaderSurface(
+                    theme = settingsTheme,
+                    modifier = Modifier.testTag("settings_top_bar")
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -168,15 +161,15 @@ fun SettingsScreen(
                                 text = "Settings & Customization",
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 16.5.sp,
-                                color = Color(0xFF211C26),
+                                color = settingsTheme.inkColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "Studios & MCQ Practice Appearance",
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = Color(0xFF4F4557),
+                                fontWeight = FontWeight.SemiBold,
+                                color = settingsTheme.subtitleColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -533,22 +526,15 @@ fun AnimationStudioScreen(
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            val topBarShape = RoundedCornerShape(20.dp)
-            Surface(
-                shape = topBarShape,
-                color = Color(0xFFF3E7D8), // Rich Warm Champagne Top Bar
-                border = BorderStroke(1.dp, Color(0xFFE0CBB6)),
-                shadowElevation = 2.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                    .clip(topBarShape)
+            val animTheme = com.example.ui.components.PremiumHeaderThemes.AnimationStudio
+            com.example.ui.components.PremiumPastelHeaderSurface(
+                theme = animTheme,
+                modifier = Modifier.testTag("animation_studio_top_bar")
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -566,7 +552,7 @@ fun AnimationStudioScreen(
                                 text = "Animation Studio",
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 16.5.sp,
-                                color = Color(0xFF2B1E28),
+                                color = animTheme.inkColor,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
@@ -575,7 +561,7 @@ fun AnimationStudioScreen(
                                 text = "Luxury Motion & Choreography Suite",
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF75566B),
+                                color = animTheme.subtitleColor,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
@@ -2937,22 +2923,15 @@ fun CardDesignStudioScreen(
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            val topBarShape = RoundedCornerShape(20.dp)
-            Surface(
-                shape = topBarShape,
-                color = Color(0xFFFFFBF7),
-                border = BorderStroke(1.dp, Color(0xFFE8DFD2)),
-                shadowElevation = 2.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                    .clip(topBarShape)
+            val cardsTheme = com.example.ui.components.PremiumHeaderThemes.CardsAppearanceStudio
+            com.example.ui.components.PremiumPastelHeaderSurface(
+                theme = cardsTheme,
+                modifier = Modifier.testTag("cards_appearance_top_bar")
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -2970,7 +2949,7 @@ fun CardDesignStudioScreen(
                                 text = "Cards & Theme Appearance",
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 15.5.sp,
-                                color = Color(0xFF1E293B),
+                                color = cardsTheme.inkColor,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
@@ -2979,7 +2958,7 @@ fun CardDesignStudioScreen(
                                 text = "Sets & Subtopics Card Studio",
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF64748B),
+                                color = cardsTheme.subtitleColor,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
