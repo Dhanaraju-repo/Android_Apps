@@ -4,20 +4,12 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Base Purple Sky Gradient -->
     <path
-        android:fillColor="#8B5CF6"
-        android:pathData="M0,0h108v108h-108z" />
-    <!-- Sky Top Highlight -->
+        android:pathData="M0,0h108v108h-108z"
+        android:fillColor="#1E3A8A" />
     <path
-        android:fillColor="#C084FC"
-        android:pathData="M0,0h108v42h-108z" />
-    <path
-        android:fillColor="#E9D5FF"
-        android:fillAlpha="0.45"
-        android:pathData="M-20,-10 C20,35 88,35 128,-10 Z" />
-    <!-- Bottom Deep Violet Base -->
-    <path
-        android:fillColor="#5B21B6"
-        android:pathData="M0,72h108v36h-108z" />
+        android:pathData="M0,0 L108,108"
+        android:strokeColor="#2563EB"
+        android:strokeWidth="108"
+        android:strokeAlpha="0.1" />
 </vector>
