@@ -1391,17 +1391,11 @@ object AppIconManager {
         val foregroundXml = """
             <?xml version="1.0" encoding="utf-8"?>
             <!-- Generated Android Adaptive Icon Foreground for ${config.appName} ($cleanAppId) -->
-            <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-                <item
-                    android:width="66dp"
-                    android:height="66dp"
-                    android:gravity="center">
-                    <bitmap
-                        android:src="@drawable/ic_launcher_${cleanAppId.replace("-", "_")}_foreground"
-                        android:filter="true"
-                        android:mipMap="true" />
-                </item>
-            </layer-list>
+            <bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+                android:src="@drawable/ic_launcher_${cleanAppId.replace("-", "_")}_foreground"
+                android:gravity="fill"
+                android:filter="true"
+                android:mipMap="true" />
         """.trimIndent()
 
         val backgroundXml = """

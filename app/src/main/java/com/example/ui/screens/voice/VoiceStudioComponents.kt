@@ -650,44 +650,79 @@ fun VoiceStudioSettingsSheet(
                     }
                 }
             } else {
-                items(filteredVoices.take(20), key = { it.name }) { voice ->
+                val voiceThemes = listOf(
+                    Triple(Color(0xFFEEF2FF), Color(0xFFC7D2FE), Color(0xFF4F46E5)), // Soft Indigo
+                    Triple(Color(0xFFECFDF5), Color(0xFFA7F3D0), Color(0xFF059669)), // Emerald Mint
+                    Triple(Color(0xFFFFFBEB), Color(0xFFFDE68A), Color(0xFFD97706)), // Warm Amber
+                    Triple(Color(0xFFFFF1F2), Color(0xFFFECDD3), Color(0xFFE11D48)), // Rose Coral
+                    Triple(Color(0xFFF0F9FF), Color(0xFFBAE6FD), Color(0xFF0284C7)), // Sky Blue
+                    Triple(Color(0xFFF5F3FF), Color(0xFFDDD6FE), Color(0xFF7C3AED)), // Royal Violet
+                    Triple(Color(0xFFF0FDFA), Color(0xFF99F6E4), Color(0xFF0D9488)), // Teal Aqua
+                    Triple(Color(0xFFFDF4FF), Color(0xFFF5D0FE), Color(0xFFC084FC))  // Soft Magenta
+                )
+                itemsIndexed(filteredVoices.take(20), key = { _, v -> v.name }) { index, voice ->
                     val isSelected = settings.selectedVoiceByLang[voice.languageCode] == voice.name
+                    val themePair = voiceThemes[index % voiceThemes.size]
+                    val cardBg = if (isSelected) themePair.first else Color.White
+                    val cardBorder = if (isSelected) themePair.third else themePair.second
+                    val accentCol = themePair.third
+
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) VoiceStudioPalette.Lavender else Color.White,
+                        shape = RoundedCornerShape(16.dp),
+                        color = cardBg,
+                        tonalElevation = if (isSelected) 3.dp else 1.dp,
+                        shadowElevation = if (isSelected) 4.dp else 1.dp,
                         border = BorderStroke(
-                            if (isSelected) 1.5.dp else 1.dp,
-                            if (isSelected) VoiceStudioPalette.LavenderAccent else Color(0xFFE2E8F0)
+                            width = if (isSelected) 2.dp else 1.2.dp,
+                            color = cardBorder
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onSelectVoice(voice.languageCode, voice.name) }
+                            .testTag("voice_item_${voice.name.replace(' ', '_')}")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (isSelected) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = accentCol,
+                                            modifier = Modifier.size(20.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    Icons.Default.Check,
+                                                    contentDescription = "Active voice",
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(13.dp)
+                                                )
+                                            }
+                                        }
+                                    }
                                     Text(
                                         voice.displayName,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.5.sp,
                                         color = VoiceStudioPalette.InkPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    Surface(shape = RoundedCornerShape(6.dp), color = VoiceStudioPalette.Mint) {
+                                    Surface(shape = RoundedCornerShape(6.dp), color = cardBorder.copy(alpha = 0.3f)) {
                                         Text(
                                             voice.qualityBadge,
                                             fontSize = 9.5.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = VoiceStudioPalette.MintAccent,
+                                            color = accentCol,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }
                                 }
+                                Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     "${voice.localeTag} • ${if (voice.isNetworkRequired) "Cloud Natural" else "Offline Ready"}",
                                     fontSize = 11.sp,
@@ -696,11 +731,12 @@ fun VoiceStudioSettingsSheet(
                             }
                             TextButton(
                                 onClick = { onPreviewVoice(voice.languageCode, voice.name) },
+                                colors = ButtonDefaults.textButtonColors(contentColor = accentCol),
                                 modifier = Modifier.minimumInteractiveComponentSize()
                             ) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = "Preview voice", modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(2.dp))
-                                Text("Preview", fontSize = 12.sp)
+                                Text("Preview", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
