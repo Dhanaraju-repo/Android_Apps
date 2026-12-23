@@ -5,10 +5,12 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.CatalogPersistenceStore
 import com.example.data.SampleData
+import com.example.model.AdminApiPaymentConfigManager
 import com.example.util.CloudflareR2Client
 import com.example.util.ImageStorageManager
 import com.example.util.TenantAuthManager
 import kotlinx.coroutines.runBlocking
+import okhttp3.Request
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -86,6 +88,41 @@ class EndToEndAuditVerificationTest {
                 "https://pub-ee05aad5ae274a19848aa435db1bd1c7.r2.dev/apps/andhra-pradesh-appsc-group-2/media_assets/banner.jpg"
             )
         )
+    }
+
+    @Test
+    fun cloudflareFallbackRequest_preservesPathAndQueryOnWorkerFallback() {
+        val request = Request.Builder()
+            .url("${CloudflareR2Client.WORKER_BASE_URL}/api/object/meta?key=sample.pdf")
+            .get()
+            .build()
+        val fallback = CloudflareR2Client.buildFallbackWorkerRequest(request)
+
+        assertEquals(CloudflareR2Client.WORKER_FALLBACK_BASE_URL, fallback?.url?.let {
+            "${it.scheme}://${it.host}"
+        })
+        assertEquals("/api/object/meta", fallback?.url?.encodedPath)
+        assertEquals("key=sample.pdf", fallback?.url?.encodedQuery)
+        assertEquals(
+            CloudflareR2Client.WORKER_BASE_URL + "/documents/sample.pdf",
+            CloudflareR2Client.normalizeWorkerUrl(
+                CloudflareR2Client.WORKER_FALLBACK_BASE_URL + "/documents/sample.pdf"
+            )
+        )
+    }
+
+    @Test
+    fun defaultPaymentConfigs_doNotEmbedServerSecrets() {
+        val secretNames = setOf(
+            "CASHFREE_SECRET_KEY",
+            "RAZORPAY_KEY_SECRET",
+            "RAZORPAY_WEBHOOK_SECRET"
+        )
+        val secrets = AdminApiPaymentConfigManager.getDefaultConfigs()
+            .filter { it.keyName in secretNames }
+
+        assertEquals(secretNames, secrets.map { it.keyName }.toSet())
+        assertTrue(secrets.all { it.keyValue.isBlank() })
     }
 
     @Test

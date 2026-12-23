@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
@@ -256,8 +257,6 @@ object UrlArticleContentEngine {
         rawUrl: String,
         timeoutMs: Int
     ): Result<String>? {
-        val baseUrl = CloudflareR2Client.WORKER_BASE_URL.trimEnd('/')
-        if (baseUrl.isBlank()) return null
         val idToken = runCatching {
             com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
                 ?.getIdToken(false)?.result?.token
@@ -265,44 +264,60 @@ object UrlArticleContentEngine {
         if (idToken.isBlank()) return null
 
         return withContext(Dispatchers.IO) {
-            var conn: HttpURLConnection? = null
-            try {
-                val endpoint = URL("$baseUrl/api/articles/fetch")
-                conn = (endpoint.openConnection() as? HttpURLConnection) ?: return@withContext null
-                conn.requestMethod = "POST"
-                conn.connectTimeout = timeoutMs
-                conn.readTimeout = timeoutMs + 3000
-                conn.doOutput = true
-                conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                conn.setRequestProperty("Authorization", "Bearer $idToken")
-                val payload = gson.toJson(mapOf("url" to rawUrl))
-                conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-
-                val code = conn.responseCode
-                val bodyStream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val bodyText = bodyStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                val parsed = runCatching { JsonParser.parseString(bodyText).asJsonObject }.getOrNull()
-
-                when {
-                    code in 200..299 -> {
-                        val html = parsed?.get("sanitizedHtml")?.asString.orEmpty()
-                        if (html.isNotBlank()) Result.success(html) else null
-                    }
-                    code == 400 || code == 422 -> {
-                        val msg = parsed?.get("message")?.asString
-                            ?: "Unable to fetch external article (HTTP $code)."
-                        Result.failure(IllegalStateException(msg))
-                    }
-                    else -> null
-                }
-            } catch (_: Exception) {
-                null
-            } finally {
+            val baseUrls = listOf(
+                CloudflareR2Client.WORKER_BASE_URL,
+                CloudflareR2Client.WORKER_FALLBACK_BASE_URL
+            )
+            for ((index, baseUrl) in baseUrls.withIndex()) {
+                var conn: HttpURLConnection? = null
                 try {
-                    conn?.disconnect()
-                } catch (_: Exception) {
+                    val endpoint = URL("${baseUrl.trimEnd('/')}/api/articles/fetch")
+                    conn = (endpoint.openConnection() as? HttpURLConnection) ?: return@withContext null
+                    conn.requestMethod = "POST"
+                    conn.connectTimeout = timeoutMs
+                    conn.readTimeout = timeoutMs + 3000
+                    conn.doOutput = true
+                    conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    conn.setRequestProperty("Authorization", "Bearer $idToken")
+                    val payload = gson.toJson(mapOf("url" to rawUrl))
+                    conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+
+                    val code = conn.responseCode
+                    if (index == 0 && code in 502..504) continue
+                    val bodyStream = if (code in 200..299) conn.inputStream else conn.errorStream
+                    val bodyText = bodyStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    val parsed = runCatching { JsonParser.parseString(bodyText).asJsonObject }.getOrNull()
+
+                    when {
+                        code in 200..299 -> {
+                            val html = parsed?.get("sanitizedHtml")?.asString.orEmpty()
+                            return@withContext if (html.isNotBlank()) {
+                                Result.success(html)
+                            } else {
+                                null
+                            }
+                        }
+                        code == 400 || code == 422 -> {
+                            val msg = parsed?.get("message")?.asString
+                                ?: "Unable to fetch external article (HTTP $code)."
+                            return@withContext Result.failure(IllegalStateException(msg))
+                        }
+                        else -> return@withContext null
+                    }
+                } catch (error: IOException) {
+                    val retryable = error is java.net.UnknownHostException ||
+                        error is java.net.ConnectException ||
+                        error is javax.net.ssl.SSLHandshakeException
+                    if (index == 0 && retryable) continue
+                    return@withContext null
+                } finally {
+                    try {
+                        conn?.disconnect()
+                    } catch (_: Exception) {
+                    }
                 }
             }
+            null
         }
     }
 

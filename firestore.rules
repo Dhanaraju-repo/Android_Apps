@@ -978,47 +978,23 @@ service cloud.firestore {
         resource.data.userId,
         resource.data
       );
-      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data) || hasScopedAccountIdentity(
-        request.resource.data.appId,
-        request.resource.data.userId,
-        request.resource.data
-      );
+      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data);
       allow update: if (
         isAdminForScopedData(resource.data.appId, resource.data) &&
         isAdminForScopedData(request.resource.data.appId, request.resource.data)
-      ) || (
-        hasScopedAccountIdentity(
-          resource.data.appId,
-          resource.data.userId,
-          resource.data
-        ) &&
-        hasScopedAccountIdentity(
-          request.resource.data.appId,
-          request.resource.data.userId,
-          request.resource.data
-        )
       );
-      allow delete: if isAdminForScopedData(resource.data.appId, resource.data) || hasScopedAccountIdentity(
-        resource.data.appId,
-        resource.data.userId,
-        resource.data
-      );
+      allow delete: if isAdminForScopedData(resource.data.appId, resource.data);
     }
 
     match /leaderboard/{userId} {
       allow read: if isAdminForScopedData(resource.data.appId, resource.data) ||
         (hasTenantClaim() && hasScopedAppIdentity(resource.data.appId, resource.data));
-      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data) ||
-        hasScopedAccountIdentity(request.resource.data.appId, userId, request.resource.data);
+      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data);
       allow update: if (
         isAdminForScopedData(resource.data.appId, resource.data) &&
         isAdminForScopedData(request.resource.data.appId, request.resource.data)
-      ) || (
-        hasScopedAccountIdentity(resource.data.appId, userId, resource.data) &&
-        hasScopedAccountIdentity(request.resource.data.appId, userId, request.resource.data)
       );
-      allow delete: if isAdminForScopedData(resource.data.appId, resource.data) ||
-        hasScopedAccountIdentity(resource.data.appId, userId, resource.data);
+      allow delete: if isAdminForScopedData(resource.data.appId, resource.data);
     }
 
     match /leaderboard_config/{configId} {
@@ -1049,33 +1025,23 @@ service cloud.firestore {
     match /user_stats/{statsId} {
       allow read: if isAdminForScopedData(resource.data.appId, resource.data) ||
         hasScopedAccountIdentity(resource.data.appId, resource.data.userId, resource.data);
-      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data) ||
-        hasScopedAccountIdentity(request.resource.data.appId, request.resource.data.userId, request.resource.data);
+      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data);
       allow update: if (
         isAdminForScopedData(resource.data.appId, resource.data) &&
         isAdminForScopedData(request.resource.data.appId, request.resource.data)
-      ) || (
-        hasScopedAccountIdentity(resource.data.appId, resource.data.userId, resource.data) &&
-        hasScopedAccountIdentity(request.resource.data.appId, request.resource.data.userId, request.resource.data)
       );
-      allow delete: if isAdminForScopedData(resource.data.appId, resource.data) ||
-        hasScopedAccountIdentity(resource.data.appId, resource.data.userId, resource.data);
+      allow delete: if isAdminForScopedData(resource.data.appId, resource.data);
     }
 
     match /leaderboard_entries/{entryId} {
       allow read: if isAdminForScopedData(resource.data.appId, resource.data) ||
         (hasTenantClaim() && hasScopedAppIdentity(resource.data.appId, resource.data));
-      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data) ||
-        hasScopedAccountIdentity(request.resource.data.appId, request.resource.data.userId, request.resource.data);
+      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data);
       allow update: if (
         isAdminForScopedData(resource.data.appId, resource.data) &&
         isAdminForScopedData(request.resource.data.appId, request.resource.data)
-      ) || (
-        hasScopedAccountIdentity(resource.data.appId, resource.data.userId, resource.data) &&
-        hasScopedAccountIdentity(request.resource.data.appId, request.resource.data.userId, request.resource.data)
       );
-      allow delete: if isAdminForScopedData(resource.data.appId, resource.data) ||
-        hasScopedAccountIdentity(resource.data.appId, resource.data.userId, resource.data);
+      allow delete: if isAdminForScopedData(resource.data.appId, resource.data);
     }
 
     match /xp_transactions/{txId} {
@@ -1084,31 +1050,12 @@ service cloud.firestore {
         resource.data.userId,
         resource.data
       );
-      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data) || hasScopedAccountIdentity(
-        request.resource.data.appId,
-        request.resource.data.userId,
-        request.resource.data
-      );
+      allow create: if isAdminForScopedData(request.resource.data.appId, request.resource.data);
       allow update: if (
         isAdminForScopedData(resource.data.appId, resource.data) &&
         isAdminForScopedData(request.resource.data.appId, request.resource.data)
-      ) || (
-        hasScopedAccountIdentity(
-          resource.data.appId,
-          resource.data.userId,
-          resource.data
-        ) &&
-        hasScopedAccountIdentity(
-          request.resource.data.appId,
-          request.resource.data.userId,
-          request.resource.data
-        )
       );
-      allow delete: if isAdminForScopedData(resource.data.appId, resource.data) || hasScopedAccountIdentity(
-        resource.data.appId,
-        resource.data.userId,
-        resource.data
-      );
+      allow delete: if isAdminForScopedData(resource.data.appId, resource.data);
     }
 
     match /bookmarks/{bookmarkId} {

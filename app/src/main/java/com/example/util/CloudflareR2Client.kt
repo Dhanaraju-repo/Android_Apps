@@ -7,18 +7,24 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.net.ConnectException
+import java.net.UnknownHostException
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLHandshakeException
+import okhttp3.Interceptor
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.RequestBody
 import okio.BufferedSink
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.IOException
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
-import java.util.concurrent.TimeUnit
 
 data class R2UploadResult(
     val bucket: String,
@@ -64,8 +70,10 @@ object CloudflareR2Client {
     private const val TAG = "CloudflareR2Client"
 
     const val WORKER_BASE_URL = "https://app-api.learning-academy.in"
+    const val WORKER_FALLBACK_BASE_URL = "https://learning-app-api.sobhadhanaraju2.workers.dev"
     private const val LEGACY_WORKER_BASE_URL = "https://learning-app-api.sobhadhanaraju1.workers.dev"
-    private val KNOWN_WORKER_BASE_URLS = listOf(WORKER_BASE_URL, LEGACY_WORKER_BASE_URL)
+    private val KNOWN_WORKER_BASE_URLS =
+        listOf(WORKER_BASE_URL, WORKER_FALLBACK_BASE_URL, LEGACY_WORKER_BASE_URL)
     const val PUBLIC_ASSETS_BASE_URL = com.example.model.CdnStorageConfig.DEFAULT_CDN_BASE_URL
 
     const val BUCKET_ASSETS = "assets"
@@ -85,7 +93,23 @@ object CloudflareR2Client {
             .writeTimeout(180, TimeUnit.SECONDS)
             .readTimeout(180, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
+            .addInterceptor(WorkerFallbackInterceptor())
             .build()
+    }
+
+    fun workerFallbackInterceptor(): Interceptor = WorkerFallbackInterceptor()
+
+    internal fun buildFallbackWorkerRequest(request: Request): Request? {
+        val primaryBase = WORKER_BASE_URL.toHttpUrl()
+        if (request.url.host != primaryBase.host) return null
+
+        val fallbackBase = WORKER_FALLBACK_BASE_URL.toHttpUrl()
+        val fallbackUrl = request.url.newBuilder()
+            .scheme(fallbackBase.scheme)
+            .host(fallbackBase.host)
+            .port(fallbackBase.port)
+            .build()
+        return request.newBuilder().url(fallbackUrl).build()
     }
 
     fun isCloudflareDocumentUrl(url: String?): Boolean {
@@ -112,10 +136,46 @@ object CloudflareR2Client {
 
     fun normalizeWorkerUrl(url: String): String {
         val trimmed = url.trim()
-        return if (trimmed.startsWith("$LEGACY_WORKER_BASE_URL/", ignoreCase = true)) {
-            WORKER_BASE_URL + trimmed.substring(LEGACY_WORKER_BASE_URL.length)
-        } else {
-            trimmed
+        val knownFallback = KNOWN_WORKER_BASE_URLS.firstOrNull { base ->
+            base != WORKER_BASE_URL && trimmed.startsWith("$base/", ignoreCase = true)
+        } ?: return trimmed
+        return WORKER_BASE_URL + trimmed.substring(knownFallback.length)
+    }
+
+    private class WorkerFallbackInterceptor : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): Response {
+            val request = chain.request()
+            val fallbackRequest = CloudflareR2Client.buildFallbackWorkerRequest(request)
+                ?: return chain.proceed(request)
+
+            val response = try {
+                chain.proceed(request)
+            } catch (error: IOException) {
+                if (error !is UnknownHostException &&
+                    error !is ConnectException &&
+                    error !is SSLHandshakeException
+                ) {
+                    throw error
+                }
+                return tryFallback(chain, fallbackRequest, error)
+            }
+
+            if (request.method == "GET" && response.code in 502..504) {
+                response.close()
+                return tryFallback(chain, fallbackRequest, null)
+            }
+            return response
+        }
+
+        private fun tryFallback(
+            chain: Interceptor.Chain,
+            fallbackRequest: Request,
+            primaryError: IOException?
+        ): Response = try {
+            chain.proceed(fallbackRequest)
+        } catch (fallbackError: IOException) {
+            primaryError?.let(fallbackError::addSuppressed)
+            throw fallbackError
         }
     }
 

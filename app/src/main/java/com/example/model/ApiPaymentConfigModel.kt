@@ -19,11 +19,12 @@ object AdminApiPaymentConfigManager {
     fun getDefaultConfigs(): List<ApiPaymentConfigModel> = listOf(
         ApiPaymentConfigModel("CASHFREE_APP_ID", "cf_app_default_live_9921", "CASHFREE", true, "Cashfree live application identifier"),
         ApiPaymentConfigModel("CASHFREE_ENV", "production", "CASHFREE", false, "Cashfree environment mode (production/sandbox)"),
-        ApiPaymentConfigModel("CASHFREE_SECRET_KEY", "cf_sec_live_masked_token_xyz981", "CASHFREE", true, "Cashfree secret API signing key"),
+        // Server signing secrets must be provisioned by a trusted backend, never bundled in the client.
+        ApiPaymentConfigModel("CASHFREE_SECRET_KEY", "", "CASHFREE", true, "Cashfree secret API signing key"),
         ApiPaymentConfigModel("DATABASE_URL", "https://android-apps-001-default-rtdb.firebaseio.com", "DATABASE", true, "Primary Firebase Realtime Database and Firestore endpoint"),
         ApiPaymentConfigModel("RAZORPAY_KEY_ID", "rzp_live_appsc_group2_live_k8", "RAZORPAY", true, "Razorpay public order and payment key identifier"),
-        ApiPaymentConfigModel("RAZORPAY_KEY_SECRET", "rzp_sec_live_masked_secret_token", "RAZORPAY", true, "Razorpay secure checkout secret signing key"),
-        ApiPaymentConfigModel("RAZORPAY_WEBHOOK_SECRET", "whsec_live_appsc_learning_academy", "RAZORPAY", true, "Razorpay webhook signature verification secret"),
+        ApiPaymentConfigModel("RAZORPAY_KEY_SECRET", "", "RAZORPAY", true, "Razorpay secure checkout secret signing key"),
+        ApiPaymentConfigModel("RAZORPAY_WEBHOOK_SECRET", "", "RAZORPAY", true, "Razorpay webhook signature verification secret"),
         ApiPaymentConfigModel("PUBLIC_ASSETS_URL", "https://app-cdn.learning-academy.in", "CLOUDFLARE_CDN", false, "Public Cloudflare CDN base URL for student assets"),
         ApiPaymentConfigModel("ASSETS_BUCKET", "learning-app-assets", "CLOUDFLARE_CDN", false, "Cloudflare R2 bucket for high-res images and posters"),
         ApiPaymentConfigModel("CONTENT_BUCKET", "learning-app-content", "CLOUDFLARE_CDN", false, "Cloudflare R2 bucket for syllabus and MCQ JSON datasets"),

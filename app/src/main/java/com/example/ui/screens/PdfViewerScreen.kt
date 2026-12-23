@@ -359,6 +359,7 @@ fun PdfViewerScreen(
                             .followSslRedirects(true)
                             .connectTimeout(30, TimeUnit.SECONDS)
                             .readTimeout(120, TimeUnit.SECONDS)
+                            .addInterceptor(com.example.util.CloudflareR2Client.workerFallbackInterceptor())
                             .build()
                         if (isProtectedR2Doc) {
                             loadingStatusText = "Verifying active subscription & opening secure PDF..."
