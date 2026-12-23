@@ -154,7 +154,13 @@ fun SettingsScreen(
                     ) {
                         UnifiedTopLeftNavButtons(
                             onBack = onBack,
-                            onNavigateToHome = onNavigateToHome
+                            onNavigateToHome = onNavigateToHome,
+                            backBgColor = settingsTheme.buttonBgColor,
+                            backBorderColor = settingsTheme.buttonBorderColor,
+                            backTintColor = settingsTheme.inkColor,
+                            homeBgColor = settingsTheme.buttonBgColor,
+                            homeBorderColor = settingsTheme.buttonBorderColor,
+                            homeTintColor = settingsTheme.accentColor
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -545,7 +551,13 @@ fun AnimationStudioScreen(
                     ) {
                         UnifiedTopLeftNavButtons(
                             onBack = onBack,
-                            onNavigateToHome = onNavigateToHome
+                            onNavigateToHome = onNavigateToHome,
+                            backBgColor = animTheme.buttonBgColor,
+                            backBorderColor = animTheme.buttonBorderColor,
+                            backTintColor = animTheme.inkColor,
+                            homeBgColor = animTheme.buttonBgColor,
+                            homeBorderColor = animTheme.buttonBorderColor,
+                            homeTintColor = animTheme.accentColor
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -2942,7 +2954,13 @@ fun CardDesignStudioScreen(
                     ) {
                         UnifiedTopLeftNavButtons(
                             onBack = onBack,
-                            onNavigateToHome = onNavigateToHome
+                            onNavigateToHome = onNavigateToHome,
+                            backBgColor = cardsTheme.buttonBgColor,
+                            backBorderColor = cardsTheme.buttonBorderColor,
+                            backTintColor = cardsTheme.inkColor,
+                            homeBgColor = cardsTheme.buttonBgColor,
+                            homeBorderColor = cardsTheme.buttonBorderColor,
+                            homeTintColor = cardsTheme.accentColor
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(

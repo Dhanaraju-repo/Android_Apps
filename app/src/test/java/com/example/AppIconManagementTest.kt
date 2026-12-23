@@ -71,17 +71,50 @@ class AppIconManagementTest {
             assertEquals("Project $projectId must contain exactly 30 apps", 30, projectApps?.size)
         }
 
-        // Verify each app has unique appId, package name, tenantId, and independent dual-track versions
+        // Verify each app has unique appId, package name, tenantId, and expected track state
         apps.forEach { app ->
             assertTrue("App ID must not be blank", app.appId.isNotBlank())
             assertTrue("App Name must not be blank", app.appName.isNotBlank())
             assertTrue("Package name must be valid", app.packageName.startsWith("com."))
             assertTrue("Tenant ID must not be blank", app.tenantId.isNotBlank())
-            assertTrue("Must have initial launcher version", app.launcherVersions.isNotEmpty())
+            if (app.appId in AppIconManager.REMOVED_AP_LAUNCHER_APP_IDS) {
+                assertEquals("Removed AP launcher URL must be blank for ${app.appId}", "", app.launcherIconUrl)
+                assertEquals("Removed AP launcher version must be 0 for ${app.appId}", 0, app.launcherVersion)
+                assertTrue("Removed AP launcher versions must be empty for ${app.appId}", app.launcherVersions.isEmpty())
+                assertFalse("Removed AP launcher prepared flag must be false for ${app.appId}", app.launcherIconPrepared)
+            } else {
+                assertTrue("Must have initial launcher version for ${app.appId}", app.launcherVersions.isNotEmpty())
+                assertTrue("Launcher URL must not be blank for ${app.appId}", app.launcherIconUrl.isNotBlank())
+            }
             assertTrue("Must have initial Play Store version", app.playStoreVersions.isNotEmpty())
-            assertTrue("Launcher URL must not be blank", app.launcherIconUrl.isNotBlank())
             assertTrue("Play Store URL must not be blank", app.playStoreIconUrl.isNotBlank())
         }
+    }
+
+    @Test
+    fun testAll12AndhraPradeshLaunchersPurgedWithoutAffectingPlayStoreOrOtherApps() {
+        assertEquals(12, AppIconManager.REMOVED_AP_LAUNCHER_APP_IDS.size)
+
+        AppIconManager.REMOVED_AP_LAUNCHER_APP_IDS.forEach { apAppId ->
+            val config = AppIconManager.getConfigForApp(apAppId)
+            assertEquals("Launcher URL must be blank for $apAppId", "", config.launcherIconUrl)
+            assertEquals("Launcher R2 path must be blank for $apAppId", "", config.launcherIconR2Path)
+            assertEquals("Launcher version must be 0 for $apAppId", 0, config.launcherVersion)
+            assertTrue("Launcher versions must be empty for $apAppId", config.launcherVersions.isEmpty())
+            assertFalse("Launcher prepared must be false for $apAppId", config.launcherIconPrepared)
+            assertFalse("In-app branding must be false for $apAppId", config.inAppBrandingPublished)
+            assertEquals(
+                "Effective launcher URL must be blank for $apAppId",
+                "",
+                AppIconManager.getEffectiveAppIconUrl(config, AppIconTarget.LAUNCHER)
+            )
+            assertTrue("Play Store icon must remain intact for $apAppId", config.playStoreIconUrl.isNotBlank())
+        }
+
+        // Verify a non-AP app (e.g., Telangana) retains its launcher icon
+        val nonAp = AppIconManager.getConfigForApp("telangana-tgpsc-group-1")
+        assertTrue("Non-AP launcher URL must remain populated", nonAp.launcherIconUrl.isNotBlank())
+        assertTrue("Non-AP launcher version must be >= 1", nonAp.launcherVersion >= 1)
     }
 
     @Test

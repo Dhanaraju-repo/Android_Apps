@@ -49,7 +49,27 @@ object AppIconManager {
     private const val PREFS_NAME = "centralized_app_icon_management_prefs"
     private const val KEY_CONFIGS_JSON = "key_app_icon_configs_json"
     private const val KEY_DELETED_ICON_URLS = "key_deleted_app_icon_urls"
+    private const val KEY_AP_LAUNCHERS_PURGED_V1 = "key_ap_12_launchers_purged_v1"
     private const val MAX_ICON_FILE_SIZE_BYTES = 10L * 1024L * 1024L // 10 MB
+
+    /**
+     * Exact 12 Andhra Pradesh examination apps whose launcher icons have been permanently deleted.
+     * Kept separate from Play Store listing tracks and app catalog definitions.
+     */
+    internal val REMOVED_AP_LAUNCHER_APP_IDS: Set<String> = setOf(
+        "andhra-pradesh-ap-tet",
+        "andhra-pradesh-ap-dsc",
+        "andhra-pradesh-appsc-group-1",
+        "andhra-pradesh-appsc-group-2",
+        "andhra-pradesh-appsc-group-3",
+        "andhra-pradesh-appsc-group-4",
+        "andhra-pradesh-ap-police-constable",
+        "andhra-pradesh-ap-police-si",
+        "andhra-pradesh-ap-forest-beat-officer",
+        "andhra-pradesh-ap-forest-section-officer",
+        "andhra-pradesh-ap-grama-ward-sachivalayam",
+        "andhra-pradesh-ap-panchayat-secretary"
+    )
 
     private val gson = Gson()
     private val scope = CoroutineScope(Dispatchers.IO)
@@ -140,6 +160,99 @@ object AppIconManager {
         _appIconsState.value = snapshot.values.sortedBy { it.appId }
     }
 
+    private fun clearLauncherFields(
+        config: AppIconConfig,
+        timestamp: Long = System.currentTimeMillis()
+    ): AppIconConfig = config.copy(
+        launcherIconUrl = "",
+        launcherIconR2Path = "",
+        launcherVersion = 0,
+        launcherStatus = LauncherIconStatus.DRAFT,
+        launcherLastUpdatedAtMs = timestamp,
+        launcherVersions = emptyList(),
+        launcherIconPrepared = false,
+        inAppBrandingPublished = false,
+        updatedAtMs = timestamp
+    )
+
+    private fun purgeRemovedApLaunchersIfNeeded(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_AP_LAUNCHERS_PURGED_V1, false)) return
+
+        val timestamp = System.currentTimeMillis()
+        var mutated = false
+        val pathsToDelete = mutableListOf<String>()
+        val urlsToEvict = mutableListOf<String>()
+
+        REMOVED_AP_LAUNCHER_APP_IDS.forEach { apAppId ->
+            val existing = iconConfigsMap[apAppId]
+            val sampleAppUrls = SampleData.appsListState
+                .firstOrNull { TenantAuthManager.normalizeInternalAppId(it.id) == apAppId }
+                ?.let { listOf(it.iconUrl, it.logoUrl) }
+                .orEmpty()
+
+            if (existing != null) {
+                val launcherPaths = (existing.launcherVersions.map { it.r2StoragePath } + existing.launcherIconR2Path)
+                    .filter(String::isNotBlank)
+                    .distinct()
+                val removedUrls = buildList {
+                    addAll(existing.launcherVersions.map { it.iconUrl })
+                    add(existing.launcherIconUrl)
+                    addAll(sampleAppUrls)
+                    launcherPaths.forEach { path -> add(CdnConfigManager.buildAssetUrl(path)) }
+                }.filter(String::isNotBlank).distinct()
+
+                val playStoreUrls = (existing.playStoreVersions.map { it.iconUrl } + existing.playStoreIconUrl)
+                    .filter(String::isNotBlank)
+                    .map(::normalizeIconAssetKey)
+                    .toSet()
+
+                val urlsToTombstone = removedUrls.filterNot { normalizeIconAssetKey(it) in playStoreUrls }
+                recordDeletedIconUrls(urlsToTombstone)
+                pathsToDelete.addAll(launcherPaths)
+                urlsToEvict.addAll(removedUrls)
+
+                if (existing.launcherIconUrl.isNotBlank() ||
+                    existing.launcherIconR2Path.isNotBlank() ||
+                    existing.launcherVersion != 0 ||
+                    existing.launcherVersions.isNotEmpty() ||
+                    existing.launcherIconPrepared ||
+                    existing.inAppBrandingPublished
+                ) {
+                    iconConfigsMap[apAppId] = clearLauncherFields(existing, timestamp)
+                    mutated = true
+                }
+            } else {
+                recordDeletedIconUrls(sampleAppUrls.filter(String::isNotBlank))
+                urlsToEvict.addAll(sampleAppUrls.filter(String::isNotBlank))
+            }
+
+            clearSampleDataAppIconIfDeleted(apAppId)
+        }
+
+        prefs.edit().putBoolean(KEY_AP_LAUNCHERS_PURGED_V1, true).commit()
+        if (mutated) {
+            updateStateFlows()
+        }
+        persistConfigs(context, synchronous = true)
+
+        urlsToEvict.distinct().forEach { url ->
+            ImageStorageManager.evictFromCoil(context, url)
+        }
+        if (pathsToDelete.isNotEmpty()) {
+            val uniquePaths = pathsToDelete.distinct()
+            scope.launch {
+                uniquePaths.forEach { path ->
+                    runCatching {
+                        CloudflareR2Client.deleteObject(CloudflareR2Client.BUCKET_ASSETS, path)
+                    }.onFailure { err ->
+                        Log.w(TAG, "Best-effort R2 cleanup for removed AP launcher $path: ${err.message}")
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * Initializes the manager, loading any persisted state and seeding the 270 catalog apps.
      */
@@ -149,6 +262,7 @@ object AppIconManager {
             if (isInitialized && iconConfigsMap.isNotEmpty()) return
             loadPersistedConfigs(context)
             seedDefault270AppsIfEmpty(context)
+            purgeRemovedApLaunchersIfNeeded(context)
             isInitialized = true
             updateStateFlows()
         }
@@ -159,6 +273,7 @@ object AppIconManager {
             appContext = context.applicationContext ?: context
             loadPersistedConfigs(context)
             seedDefault270AppsIfEmpty(context)
+            purgeRemovedApLaunchersIfNeeded(context)
             updateStateFlows()
         }
     }
@@ -246,32 +361,41 @@ object AppIconManager {
                 val assignedProject = projectIds[(index / 30).coerceIn(0, 8)]
                 val binding = TenantAuthManager.resolveBindingForAppId(cleanAppId)
                 val tenantId = binding.firebaseAuthTenantId.ifBlank { "tenant-$cleanAppId" }
+                val isApLauncherRemoved = cleanAppId in REMOVED_AP_LAUNCHER_APP_IDS
                 val defaultIconUrl = app.iconUrl.ifBlank { app.logoUrl }.ifBlank {
                     CdnConfigManager.buildAssetUrl("apps/$cleanAppId/app-icons/launcher/default_icon.png")
                 }
+                val defaultPlayStoreUrl = app.iconUrl.ifBlank { app.logoUrl }.ifBlank {
+                    CdnConfigManager.buildAssetUrl("apps/$cleanAppId/app-icons/playstore/icon_v1.png")
+                }
 
-                val initialLauncherVer = AppIconVersion(
-                    versionNumber = 1,
-                    versionId = "launcher_v1_${cleanAppId.hashCode()}",
-                    iconTarget = AppIconTarget.LAUNCHER,
-                    iconUrl = defaultIconUrl,
-                    r2StoragePath = "apps/$cleanAppId/app-icons/launcher/icon_v1.png",
-                    uploadedAtMs = System.currentTimeMillis() - 86_400_000L * 7L,
-                    uploadedByEmail = "admin@learning-academy.in",
-                    fileSizeBytes = 42_500L,
-                    dimensions = "512x512",
-                    format = "PNG",
-                    isActive = true,
-                    note = "System default launcher icon"
-                )
+                val initialLauncherVer = if (isApLauncherRemoved) {
+                    null
+                } else {
+                    AppIconVersion(
+                        versionNumber = 1,
+                        versionId = "launcher_v1_${cleanAppId.hashCode()}",
+                        iconTarget = AppIconTarget.LAUNCHER,
+                        iconUrl = defaultIconUrl,
+                        r2StoragePath = "apps/$cleanAppId/app-icons/launcher/icon_v1.png",
+                        uploadedAtMs = System.currentTimeMillis() - 86_400_000L * 7L,
+                        uploadedByEmail = "admin@learning-academy.in",
+                        fileSizeBytes = 42_500L,
+                        dimensions = "512x512",
+                        format = "PNG",
+                        isActive = true,
+                        note = "System default launcher icon"
+                    )
+                }
 
+                val playStoreUploadedAtMs = System.currentTimeMillis() - 86_400_000L * 7L
                 val initialPlayStoreVer = AppIconVersion(
                     versionNumber = 1,
                     versionId = "playstore_v1_${cleanAppId.hashCode()}",
                     iconTarget = AppIconTarget.PLAY_STORE,
-                    iconUrl = defaultIconUrl,
+                    iconUrl = if (isApLauncherRemoved) defaultPlayStoreUrl else defaultIconUrl,
                     r2StoragePath = "apps/$cleanAppId/app-icons/playstore/icon_v1.png",
-                    uploadedAtMs = System.currentTimeMillis() - 86_400_000L * 7L,
+                    uploadedAtMs = playStoreUploadedAtMs,
                     uploadedByEmail = "admin@learning-academy.in",
                     fileSizeBytes = 42_500L,
                     dimensions = "512x512",
@@ -287,15 +411,15 @@ object AppIconManager {
                     firebaseProjectId = assignedProject,
                     tenantId = tenantId,
                     // Android Launcher Track
-                    launcherIconUrl = defaultIconUrl,
-                    launcherIconR2Path = initialLauncherVer.r2StoragePath,
-                    launcherVersion = 1,
-                    launcherStatus = LauncherIconStatus.RELEASED,
-                    launcherLastUpdatedAtMs = initialLauncherVer.uploadedAtMs,
-                    launcherVersions = listOf(initialLauncherVer),
-                    launcherIconPrepared = true,
+                    launcherIconUrl = if (isApLauncherRemoved) "" else defaultIconUrl,
+                    launcherIconR2Path = initialLauncherVer?.r2StoragePath.orEmpty(),
+                    launcherVersion = if (isApLauncherRemoved) 0 else 1,
+                    launcherStatus = if (isApLauncherRemoved) LauncherIconStatus.DRAFT else LauncherIconStatus.RELEASED,
+                    launcherLastUpdatedAtMs = initialLauncherVer?.uploadedAtMs ?: playStoreUploadedAtMs,
+                    launcherVersions = listOfNotNull(initialLauncherVer),
+                    launcherIconPrepared = !isApLauncherRemoved,
                     // Google Play Store Track
-                    playStoreIconUrl = defaultIconUrl,
+                    playStoreIconUrl = initialPlayStoreVer.iconUrl,
                     playStoreIconR2Path = initialPlayStoreVer.r2StoragePath,
                     playStoreVersion = 1,
                     playStoreStatus = PlayStoreIconStatus.PUBLISHED,
@@ -305,12 +429,15 @@ object AppIconManager {
                     // Shared
                     backgroundColorHex = "#FFF8F0",
                     iconPaddingPercent = 0,
-                    inAppBrandingPublished = true,
-                    updatedAtMs = initialLauncherVer.uploadedAtMs,
+                    inAppBrandingPublished = !isApLauncherRemoved,
+                    updatedAtMs = playStoreUploadedAtMs,
                     updatedByEmail = "system_seeder"
                 )
 
                 iconConfigsMap[cleanAppId] = config
+                if (isApLauncherRemoved) {
+                    clearSampleDataAppIconIfDeleted(cleanAppId)
+                }
             }
         }
 
@@ -323,26 +450,32 @@ object AppIconManager {
         val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
         val binding = TenantAuthManager.resolveBindingForAppId(cleanAppId)
         val projectId = binding.firebaseProjectId.ifBlank { "android-apps-001" }
+        val isApLauncherRemoved = cleanAppId in REMOVED_AP_LAUNCHER_APP_IDS
         val iconUrl = CdnConfigManager.buildAssetUrl("apps/$cleanAppId/app-icons/launcher/icon_v1.png")
+        val playStoreUrl = CdnConfigManager.buildAssetUrl("apps/$cleanAppId/app-icons/playstore/icon_v1.png")
 
-        val lVer = AppIconVersion(
-            versionNumber = 1,
-            versionId = "launcher_v1_${cleanAppId.hashCode()}",
-            iconTarget = AppIconTarget.LAUNCHER,
-            iconUrl = iconUrl,
-            r2StoragePath = "apps/$cleanAppId/app-icons/launcher/icon_v1.png",
-            uploadedAtMs = System.currentTimeMillis(),
-            uploadedByEmail = "system",
-            dimensions = "512x512",
-            format = "PNG",
-            isActive = true
-        )
+        val lVer = if (isApLauncherRemoved) {
+            null
+        } else {
+            AppIconVersion(
+                versionNumber = 1,
+                versionId = "launcher_v1_${cleanAppId.hashCode()}",
+                iconTarget = AppIconTarget.LAUNCHER,
+                iconUrl = iconUrl,
+                r2StoragePath = "apps/$cleanAppId/app-icons/launcher/icon_v1.png",
+                uploadedAtMs = System.currentTimeMillis(),
+                uploadedByEmail = "system",
+                dimensions = "512x512",
+                format = "PNG",
+                isActive = true
+            )
+        }
 
         val pVer = AppIconVersion(
             versionNumber = 1,
             versionId = "playstore_v1_${cleanAppId.hashCode()}",
             iconTarget = AppIconTarget.PLAY_STORE,
-            iconUrl = iconUrl,
+            iconUrl = if (isApLauncherRemoved) playStoreUrl else iconUrl,
             r2StoragePath = "apps/$cleanAppId/app-icons/playstore/icon_v1.png",
             uploadedAtMs = System.currentTimeMillis(),
             uploadedByEmail = "system",
@@ -357,12 +490,12 @@ object AppIconManager {
             packageName = "com.appscprep.${cleanAppId.replace("-", "_")}",
             firebaseProjectId = projectId,
             tenantId = binding.firebaseAuthTenantId.ifBlank { "tenant-$cleanAppId" },
-            launcherIconUrl = iconUrl,
-            launcherIconR2Path = lVer.r2StoragePath,
-            launcherVersion = 1,
+            launcherIconUrl = if (isApLauncherRemoved) "" else iconUrl,
+            launcherIconR2Path = lVer?.r2StoragePath.orEmpty(),
+            launcherVersion = if (isApLauncherRemoved) 0 else 1,
             launcherStatus = LauncherIconStatus.DRAFT,
-            launcherVersions = listOf(lVer),
-            playStoreIconUrl = iconUrl,
+            launcherVersions = listOfNotNull(lVer),
+            playStoreIconUrl = pVer.iconUrl,
             playStoreIconR2Path = pVer.r2StoragePath,
             playStoreVersion = 1,
             playStoreStatus = PlayStoreIconStatus.DRAFT,

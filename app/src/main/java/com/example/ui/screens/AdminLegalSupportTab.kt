@@ -1300,7 +1300,10 @@ private fun LegalDocumentPreview(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color(0xFF0F172A))
                 }
             },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFEDE9FE))
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color(0xFFEDE9FE),
+                scrolledContainerColor = Color(0xFFEDE9FE)
+            )
         )
 
         Column(

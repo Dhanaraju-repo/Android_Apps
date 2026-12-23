@@ -87,7 +87,13 @@ fun UnicodeFontStudioScreen(
                     ) {
                         UnifiedTopLeftNavButtons(
                             onBack = onBack,
-                            onNavigateToHome = onNavigateToHome
+                            onNavigateToHome = onNavigateToHome,
+                            backBgColor = fontTheme.buttonBgColor,
+                            backBorderColor = fontTheme.buttonBorderColor,
+                            backTintColor = fontTheme.inkColor,
+                            homeBgColor = fontTheme.buttonBgColor,
+                            homeBorderColor = fontTheme.buttonBorderColor,
+                            homeTintColor = fontTheme.accentColor
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(

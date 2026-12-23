@@ -234,15 +234,28 @@ fun ResultScreen(
             item {
                 val resTheme = com.example.ui.components.PremiumHeaderThemes.PracticeResult
                 com.example.ui.components.LightStatusBarIcons()
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.Transparent,
-                    border = BorderStroke(1.2.dp, resTheme.borderColor),
-                    shadowElevation = 2.dp,
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .background(resTheme.gradientBrush(), RoundedCornerShape(16.dp))
+                        .shadow(
+                            elevation = 2.dp,
+                            shape = RoundedCornerShape(16.dp),
+                            clip = false,
+                            ambientColor = resTheme.borderColor.copy(alpha = 0.50f),
+                            spotColor = resTheme.accentColor.copy(alpha = 0.24f)
+                        )
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    resTheme.startColor.copy(alpha = 1f),
+                                    resTheme.midColor.copy(alpha = 1f),
+                                    resTheme.endColor.copy(alpha = 1f)
+                                )
+                            )
+                        )
+                        .border(1.2.dp, resTheme.borderColor, RoundedCornerShape(16.dp))
                 ) {
                     Row(
                         modifier = Modifier

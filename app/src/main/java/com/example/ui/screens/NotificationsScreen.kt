@@ -179,7 +179,7 @@ fun NotificationsScreen(
                                 Text(
                                     text = "Important announcements & offers",
                                     fontSize = 11.5.sp,
-                                    color = AppTextSecondary
+                                    color = notifTheme.subtitleColor
                                 )
                             }
                         }
@@ -191,8 +191,8 @@ fun NotificationsScreen(
                                     Toast.makeText(context, "All alerts marked as read", Toast.LENGTH_SHORT).show()
                                 },
                                 shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFF0284C7).copy(alpha = 0.08f),
-                                border = BorderStroke(1.dp, Color(0xFF0284C7).copy(alpha = 0.25f))
+                                color = notifTheme.buttonBgColor,
+                                border = BorderStroke(1.dp, notifTheme.buttonBorderColor)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -202,14 +202,14 @@ fun NotificationsScreen(
                                     Icon(
                                         imageVector = Icons.Default.DoneAll,
                                         contentDescription = "Mark all as read",
-                                        tint = Color(0xFF0284C7),
+                                        tint = notifTheme.accentColor,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
                                         text = "Mark read",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF0284C7)
+                                        color = notifTheme.accentColor
                                     )
                                 }
                             }

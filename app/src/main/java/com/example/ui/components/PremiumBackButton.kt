@@ -136,7 +136,13 @@ fun BackAndHomeTopActions(
 fun UnifiedTopLeftNavButtons(
     onBack: () -> Unit,
     onNavigateToHome: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    backBgColor: Color = Color(0xFFFCE4EC),
+    backBorderColor: Color = Color(0xFFF4B4C9),
+    backTintColor: Color = Color(0xFF9D174D),
+    homeBgColor: Color = Color(0xFFEDE8FC),
+    homeBorderColor: Color = Color(0xFFCBBBF7),
+    homeTintColor: Color = Color(0xFF5B21B6)
 ) {
     Row(
         modifier = modifier,
@@ -146,8 +152,8 @@ fun UnifiedTopLeftNavButtons(
         Surface(
             onClick = onBack,
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFFFCE4EC), // Blush Pink
-            border = BorderStroke(1.dp, Color(0xFFF4B4C9)),
+            color = backBgColor,
+            border = BorderStroke(1.dp, backBorderColor),
             shadowElevation = 1.dp,
             modifier = Modifier
                 .minimumInteractiveComponentSize()
@@ -158,7 +164,7 @@ fun UnifiedTopLeftNavButtons(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back",
-                    tint = Color(0xFF9D174D),
+                    tint = backTintColor,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -167,8 +173,8 @@ fun UnifiedTopLeftNavButtons(
         Surface(
             onClick = onNavigateToHome,
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFFEDE8FC), // Soft Lavender
-            border = BorderStroke(1.dp, Color(0xFFCBBBF7)),
+            color = homeBgColor,
+            border = BorderStroke(1.dp, homeBorderColor),
             shadowElevation = 1.dp,
             modifier = Modifier
                 .minimumInteractiveComponentSize()
@@ -179,7 +185,7 @@ fun UnifiedTopLeftNavButtons(
                 Icon(
                     imageVector = Icons.Default.Home,
                     contentDescription = "Home",
-                    tint = Color(0xFF5B21B6),
+                    tint = homeTintColor,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -207,7 +213,7 @@ fun UnifiedLuxuryScreenTopBar(
 ) {
     val resolvedTheme = headerTheme ?: PremiumHeaderTheme(
         startColor = topBarBgColor,
-        midColor = topBarBgColor.copy(alpha = 0.92f),
+        midColor = topBarBgColor,
         endColor = emblemBgColor,
         borderColor = topBarBorderColor,
         inkColor = titleColor,
@@ -232,7 +238,13 @@ fun UnifiedLuxuryScreenTopBar(
         ) {
             UnifiedTopLeftNavButtons(
                 onBack = onBack,
-                onNavigateToHome = onNavigateToHome
+                onNavigateToHome = onNavigateToHome,
+                backBgColor = resolvedTheme.buttonBgColor,
+                backBorderColor = resolvedTheme.buttonBorderColor,
+                backTintColor = resolvedTheme.inkColor,
+                homeBgColor = resolvedTheme.buttonBgColor,
+                homeBorderColor = resolvedTheme.buttonBorderColor,
+                homeTintColor = resolvedTheme.accentColor
             )
 
             Surface(

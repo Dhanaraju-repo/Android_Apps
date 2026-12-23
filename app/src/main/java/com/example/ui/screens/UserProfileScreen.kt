@@ -2423,7 +2423,10 @@ private fun LegalDocumentViewerWrapper(
             .fillMaxSize()
             .background(Color(0xFFFDF0F4))
     ) {
-        val legalTheme = com.example.ui.components.PremiumHeaderThemes.ProfileLegalViewer
+        val legalTheme = com.example.ui.components.PremiumHeaderThemes.forLegalSection(
+            doc.type,
+            fallback = com.example.ui.components.PremiumHeaderThemes.ProfileLegalViewer
+        )
         com.example.ui.components.PremiumPastelHeaderSurface(
             theme = legalTheme,
             modifier = Modifier.testTag("profile_legal_top_bar")

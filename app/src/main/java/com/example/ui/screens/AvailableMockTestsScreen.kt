@@ -480,7 +480,7 @@ private fun TopMockTestsAppBar(
                         .clip(RoundedCornerShape(20.dp))
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color(0xFF4F46E5), Color(0xFF7C3AED))
+                                listOf(Color(0xFF0D9488), Color(0xFF0284C7))
                             )
                         )
                         .clickable { onNavigateToGenerator() }

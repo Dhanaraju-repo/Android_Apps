@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -290,25 +291,19 @@ fun FullLengthMockTestScreen(
         containerColor = if (hasCustomAppearance) Color(mockTestAppearanceSettings.screenBgColor) else Color(0xFFF8FAFC),
         topBar = {
             val flTheme = com.example.ui.components.PremiumHeaderThemes.FullLengthMockTest
-            com.example.ui.components.LightStatusBarIcons()
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(flTheme.gradientBrush())
-            ) {
-                // 1. Top Header Bar with pastel gradient & crisp border
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(
-                            WindowInsets.statusBars.union(
-                                WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
-                            )
-                        )
-                        .height(60.dp)
-                        .padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // 1. Single rounded rectangular Deep Blue + Cyan gradient header bar
+                com.example.ui.components.PremiumPastelHeaderSurface(
+                    theme = flTheme,
+                    modifier = Modifier.testTag("full_length_mock_top_bar")
                 ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(58.dp)
+                            .padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                     // Back button (rounded pastel pill with subtle border)
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -456,8 +451,7 @@ fun FullLengthMockTestScreen(
                         }
                     }
                 }
-
-                HorizontalDivider(color = flTheme.borderColor, thickness = 1.2.dp)
+                }
 
                 // 2. Sub-header Stat Bar matching reference layout
                 Surface(

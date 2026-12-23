@@ -121,7 +121,7 @@ fun HelpSupportScreen(
                         Icon(
                             imageVector = Icons.Default.ContentCopy,
                             contentDescription = "Copy App Name",
-                            tint = Color(0xFF2B1E28)
+                            tint = com.example.ui.components.PremiumHeaderThemes.HelpSupport.inkColor
                         )
                     }
                 }

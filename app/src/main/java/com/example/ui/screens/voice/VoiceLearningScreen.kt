@@ -438,55 +438,108 @@ fun VoiceLearningScreen(
                                 }
                             }
 
-                            // Primary Transport Controls
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.CenterVertically
+                            // Primary Transport Controls — Play/Pause is mathematically centered across all widths
+                            val isPlaying = playbackState.status == VoicePlaybackStatus.PLAYING
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("voice_transport_controls_row")
                             ) {
-                                IconButton(
-                                    onClick = { VoiceLearningManager.previous() },
-                                    modifier = Modifier.testTag("voice_prev_btn")
-                                ) {
-                                    Icon(Icons.Default.SkipPrevious, contentDescription = "Previous Question or Section", tint = VoiceStudioPalette.InkPrimary, modifier = Modifier.size(30.dp))
+                                val symmetricGap = when {
+                                    maxWidth >= 420.dp -> 20.dp
+                                    maxWidth >= 320.dp -> 14.dp
+                                    maxWidth >= 285.dp -> 8.dp
+                                    else -> 2.dp
                                 }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    // Left half (exact mirror width of right half)
+                                    Box(
+                                        modifier = Modifier.weight(1f),
+                                        contentAlignment = Alignment.CenterEnd
+                                    ) {
+                                        IconButton(
+                                            onClick = { VoiceLearningManager.previous() },
+                                            modifier = Modifier
+                                                .padding(end = symmetricGap)
+                                                .size(48.dp)
+                                                .testTag("voice_prev_btn")
+                                        ) {
+                                            Icon(
+                                                Icons.Default.SkipPrevious,
+                                                contentDescription = "Previous Question or Section",
+                                                tint = VoiceStudioPalette.InkPrimary,
+                                                modifier = Modifier.size(30.dp)
+                                            )
+                                        }
+                                    }
 
-                                val isPlaying = playbackState.status == VoicePlaybackStatus.PLAYING
-                                Box(
-                                    modifier = Modifier
-                                        .size(64.dp)
-                                        .clip(CircleShape)
-                                        .background(VoiceStudioPalette.PlayButtonBrush)
-                                        .clickable {
-                                            if (isPlaying) {
-                                                VoiceLearningManager.pause(abandonFocus = false)
-                                            } else {
-                                                VoiceLearningManager.resume(context)
+                                    // Exact horizontal center (fixed 64.dp in both Play and Pause states)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(64.dp)
+                                            .clip(CircleShape)
+                                            .background(VoiceStudioPalette.PlayButtonBrush)
+                                            .clickable {
+                                                if (isPlaying) {
+                                                    VoiceLearningManager.pause(abandonFocus = false)
+                                                } else {
+                                                    VoiceLearningManager.resume(context)
+                                                }
+                                            }
+                                            .testTag(if (isPlaying) "voice_pause_btn" else "voice_play_btn"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                            contentDescription = if (isPlaying) "Pause" else "Play or Resume",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(34.dp)
+                                        )
+                                    }
+
+                                    // Right half (exact mirror width of left half)
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        // Next sits at the exact same symmetric distance from Play/Pause as Previous
+                                        IconButton(
+                                            onClick = { VoiceLearningManager.next() },
+                                            modifier = Modifier
+                                                .padding(start = symmetricGap)
+                                                .size(48.dp)
+                                                .testTag("voice_next_btn")
+                                        ) {
+                                            Icon(
+                                                Icons.Default.SkipNext,
+                                                contentDescription = "Next Question or Section",
+                                                tint = VoiceStudioPalette.InkPrimary,
+                                                modifier = Modifier.size(30.dp)
+                                            )
+                                        }
+                                        // Stop sits cleanly to the right without affecting Play/Pause centering
+                                        Box(
+                                            modifier = Modifier.weight(1f),
+                                            contentAlignment = Alignment.CenterEnd
+                                        ) {
+                                            IconButton(
+                                                onClick = { VoiceLearningManager.stop() },
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .testTag("voice_stop_btn")
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.StopCircle,
+                                                    contentDescription = "Stop",
+                                                    tint = Color(0xFFDC2626),
+                                                    modifier = Modifier.size(30.dp)
+                                                )
                                             }
                                         }
-                                        .testTag(if (isPlaying) "voice_pause_btn" else "voice_play_btn"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                        contentDescription = if (isPlaying) "Pause" else "Play or Resume",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(34.dp)
-                                    )
-                                }
-
-                                IconButton(
-                                    onClick = { VoiceLearningManager.next() },
-                                    modifier = Modifier.testTag("voice_next_btn")
-                                ) {
-                                    Icon(Icons.Default.SkipNext, contentDescription = "Next Question or Section", tint = VoiceStudioPalette.InkPrimary, modifier = Modifier.size(30.dp))
-                                }
-
-                                IconButton(
-                                    onClick = { VoiceLearningManager.stop() },
-                                    modifier = Modifier.testTag("voice_stop_btn")
-                                ) {
-                                    Icon(Icons.Default.StopCircle, contentDescription = "Stop", tint = Color(0xFFDC2626), modifier = Modifier.size(30.dp))
+                                    }
                                 }
                             }
 
