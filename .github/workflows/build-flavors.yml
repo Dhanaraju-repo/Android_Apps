@@ -1,4 +1,3 @@
-```yaml
 name: Learning Academy - Selected Android App Release Build
 
 on:
@@ -349,4 +348,3 @@ jobs:
         run: |
           rm -f "$GITHUB_WORKSPACE/learning-academy-release.jks"
           rm -f "$GITHUB_WORKSPACE/debug.keystore"
-```
