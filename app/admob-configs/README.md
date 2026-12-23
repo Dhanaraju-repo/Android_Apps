@@ -1,10 +1,10 @@
-# Learning Academy — Central AdMob Registry (270 Apps)
+# Learning Academy — Central AdMob Registry (268 Apps)
 
-This folder manages production Google AdMob configuration for all 270 Android applications under one central AdMob publisher account (`sobhadhanaraju1@gmail.com`), while keeping the existing Firebase account (`sobhadhanaraju2@gmail.com`), package names, subscriptions, Google Play Billing, and Razorpay integrations unchanged.
+This folder manages production Google AdMob configuration for all 268 Android applications under one central AdMob publisher account (`sobhadhanaraju1@gmail.com`), while keeping the existing Firebase account (`sobhadhanaraju2@gmail.com`), package names, subscriptions, Google Play Billing, and Razorpay integrations unchanged.
 
 ## File Structure
 
-- `admob_registry.json` — Single source of truth for all 270 applications.
+- `admob_registry.json` — Single source of truth for all 268 applications.
 - `scripts/validate_admob_config.py` — Validates uniqueness, publisher ownership, format, demo/placeholder rejection, and generates `app/build/reports/admob-audit-report.csv`.
 
 ## Build Behavior

@@ -4,7 +4,7 @@
   "firebaseAccountEmail": "sobhadhanaraju2@gmail.com",
   "publisherId": "pub-3955274649048436",
   "testDeviceIds": [],
-  "notes": "Central AdMob registry for all 270 Learning Academy Android apps. Enter publisherId (format: pub-XXXXXXXXXXXXXXXX) and each app's real app-specific AdMob App ID and Ad Unit IDs from the AdMob Console. Never paste Google demo IDs (3940256099942544), fake IDs, or another app's IDs here. Apps left blank stay safely ad-free in Release builds.",
+  "notes": "Central AdMob registry for all 268 Learning Academy Android apps. Enter publisherId (format: pub-XXXXXXXXXXXXXXXX) and each app's real app-specific AdMob App ID and Ad Unit IDs from the AdMob Console. Never paste Google demo IDs (3940256099942544), fake IDs, or another app's IDs here. Apps left blank stay safely ad-free in Release builds.",
   "apps": [
     {
       "id": "andhra-pradesh-ap-tet",
@@ -173,7 +173,7 @@
     },
     {
       "id": "andhra-pradesh-ap-panchayat-secretary",
-      "name": "AP Panchayat Secretary",
+      "name": "AP Panchayat Development Officer (PDO)",
       "package": "com.independent.examapps.andhrapradesh.appanchayatsecretary",
       "firebaseProjectId": "android-apps-001",
       "status": "AWAITING_REGISTRATION",
@@ -563,23 +563,8 @@
     },
     {
       "id": "tamil-nadu-tnpsc-group-2",
-      "name": "TNPSC Group 2",
+      "name": "TNPSC Group II & IIA – Combined Civil Services Examination",
       "package": "com.independent.examapps.tamilnadu.tnpscgroup2",
-      "firebaseProjectId": "android-apps-002",
-      "status": "AWAITING_REGISTRATION",
-      "adsEnabled": false,
-      "admobAppId": "",
-      "bannerUnitId": "",
-      "interstitialUnitId": "",
-      "rewardedUnitId": "",
-      "nativeUnitId": "",
-      "appOpenUnitId": "",
-      "notes": ""
-    },
-    {
-      "id": "tamil-nadu-tnpsc-group-2a",
-      "name": "TNPSC Group 2A",
-      "package": "com.independent.examapps.tamilnadu.tnpscgroup2a",
       "firebaseProjectId": "android-apps-002",
       "status": "AWAITING_REGISTRATION",
       "adsEnabled": false,
@@ -1432,21 +1417,6 @@
       "notes": ""
     },
     {
-      "id": "bihar-btet",
-      "name": "BTET",
-      "package": "com.independent.examapps.bihar.btet",
-      "firebaseProjectId": "android-apps-004",
-      "status": "AWAITING_REGISTRATION",
-      "adsEnabled": false,
-      "admobAppId": "",
-      "bannerUnitId": "",
-      "interstitialUnitId": "",
-      "rewardedUnitId": "",
-      "nativeUnitId": "",
-      "appOpenUnitId": "",
-      "notes": ""
-    },
-    {
       "id": "bihar-stet",
       "name": "STET",
       "package": "com.independent.examapps.bihar.stet",
@@ -2153,7 +2123,7 @@
     },
     {
       "id": "chhattisgarh-cg-vyapam",
-      "name": "CG Vyapam",
+      "name": "CGSSB – Chhattisgarh Staff Selection Board",
       "package": "com.independent.examapps.chhattisgarh.cgvyapam",
       "firebaseProjectId": "android-apps-005",
       "status": "AWAITING_REGISTRATION",
@@ -2663,7 +2633,7 @@
     },
     {
       "id": "himachal-pradesh-hpssc",
-      "name": "HPSSC",
+      "name": "HPRCA – Himachal Pradesh Rajya Chayan Aayog",
       "package": "com.independent.examapps.himachalpradesh.hpssc",
       "firebaseProjectId": "android-apps-006",
       "status": "AWAITING_REGISTRATION",

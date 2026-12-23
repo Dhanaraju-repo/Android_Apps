@@ -265,128 +265,61 @@ fun LoginScreen(
         GoogleOneTapAuthManager.isGoogleOneTapEnabled(config.appId)
     }
 
-    // Plain premium orange, peach, coral, and mint/turquoise gradient (no waves, patterns, or curved artwork)
-    val customLoginStyle = loginConfig.useCustomStyling
-    val customBackgroundImage = customLoginStyle &&
-        loginConfig.screenBgType.equals("IMAGE", ignoreCase = true) &&
-        loginConfig.screenBgImageUrl.isNotBlank()
-    val wallpapersSnapshot = SampleData.appWallpapersState
-    val activeLoginWallpaper by remember(customLoginStyle, config.appId) {
-        derivedStateOf {
-            if (customLoginStyle) {
-                null
-            } else {
-                com.example.ui.theme.resolveActiveWallpaperForScreen(
-                    wallpapers = wallpapersSnapshot.toList(),
-                    rawAppId = config.appId.ifBlank { SampleData.currentActiveAppId.value },
-                    screenName = "Login Screen"
-                )
-            }
-        }
-    }
-
+    // Keep the originally approved login screen background locked at all times.
+    // Prevents delayed Firestore login_screen_config (default #F37000/#F59E0B orange/red)
+    // or remote wallpaper listeners from replacing the background 2-3s after load.
     Box(
         modifier = Modifier
             .fillMaxSize()
             .drawBehind {
-                if (activeLoginWallpaper == null && !customBackgroundImage) {
-                    if (customLoginStyle && loginConfig.screenBgType.equals("SOLID", ignoreCase = true)) {
-                        drawRect(color = loginConfigColor(loginConfig.screenBgColorHex, Color(0xFFF37000)))
-                    } else if (customLoginStyle && loginConfig.screenBgType.equals("GRADIENT", ignoreCase = true)) {
-                        drawRect(
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    loginConfigColor(loginConfig.screenBgColorHex, Color(0xFFF37000)),
-                                    loginConfigColor(loginConfig.screenBgGradientEndHex, Color(0xFFF59E0B))
-                                ),
-                                start = Offset(0f, 0f),
-                                end = Offset(size.width, size.height)
-                            )
-                        )
-                    } else {
-                    drawRect(
-                        brush = Brush.linearGradient(
-                            colorStops = arrayOf(
-                                0.00f to Color(0xFFFF8638),
-                                0.24f to Color(0xFFFFA964),
-                                0.50f to Color(0xFFFFD3AA),
-                                0.74f to Color(0xFFFDBB8A),
-                                1.00f to Color(0xFF7ED8C8)
-                            ),
-                            start = Offset(0f, 0f),
-                            end = Offset(size.width, size.height)
-                        )
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colorStops = arrayOf(
+                            0.00f to Color(0xFFFF8638),
+                            0.24f to Color(0xFFFFA964),
+                            0.50f to Color(0xFFFFD3AA),
+                            0.74f to Color(0xFFFDBB8A),
+                            1.00f to Color(0xFF7ED8C8)
+                        ),
+                        start = Offset(0f, 0f),
+                        end = Offset(size.width, size.height)
                     )
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF56C9BA).copy(alpha = 0.56f),
-                                Color(0xFF8BE2D4).copy(alpha = 0.24f),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.96f, size.height * 0.08f),
-                            radius = size.maxDimension * 0.62f
-                        )
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFF56C9BA).copy(alpha = 0.56f),
+                            Color(0xFF8BE2D4).copy(alpha = 0.24f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.96f, size.height * 0.08f),
+                        radius = size.maxDimension * 0.62f
                     )
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF4EC7B8).copy(alpha = 0.52f),
-                                Color(0xFF8ADFD2).copy(alpha = 0.22f),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.04f, size.height * 0.95f),
-                            radius = size.maxDimension * 0.58f
-                        )
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFF4EC7B8).copy(alpha = 0.52f),
+                            Color(0xFF8ADFD2).copy(alpha = 0.22f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.04f, size.height * 0.95f),
+                        radius = size.maxDimension * 0.58f
                     )
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFFF7A30).copy(alpha = 0.42f),
-                                Color(0xFFFF9B63).copy(alpha = 0.16f),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.94f, size.height * 0.90f),
-                            radius = size.maxDimension * 0.52f
-                        )
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFFFF7A30).copy(alpha = 0.42f),
+                            Color(0xFFFF9B63).copy(alpha = 0.16f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.94f, size.height * 0.90f),
+                        radius = size.maxDimension * 0.52f
                     )
-                    }
-                }
+                )
             }
     ) {
-        if (customBackgroundImage) {
-            com.example.ui.components.AppFhdImage(
-                imageUrl = loginConfig.screenBgImageUrl,
-                contentDescription = "Custom Login Screen Background",
-                contentScale = ContentScale.Crop,
-                cacheBustKey = "login_bg_${loginConfig.id}_${loginConfig.screenBgImageUrl.hashCode()}",
-                modifier = Modifier.fillMaxSize()
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        loginConfigColor(loginConfig.screenBgOverlayColorHex, Color.Black)
-                            .copy(alpha = loginConfig.screenBgOverlayOpacity.coerceIn(0f, 0.85f))
-                    )
-            )
-        } else {
-            val currentLoginWallpaper = activeLoginWallpaper
-            if (currentLoginWallpaper != null) {
-                com.example.ui.components.AppFhdImage(
-                    imageUrl = currentLoginWallpaper.url,
-                    contentDescription = "Login Screen Wallpaper",
-                    contentScale = ContentScale.Crop,
-                    cacheBustKey = "wp_login_${currentLoginWallpaper.id}_${currentLoginWallpaper.url.hashCode()}_${currentLoginWallpaper.updatedAt}",
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.16f))
-                )
-            }
-        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1546,21 +1479,10 @@ fun CandidateGmailLoginContent(
     }
 
     val customStyle = loginConfig.useCustomStyling
-    val royalNavy = if (customStyle) {
-        loginConfigColor(loginConfig.headerTitleColorHex, Color(0xFF0A2B7E))
-    } else {
-        Color(0xFF0A2B7E)
-    }
-    val vibrantOrange = if (customStyle) {
-        loginConfigColor(loginConfig.cardBorderColorHex, Color(0xFFEF6A1F))
-    } else {
-        Color(0xFFEF6A1F)
-    }
-    val softDividerOrange = if (customStyle) {
-        loginConfigColor(loginConfig.googleBtnBorderColorHex, Color(0xFFF39652))
-    } else {
-        Color(0xFFF39652)
-    }
+    // Keep approved login brand and accent colors stable against delayed remote theme overrides.
+    val royalNavy = Color(0xFF0A2B7E)
+    val vibrantOrange = Color(0xFFEF6A1F)
+    val softDividerOrange = Color(0xFFF39652)
     val examBadgeGradient = remember {
         Brush.verticalGradient(
             listOf(
@@ -1645,11 +1567,7 @@ fun CandidateGmailLoginContent(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = if (customStyle) {
-                                    loginConfig.cardTitle.ifBlank { stringResource(R.string.login_brand_title) }
-                                } else {
-                                    stringResource(R.string.login_brand_title)
-                                },
+                                text = stringResource(R.string.login_brand_title),
                                 color = royalNavy,
                                 fontSize = titleFontSize,
                                 fontFamily = FontFamily.SansSerif,
@@ -1683,11 +1601,7 @@ fun CandidateGmailLoginContent(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = if (customStyle) {
-                                            loginConfig.loginBadgeText.ifBlank { resolvedExamBadgeTitle }
-                                        } else {
-                                            resolvedExamBadgeTitle
-                                        },
+                                        text = resolvedExamBadgeTitle,
                                         color = Color.White,
                                         fontSize = badgeFontSize,
                                         fontFamily = FontFamily.SansSerif,

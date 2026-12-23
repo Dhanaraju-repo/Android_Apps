@@ -46,6 +46,8 @@ import com.example.util.TenantAuthManager
 import com.example.util.UniversalCurrentAffairsManager
 import com.example.util.UrlArticleContentEngine
 import com.example.util.ArticleFormatter
+import com.example.voice.VoiceLearningManager
+import com.example.voice.model.VoiceModuleType
 import kotlinx.coroutines.launch
 
 /**
@@ -369,6 +371,29 @@ fun WebUrlArticleReaderScreen(
                 onHome = onHome,
                 testTagPrefix = "web_url_reader",
                 trailingAction = {
+                    IconButton(
+                        onClick = {
+                            VoiceLearningManager.ensureInitialized(context)
+                            VoiceLearningManager.speakSingleEphemeral(
+                                context = context,
+                                module = VoiceModuleType.AUDIO_LESSONS,
+                                title = displayTitle,
+                                subtitle = if (hideSourceAttribution) levelLabel else sourceLabel,
+                                text = speechArticleText,
+                                languageCode = displayLangCode,
+                                highlightEnabled = true
+                            )
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("web_url_reader_listen_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Headphones,
+                            contentDescription = "Listen to article",
+                            tint = Color(0xFF7C3AED)
+                        )
+                    }
 
                     IconButton(
                         onClick = {

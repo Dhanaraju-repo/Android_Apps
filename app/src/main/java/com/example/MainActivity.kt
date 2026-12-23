@@ -32,6 +32,8 @@ import com.example.model.TopicModel
 import com.example.model.UnitModel
 import com.example.model.PracticeSectionType
 import com.example.ui.screens.*
+import com.example.ui.screens.voice.VoiceLearningScreen
+import com.example.voice.model.VoiceModuleType
 import com.example.ui.theme.LocalAppConfig
 import com.example.ui.theme.SyllabusProTheme
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -308,6 +310,14 @@ sealed class AppScreen {
         override val routeKey: String = "web_url_reader_${urlDocId}_$isUniversalCa"
     }
 
+    data class VoiceLearning(
+        val moduleName: String = "AUDIO_LESSONS",
+        val subjectId: String? = null,
+        val unitId: String? = null,
+        val topicId: String? = null
+    ) : AppScreen() {
+        override val routeKey: String = "voice_learning_${moduleName}_${subjectId ?: "all"}_${unitId ?: "all"}_${topicId ?: "all"}"
+    }
 }
 
 class MainActivity : ComponentActivity(), com.razorpay.PaymentResultWithDataListener {
@@ -992,6 +1002,15 @@ fun AppNavigationHost() {
                             onNavigateToAiMentor = {
                                 Toast.makeText(context, "AI Mentor is available in study notes", Toast.LENGTH_SHORT).show()
                             },
+                            onNavigateToVoiceLearning = { mod, subj, top ->
+                                navigateTo(
+                                    AppScreen.VoiceLearning(
+                                        moduleName = mod.name,
+                                        subjectId = subj,
+                                        topicId = top
+                                    )
+                                )
+                            },
 
                         )
                 }
@@ -1052,6 +1071,15 @@ fun AppNavigationHost() {
                         },
                         onNavigateToSubscription = {
                             navigateTo(AppScreen.Subscription)
+                        },
+                        onNavigateToVoiceLesson = { subjId, uId ->
+                            navigateTo(
+                                AppScreen.VoiceLearning(
+                                    moduleName = VoiceModuleType.AUDIO_LESSONS.name,
+                                    subjectId = subjId,
+                                    unitId = uId
+                                )
+                            )
                         }
                     )
                 }
@@ -1117,6 +1145,15 @@ fun AppNavigationHost() {
                         },
                         onNavigateToSubscription = {
                             navigateTo(AppScreen.Subscription)
+                        },
+                        onNavigateToVoiceLesson = { subjId, uId ->
+                            navigateTo(
+                                AppScreen.VoiceLearning(
+                                    moduleName = VoiceModuleType.AUDIO_LESSONS.name,
+                                    subjectId = subjId,
+                                    unitId = uId
+                                )
+                            )
                         }
                     )
                 }
@@ -1152,6 +1189,16 @@ fun AppNavigationHost() {
                                     isUniversalCa = false,
                                     fallbackUrlDoc = urlDoc,
                                     levelLabel = label
+                                )
+                            )
+                        },
+                        onNavigateToVoiceLesson = { subjId, topId ->
+                            navigateTo(
+                                AppScreen.VoiceLearning(
+                                    moduleName = VoiceModuleType.AUDIO_LESSONS.name,
+                                    subjectId = subjId,
+                                    unitId = screen.unitId,
+                                    topicId = topId
                                 )
                             )
                         },
@@ -2033,6 +2080,23 @@ fun AppNavigationHost() {
                         levelLabel = screen.levelLabel,
                         onBack = { goBack() },
                         onHome = { navigateToHome() }
+                    )
+                }
+
+                is AppScreen.VoiceLearning -> {
+                    val resolvedModule = remember(screen.moduleName) {
+                        VoiceModuleType.entries.firstOrNull {
+                            it.name.equals(screen.moduleName, ignoreCase = true)
+                        } ?: VoiceModuleType.AUDIO_LESSONS
+                    }
+                    VoiceLearningScreen(
+                        initialModule = resolvedModule,
+                        initialSubjectId = screen.subjectId,
+                        initialUnitId = screen.unitId,
+                        initialTopicId = screen.topicId,
+                        onBack = { goBack() },
+                        onNavigateToHome = { navigateToHome() },
+                        onNavigateToSubscription = { navigateTo(AppScreen.Subscription) }
                     )
                 }
 

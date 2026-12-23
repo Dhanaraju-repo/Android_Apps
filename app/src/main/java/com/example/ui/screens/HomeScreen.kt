@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import android.widget.Toast
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import com.example.voice.model.VoiceModuleType
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -113,6 +114,7 @@ fun HomeScreen(
     onNavigateToSpeedDuel: () -> Unit = {},
     onNavigateToOfflineManager: () -> Unit = {},
     onNavigateToAiMentor: () -> Unit = {},
+    onNavigateToVoiceLearning: (VoiceModuleType, String?, String?) -> Unit = { _, _, _ -> },
     onNavigateToNotifications: () -> Unit = {},
     onNavigateToAppSelection: () -> Unit = {},
     onNavigateToPdfViewer: ((pdfUrl: String, pdfTitle: String, subjectId: String, unitId: String, topicId: String, fallbackSubject: Subject?) -> Unit)? = null,
@@ -418,6 +420,7 @@ fun HomeScreen(
                     }
                 },
                 onNavigateToAiMentor = { navigateFromDrawer { onNavigateToAiMentor() } },
+                onNavigateToVoiceLearning = { mod, subj, top -> navigateFromDrawer { onNavigateToVoiceLearning(mod, subj, top) } },
                 onNavigateToSavedQuestions = { navigateFromDrawer { onNavigateToSavedQuestions() } },
                 onNavigateToAppSelection = { navigateFromDrawer { onNavigateToAppSelection() } },
                 onReportIssue = {

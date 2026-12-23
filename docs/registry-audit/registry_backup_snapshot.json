@@ -1,0 +1,67 @@
+{
+  "generatedAtUtc": "2026-12-23T07:09:49.183739+00:00",
+  "note": "Post-cleanup authoritative snapshot of the 268 active apps plus preserved Firebase package registrations.",
+  "activeAppCount": 268,
+  "firebaseProjectsCount": 9,
+  "totalFirebasePackageRegistrations": 270,
+  "preservedNonActiveFirebasePackages": [
+    {
+      "firebaseProjectId": "android-apps-002",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup2a"
+    },
+    {
+      "firebaseProjectId": "android-apps-004",
+      "packageName": "com.independent.examapps.bihar.btet"
+    }
+  ],
+  "changedEntries": [
+    {
+      "action": "REMOVE",
+      "appId": "bihar-btet",
+      "oldName": "BTET",
+      "newName": null,
+      "packageName": "com.independent.examapps.bihar.btet",
+      "firebaseProjectId": "android-apps-004"
+    },
+    {
+      "action": "MERGE_SOURCE_REMOVED",
+      "appId": "tamil-nadu-tnpsc-group-2a",
+      "oldName": "TNPSC Group 2A",
+      "mergedIntoAppId": "tamil-nadu-tnpsc-group-2",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup2a",
+      "firebaseProjectId": "android-apps-002"
+    },
+    {
+      "action": "MERGE_PRIMARY_UPDATED",
+      "appId": "tamil-nadu-tnpsc-group-2",
+      "oldName": "TNPSC Group 2",
+      "newName": "TNPSC Group II & IIA – Combined Civil Services Examination",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup2",
+      "firebaseProjectId": "android-apps-002"
+    },
+    {
+      "action": "REPLACE_NAME",
+      "appId": "himachal-pradesh-hpssc",
+      "oldName": "HPSSC",
+      "newName": "HPRCA – Himachal Pradesh Rajya Chayan Aayog",
+      "packageName": "com.independent.examapps.himachalpradesh.hpssc",
+      "firebaseProjectId": "android-apps-006"
+    },
+    {
+      "action": "REPLACE_NAME",
+      "appId": "chhattisgarh-cg-vyapam",
+      "oldName": "CG Vyapam",
+      "newName": "CGSSB – Chhattisgarh Staff Selection Board",
+      "packageName": "com.independent.examapps.chhattisgarh.cgvyapam",
+      "firebaseProjectId": "android-apps-005"
+    },
+    {
+      "action": "REPLACE_NAME",
+      "appId": "andhra-pradesh-ap-panchayat-secretary",
+      "oldName": "AP Panchayat Secretary",
+      "newName": "AP Panchayat Development Officer (PDO)",
+      "packageName": "com.independent.examapps.andhrapradesh.appanchayatsecretary",
+      "firebaseProjectId": "android-apps-001"
+    }
+  ]
+}

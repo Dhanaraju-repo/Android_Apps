@@ -246,6 +246,21 @@ fun defaultDrawerItems(): List<DrawerMenuItemConfig> {
             iconTintHex = 0xFFD97706,
             order = 8
         ),
+        DrawerMenuItemConfig(
+            id = "voice_learning",
+            sectionKey = "EXAM_HUB",
+            title = "Voice Learning Studio",
+            subtitle = "Audio lessons, AI Tutor & voice MCQs",
+            iconName = "graphic_eq",
+            badgeText = "VOICE",
+            badgeBgColorHex = 0xFF7C3AED,
+            badgeTextColorHex = 0xFFFFFFFF,
+            cardBgColorHex = 0xFFF5F3FF,
+            cardBorderColorHex = 0xFFDDD6FE,
+            iconBoxBgColorHex = 0xFFEDE9FE,
+            iconTintHex = 0xFF6D28D9,
+            order = 9
+        ),
 
         // EXAM TOOLS
         DrawerMenuItemConfig(

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesomeMosaic
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -58,7 +59,8 @@ fun SyllabusExplorerScreen(
     onNavigateToPdfViewer: (pdfUrl: String, pdfTitle: String, subjectId: String, unitId: String, topicId: String, fallbackTopic: TopicModel?) -> Unit = { _, _, _, _, _, _ -> },
     onNavigateToWebUrl: ((com.example.model.WebUrlContentModel, String) -> Unit)? = null,
     onPracticeDirectMcqs: (subject: Subject, unitId: String, title: String, questions: List<com.example.model.Question>) -> Unit = { _, _, _, _ -> },
-    onNavigateToSubscription: () -> Unit = {}
+    onNavigateToSubscription: () -> Unit = {},
+    onNavigateToVoiceLesson: (subjectId: String, unitId: String?) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val currentSubject = remember(subjectId, SampleData.subjectsState.size, SampleData.subjectUpdateRevision.intValue) {
@@ -84,12 +86,28 @@ fun SyllabusExplorerScreen(
                     onBack = onBack,
                     onNavigateToHome = onNavigateToHome,
                     rightAction = {
-                        if (isSubjectFree) {
-                            ScreenFreeBadge()
-                        } else {
-                            PremiumSubscriptionBadge(
-                                onNavigateToSubscription = onNavigateToSubscription
-                            )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            IconButton(
+                                onClick = { onNavigateToVoiceLesson(subjectId, null) },
+                                modifier = Modifier.testTag("subject_listen_voice_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Headphones,
+                                    contentDescription = "Listen to subject in Voice Learning Studio",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            if (isSubjectFree) {
+                                ScreenFreeBadge()
+                            } else {
+                                PremiumSubscriptionBadge(
+                                    onNavigateToSubscription = onNavigateToSubscription
+                                )
+                            }
                         }
                     }
                 )
@@ -572,7 +590,8 @@ fun UnitTopicsScreen(
     onNavigateToPdfViewer: (pdfUrl: String, pdfTitle: String, subjectId: String, unitId: String, topicId: String, fallbackTopic: TopicModel?) -> Unit = { _, _, _, _, _, _ -> },
     onNavigateToWebUrl: ((com.example.model.WebUrlContentModel, String) -> Unit)? = null,
     onPracticeDirectMcqs: (subject: Subject, unitId: String, title: String, questions: List<com.example.model.Question>) -> Unit = { _, _, _, _ -> },
-    onNavigateToSubscription: () -> Unit = {}
+    onNavigateToSubscription: () -> Unit = {},
+    onNavigateToVoiceLesson: (subjectId: String, unitId: String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val currentSubject = remember(subjectId, SampleData.subjectsState.size, SampleData.subjectUpdateRevision.intValue) {
@@ -601,12 +620,28 @@ fun UnitTopicsScreen(
                     onBack = onBack,
                     onNavigateToHome = onNavigateToHome,
                     rightAction = {
-                        if (isSubjectFree) {
-                            ScreenFreeBadge()
-                        } else {
-                            PremiumSubscriptionBadge(
-                                onNavigateToSubscription = onNavigateToSubscription
-                            )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            IconButton(
+                                onClick = { onNavigateToVoiceLesson(subjectId, unitId) },
+                                modifier = Modifier.testTag("unit_listen_voice_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Headphones,
+                                    contentDescription = "Listen to unit in Voice Learning Studio",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            if (isSubjectFree) {
+                                ScreenFreeBadge()
+                            } else {
+                                PremiumSubscriptionBadge(
+                                    onNavigateToSubscription = onNavigateToSubscription
+                                )
+                            }
                         }
                     }
                 )

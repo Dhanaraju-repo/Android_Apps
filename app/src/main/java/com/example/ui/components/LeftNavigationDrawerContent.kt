@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
 import com.example.util.UnicodeFontStudioConfig
+import com.example.voice.model.VoiceModuleType
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -116,6 +117,7 @@ fun LeftNavigationDrawerContent(
     onShareApp: () -> Unit,
     onOpenDailyReminder: () -> Unit = {},
     onNavigateToAiMentor: () -> Unit = {},
+    onNavigateToVoiceLearning: (VoiceModuleType, String?, String?) -> Unit = { _, _, _ -> },
     onNavigateToSavedQuestions: () -> Unit = {},
     onNavigateToAppSelection: () -> Unit = {},
     onReportIssue: () -> Unit = {},
@@ -302,6 +304,7 @@ fun LeftNavigationDrawerContent(
                     "performance_analytics" -> onNavigateToPerformance
                     "state_leaderboard" -> onNavigateToLeaderboard
                     "bookmarks" -> onNavigateToSavedQuestions
+                    "voice_learning" -> ({ onNavigateToVoiceLearning(VoiceModuleType.AUDIO_LESSONS, null, null) })
                     "ai_mentor" -> onNavigateToAiMentor
                     else -> onCloseDrawer
                 }

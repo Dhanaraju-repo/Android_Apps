@@ -302,9 +302,9 @@ object AdminSettingsRegistry {
                     categoryId = AdminCategoryId.HOME_BRANDING,
                     tabIndex = 26,
                     icon = Icons.Default.AppShortcut,
-                    description = "Adaptive launcher icons for all 270+ tenant apps across 9 projects",
+                    description = "Adaptive launcher icons for all 268 tenant apps across 9 projects",
                     requiresSuperAdmin = true,
-                    keywords = listOf("app icon", "app icons", "launcher", "adaptive icon", "270", "branding")
+                    keywords = listOf("app icon", "app icons", "launcher", "adaptive icon", "268", "branding")
                 ),
                 AdminNavDestination(
                     id = "home_animations",
@@ -554,7 +554,7 @@ object AdminSettingsRegistry {
             id = AdminCategoryId.FIREBASE_CLOUDFLARE,
             title = "Firebase & Cloudflare",
             shortTitle = "Cloud & Apps",
-            subtitle = "9 Firebase projects, 270+ app mappings, CDN/R2, API vault & tenant generator",
+            subtitle = "9 Firebase projects, 268 app mappings, CDN/R2, API vault & tenant generator",
             icon = Icons.Default.SettingsApplications,
             activeBg = Color(0xFFFAF3E6),
             activeBorder = Color(0xFF8A4F17),
@@ -566,7 +566,7 @@ object AdminSettingsRegistry {
                     categoryId = AdminCategoryId.FIREBASE_CLOUDFLARE,
                     tabIndex = 25,
                     icon = Icons.Default.SettingsApplications,
-                    description = "Multi-project Firebase mapping across 9 projects & 270+ exam apps",
+                    description = "Multi-project Firebase mapping across 9 projects & 268 exam apps",
                     requiresSuperAdmin = true,
                     keywords = listOf("firebase", "project", "projects", "firestore", "auth tenant", "mapping", "multi project", "9 projects")
                 ),
@@ -596,9 +596,9 @@ object AdminSettingsRegistry {
                     categoryId = AdminCategoryId.FIREBASE_CLOUDFLARE,
                     tabIndex = 15,
                     icon = Icons.Default.Apps,
-                    description = "Manage all 270+ exam apps, status, language defaults & contact info",
+                    description = "Manage all 268 exam apps, status, language defaults & contact info",
                     requiresSuperAdmin = true,
-                    keywords = listOf("apps", "app management", "tenant", "tenants", "270", "exam app", "package name", "multi app")
+                    keywords = listOf("apps", "app management", "tenant", "tenants", "268", "exam app", "package name", "multi app")
                 ),
                 AdminNavDestination(
                     id = "cloud_tenant_gen",

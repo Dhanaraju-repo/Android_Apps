@@ -2585,7 +2585,7 @@ private fun AdminGrantSubscriptionDialog(
                             OutlinedTextField(
                                 value = appSearchQuery,
                                 onValueChange = { appSearchQuery = it },
-                                placeholder = { Text("Search 270 apps...", fontSize = 11.sp) },
+                                placeholder = { Text("Search 268 apps...", fontSize = 11.sp) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )

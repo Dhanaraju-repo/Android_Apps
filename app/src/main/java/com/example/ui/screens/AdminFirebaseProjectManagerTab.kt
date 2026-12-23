@@ -154,7 +154,7 @@ fun AdminFirebaseProjectManagerTab() {
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "270 isolated apps across 9 Firebase projects (30/project)",
+                            text = "268 active apps across 9 Firebase projects (max 30/project)",
                             fontSize = 11.5.sp,
                             color = AdminPastelTokens.InkMuted,
                             maxLines = 1,

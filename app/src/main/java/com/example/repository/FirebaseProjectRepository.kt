@@ -64,7 +64,7 @@ object FirebaseProjectRepository {
 
     /**
      * Canonical 9 Firebase Projects matching root firebase-projects.json.
-     * Distributes all 270 multi-tenant exam apps at exactly 30 apps per project.
+     * Distributes all 268 active multi-tenant exam apps across 9 Firebase projects (max 30/project).
      */
     val DEFAULT_PROJECTS: List<FirebaseProjectConfig> = listOf(
         FirebaseProjectConfig(
@@ -225,12 +225,24 @@ object FirebaseProjectRepository {
             }
 
             val canonicalSeeded = seedInitialMappings(appContext, projects)
+            val canonicalById = canonicalSeeded.associateBy { it.appId }
+            val retiredAppIds = setOf("bihar-btet", "tamil-nadu-tnpsc-group-2a")
             val mappings = if (parsedMappings == null || parsedMappings.size < canonicalSeeded.size ||
                 parsedMappings.any { it.firebaseProjectId !in projects.map { p -> p.projectId }.toSet() }
             ) {
                 canonicalSeeded
             } else {
-                parsedMappings.map { it.withDefaultFingerprints() }
+                parsedMappings
+                    .filterNot { it.appId in retiredAppIds }
+                    .map { saved ->
+                        val canonical = canonicalById[saved.appId]
+                        val synced = if (canonical != null && saved.appName != canonical.appName) {
+                            saved.copy(appName = canonical.appName)
+                        } else {
+                            saved
+                        }
+                        synced.withDefaultFingerprints()
+                    }
             }
 
             // Calculate actual assigned app counts per project
@@ -251,7 +263,7 @@ object FirebaseProjectRepository {
         val projectsById = projects.associateBy { it.projectId }
         val primaryProject = projectsById[DEFAULT_PROJECT_ID] ?: projects.first()
 
-        // Prefer the canonical 270-app bindings loaded from tenant_auth_mapping.json (exact 9 x 30 distribution)
+        // Prefer the canonical 268-app bindings loaded from tenant_auth_mapping.json (9 shards, max 30/project)
         val uniqueBindings = TenantAuthManager.getAllBindings()
             .distinctBy { it.internalAppTenantId.lowercase(Locale.ROOT) }
 
