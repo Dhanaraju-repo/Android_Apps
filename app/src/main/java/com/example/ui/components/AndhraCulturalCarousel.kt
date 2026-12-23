@@ -124,7 +124,7 @@ fun AndhraCulturalCarousel(
 
     LaunchedEffect(isUserDragging, safeSize, currentVisiblePage) {
         if (!isUserDragging && safeSize > 1) {
-            delay(autoScrollDelayMs)
+            delay(autoScrollDelayMs.coerceAtLeast(6000L))
             requestedPage = (currentVisiblePage + 1) % safeSize
         }
     }

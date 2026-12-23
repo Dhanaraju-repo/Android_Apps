@@ -116,7 +116,6 @@ fun LeftNavigationDrawerContent(
     onShareApp: () -> Unit,
     onOpenDailyReminder: () -> Unit = {},
     onNavigateToAiMentor: () -> Unit = {},
-    onNavigateToVoiceLearning: () -> Unit = onNavigateToAiMentor,
     onNavigateToSavedQuestions: () -> Unit = {},
     onNavigateToAppSelection: () -> Unit = {},
     onReportIssue: () -> Unit = {},
@@ -141,12 +140,6 @@ fun LeftNavigationDrawerContent(
         }
         if (raw.none { it.id == "performance_analytics" }) {
             defaultExamHubItems.find { it.id == "performance_analytics" }?.let { raw.add(it) }
-        }
-        val hasVoiceLearningInMenu = drawerConfig.items.any {
-            it.isVisible && (it.id == "voice_learning" || it.title.equals("Voice Learning Studio", ignoreCase = true))
-        }
-        if (!hasVoiceLearningInMenu && raw.none { it.id == "voice_learning" }) {
-            defaultExamHubItems.find { it.id == "voice_learning" }?.let { raw.add(it) }
         }
         raw.distinctBy { it.id }.sortedBy { it.order }
     }
@@ -309,7 +302,7 @@ fun LeftNavigationDrawerContent(
                     "performance_analytics" -> onNavigateToPerformance
                     "state_leaderboard" -> onNavigateToLeaderboard
                     "bookmarks" -> onNavigateToSavedQuestions
-                    "voice_learning", "ai_mentor" -> onNavigateToVoiceLearning
+                    "ai_mentor" -> onNavigateToAiMentor
                     else -> onCloseDrawer
                 }
 

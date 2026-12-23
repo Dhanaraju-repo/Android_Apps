@@ -2125,13 +2125,10 @@ fun AdminDashboardScreen(
                         21 -> AdminCdnSettingsTab()
                         22 -> AdminMultilingualStudioTab()
                         23 -> AdminCentralizedConfigTab()
-                        24 -> AdminVoiceConfigTab(
-                            selectedAppId = SampleData.currentActiveAppId.value
-                        )
-                        25 -> AdminFirebaseProjectManagerTab()
-                        26 -> AdminAppIconManagementTab()
-                        27 -> AdminContentDesignStudioTab()
-                        28 -> AdminContentVisibilityTab()
+                        24 -> AdminFirebaseProjectManagerTab()
+                        25 -> AdminAppIconManagementTab()
+                        26 -> AdminContentDesignStudioTab()
+                        27 -> AdminContentVisibilityTab()
                         else -> AdminDashboardTab(
                             onSwitchToUser = onSwitchToUserPage,
                             onLogoutClick = { showLogoutDialog = true },

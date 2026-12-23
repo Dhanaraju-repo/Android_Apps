@@ -49,12 +49,6 @@ object NavigationStateSaver {
                 is AppScreen.AnimationStudio -> editor.putString(scopedKey(scope, KEY_ROUTE), "animation_studio")
                 is AppScreen.CardDesignStudio -> editor.putString(scopedKey(scope, KEY_ROUTE), "card_design_studio")
                 is AppScreen.AdminDashboard -> editor.putString(scopedKey(scope, KEY_ROUTE), "admin_dashboard")
-                is AppScreen.VoiceLearning -> {
-                    editor.putString(scopedKey(scope, KEY_ROUTE), "voice_learning")
-                    editor.putString(scopedKey(scope, KEY_SECTION), screen.moduleName)
-                    editor.putString(scopedKey(scope, KEY_SUBJECT_ID), screen.subjectId ?: "")
-                    editor.putString(scopedKey(scope, KEY_TOPIC_ID), screen.topicId ?: "")
-                }
                 is AppScreen.LegalSupport -> {
                     editor.putString(scopedKey(scope, KEY_ROUTE), "legal_support")
                     editor.putString(scopedKey(scope, KEY_SECTION), screen.initialSection ?: "")
@@ -118,11 +112,6 @@ object NavigationStateSaver {
             "animation_studio" -> AppScreen.AnimationStudio
             "card_design_studio" -> AppScreen.CardDesignStudio
             "admin_dashboard" -> AppScreen.AdminDashboard
-            "voice_learning" -> AppScreen.VoiceLearning(
-                moduleName = prefs.getString(scopedKey(scope, KEY_SECTION), "AUDIO_LESSONS")?.takeIf { it.isNotBlank() } ?: "AUDIO_LESSONS",
-                subjectId = prefs.getString(scopedKey(scope, KEY_SUBJECT_ID), null)?.takeIf { it.isNotBlank() },
-                topicId = prefs.getString(scopedKey(scope, KEY_TOPIC_ID), null)?.takeIf { it.isNotBlank() }
-            )
             "legal_support" -> {
                 val section = prefs.getString(scopedKey(scope, KEY_SECTION), null)?.takeIf { it.isNotBlank() }
                 AppScreen.LegalSupport(section)

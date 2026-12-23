@@ -68,9 +68,7 @@ fun WebUrlArticleReaderScreen(
     val scope = rememberCoroutineScope()
     val activeAppId by SampleData.currentActiveAppId
     val visibilityConfig by MultilingualExamManager.visibilityConfig.collectAsState()
-    val playbackState by com.example.voice.VoiceLearningManager.playbackState.collectAsState()
-    val voiceHighlightPosition by com.example.voice.VoiceLearningManager.voiceHighlightPosition.collectAsState()
-    val voiceStudioSettings by com.example.voice.VoiceLearningManager.voiceStudioSettings.collectAsState()
+
     LaunchedEffect(activeAppId) {
         ContentDesignStudioManager.refresh(activeAppId)
     }
@@ -350,11 +348,6 @@ fun WebUrlArticleReaderScreen(
     val speechWordOffset = remember(displayTitle, displaySummary) {
         ArticleFormatter.speechWordOffsetBeforeContent(displayTitle, displaySummary)
     }
-    val activeArticleHighlight = voiceHighlightPosition.takeIf {
-        it.isSpeaking &&
-            playbackState.status == com.example.voice.model.VoicePlaybackStatus.PLAYING &&
-            playbackState.activeTitle == displayTitle
-    }
     val sourceLabel = remember(activeUrlDoc.sourceWebsiteName, activeUrlDoc.sourceHost) {
         activeUrlDoc.sourceWebsiteName.ifBlank { activeUrlDoc.sourceHost.ifBlank { "Web Article" } }
     }
@@ -376,28 +369,7 @@ fun WebUrlArticleReaderScreen(
                 onHome = onHome,
                 testTagPrefix = "web_url_reader",
                 trailingAction = {
-                    IconButton(
-                        onClick = {
-                            com.example.voice.VoiceLearningManager.ensureInitialized(context)
-                            com.example.voice.VoiceLearningManager.speakSingleEphemeral(
-                                module = com.example.voice.model.VoiceModuleType.AUDIO_LESSONS,
-                                title = displayTitle,
-                                subtitle = if (hideSourceAttribution) levelLabel else sourceLabel,
-                                text = speechArticleText,
-                                languageCode = displayLangCode,
-                                highlightEnabled = true
-                            )
-                        },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("web_url_reader_listen_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Headphones,
-                            contentDescription = "Listen to translated article",
-                            tint = Color(0xFF7C3AED)
-                        )
-                    }
+
                     IconButton(
                         onClick = {
                             val shareText = buildString {
@@ -773,11 +745,7 @@ fun WebUrlArticleReaderScreen(
                                                     com.example.model.parseHexColor(it.primaryTextHex, CaPalette.InkPrimary)
                                                 } ?: CaPalette.InkPrimary,
                                                 languageCode = displayLangCode,
-                                                designTheme = designTheme,
-                                                voiceHighlightPosition = activeArticleHighlight,
-                                                voiceSpeechText = speechArticleBody,
-                                                voiceSpeechWordOffset = speechWordOffset,
-                                                voiceStudioSettings = voiceStudioSettings
+                                                designTheme = designTheme
                                             )
                                         }
                                     }

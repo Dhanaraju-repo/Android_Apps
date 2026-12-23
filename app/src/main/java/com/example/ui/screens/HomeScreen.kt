@@ -113,7 +113,6 @@ fun HomeScreen(
     onNavigateToSpeedDuel: () -> Unit = {},
     onNavigateToOfflineManager: () -> Unit = {},
     onNavigateToAiMentor: () -> Unit = {},
-    onNavigateToVoiceLearning: (com.example.voice.model.VoiceModuleType, String?, String?) -> Unit = { _, _, _ -> },
     onNavigateToNotifications: () -> Unit = {},
     onNavigateToAppSelection: () -> Unit = {},
     onNavigateToPdfViewer: ((pdfUrl: String, pdfTitle: String, subjectId: String, unitId: String, topicId: String, fallbackSubject: Subject?) -> Unit)? = null,
@@ -149,9 +148,7 @@ fun HomeScreen(
 
     LaunchedEffect(currentAppId) {
         syllabusViewModel.loadSubjects(currentAppId)
-        com.example.voice.VoiceLearningManager.ensureInitialized(context)
     }
-    val voicePlaybackState by com.example.voice.VoiceLearningManager.playbackState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         progressRepo.milestoneEvents.collect { event ->
@@ -421,11 +418,6 @@ fun HomeScreen(
                     }
                 },
                 onNavigateToAiMentor = { navigateFromDrawer { onNavigateToAiMentor() } },
-                onNavigateToVoiceLearning = {
-                    navigateFromDrawer {
-                        onNavigateToVoiceLearning(com.example.voice.model.VoiceModuleType.AUDIO_LESSONS, null, null)
-                    }
-                },
                 onNavigateToSavedQuestions = { navigateFromDrawer { onNavigateToSavedQuestions() } },
                 onNavigateToAppSelection = { navigateFromDrawer { onNavigateToAppSelection() } },
                 onReportIssue = {
@@ -829,7 +821,7 @@ fun HomeScreen(
                         ),
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(end = 16.dp, bottom = if (voicePlaybackState.queue.isNotEmpty() && voicePlaybackState.status != com.example.voice.model.VoicePlaybackStatus.IDLE) 88.dp else 18.dp)
+                            .padding(end = 16.dp, bottom = 18.dp)
                     ) {
                         Surface(
                             shape = RoundedCornerShape(24.dp),
@@ -863,31 +855,7 @@ fun HomeScreen(
                         }
                     }
 
-                    // Persistent Voice Mini-Player docked cleanly above navigation bar
-                    com.example.ui.components.VoiceMiniPlayerBar(
-                        playbackState = voicePlaybackState,
-                        onPlayPause = {
-                            if (voicePlaybackState.status == com.example.voice.model.VoicePlaybackStatus.PLAYING) {
-                                com.example.voice.VoiceLearningManager.pausePlayback()
-                            } else {
-                                com.example.voice.VoiceLearningManager.resumePlayback()
-                            }
-                        },
-                        onNext = { com.example.voice.VoiceLearningManager.nextItem() },
-                        onStop = { com.example.voice.VoiceLearningManager.stopPlayback() },
-                        onExpand = {
-                            onNavigateToVoiceLearning(
-                                voicePlaybackState.activeModule,
-                                null,
-                                null
-                            )
-                        },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding()
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                            .widthIn(max = 680.dp)
-                    )
+
                 }
             }
         }

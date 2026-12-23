@@ -32,11 +32,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LeaderboardHistoryEntity::class,
         LeaderboardConfigEntity::class,
         CulturalCarouselEntity::class,
-        DownloadedMaterialEntity::class,
-        VoiceProgressEntity::class,
-        VoiceNoteEntity::class,
-        VoiceSessionHistoryEntity::class,
-        VoiceErrorLogEntity::class
+        DownloadedMaterialEntity::class
     ],
     version = 24,
     exportSchema = false
@@ -65,7 +61,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun leaderboardConfigDao(): LeaderboardConfigDao
     abstract fun culturalCarouselDao(): CulturalCarouselDao
     abstract fun downloadedMaterialDao(): DownloadedMaterialDao
-    abstract fun voiceLearningDao(): VoiceLearningDao
 
     companion object {
         private const val DATABASE_NAME = "appsc_prep_room.db"
@@ -121,95 +116,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_20_21 = object : Migration(20, 21) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS voice_playback_progress (
-                        progressKey TEXT NOT NULL PRIMARY KEY,
-                        appId TEXT NOT NULL,
-                        userId TEXT NOT NULL,
-                        tenantId TEXT NOT NULL,
-                        contentType TEXT NOT NULL,
-                        contentId TEXT NOT NULL,
-                        subjectId TEXT NOT NULL DEFAULT '',
-                        unitId TEXT NOT NULL DEFAULT '',
-                        topicId TEXT NOT NULL DEFAULT '',
-                        title TEXT NOT NULL DEFAULT '',
-                        lastItemIndex INTEGER NOT NULL DEFAULT 0,
-                        lastChunkIndex INTEGER NOT NULL DEFAULT 0,
-                        totalItems INTEGER NOT NULL DEFAULT 0,
-                        speechSpeed REAL NOT NULL DEFAULT 1.0,
-                        languageCode TEXT NOT NULL DEFAULT 'en',
-                        listeningSeconds INTEGER NOT NULL DEFAULT 0,
-                        isCompleted INTEGER NOT NULL DEFAULT 0,
-                        pendingCloudSync INTEGER NOT NULL DEFAULT 1,
-                        updatedAtMs INTEGER NOT NULL DEFAULT 0
-                    )
-                    """.trimIndent()
-                )
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_voice_playback_progress_appId_userId ON voice_playback_progress (appId, userId)")
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_voice_playback_progress_contentId ON voice_playback_progress (contentId)")
-
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS voice_personal_notes (
-                        id TEXT NOT NULL PRIMARY KEY,
-                        appId TEXT NOT NULL,
-                        userId TEXT NOT NULL,
-                        tenantId TEXT NOT NULL,
-                        subjectId TEXT NOT NULL DEFAULT '',
-                        unitId TEXT NOT NULL DEFAULT '',
-                        topicId TEXT NOT NULL DEFAULT '',
-                        questionId TEXT NOT NULL DEFAULT '',
-                        title TEXT NOT NULL,
-                        transcript TEXT NOT NULL DEFAULT '',
-                        localAudioFilePath TEXT NOT NULL,
-                        durationMs INTEGER NOT NULL DEFAULT 0,
-                        languageCode TEXT NOT NULL DEFAULT 'en',
-                        createdAtMs INTEGER NOT NULL DEFAULT 0
-                    )
-                    """.trimIndent()
-                )
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_voice_personal_notes_appId_userId ON voice_personal_notes (appId, userId)")
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_voice_personal_notes_questionId ON voice_personal_notes (questionId)")
-
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS voice_session_history (
-                        id TEXT NOT NULL PRIMARY KEY,
-                        appId TEXT NOT NULL,
-                        userId TEXT NOT NULL,
-                        tenantId TEXT NOT NULL,
-                        moduleId TEXT NOT NULL,
-                        languageCode TEXT NOT NULL DEFAULT 'en',
-                        itemsCompleted INTEGER NOT NULL DEFAULT 0,
-                        correctVoiceAnswers INTEGER NOT NULL DEFAULT 0,
-                        aiQueriesAsked INTEGER NOT NULL DEFAULT 0,
-                        durationSeconds INTEGER NOT NULL DEFAULT 0,
-                        pendingCloudSync INTEGER NOT NULL DEFAULT 1,
-                        startedAtMs INTEGER NOT NULL DEFAULT 0,
-                        updatedAtMs INTEGER NOT NULL DEFAULT 0
-                    )
-                    """.trimIndent()
-                )
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_voice_session_history_appId_userId ON voice_session_history (appId, userId)")
-
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS voice_error_logs (
-                        id TEXT NOT NULL PRIMARY KEY,
-                        appId TEXT NOT NULL,
-                        userId TEXT NOT NULL DEFAULT '',
-                        module TEXT NOT NULL,
-                        errorType TEXT NOT NULL,
-                        errorMessage TEXT NOT NULL,
-                        languageCode TEXT NOT NULL DEFAULT 'en',
-                        isOffline INTEGER NOT NULL DEFAULT 0,
-                        pendingCloudSync INTEGER NOT NULL DEFAULT 1,
-                        timestampMs INTEGER NOT NULL DEFAULT 0
-                    )
-                    """.trimIndent()
-                )
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_voice_error_logs_appId ON voice_error_logs (appId)")
+                // No-op (voice tables removed)
             }
         }
 

@@ -4,6 +4,7 @@ import com.example.model.withPausedProgress
 
 import android.os.Bundle
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -307,13 +308,6 @@ sealed class AppScreen {
         override val routeKey: String = "web_url_reader_${urlDocId}_$isUniversalCa"
     }
 
-    data class VoiceLearning(
-        val moduleName: String = "AUDIO_LESSONS",
-        val subjectId: String? = null,
-        val topicId: String? = null
-    ) : AppScreen() {
-        override val routeKey: String = "voice_learning_${moduleName}_${subjectId ?: "all"}_${topicId ?: "all"}"
-    }
 }
 
 class MainActivity : ComponentActivity(), com.razorpay.PaymentResultWithDataListener {
@@ -360,7 +354,6 @@ class MainActivity : ComponentActivity(), com.razorpay.PaymentResultWithDataList
         try { com.example.util.UserPersonalSettingsManager.initialize(this) } catch (_: Exception) {}
         try { com.example.util.BillingPaymentManager.loadMerchantConfig(this) } catch (_: Exception) {}
         try { com.example.util.SubscriptionAdManager.initialize(this) } catch (_: Exception) {}
-        try { com.example.voice.VoiceLearningManager.ensureInitialized(this) } catch (_: Exception) {}
         enableEdgeToEdge()
         setContent {
             val appConfigRepository = remember { com.example.repository.AppConfigRepository.getInstance() }
@@ -997,20 +990,7 @@ fun AppNavigationHost() {
                                 )
                             },
                             onNavigateToAiMentor = {
-                                navigateTo(
-                                    AppScreen.VoiceLearning(
-                                        moduleName = com.example.voice.model.VoiceModuleType.AI_VOICE_TUTOR.name
-                                    )
-                                )
-                            },
-                            onNavigateToVoiceLearning = { module, subjId, topId ->
-                                navigateTo(
-                                    AppScreen.VoiceLearning(
-                                        moduleName = module.name,
-                                        subjectId = subjId,
-                                        topicId = topId
-                                    )
-                                )
+                                Toast.makeText(context, "AI Mentor is available in study notes", Toast.LENGTH_SHORT).show()
                             },
 
                         )
@@ -1209,15 +1189,6 @@ fun AppNavigationHost() {
                         onNavigateToSubscription = {
                             navigateTo(AppScreen.Subscription)
                         },
-                        onNavigateToVoiceLesson = { subjId, topId ->
-                            navigateTo(
-                                AppScreen.VoiceLearning(
-                                    moduleName = com.example.voice.model.VoiceModuleType.AUDIO_LESSONS.name,
-                                    subjectId = subjId,
-                                    topicId = topId
-                                )
-                            )
-                        }
                     )
                 }
 
@@ -1304,23 +1275,7 @@ fun AppNavigationHost() {
                         initialBookmarkedIds = bookmarkedQuestions.map { it.id }.toSet(),
                         onToggleBookmark = { q -> appRepository.toggleBookmark(q) },
                         onAskAiVoiceTutor = { q ->
-                            com.example.voice.VoiceLearningManager.ensureInitialized(context)
-                            val lang = com.example.voice.VoiceLearningManager.playbackState.value.activeLanguageCode
-                            com.example.voice.VoiceLearningManager.updateTutorContext(
-                                subjectId = q.subjectId,
-                                subjectName = q.subjectId,
-                                unitName = q.unitId,
-                                topicName = q.subtopic.ifBlank { q.topicId },
-                                questionId = q.id,
-                                questionContext = com.example.voice.VoiceLearningManager.buildQuestionSpeechText(q, lang, includeAnswer = false)
-                            )
-                            navigateTo(
-                                AppScreen.VoiceLearning(
-                                    moduleName = com.example.voice.model.VoiceModuleType.AI_VOICE_TUTOR.name,
-                                    subjectId = q.subjectId,
-                                    topicId = q.topicId
-                                )
-                            )
+                            Toast.makeText(context, "AI Tutor is not available", Toast.LENGTH_SHORT).show()
                         },
                         onBack = { goBack() },
                         onSubmitTest = { correctCount, wrongCount, scoreVal, userAnsMap, elapsedSec ->
@@ -1629,8 +1584,7 @@ fun AppNavigationHost() {
                                 )
                             }
                         },
-                        onNavigateToExplore = { navigateToHome() },
-                        onNavigateToVoiceRevision = {}
+                        onNavigateToExplore = { navigateToHome() }
                     )
                 }
 
@@ -1665,8 +1619,7 @@ fun AppNavigationHost() {
                                     pdfTitle = title
                                 )
                             )
-                        },
-                        onNavigateToVoiceCa = {}
+                        }
                     )
                 }
 
@@ -2083,21 +2036,6 @@ fun AppNavigationHost() {
                     )
                 }
 
-                is AppScreen.VoiceLearning -> {
-                    val resolvedModule = remember(screen.moduleName) {
-                        com.example.voice.model.VoiceModuleType.entries.firstOrNull {
-                            it.name.equals(screen.moduleName, ignoreCase = true)
-                        } ?: com.example.voice.model.VoiceModuleType.AUDIO_LESSONS
-                    }
-                    com.example.ui.screens.voice.VoiceLearningScreen(
-                        initialModule = resolvedModule,
-                        initialSubjectId = screen.subjectId,
-                        initialTopicId = screen.topicId,
-                        onBack = { goBack() },
-                        onNavigateToHome = { navigateToHome() },
-                        onNavigateToSubscription = { navigateTo(AppScreen.Subscription) }
-                    )
-                }
             }
         }
         }

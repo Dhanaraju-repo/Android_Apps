@@ -69,8 +69,6 @@ import com.example.util.ArticleFormatter
 import com.example.util.CurrentAffairsDepartmentEngine
 import com.example.util.MultilingualExamManager
 import com.example.util.PdfUploadMetricsCalculator
-import com.example.voice.model.VoiceHighlightPosition
-import com.example.voice.model.VoiceStudioSettings
 
 /**
  * Bright luxury palette shared across all Current Affairs user screens.
@@ -2601,11 +2599,7 @@ fun RichFormattedText(
     rawText: String,
     baseColor: Color = CaPalette.InkPrimary,
     languageCode: String = "en",
-    designTheme: com.example.util.ContentDesignTheme? = null,
-    voiceHighlightPosition: VoiceHighlightPosition? = null,
-    voiceSpeechText: String = "",
-    voiceSpeechWordOffset: Int = 0,
-    voiceStudioSettings: VoiceStudioSettings? = null
+    designTheme: com.example.util.ContentDesignTheme? = null
 ) {
     val context = LocalContext.current
     val lines = remember(rawText) { rawText.lines() }
@@ -2623,13 +2617,8 @@ fun RichFormattedText(
             }
         }
     }
-    fun inlineText(text: String) = highlightRichArticleWord(
-        renderedText = parseRichInlineText(text, openLink),
-        speechText = voiceSpeechText,
-        speechWordOffset = voiceSpeechWordOffset,
-        highlightPosition = voiceHighlightPosition,
-        settings = voiceStudioSettings
-    )
+    fun inlineText(text: String) = parseRichInlineText(text, openLink)
+
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(
@@ -2931,34 +2920,6 @@ fun RichFormattedText(
     }
 }
 
-private fun highlightRichArticleWord(
-    renderedText: androidx.compose.ui.text.AnnotatedString,
-    speechText: String,
-    speechWordOffset: Int,
-    highlightPosition: VoiceHighlightPosition?,
-    settings: VoiceStudioSettings?
-): androidx.compose.ui.text.AnnotatedString {
-    if (highlightPosition?.isSpeaking != true || settings == null || speechText.isBlank()) return renderedText
-    val visibleText = renderedText.text.trim()
-    if (visibleText.isBlank()) return renderedText
-    val localWordIndex = highlightPosition.wordIndex - speechWordOffset
-    val range = ArticleFormatter.findSpeechWordRange(visibleText, speechText, localWordIndex) ?: return renderedText
-    if (!visibleText.substring(range).equals(highlightPosition.currentWord, ignoreCase = true)) return renderedText
-    val renderedStart = renderedText.text.indexOf(visibleText)
-    if (renderedStart < 0) return renderedText
-    return buildAnnotatedString {
-        append(renderedText)
-        addStyle(
-            SpanStyle(
-                background = Color(settings.highlightColorHex),
-                color = Color(settings.highlightTextColorHex),
-                fontWeight = FontWeight.Bold
-            ),
-            renderedStart + range.first,
-            renderedStart + range.last + 1
-        )
-    }
-}
 
 private fun Int.toDesignFontWeight(): FontWeight = when {
     this >= 800 -> FontWeight.ExtraBold

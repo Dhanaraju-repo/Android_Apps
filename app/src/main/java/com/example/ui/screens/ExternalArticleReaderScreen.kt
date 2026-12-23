@@ -60,11 +60,10 @@ fun ExternalArticleReaderScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val activeAppId by SampleData.currentActiveAppId
+
     val visibilityConfig by MultilingualExamManager.visibilityConfig.collectAsState()
-    val playbackState by com.example.voice.VoiceLearningManager.playbackState.collectAsState()
-    val voiceHighlightPosition by com.example.voice.VoiceLearningManager.voiceHighlightPosition.collectAsState()
-    val voiceStudioSettings by com.example.voice.VoiceLearningManager.voiceStudioSettings.collectAsState()
     val scrollState = rememberScrollState()
+
     var pendingScrollRatio by remember(article.id) { mutableStateOf<Float?>(null) }
 
     val storeArticle by remember(article.id) {
@@ -215,11 +214,6 @@ fun ExternalArticleReaderScreen(
     val speechWordOffset = remember(displayTitle, displaySummary) {
         ArticleFormatter.speechWordOffsetBeforeContent(displayTitle, displaySummary)
     }
-    val activeArticleHighlight = voiceHighlightPosition.takeIf {
-        it.isSpeaking &&
-            playbackState.status == com.example.voice.model.VoicePlaybackStatus.PLAYING &&
-            playbackState.activeTitle == displayTitle
-    }
     val displayLangSpec = remember(displayLangCode) {
         SupportedLanguageCatalog.findByCode(displayLangCode)
     }
@@ -284,28 +278,7 @@ fun ExternalArticleReaderScreen(
                                 .testTag("ca_external_language_switcher")
                         )
                     }
-                    IconButton(
-                        onClick = {
-                            com.example.voice.VoiceLearningManager.ensureInitialized(context)
-                            com.example.voice.VoiceLearningManager.speakSingleEphemeral(
-                                module = com.example.voice.model.VoiceModuleType.AUDIO_LESSONS,
-                                title = displayTitle,
-                                subtitle = liveArticle.category,
-                                text = speechArticleText,
-                                languageCode = displayLangCode,
-                                highlightEnabled = true
-                            )
-                        },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("ca_external_reader_listen_btn")
-                    ) {
-                        Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Default.Headphones,
-                            contentDescription = "Listen to translated article",
-                            tint = Color(0xFF7C3AED)
-                        )
-                    }
+
                 }
             )
         }
@@ -537,11 +510,7 @@ fun ExternalArticleReaderScreen(
                                         RichFormattedText(
                                             rawText = displayContent,
                                             baseColor = CaPalette.InkPrimary,
-                                            languageCode = displayLangCode,
-                                            voiceHighlightPosition = activeArticleHighlight,
-                                            voiceSpeechText = speechArticleBody,
-                                            voiceSpeechWordOffset = speechWordOffset,
-                                            voiceStudioSettings = voiceStudioSettings
+                                            languageCode = displayLangCode
                                         )
                                     }
                                 } else if (!fetchBodyError.isNullOrBlank()) {
