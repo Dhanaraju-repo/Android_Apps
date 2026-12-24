@@ -6,6 +6,12 @@ import android.content.ContextWrapper
 import android.util.Log
 import android.widget.Toast
 import com.android.billingclient.api.*
+import com.cashfree.pg.api.CFPaymentGatewayService
+import com.cashfree.pg.core.api.CFSession
+import com.cashfree.pg.core.api.callback.CFCheckoutResponseCallback
+import com.cashfree.pg.core.api.utils.CFErrorResponse
+import com.cashfree.pg.core.api.webcheckout.CFWebCheckoutPayment
+import com.cashfree.pg.core.api.webcheckout.CFWebCheckoutTheme
 import com.example.data.SampleData
 import com.example.model.*
 import com.example.service.SubscriptionPaymentVerificationService
@@ -29,7 +35,7 @@ sealed class PaymentCheckoutStatus {
  * Handles Google Play Billing Library & Razorpay Payment integrations.
  * Connected to Merchant Account: Learning Academy (MID: T89U1OXHFIQbHa / Account ID: acc_T89U1OXHFIQbHa)
  */
-object BillingPaymentManager {
+object BillingPaymentManager : CFCheckoutResponseCallback {
     private const val TAG = "BillingPaymentManager"
 
     // Connected Merchant Credentials - Injected securely via BuildConfig
@@ -227,10 +233,120 @@ object BillingPaymentManager {
         onStatusChange: ((PaymentCheckoutStatus) -> Unit)? = null,
         onSuccess: () -> Unit
     ) {
-        val message = "Cashfree payments are temporarily unavailable because secure server verification is not configured."
-        Log.w(TAG, "Cashfree checkout is disabled until a trusted Cashfree verifier is configured.")
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        onStatusChange?.invoke(PaymentCheckoutStatus.Failed(message))
+        if (planId.isBlank() || amountRupees <= 0) {
+            val msg = "Invalid subscription plan or amount. Please select a valid plan."
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            onStatusChange?.invoke(PaymentCheckoutStatus.Failed(msg))
+            return
+        }
+        val identity = TenantAuthManager.currentAccountIdentity(appId, context)
+        if (identity == null) {
+            val msg = "Sign in to this app before purchasing a subscription."
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            onStatusChange?.invoke(PaymentCheckoutStatus.Failed(msg))
+            return
+        }
+        val user = CentralIdentityAuthManager.currentUserOrNull()
+            ?: FirebaseSyncManager.auth.currentUser
+        val customerEmail = user?.email?.trim().orEmpty()
+        val customerName = user?.displayName?.trim()?.takeIf { it.isNotBlank() }
+            ?: customerEmail.substringBefore("@").trim()
+        val customerPhone = user?.phoneNumber?.trim().orEmpty()
+        if (customerName.isBlank() || customerEmail.isBlank() || customerPhone.isBlank()) {
+            val msg = "Add your name, email, and phone number to your account before paying with Cashfree."
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            onStatusChange?.invoke(PaymentCheckoutStatus.Failed(msg))
+            return
+        }
+        pendingPaymentSuccess = onSuccess
+        pendingStatusCallback = onStatusChange
+        pendingContext = context
+        pendingPlanId = planId
+        pendingPlanTitle = planTitle
+        pendingOrderId = ""
+        pendingAmountRupees = amountRupees
+        pendingDurationHours = durationHours
+        pendingAppId = identity.appId
+        onStatusChange?.invoke(PaymentCheckoutStatus.CreatingOrder)
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val order = SubscriptionPaymentVerificationService.getInstance(context)
+                    .createCashfreeOrderDetails(
+                        planId = planId,
+                        userId = identity.uid,
+                        appId = identity.appId,
+                        customerName = customerName,
+                        customerEmail = customerEmail,
+                        customerPhone = customerPhone
+                    )
+                if (
+                    order.amountPaise.toLong() != amountRupees.toLong() * 100L ||
+                    order.currency != currency ||
+                    order.planId != planId ||
+                    order.planTitle.isBlank()
+                ) {
+                    throw IllegalStateException("The Cashfree order does not match the selected plan.")
+                }
+                withContext(Dispatchers.Main) {
+                    pendingOrderId = order.orderId
+                    pendingPlanTitle = order.planTitle
+                    pendingAmountRupees = order.amountPaise / 100
+                    launchCashfreeSdk(context, order)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Cashfree order creation failed.", e)
+                withContext(Dispatchers.Main) {
+                    val msg = "Cashfree payment setup failed. No subscription was activated."
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    pendingStatusCallback?.invoke(PaymentCheckoutStatus.Failed(msg))
+                    clearPending()
+                }
+            }
+        }
+    }
+
+    private fun launchCashfreeSdk(context: Context, order: com.example.service.CashfreeOrderDetails) {
+        val activity = findActivity(context)
+        if (activity == null) {
+            val msg = "Cashfree checkout requires an activity context."
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            pendingStatusCallback?.invoke(PaymentCheckoutStatus.Failed(msg))
+            clearPending()
+            return
+        }
+        try {
+            CFPaymentGatewayService.initialize(context.applicationContext)
+            val environment = when (order.environment) {
+                "SANDBOX" -> CFSession.Environment.SANDBOX
+                "PRODUCTION" -> CFSession.Environment.PRODUCTION
+                else -> throw IllegalStateException("Unsupported Cashfree environment.")
+            }
+            val session = CFSession.CFSessionBuilder()
+                .setEnvironment(environment)
+                .setPaymentSessionID(order.paymentSessionId)
+                .setOrderId(order.orderId)
+                .build()
+            val theme = CFWebCheckoutTheme.CFWebCheckoutThemeBuilder()
+                .setNavigationBarBackgroundColor("#263238")
+                .setNavigationBarTextColor("#FFFFFF")
+                .build()
+            val payment = CFWebCheckoutPayment.CFWebCheckoutPaymentBuilder()
+                .setSession(session)
+                .setCFWebCheckoutUITheme(theme)
+                .build()
+            CFPaymentGatewayService.getInstance().apply {
+                setCheckoutCallback(this@BillingPaymentManager)
+                doPayment(activity, payment)
+            }
+            pendingStatusCallback?.invoke(PaymentCheckoutStatus.CheckoutLaunched)
+        } catch (e: Exception) {
+            Log.e(TAG, "Cashfree SDK setup failed.", e)
+            val msg = "Cashfree checkout could not be opened. No subscription was activated."
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            pendingStatusCallback?.invoke(PaymentCheckoutStatus.Failed(msg))
+            clearPending()
+        }
     }
 
     private var lastOrderTimestampMs: Long = 0L
@@ -309,22 +425,12 @@ object BillingPaymentManager {
                         )
                     }
                 } catch (e: Exception) {
-                    Log.w(TAG, "Cloud order creation failed, falling back to client test order: ${e.message}")
+                    Log.w(TAG, "Cloud order creation failed: ${e.message}")
+                    lastOrderKey = ""
                     withContext(Dispatchers.Main) {
-                        launchRazorpayCheckout(
-                            context = context,
-                            planTitle = planTitle,
-                            amountRupees = amountRupees,
-                            paymentMode = paymentMode,
-                            upiId = upiId,
-                            durationHours = durationHours,
-                            appId = identity.appId,
-                            planId = planId,
-                            razorpayOrderId = "order_test_${System.currentTimeMillis()}",
-                            serverKeyId = razorpayKeyId.ifBlank { "rzp_live_default_key" },
-                            onStatusChange = onStatusChange,
-                            onSuccess = onSuccess
-                        )
+                        val msg = "Unable to create a payment order. Please try again."
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                        onStatusChange?.invoke(PaymentCheckoutStatus.Failed(msg))
                     }
                 }
             }
@@ -501,6 +607,93 @@ object BillingPaymentManager {
         }
     }
 
+    override fun onPaymentVerify(orderId: String) {
+        val ctx = pendingContext ?: return
+        if (orderId.isBlank() || orderId != pendingOrderId) {
+            Log.e(TAG, "Cashfree callback order does not match the active checkout.")
+            return
+        }
+        val identity = TenantAuthManager.currentAccountIdentity(pendingAppId, ctx)
+        if (identity == null || identity.appId != pendingAppId) {
+            val msg = "Payment could not be securely verified. No subscription was activated."
+            Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+            pendingStatusCallback?.invoke(PaymentCheckoutStatus.Failed(msg))
+            clearPending()
+            return
+        }
+        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Verifying)
+        val req = PaymentVerificationRequest(
+            userId = identity.uid,
+            planId = pendingPlanId,
+            planTitle = pendingPlanTitle,
+            provider = PaymentProvider.CASHFREE,
+            providerOrderId = orderId,
+            providerPaymentId = "",
+            providerSignature = null,
+            amountRupees = pendingAmountRupees,
+            durationHours = pendingDurationHours,
+            appId = identity.appId
+        )
+        CoroutineScope(Dispatchers.IO).launch {
+            val result = SubscriptionPaymentVerificationService.getInstance(ctx)
+                .verifyAndActivateSubscription(req)
+            withContext(Dispatchers.Main) {
+                when (result) {
+                    is PaymentVerificationResult.Success -> {
+                        val msg = "Payment Verified! Plan: ${result.planTitle} (Txn: ${result.transactionId})"
+                        Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+                        pendingStatusCallback?.invoke(
+                            PaymentCheckoutStatus.Success(result.transactionId, msg)
+                        )
+                        pendingPaymentSuccess?.invoke()
+                        clearPending()
+                    }
+                    is PaymentVerificationResult.Pending -> {
+                        val msg = result.userMessage
+                        Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+                        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Pending(msg))
+                        clearPending()
+                    }
+                    is PaymentVerificationResult.Verifying -> {
+                        val msg = result.userMessage
+                        Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+                        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Pending(msg))
+                        clearPending()
+                    }
+                    is PaymentVerificationResult.Failed -> {
+                        Toast.makeText(ctx, result.userMessage, Toast.LENGTH_LONG).show()
+                        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Failed(result.userMessage))
+                        clearPending()
+                    }
+                    is PaymentVerificationResult.Duplicate -> {
+                        Toast.makeText(ctx, result.userMessage, Toast.LENGTH_SHORT).show()
+                        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Duplicate(result.userMessage))
+                        pendingPaymentSuccess?.invoke()
+                        clearPending()
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onPaymentFailure(error: CFErrorResponse, orderId: String) {
+        if (orderId.isBlank() || orderId != pendingOrderId) {
+            Log.e(TAG, "Cashfree failure callback order does not match the active checkout.")
+            return
+        }
+        val ctx = pendingContext ?: return
+        val msg = error.message?.takeIf { it.isNotBlank() }
+            ?: "Cashfree checkout did not complete."
+        val isCancelled = error.code?.contains("cancel", ignoreCase = true) == true ||
+            error.status?.contains("cancel", ignoreCase = true) == true
+        Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+        pendingStatusCallback?.invoke(
+            if (isCancelled) PaymentCheckoutStatus.Cancelled(msg)
+            else PaymentCheckoutStatus.Failed(msg)
+        )
+        clearPending()
+    }
+
     /**
      * Called when Razorpay fails or is canceled by user
      */
@@ -551,9 +744,13 @@ object BillingPaymentManager {
         pendingPaymentSuccess = null
         pendingStatusCallback = null
         pendingContext = null
+        pendingPlanId = "12_months"
         pendingPlanTitle = ""
         pendingOrderId = ""
         pendingAmountRupees = 0
+        pendingDurationHours = 24L
+        pendingAppId = ""
+        pendingPaymentMode = "Razorpay Gateway"
     }
 
     private fun findActivity(context: Context): Activity? {

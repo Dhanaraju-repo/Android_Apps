@@ -131,6 +131,18 @@ service cloud.firestore {
         dataMap.userId == userId;
     }
 
+    function hasActiveEntitlement(appId) {
+      return exists(/databases/$(database)/documents/entitlements/$(appId + "__" + request.auth.token.firebase.tenant + "__" + request.auth.uid)) &&
+        hasScopedAccountIdentity(
+          appId,
+          request.auth.uid,
+          get(/databases/$(database)/documents/entitlements/$(appId + "__" + request.auth.token.firebase.tenant + "__" + request.auth.uid)).data
+        ) &&
+        get(/databases/$(database)/documents/entitlements/$(appId + "__" + request.auth.token.firebase.tenant + "__" + request.auth.uid)).data.isVerified == true &&
+        get(/databases/$(database)/documents/entitlements/$(appId + "__" + request.auth.token.firebase.tenant + "__" + request.auth.uid)).data.status == 'ACTIVE' &&
+        get(/databases/$(database)/documents/entitlements/$(appId + "__" + request.auth.token.firebase.tenant + "__" + request.auth.uid)).data.expiryTimestamp > request.time.toMillis();
+    }
+
     function entitlementFieldsUnchanged() {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
         'isProSubscribed',
@@ -466,7 +478,7 @@ service cloud.firestore {
         allow write: if isAdminForApp(appId);
       }
       match /questions/{docId} {
-        allow read: if true;
+        allow read: if hasActiveEntitlement(appId);
         allow write: if isAdminForApp(appId);
       }
       match /subscription_plans/{planId} {
