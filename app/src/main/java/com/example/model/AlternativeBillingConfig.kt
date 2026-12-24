@@ -5,7 +5,8 @@ package com.example.model
  */
 enum class PaymentProvider(val id: String, val displayName: String) {
     GOOGLE_PLAY("google_play", "Google Play"),
-    RAZORPAY("razorpay", "Razorpay Alternative Billing")
+    RAZORPAY("razorpay", "Razorpay Alternative Billing"),
+    CASHFREE("cashfree", "Cashfree")
 }
 
 /**
@@ -29,9 +30,13 @@ enum class PaymentTransactionStatus {
  */
 data class AlternativeBillingConfig(
     val isAlternativeBillingEnabled: Boolean = true,
-    val paymentProviders: List<String> = listOf("google_play", "razorpay"),
-    val enabledPaymentMethods: List<String> = listOf("google_play", "razorpay"),
-    val enabledProviders: List<PaymentProvider> = listOf(PaymentProvider.GOOGLE_PLAY, PaymentProvider.RAZORPAY),
+    val paymentProviders: List<String> = listOf("google_play", "razorpay", "cashfree"),
+    val enabledPaymentMethods: List<String> = listOf("google_play", "razorpay", "cashfree"),
+    val enabledProviders: List<PaymentProvider> = listOf(
+        PaymentProvider.GOOGLE_PLAY,
+        PaymentProvider.RAZORPAY,
+        PaymentProvider.CASHFREE
+    ),
     val eligibleCountries: List<String> = listOf("IN"), // India compliance
     val defaultProvider: PaymentProvider = PaymentProvider.GOOGLE_PLAY,
     val supportedRazorpayMethods: List<String> = listOf("upi", "google_pay", "phonepe", "paytm", "cards", "netbanking"),

@@ -32,6 +32,7 @@ object AlternativeBillingConfigRepository {
                     when (p.lowercase()) {
                         "google_play" -> PaymentProvider.GOOGLE_PLAY
                         "razorpay" -> PaymentProvider.RAZORPAY
+                        "cashfree" -> PaymentProvider.CASHFREE
                         else -> null
                     }
                 }
@@ -50,6 +51,12 @@ object AlternativeBillingConfigRepository {
             return current.isAlternativeBillingEnabled &&
                     current.isEligibleForCountry(countryCode) &&
                     (current.paymentProviders.contains("razorpay") || current.enabledPaymentMethods.contains("razorpay"))
+        }
+        if (provider == "cashfree") {
+            return current.isAlternativeBillingEnabled &&
+                    current.isEligibleForCountry(countryCode) &&
+                    (current.paymentProviders.contains("cashfree") ||
+                            current.enabledPaymentMethods.contains("cashfree"))
         }
         return false
     }
