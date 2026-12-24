@@ -160,12 +160,72 @@ function createHarness(initialDocuments = {}, providers = {}) {
     onCall: (options, handler) => handler || options,
     onRequest: (options, handler) => handler || options,
     HttpsError: TestHttpsError,
-    razorpayKeyId: secret("test-razorpay-key"),
-    razorpayKeySecret: secret("test-razorpay-secret"),
+    razorpayKeyId: secret(
+      providers.razorpayKeyId !== undefined
+        ? providers.razorpayKeyId
+        : "rzp_live_test_key",
+    ),
+    razorpayKeySecret: secret(
+      providers.razorpayKeySecret !== undefined
+        ? providers.razorpayKeySecret
+        : "live-test-secret",
+    ),
+    razorpayTestKeyId: secret(
+      providers.razorpayTestKeyId !== undefined
+        ? providers.razorpayTestKeyId
+        : "rzp_test_test_key",
+    ),
+    razorpayTestKeySecret: secret(
+      providers.razorpayTestKeySecret !== undefined
+        ? providers.razorpayTestKeySecret
+        : "test-secret",
+    ),
     razorpayWebhookSecret: secret("test-razorpay-webhook-secret"),
-    cashfreeAppId: secret("test-cashfree-app-id"),
-    cashfreeSecretKey: secret(CASHFREE_SECRET),
-    cashfreeEnv: secret("sandbox"),
+    razorpayTestWebhookSecret: secret(
+      providers.razorpayTestWebhookSecret !== undefined
+        ? providers.razorpayTestWebhookSecret
+        : "test-razorpay-test-webhook-secret",
+    ),
+    razorpayMode: secret(
+      providers.razorpayMode !== undefined
+        ? providers.razorpayMode
+        : "LIVE",
+    ),
+    cashfreeAppId: secret(
+      providers.cashfreeAppId !== undefined
+        ? providers.cashfreeAppId
+        : "production-cashfree-app-id",
+    ),
+    cashfreeSecretKey: secret(
+      providers.cashfreeSecretKey !== undefined
+        ? providers.cashfreeSecretKey
+        : "production-cashfree-secret",
+    ),
+    cashfreeEnv: secret(
+      providers.cashfreeEnv !== undefined
+        ? providers.cashfreeEnv
+        : "production",
+    ),
+    cashfreeSandboxAppId: secret(
+      providers.cashfreeSandboxAppId !== undefined
+        ? providers.cashfreeSandboxAppId
+        : "test-cashfree-app-id",
+    ),
+    cashfreeSandboxSecretKey: secret(
+      providers.cashfreeSandboxSecretKey !== undefined
+        ? providers.cashfreeSandboxSecretKey
+        : CASHFREE_SECRET,
+    ),
+    cashfreeSandboxEnv: secret(
+      providers.cashfreeSandboxEnv !== undefined
+        ? providers.cashfreeSandboxEnv
+        : "sandbox",
+    ),
+    cashfreeMode: secret(
+      providers.cashfreeMode !== undefined
+        ? providers.cashfreeMode
+        : "SANDBOX",
+    ),
     razorpayClientFactory:
       providers.razorpayClientFactory || (() => ({ orders: {}, payments: {} })),
   });
@@ -350,6 +410,108 @@ test("creates a scoped Cashfree sandbox order and returns only checkout data", a
   assert.equal(storedOrder.status, "INITIATED");
 });
 
+test("uses only Production Cashfree credentials in Production mode", async (t) => {
+  const { functions } = createHarness(scopeDocuments(), {
+    cashfreeMode: "PRODUCTION",
+    cashfreeAppId: "production-app-id",
+    cashfreeSecretKey: "production-secret",
+    cashfreeEnv: "production",
+    cashfreeSandboxAppId: "sandbox-app-id",
+    cashfreeSandboxSecretKey: "sandbox-secret",
+    cashfreeSandboxEnv: "sandbox",
+  });
+  let endpoint;
+  setMockCashfreeFetch(t, async (url, options) => {
+    endpoint = { url, options };
+    const requestBody = JSON.parse(options.body);
+    return {
+      ok: true,
+      json: async () => ({
+        order_id: requestBody.order_id,
+        order_amount: AMOUNT_PAISE / 100,
+        order_currency: "INR",
+        payment_session_id: "production-session-token",
+      }),
+    };
+  });
+
+  const result = await functions.createCashfreeOrder({
+    ...callable(),
+    data: {
+      appId: APP_ID,
+      planId: PLAN_ID,
+      customer: {
+        name: "Alex Doe",
+        email: "alex@example.com",
+        phone: "+919876543210",
+      },
+    },
+  });
+
+  assert.equal(endpoint.url, "https://api.cashfree.com/pg/orders");
+  assert.equal(endpoint.options.headers["x-client-id"], "production-app-id");
+  assert.equal(endpoint.options.headers["x-client-secret"], "production-secret");
+  assert.equal(result.environment, "PRODUCTION");
+});
+
+test("Sandbox mode does not fall back to Production Cashfree credentials", async (t) => {
+  let providerCalled = false;
+  const { functions } = createHarness(scopeDocuments(), {
+    cashfreeMode: "SANDBOX",
+    cashfreeSandboxSecretKey: "",
+  });
+  setMockCashfreeFetch(t, async () => {
+    providerCalled = true;
+    return { ok: true, json: async () => ({}) };
+  });
+
+  await assert.rejects(
+    functions.createCashfreeOrder({
+      ...callable(),
+      data: {
+        appId: APP_ID,
+        planId: PLAN_ID,
+        customer: {
+          name: "Alex Doe",
+          email: "alex@example.com",
+          phone: "+919876543210",
+        },
+      },
+    }),
+    (error) => error.code === "failed-precondition",
+  );
+  assert.equal(providerCalled, false);
+});
+
+test("Production mode does not fall back to Sandbox Cashfree credentials", async (t) => {
+  let providerCalled = false;
+  const { functions } = createHarness(scopeDocuments(), {
+    cashfreeMode: "PRODUCTION",
+    cashfreeSecretKey: "",
+  });
+  setMockCashfreeFetch(t, async () => {
+    providerCalled = true;
+    return { ok: true, json: async () => ({}) };
+  });
+
+  await assert.rejects(
+    functions.createCashfreeOrder({
+      ...callable(),
+      data: {
+        appId: APP_ID,
+        planId: PLAN_ID,
+        customer: {
+          name: "Alex Doe",
+          email: "alex@example.com",
+          phone: "+919876543210",
+        },
+      },
+    }),
+    (error) => error.code === "failed-precondition",
+  );
+  assert.equal(providerCalled, false);
+});
+
 test("creates a Razorpay order and returns the public key ID, never the key secret", async () => {
   let orderRequest;
   const { documents, functions } = createHarness(scopeDocuments(), {
@@ -374,12 +536,86 @@ test("creates a Razorpay order and returns the public key ID, never the key secr
   });
 
   assert.equal(orderRequest.amount, AMOUNT_PAISE);
-  assert.equal(result.keyId, "test-razorpay-key");
+  assert.equal(result.keyId, "rzp_live_test_key");
   assert.equal("keySecret" in result, false);
   assert.equal(
     documents.get(`apps/${APP_ID}/payment_orders/order_razorpay123`).provider,
     "RAZORPAY",
   );
+});
+
+test("TEST mode uses only TEST Razorpay credentials", async () => {
+  let clientOptions;
+  const { functions } = createHarness(scopeDocuments(), {
+    razorpayMode: "TEST",
+    razorpayTestKeyId: "rzp_test_test_key",
+    razorpayTestKeySecret: "test-secret",
+    razorpayClientFactory: (options) => {
+      clientOptions = options;
+      return {
+        orders: {
+          create: async (data) => ({
+            id: "order_razorpay_test",
+            amount: data.amount,
+            currency: data.currency,
+          }),
+        },
+        payments: {},
+      };
+    },
+  });
+
+  const result = await functions.createRazorpayOrder({
+    ...callable(),
+    data: { appId: APP_ID, planId: PLAN_ID },
+  });
+
+  assert.equal(result.keyId, "rzp_test_test_key");
+  assert.deepEqual(clientOptions, {
+    key_id: "rzp_test_test_key",
+    key_secret: "test-secret",
+  });
+});
+
+test("TEST mode does not fall back to LIVE Razorpay credentials", async () => {
+  let clientCreated = false;
+  const { functions } = createHarness(scopeDocuments(), {
+    razorpayMode: "TEST",
+    razorpayTestKeySecret: "",
+    razorpayClientFactory: () => {
+      clientCreated = true;
+      return { orders: {}, payments: {} };
+    },
+  });
+
+  await assert.rejects(
+    functions.createRazorpayOrder({
+      ...callable(),
+      data: { appId: APP_ID, planId: PLAN_ID },
+    }),
+    (error) => error.code === "failed-precondition",
+  );
+  assert.equal(clientCreated, false);
+});
+
+test("TEST mode does not fall back to the LIVE Razorpay webhook secret", async () => {
+  const { functions } = createHarness(scopeDocuments(), {
+    razorpayMode: "TEST",
+    razorpayTestWebhookSecret: "",
+  });
+  const response = webhookResponse();
+
+  await functions.razorpayWebhook(
+    {
+      method: "POST",
+      rawBody: Buffer.from("{}"),
+      body: {},
+      get: () => "",
+    },
+    response,
+  );
+
+  assert.equal(response.statusCode, 503);
 });
 
 test("rejects an invalid Razorpay signature before querying the provider", async () => {
