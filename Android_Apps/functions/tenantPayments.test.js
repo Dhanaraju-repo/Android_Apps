@@ -1,0 +1,740 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const test = require("node:test");
+const { createTenantPaymentFunctions } = require("./tenantPayments");
+
+const PROJECT_ID = "test-project";
+const APP_ID = "test-app";
+const TENANT_ID = "test-tenant";
+const UID = "test-user";
+const PLAN_ID = "monthly";
+const AMOUNT_PAISE = 12900;
+const CASHFREE_SECRET = "local-test-secret";
+
+class TestHttpsError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+function createHarness(initialDocuments = {}, providers = {}) {
+  const documents = new Map(Object.entries(initialDocuments));
+  const fieldValue = { serverTimestamp: () => "test-server-timestamp" };
+
+  function snapshot(path) {
+    const data = documents.get(path);
+    return {
+      exists: data !== undefined,
+      data: () => data,
+      get: (field) => data?.[field],
+      ref: document(path),
+    };
+  }
+
+  function document(path) {
+    const pieces = path.split("/");
+    return {
+      __path: path,
+      id: pieces.at(-1),
+      parent: { parent: { id: pieces[1] } },
+      get: async () => snapshot(path),
+      create: async (value) => {
+        if (documents.has(path)) throw new Error("already exists");
+        documents.set(path, value);
+      },
+      update: async (value) => {
+        if (!documents.has(path)) throw new Error("missing document");
+        documents.set(path, { ...documents.get(path), ...value });
+      },
+      collection: (name) => collection(`${path}/${name}`),
+    };
+  }
+
+  function collection(path) {
+    return { doc: (id) => document(`${path}/${id}`) };
+  }
+
+  const db = {
+    collection,
+    collectionGroup: (name) => {
+      let orderId;
+      const query = {
+        where: (_field, _operator, value) => {
+          orderId = value;
+          return query;
+        },
+        limit: () => query,
+        get: async () => {
+          const docs = [];
+          for (const [path, data] of documents) {
+            if (
+              path.split("/").at(-2) === name &&
+              data.orderId === orderId
+            ) {
+              docs.push(snapshot(path));
+            }
+          }
+          return { size: docs.length, docs };
+        },
+      };
+      return query;
+    },
+    runTransaction: async (callback) => {
+      const writes = [];
+      const tx = {
+        get: async (ref) => snapshot(refPath(ref)),
+        create: (ref, value) => writes.push(["create", refPath(ref), value]),
+        set: (ref, value, options = {}) =>
+          writes.push(["set", refPath(ref), value, options]),
+        update: (ref, value) => writes.push(["update", refPath(ref), value]),
+      };
+      const result = await callback(tx);
+      for (const [operation, path, value, options] of writes) {
+        if (operation === "create") {
+          if (documents.has(path)) throw new Error("already exists");
+          documents.set(path, value);
+        } else if (operation === "update") {
+          if (!documents.has(path)) throw new Error("missing document");
+          documents.set(path, { ...documents.get(path), ...value });
+        } else {
+          documents.set(
+            path,
+            options.merge ? { ...documents.get(path), ...value } : value,
+          );
+        }
+      }
+      return result;
+    },
+  };
+
+  function refPath(ref) {
+    return ref.__path;
+  }
+
+  db.collectionGroup = (name) => {
+    let orderId;
+    const query = {
+      where: (_field, _operator, value) => {
+        orderId = value;
+        return query;
+      },
+      limit: () => query,
+      get: async () => {
+        const docs = [];
+        for (const [path, data] of documents) {
+          if (path.split("/").at(-2) === name && data.orderId === orderId) {
+            docs.push({
+              ...snapshot(path),
+              ref: document(path),
+            });
+          }
+        }
+        return { size: docs.length, docs };
+      },
+    };
+    return query;
+  };
+
+  const admin = {
+    app: () => ({ options: { projectId: PROJECT_ID } }),
+    firestore: { FieldValue: fieldValue },
+  };
+  const secret = (value) => ({ value: () => value });
+  const functions = createTenantPaymentFunctions({
+    admin,
+    db,
+    onCall: (options, handler) => handler || options,
+    onRequest: (options, handler) => handler || options,
+    HttpsError: TestHttpsError,
+    razorpayKeyId: secret("test-razorpay-key"),
+    razorpayKeySecret: secret("test-razorpay-secret"),
+    razorpayWebhookSecret: secret("test-razorpay-webhook-secret"),
+    cashfreeAppId: secret("test-cashfree-app-id"),
+    cashfreeSecretKey: secret(CASHFREE_SECRET),
+    cashfreeEnv: secret("sandbox"),
+    razorpayClientFactory:
+      providers.razorpayClientFactory || (() => ({ orders: {}, payments: {} })),
+  });
+
+  return { db, documents, functions };
+}
+
+function scopeDocuments(extra = {}) {
+  return {
+    [`tenant_auth_configs/${APP_ID}`]: {
+      internalAppTenantId: APP_ID,
+      firebaseProjectId: PROJECT_ID,
+      firebaseAuthTenantId: TENANT_ID,
+    },
+    [`apps/${APP_ID}/subscription_plans/${PLAN_ID}`]: {
+      isActive: true,
+      amountPaise: AMOUNT_PAISE,
+      durationDays: 30,
+      currency: "INR",
+      name: "Monthly",
+    },
+    ...extra,
+  };
+}
+
+function callable(uid = UID) {
+  return {
+    auth: {
+      uid,
+      token: { firebase: { tenant: TENANT_ID } },
+    },
+  };
+}
+
+function setMockCashfreeFetch(t, callback) {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = callback;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+}
+
+function paidOrder(orderId) {
+  return {
+    order_id: orderId,
+    order_amount: AMOUNT_PAISE / 100,
+    order_currency: "INR",
+    order_status: "PAID",
+  };
+}
+
+function successfulPayment(orderId) {
+  return {
+    cf_payment_id: "cf-payment-123",
+    payment_status: "SUCCESS",
+    payment_amount: AMOUNT_PAISE / 100,
+    payment_currency: "INR",
+    order_id: orderId,
+  };
+}
+
+function signedWebhook(event) {
+  const timestamp = "1746427759733";
+  const rawBody = Buffer.from(JSON.stringify(event));
+  const signature = crypto
+    .createHmac("sha256", CASHFREE_SECRET)
+    .update(timestamp)
+    .update(rawBody)
+    .digest("base64");
+  return { timestamp, rawBody, signature };
+}
+
+function signedRazorpayWebhook(event) {
+  const rawBody = Buffer.from(JSON.stringify(event));
+  const signature = crypto
+    .createHmac("sha256", "test-razorpay-webhook-secret")
+    .update(rawBody)
+    .digest("hex");
+  return { rawBody, signature };
+}
+
+function webhookResponse() {
+  return {
+    statusCode: undefined,
+    body: undefined,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    },
+    send(body) {
+      this.body = body;
+      return this;
+    },
+  };
+}
+
+test("creates a scoped Cashfree sandbox order and returns only checkout data", async (t) => {
+  const { documents, functions } = createHarness(scopeDocuments());
+  let endpoint;
+  setMockCashfreeFetch(t, async (url, options) => {
+    endpoint = { url, options };
+    const requestBody = JSON.parse(options.body);
+    return {
+      ok: true,
+      json: async () => ({
+        order_id: requestBody.order_id,
+        order_amount: AMOUNT_PAISE / 100,
+        order_currency: "INR",
+        payment_session_id: "local-session-token",
+      }),
+    };
+  });
+
+  const result = await functions.createCashfreeOrder({
+    ...callable(),
+    data: {
+      appId: APP_ID,
+      planId: PLAN_ID,
+      customer: {
+        name: "Alex Doe",
+        email: "alex@example.com",
+        phone: "+919876543210",
+      },
+    },
+  });
+
+  assert.equal(endpoint.url, "https://sandbox.cashfree.com/pg/orders");
+  assert.equal(endpoint.options.headers["x-client-id"], "test-cashfree-app-id");
+  assert.equal(result.environment, "SANDBOX");
+  assert.equal(result.paymentSessionId, "local-session-token");
+  assert.equal("secret" in result, false);
+  const storedOrder = documents.get(`apps/${APP_ID}/payment_orders/${result.orderId}`);
+  assert.equal(storedOrder.provider, "CASHFREE");
+  assert.equal(storedOrder.userId, UID);
+  assert.equal(storedOrder.status, "INITIATED");
+});
+
+test("creates a Razorpay order and returns the public key ID, never the key secret", async () => {
+  let orderRequest;
+  const { documents, functions } = createHarness(scopeDocuments(), {
+    razorpayClientFactory: () => ({
+      orders: {
+        create: async (data) => {
+          orderRequest = data;
+          return {
+            id: "order_razorpay123",
+            amount: data.amount,
+            currency: data.currency,
+          };
+        },
+      },
+      payments: {},
+    }),
+  });
+
+  const result = await functions.createRazorpayOrder({
+    ...callable(),
+    data: { appId: APP_ID, planId: PLAN_ID },
+  });
+
+  assert.equal(orderRequest.amount, AMOUNT_PAISE);
+  assert.equal(result.keyId, "test-razorpay-key");
+  assert.equal("keySecret" in result, false);
+  assert.equal(
+    documents.get(`apps/${APP_ID}/payment_orders/order_razorpay123`).provider,
+    "RAZORPAY",
+  );
+});
+
+test("rejects an invalid Razorpay signature before querying the provider", async () => {
+  let paymentLookups = 0;
+  const orderId = "order_razorpay_invalid";
+  const { functions } = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/payment_orders/${orderId}`]: {
+      orderId,
+      appId: APP_ID,
+      firebaseProjectId: PROJECT_ID,
+      firebaseAuthTenantId: TENANT_ID,
+      userId: UID,
+      amountPaise: AMOUNT_PAISE,
+      currency: "INR",
+    },
+  }), {
+    razorpayClientFactory: () => ({
+      orders: {},
+      payments: {
+        fetch: async () => {
+          paymentLookups++;
+          return {};
+        },
+      },
+    }),
+  });
+
+  await assert.rejects(
+    functions.verifyRazorpayPayment({
+      ...callable(),
+      data: {
+        appId: APP_ID,
+        orderId,
+        paymentId: "pay_razorpay123",
+        signature: "invalid",
+      },
+    }),
+    (error) => error.code === "permission-denied",
+  );
+  assert.equal(paymentLookups, 0);
+});
+
+test("Razorpay duplicate webhook replay does not repeat provider lookup or fulfillment", async () => {
+  const orderId = "order_razorpay_webhook";
+  const paymentId = "pay_razorpay123";
+  let paymentLookups = 0;
+  const { documents, functions } = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/payment_orders/${orderId}`]: {
+      orderId,
+      appId: APP_ID,
+      firebaseProjectId: PROJECT_ID,
+      firebaseAuthTenantId: TENANT_ID,
+      userId: UID,
+      planId: PLAN_ID,
+      planTitle: "Monthly",
+      amountPaise: AMOUNT_PAISE,
+      durationDays: 30,
+      currency: "INR",
+      provider: "RAZORPAY",
+      status: "INITIATED",
+    },
+  }), {
+    razorpayClientFactory: () => ({
+      orders: {},
+      payments: {
+        fetch: async () => {
+          paymentLookups++;
+          return {
+            id: paymentId,
+            order_id: orderId,
+            amount: AMOUNT_PAISE,
+            currency: "INR",
+            status: "captured",
+          };
+        },
+      },
+    }),
+  });
+  const event = {
+    event: "payment.captured",
+    payload: {
+      payment: { entity: { id: paymentId, order_id: orderId } },
+    },
+  };
+  const signed = signedRazorpayWebhook(event);
+  const request = {
+    method: "POST",
+    rawBody: signed.rawBody,
+    body: event,
+    get: (name) =>
+      name === "x-razorpay-signature" ? signed.signature : "",
+  };
+  const firstResponse = webhookResponse();
+  const secondResponse = webhookResponse();
+
+  await functions.razorpayWebhook(request, firstResponse);
+  await functions.razorpayWebhook(request, secondResponse);
+
+  assert.equal(firstResponse.statusCode, 200);
+  assert.equal(secondResponse.body.status, "duplicate");
+  assert.equal(paymentLookups, 1);
+  assert.equal(
+    documents.get(`apps/${APP_ID}/payment_orders/${orderId}`).status,
+    "PAID",
+  );
+});
+
+test("verifies Cashfree payment status, amount, and currency before entitlement activation", async (t) => {
+  const orderId = "cf_order_test";
+  const order = {
+    orderId,
+    appId: APP_ID,
+    firebaseProjectId: PROJECT_ID,
+    firebaseAuthTenantId: TENANT_ID,
+    userId: UID,
+    planId: PLAN_ID,
+    planTitle: "Monthly",
+    amountPaise: AMOUNT_PAISE,
+    durationDays: 30,
+    currency: "INR",
+    provider: "CASHFREE",
+    status: "INITIATED",
+  };
+  const existingExpiry = Date.now() + 2 * 24 * 60 * 60 * 1000;
+  const subscriptionId = `${APP_ID}__${TENANT_ID}__${UID}`;
+  const { documents, functions } = createHarness({
+    ...scopeDocuments({
+      [`apps/${APP_ID}/payment_orders/${orderId}`]: order,
+      [`subscriptions/${subscriptionId}`]: { expiryTimestamp: existingExpiry },
+    }),
+  });
+  let apiCalls = 0;
+  setMockCashfreeFetch(t, async (url) => {
+    apiCalls++;
+    return {
+      ok: true,
+      json: async () => url.endsWith("/payments")
+        ? [successfulPayment(orderId)]
+        : paidOrder(orderId),
+    };
+  });
+
+  const result = await functions.verifyCashfreePayment({
+    ...callable(),
+    data: { appId: APP_ID, orderId },
+  });
+  assert.equal(apiCalls, 2);
+  assert.equal(result.success, true);
+  assert.equal(result.expiryTimestamp, existingExpiry + 30 * 24 * 60 * 60 * 1000);
+  assert.equal(
+    documents.get(`apps/${APP_ID}/payment_transactions/cf-payment-123`).provider,
+    "CASHFREE",
+  );
+  assert.equal(
+    documents.get(`entitlements/${subscriptionId}`).isVerified,
+    true,
+  );
+});
+
+test("does not grant entitlements for Cashfree orders that are not paid", async (t) => {
+  const orderId = "cf_order_pending";
+  const { documents, functions } = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/payment_orders/${orderId}`]: {
+      orderId,
+      appId: APP_ID,
+      firebaseProjectId: PROJECT_ID,
+      firebaseAuthTenantId: TENANT_ID,
+      userId: UID,
+      amountPaise: AMOUNT_PAISE,
+      currency: "INR",
+      provider: "CASHFREE",
+      status: "INITIATED",
+    },
+  }));
+  setMockCashfreeFetch(t, async () => ({
+    ok: true,
+    json: async () => ({
+      order_id: orderId,
+      order_amount: AMOUNT_PAISE / 100,
+      order_currency: "INR",
+      order_status: "ACTIVE",
+    }),
+  }));
+
+  const result = await functions.verifyCashfreePayment({
+    ...callable(),
+    data: { appId: APP_ID, orderId },
+  });
+  assert.deepEqual(result, { success: false, status: "ACTIVE" });
+  assert.equal(
+    [...documents.keys()].some((path) => path.includes("/entitlements/")),
+    false,
+  );
+});
+
+test("rejects a Cashfree payment whose amount differs from the stored plan", async (t) => {
+  const orderId = "cf_order_wrong_amount";
+  const { documents, functions } = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/payment_orders/${orderId}`]: {
+      orderId,
+      appId: APP_ID,
+      firebaseProjectId: PROJECT_ID,
+      firebaseAuthTenantId: TENANT_ID,
+      userId: UID,
+      amountPaise: AMOUNT_PAISE,
+      currency: "INR",
+      provider: "CASHFREE",
+      status: "INITIATED",
+    },
+  }));
+  setMockCashfreeFetch(t, async (url) => ({
+    ok: true,
+    json: async () => url.endsWith("/payments")
+      ? [{
+          ...successfulPayment(orderId),
+          payment_amount: AMOUNT_PAISE / 100 - 1,
+        }]
+      : paidOrder(orderId),
+  }));
+
+  await assert.rejects(
+    functions.verifyCashfreePayment({
+      ...callable(),
+      data: { appId: APP_ID, orderId },
+    }),
+    (error) => error.code === "failed-precondition",
+  );
+  assert.equal(
+    [...documents.keys()].some((path) => path.includes("/entitlements/")),
+    false,
+  );
+});
+
+test("duplicate Cashfree verification is idempotent and cannot extend the renewal twice", async (t) => {
+  const orderId = "cf_order_duplicate";
+  const subscriptionId = `${APP_ID}__${TENANT_ID}__${UID}`;
+  const order = {
+    orderId,
+    appId: APP_ID,
+    firebaseProjectId: PROJECT_ID,
+    firebaseAuthTenantId: TENANT_ID,
+    userId: UID,
+    planId: PLAN_ID,
+    planTitle: "Monthly",
+    amountPaise: AMOUNT_PAISE,
+    durationDays: 30,
+    currency: "INR",
+    provider: "CASHFREE",
+    status: "INITIATED",
+  };
+  const { documents, functions } = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/payment_orders/${orderId}`]: order,
+  }));
+  setMockCashfreeFetch(t, async (url) => ({
+    ok: true,
+    json: async () => url.endsWith("/payments")
+      ? [successfulPayment(orderId)]
+      : paidOrder(orderId),
+  }));
+
+  const request = {
+    ...callable(),
+    data: { appId: APP_ID, orderId },
+  };
+  const first = await functions.verifyCashfreePayment(request);
+  const second = await functions.verifyCashfreePayment(request);
+  assert.equal(first.expiryTimestamp, second.expiryTimestamp);
+  assert.equal(
+    [...documents.keys()].filter((path) =>
+      path.endsWith("/payment_transactions/cf-payment-123")
+    ).length,
+    1,
+  );
+});
+
+test("rejects cross-user Cashfree order verification before provider access", async (t) => {
+  const orderId = "cf_order_other_user";
+  const { functions } = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/payment_orders/${orderId}`]: {
+      orderId,
+      appId: APP_ID,
+      firebaseProjectId: PROJECT_ID,
+      firebaseAuthTenantId: TENANT_ID,
+      userId: UID,
+      provider: "CASHFREE",
+    },
+  }));
+  let apiCalls = 0;
+  setMockCashfreeFetch(t, async () => {
+    apiCalls++;
+    throw new Error("provider must not be called");
+  });
+
+  await assert.rejects(
+    functions.verifyCashfreePayment({
+      ...callable("other-user"),
+      data: { appId: APP_ID, orderId },
+    }),
+    (error) => error.code === "permission-denied",
+  );
+  assert.equal(apiCalls, 0);
+});
+
+test("rejects invalid Cashfree webhook signatures before processing", async (t) => {
+  const { functions } = createHarness(scopeDocuments());
+  let apiCalls = 0;
+  setMockCashfreeFetch(t, async () => {
+    apiCalls++;
+    throw new Error("provider must not be called");
+  });
+  const response = webhookResponse();
+  await functions.cashfreeWebhook(
+    {
+      method: "POST",
+      rawBody: Buffer.from("{}"),
+      body: {},
+      get: (name) => name === "x-webhook-timestamp" ? "1746427759733" : "bad",
+    },
+    response,
+  );
+  assert.equal(response.statusCode, 400);
+  assert.equal(apiCalls, 0);
+});
+
+test("acknowledges failed and user-dropped Cashfree payments without fulfillment", async () => {
+  const { documents, functions } = createHarness(scopeDocuments());
+  const event = {
+    type: "PAYMENT_USER_DROPPED_WEBHOOK",
+    data: {
+      order: { order_id: "cf_order_cancelled" },
+      payment: { cf_payment_id: "cf-payment-failed", payment_status: "USER_DROPPED" },
+    },
+  };
+  const signed = signedWebhook(event);
+  const response = webhookResponse();
+  await functions.cashfreeWebhook(
+    {
+      method: "POST",
+      rawBody: signed.rawBody,
+      body: event,
+      get: (name) => ({
+        "x-webhook-timestamp": signed.timestamp,
+        "x-webhook-signature": signed.signature,
+      })[name],
+    },
+    response,
+  );
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.status, "payment_not_successful");
+  assert.equal(
+    [...documents.keys()].some((path) => path.includes("/entitlements/")),
+    false,
+  );
+});
+
+test("Cashfree success webhook replay does not duplicate subscription activation", async (t) => {
+  const orderId = "cf_order_webhook";
+  const order = {
+    orderId,
+    appId: APP_ID,
+    firebaseProjectId: PROJECT_ID,
+    firebaseAuthTenantId: TENANT_ID,
+    userId: UID,
+    planId: PLAN_ID,
+    planTitle: "Monthly",
+    amountPaise: AMOUNT_PAISE,
+    durationDays: 30,
+    currency: "INR",
+    provider: "CASHFREE",
+    status: "INITIATED",
+  };
+  const { documents, functions } = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/payment_orders/${orderId}`]: order,
+  }));
+  setMockCashfreeFetch(t, async (url) => ({
+    ok: true,
+    json: async () => url.endsWith("/payments")
+      ? [successfulPayment(orderId)]
+      : paidOrder(orderId),
+  }));
+  const event = {
+    type: "PAYMENT_SUCCESS_WEBHOOK",
+    data: {
+      order: { order_id: orderId },
+      payment: successfulPayment(orderId),
+    },
+  };
+  const signed = signedWebhook(event);
+  const request = {
+    method: "POST",
+    rawBody: signed.rawBody,
+    body: event,
+    get: (name) => ({
+      "x-webhook-timestamp": signed.timestamp,
+      "x-webhook-signature": signed.signature,
+    })[name],
+  };
+  const firstResponse = webhookResponse();
+  const secondResponse = webhookResponse();
+  await functions.cashfreeWebhook(request, firstResponse);
+  await functions.cashfreeWebhook(request, secondResponse);
+
+  assert.equal(firstResponse.statusCode, 200);
+  assert.equal(secondResponse.statusCode, 200);
+  assert.equal(
+    [...documents.keys()].filter((path) =>
+      path.endsWith("/payment_transactions/cf-payment-123")
+    ).length,
+    1,
+  );
+});
