@@ -43,6 +43,21 @@ const PROHIBITED_CREDENTIAL_PATTERNS = [
   /"type"\s*:\s*"service_account"/i
 ];
 
+function normalizeAuditLogLimit(value) {
+  if (
+    (typeof value !== "number" && typeof value !== "string") ||
+    (typeof value === "string" && !value.trim())
+  ) {
+    return 40;
+  }
+
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 1) {
+    return 40;
+  }
+  return Math.min(100, parsed);
+}
+
 function assertSafeKeyMaterial(label, value) {
   const text = typeof value === "string" ? value : JSON.stringify(value || "");
   if (!text) return;
@@ -217,7 +232,6 @@ function validateConfigEntry(entry) {
 }
 
 function createCentralizedConfigFunctions({
-  admin,
   db,
   onCall,
   HttpsError,
@@ -682,7 +696,7 @@ function createCentralizedConfigFunctions({
       const data = (request && request.data) || {};
       const filterAppId = typeof data.appId === "string" ? data.appId.trim() : "";
       const filterConfigId = typeof data.configId === "string" ? data.configId.trim() : "";
-      const limit = Math.min(100, Math.max(1, Number(data.limit || 40)));
+      const limit = normalizeAuditLogLimit(data.limit);
 
       let queryRef = db.collection("config_audit_logs").orderBy("timestampMs", "desc");
       if (filterConfigId) {
@@ -719,6 +733,7 @@ module.exports = {
   ALLOWED_SERVICE_CATEGORIES,
   ALLOWED_ENVIRONMENTS,
   PROHIBITED_CREDENTIAL_PATTERNS,
+  normalizeAuditLogLimit,
   assertSafeKeyMaterial,
   maskSecretValue,
   encryptSecret,

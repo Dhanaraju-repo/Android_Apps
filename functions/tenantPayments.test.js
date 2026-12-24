@@ -3,7 +3,10 @@
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const test = require("node:test");
-const { createTenantPaymentFunctions } = require("./tenantPayments");
+const {
+  resolvePaymentOrderScope,
+  createTenantPaymentFunctions,
+} = require("./tenantPayments");
 
 const PROJECT_ID = "test-project";
 const APP_ID = "test-app";
@@ -38,6 +41,7 @@ function createHarness(initialDocuments = {}, providers = {}) {
     const pieces = path.split("/");
     return {
       __path: path,
+      path,
       id: pieces.at(-1),
       parent: { parent: { id: pieces[1] } },
       get: async () => snapshot(path),
@@ -138,13 +142,20 @@ function createHarness(initialDocuments = {}, providers = {}) {
     return query;
   };
 
-  const admin = {
-    app: () => ({ options: { projectId: PROJECT_ID } }),
-    firestore: { FieldValue: fieldValue },
+  const app = { options: { projectId: PROJECT_ID } };
+  const auth = {
+    tenantManager: () => ({
+      authForTenant: () => ({
+        getUser: async () => ({ uid: UID }),
+        setCustomUserClaims: async () => {},
+      }),
+    }),
   };
   const secret = (value) => ({ value: () => value });
   const functions = createTenantPaymentFunctions({
-    admin,
+    app,
+    auth,
+    fieldValue,
     db,
     onCall: (options, handler) => handler || options,
     onRequest: (options, handler) => handler || options,
@@ -235,6 +246,49 @@ function signedRazorpayWebhook(event) {
     .digest("hex");
   return { rawBody, signature };
 }
+
+test("validates tenant payment order document ownership", () => {
+  const orderId = "order_nested";
+  const order = {
+    orderId,
+    appId: APP_ID,
+    firebaseProjectId: PROJECT_ID,
+    firebaseAuthTenantId: TENANT_ID,
+    userId: UID,
+  };
+  const snapshot = {
+    ref: { path: `apps/${APP_ID}/payment_orders/${orderId}` },
+    data: () => order,
+  };
+
+  assert.deepEqual(resolvePaymentOrderScope(snapshot), {
+    appId: APP_ID,
+    projectId: PROJECT_ID,
+    tenantId: TENANT_ID,
+    uid: UID,
+  });
+  assert.equal(
+    resolvePaymentOrderScope({
+      ref: { path: `payment_orders/${orderId}` },
+      data: () => order,
+    }),
+    null,
+  );
+  assert.equal(
+    resolvePaymentOrderScope({
+      ref: { path: `apps/${APP_ID}/payment_orders/${orderId}/malformed` },
+      data: () => order,
+    }),
+    null,
+  );
+  assert.equal(
+    resolvePaymentOrderScope({
+      ref: { path: `apps/${APP_ID}/payment_orders/${orderId}` },
+      data: () => ({ ...order, firebaseAuthTenantId: "" }),
+    }),
+    null,
+  );
+});
 
 function webhookResponse() {
   return {
@@ -404,6 +458,7 @@ test("Razorpay duplicate webhook replay does not repeat provider lookup or fulfi
       },
     }),
   });
+
   const event = {
     event: "payment.captured",
     payload: {
@@ -430,6 +485,60 @@ test("Razorpay duplicate webhook replay does not repeat provider lookup or fulfi
   assert.equal(
     documents.get(`apps/${APP_ID}/payment_orders/${orderId}`).status,
     "PAID",
+  );
+});
+
+test("Razorpay webhook rejects a root-level payment order without provider lookup", async () => {
+  const orderId = "order_razorpay_root";
+  const paymentId = "pay_razorpay_root";
+  let paymentLookups = 0;
+  const { documents, functions } = createHarness(scopeDocuments({
+    [`payment_orders/${orderId}`]: {
+      orderId,
+      appId: APP_ID,
+      firebaseProjectId: PROJECT_ID,
+      firebaseAuthTenantId: TENANT_ID,
+      userId: UID,
+      provider: "RAZORPAY",
+      status: "INITIATED",
+    },
+  }), {
+    razorpayClientFactory: () => ({
+      orders: {},
+      payments: {
+        fetch: async () => {
+          paymentLookups++;
+          return {};
+        },
+      },
+    }),
+  });
+  const event = {
+    event: "payment.captured",
+    payload: {
+      payment: { entity: { id: paymentId, order_id: orderId } },
+    },
+  };
+  const signed = signedRazorpayWebhook(event);
+  const response = webhookResponse();
+
+  await functions.razorpayWebhook(
+    {
+      method: "POST",
+      rawBody: signed.rawBody,
+      body: event,
+      get: (name) =>
+        name === "x-razorpay-signature" ? signed.signature : "",
+    },
+    response,
+  );
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.status, "unmatched_order");
+  assert.equal(paymentLookups, 0);
+  assert.equal(
+    [...documents.keys()].some((path) => path.includes("/entitlements/")),
+    false,
   );
 });
 
@@ -736,5 +845,55 @@ test("Cashfree success webhook replay does not duplicate subscription activation
       path.endsWith("/payment_transactions/cf-payment-123")
     ).length,
     1,
+  );
+});
+
+test("Cashfree webhook rejects a root-level payment order without provider lookup", async (t) => {
+  const orderId = "cf_order_root";
+  const { documents, functions } = createHarness(scopeDocuments({
+    [`payment_orders/${orderId}`]: {
+      orderId,
+      appId: APP_ID,
+      firebaseProjectId: PROJECT_ID,
+      firebaseAuthTenantId: TENANT_ID,
+      userId: UID,
+      provider: "CASHFREE",
+      status: "INITIATED",
+    },
+  }));
+  let apiCalls = 0;
+  setMockCashfreeFetch(t, async () => {
+    apiCalls++;
+    throw new Error("provider must not be called");
+  });
+  const event = {
+    type: "PAYMENT_SUCCESS_WEBHOOK",
+    data: {
+      order: { order_id: orderId },
+      payment: successfulPayment(orderId),
+    },
+  };
+  const signed = signedWebhook(event);
+  const response = webhookResponse();
+
+  await functions.cashfreeWebhook(
+    {
+      method: "POST",
+      rawBody: signed.rawBody,
+      body: event,
+      get: (name) => ({
+        "x-webhook-timestamp": signed.timestamp,
+        "x-webhook-signature": signed.signature,
+      })[name],
+    },
+    response,
+  );
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.status, "unmatched_order");
+  assert.equal(apiCalls, 0);
+  assert.equal(
+    [...documents.keys()].some((path) => path.includes("/entitlements/")),
+    false,
   );
 });

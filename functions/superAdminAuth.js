@@ -39,12 +39,11 @@ function cleanOptionalAppId(value) {
   return id;
 }
 
-function resolveProjectId(admin, token) {
+function resolveProjectId(app, token) {
   const fromApp =
-    admin &&
-    typeof admin.app === "function" &&
-    admin.app().options &&
-    admin.app().options.projectId;
+    app &&
+    app.options &&
+    app.options.projectId;
   if (typeof fromApp === "string" && fromApp.trim()) {
     return fromApp.trim();
   }
@@ -69,7 +68,8 @@ function resolveProjectId(admin, token) {
 }
 
 function createSuperAdminAuthFunctions({
-  admin,
+  app,
+  auth,
   db,
   onCall,
   HttpsError,
@@ -83,7 +83,7 @@ function createSuperAdminAuthFunctions({
     if (typeof tenantAuthProvider === "function") {
       return tenantAuthProvider(tenantId);
     }
-    return admin.auth().tenantManager().authForTenant(tenantId);
+    return auth.tenantManager().authForTenant(tenantId);
   }
 
   const syncSuperAdminClaims = onCall(
@@ -120,7 +120,7 @@ function createSuperAdminAuthFunctions({
         fail("permission-denied", "An authorized primary admin tenant Firebase session is required.");
       }
 
-      const projectId = resolveProjectId(admin, token);
+      const projectId = resolveProjectId(app, token);
       const tokenAudience = typeof token.aud === "string" ? token.aud.trim() : "";
       if (projectId && tokenAudience && tokenAudience !== projectId) {
         fail(

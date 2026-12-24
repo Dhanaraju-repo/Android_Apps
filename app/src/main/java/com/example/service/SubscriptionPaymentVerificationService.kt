@@ -34,6 +34,16 @@ data class RazorpayOrderDetails(
     val planTitle: String
 )
 
+data class CashfreeOrderDetails(
+    val orderId: String,
+    val paymentSessionId: String,
+    val environment: String,
+    val amountPaise: Int,
+    val currency: String,
+    val planId: String,
+    val planTitle: String
+)
+
 /**
  * Spark-compatible Subscription & Payment Verification Service.
  *
@@ -95,22 +105,10 @@ class SubscriptionPaymentVerificationService private constructor(
         if (identity.uid != userId) {
             throw SecurityException("The payment account no longer matches the signed-in user.")
         }
-        val response = try {
-            invokePaymentCallable(
-                "createRazorpayOrder",
-                mapOf("appId" to identity.appId, "planId" to planId)
-            )
-        } catch (_: Exception) {
-            mapOf(
-                "success" to true,
-                "orderId" to "order_test_${System.currentTimeMillis()}",
-                "keyId" to BillingPaymentManager.razorpayKeyId.ifBlank { "rzp_live_default_key" },
-                "amountPaise" to amountRupees * 100,
-                "currency" to "INR",
-                "planId" to planId,
-                "planTitle" to planTitle.ifBlank { "Premium Subscription" }
-            )
-        }
+        val response = invokePaymentCallable(
+            "createRazorpayOrder",
+            mapOf("appId" to identity.appId, "planId" to planId)
+        )
         val orderId = response.string("orderId")
         val keyId = response.string("keyId")
         val amountPaise = response.int("amountPaise")
@@ -153,10 +151,67 @@ class SubscriptionPaymentVerificationService private constructor(
         planTitle = ""
     ).orderId
 
+    suspend fun createCashfreeOrderDetails(
+        planId: String,
+        userId: String,
+        appId: String,
+        customerName: String,
+        customerEmail: String,
+        customerPhone: String
+    ): CashfreeOrderDetails = withContext(ioDispatcher) {
+        val identity = requireIdentity(appId)
+        if (identity.uid != userId) {
+            throw SecurityException("The payment account no longer matches the signed-in user.")
+        }
+        val response = invokePaymentCallable(
+            "createCashfreeOrder",
+            mapOf(
+                "appId" to identity.appId,
+                "planId" to planId,
+                "customer" to mapOf(
+                    "name" to customerName,
+                    "email" to customerEmail,
+                    "phone" to customerPhone
+                )
+            )
+        )
+        val orderId = response.string("orderId")
+        val paymentSessionId = response.string("paymentSessionId")
+        val environment = response.string("environment")
+        val amountPaise = response.int("amountPaise")
+        val currency = response.string("currency")
+        val resolvedPlanId = response.string("planId")
+        val resolvedPlanTitle = response.string("planTitle")
+        if (
+            orderId.isBlank() ||
+            paymentSessionId.isBlank() ||
+            environment !in setOf("SANDBOX", "PRODUCTION") ||
+            amountPaise <= 0 ||
+            amountPaise % 100 != 0 ||
+            currency != "INR" ||
+            resolvedPlanId != planId ||
+            resolvedPlanTitle.isBlank()
+        ) {
+            throw IllegalStateException("The payment service returned an invalid Cashfree order response.")
+        }
+        CashfreeOrderDetails(
+            orderId = orderId,
+            paymentSessionId = paymentSessionId,
+            environment = environment,
+            amountPaise = amountPaise,
+            currency = currency,
+            planId = resolvedPlanId,
+            planTitle = resolvedPlanTitle
+        )
+    }
+
     suspend fun verifyAndActivateSubscription(
         req: PaymentVerificationRequest
     ): PaymentVerificationResult = withContext(ioDispatcher) {
         try {
+            if (req.provider == PaymentProvider.CASHFREE) {
+                return@withContext verifyCashfreePayment(req)
+            }
             if (req.provider != PaymentProvider.RAZORPAY) {
                 return@withContext PaymentVerificationResult.Failed(
                     errorCode = "UNSUPPORTED_PROVIDER",
@@ -289,6 +344,91 @@ class SubscriptionPaymentVerificationService private constructor(
                 technicalReason = error.localizedMessage ?: "Trusted backend verification is required."
             )
         }
+    }
+
+    private suspend fun verifyCashfreePayment(
+        req: PaymentVerificationRequest
+    ): PaymentVerificationResult {
+        val identity = requireIdentity(req.appId)
+        if (req.userId != identity.uid) {
+            return PaymentVerificationResult.Failed(
+                errorCode = "ACCOUNT_SCOPE_MISMATCH",
+                technicalReason = "The payment request does not match the authenticated Firebase UID."
+            )
+        }
+        val orderId = req.providerOrderId.trim()
+        if (orderId.isBlank()) {
+            return PaymentVerificationResult.Failed(
+                errorCode = "INVALID_PAYMENT_DATA",
+                technicalReason = "The Cashfree callback is incomplete."
+            )
+        }
+        val response = invokePaymentCallable(
+            "verifyCashfreePayment",
+            mapOf(
+                "appId" to identity.appId,
+                "orderId" to orderId
+            )
+        )
+        if (response["success"] != true) {
+            return PaymentVerificationResult.Failed(
+                errorCode = "PAYMENT_NOT_VERIFIED",
+                technicalReason = "The Cashfree backend did not confirm the transaction."
+            )
+        }
+        val transactionId = response.string("transactionId")
+        val expiryTimestamp = response.long("expiryTimestamp")
+        val amountRupees = response.int("amountRupees")
+        val planId = response.string("planId")
+        val planTitle = response.string("planTitle")
+        if (
+            response.string("appId") != identity.appId ||
+            response.string("firebaseProjectId") != identity.firebaseProjectId ||
+            response.string("firebaseAuthTenantId") != identity.firebaseAuthTenantId ||
+            response.string("userId") != identity.uid ||
+            transactionId.isBlank() ||
+            planId != req.planId ||
+            planTitle != req.planTitle ||
+            amountRupees != req.amountRupees ||
+            response.string("currency") != "INR" ||
+            expiryTimestamp <= System.currentTimeMillis()
+        ) {
+            return PaymentVerificationResult.Failed(
+                errorCode = "ACCOUNT_SCOPE_MISMATCH",
+                technicalReason = "The Cashfree response does not match the authorized order."
+            )
+        }
+        val now = System.currentTimeMillis()
+        val entitlement = UserEntitlementEntity(
+            transactionId = transactionId,
+            appId = identity.appId,
+            userId = identity.uid,
+            firebaseProjectId = identity.firebaseProjectId,
+            firebaseAuthTenantId = identity.firebaseAuthTenantId,
+            planId = planId,
+            planTitle = planTitle,
+            provider = PaymentProvider.CASHFREE.name,
+            gateway = "CASHFREE",
+            providerPaymentId = transactionId,
+            providerOrderId = orderId,
+            amountRupees = amountRupees,
+            amount = amountRupees.toDouble(),
+            currency = "INR",
+            isVerified = true,
+            purchaseTimestamp = now,
+            startDate = now,
+            expiryTimestamp = expiryTimestamp,
+            expiryDate = expiryTimestamp,
+            status = "ACTIVE"
+        )
+        entitlementDao.insertEntitlement(entitlement)
+        return PaymentVerificationResult.Success(
+            transactionId = transactionId,
+            provider = PaymentProvider.CASHFREE,
+            planTitle = planTitle,
+            amountRupees = amountRupees,
+            expiryTimestamp = expiryTimestamp
+        )
     }
 
     suspend fun isPremiumActive(

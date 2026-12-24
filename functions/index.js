@@ -1,19 +1,23 @@
 "use strict";
 
-const functions = require("firebase-functions");
-const admin = require("firebase-admin");
-const { getFirestore } = require("firebase-admin/firestore");
-const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
+const functions = require("firebase-functions/v1");
+const { initializeApp } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
+const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+const { getStorage } = require("firebase-admin/storage");
+const { onCall, onRequest, HttpsError } = require("firebase-functions/https");
 const { defineSecret } = require("firebase-functions/params");
 const { createContentLifecycleFunctions } = require("./contentLifecycle");
 const { createTenantPaymentFunctions } = require("./tenantPayments");
 const { createSuperAdminAuthFunctions } = require("./superAdminAuth");
 const { createCentralizedConfigFunctions } = require("./centralizedConfigs");
 
-const app = admin.initializeApp();
+const app = initializeApp();
 const DEFAULT_FIRESTORE_DB_ID = "(default)";
 const configuredDbId = (process.env.FIRESTORE_DATABASE_ID || DEFAULT_FIRESTORE_DB_ID).trim();
 const db = getFirestore(app, configuredDbId);
+const auth = getAuth(app);
+const storage = getStorage(app);
 const razorpayKeyId = defineSecret("RAZORPAY_KEY_ID");
 const razorpayKeySecret = defineSecret("RAZORPAY_KEY_SECRET");
 const razorpayWebhookSecret = defineSecret("RAZORPAY_WEBHOOK_SECRET");
@@ -24,10 +28,18 @@ const configEncryptionMasterKey = defineSecret("CONFIG_ENCRYPTION_MASTER_KEY");
 
 Object.assign(
   exports,
-  createContentLifecycleFunctions({ functions, admin, db }),
+  createContentLifecycleFunctions({
+    functions,
+    app,
+    storage,
+    fieldValue: FieldValue,
+    db
+  }),
   createTenantPaymentFunctions({
     functions,
-    admin,
+    app,
+    auth,
+    fieldValue: FieldValue,
     db,
     onCall,
     onRequest,
@@ -40,13 +52,13 @@ Object.assign(
     cashfreeEnv
   }),
   createSuperAdminAuthFunctions({
-    admin,
+    app,
+    auth,
     db,
     onCall,
     HttpsError
   }),
   createCentralizedConfigFunctions({
-    admin,
     db,
     onCall,
     HttpsError,

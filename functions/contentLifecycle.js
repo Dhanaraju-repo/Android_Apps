@@ -87,10 +87,12 @@ function countAndValidateJsonQuestions(value) {
 
 function createContentLifecycleFunctions({
   functions,
-  admin,
+  app,
+  storage,
+  fieldValue,
   db
 }) {
-  const bucket = admin.storage().bucket();
+  const bucket = storage.bucket();
 
   function fail(code, message) {
     throw new functions.https.HttpsError(code, message);
@@ -126,7 +128,7 @@ function createContentLifecycleFunctions({
       ""
     ).trim();
     const resolvedProjectId = String(
-      (admin.app().options && admin.app().options.projectId) ||
+      (app.options && app.options.projectId) ||
       process.env.GCLOUD_PROJECT ||
       process.env.GOOGLE_CLOUD_PROJECT ||
       (context.auth.token && context.auth.token.aud) ||
@@ -328,7 +330,7 @@ function createContentLifecycleFunctions({
         originalMd5Hash: String(storageMetadata.md5Hash || ""),
         trashStoragePath,
         originalRecords: [],
-        deletedAt: admin.firestore.FieldValue.serverTimestamp(),
+        deletedAt: fieldValue.serverTimestamp(),
         deletedAtMs: now,
         cleanupPending: false
       }
@@ -540,7 +542,7 @@ function createContentLifecycleFunctions({
 
     await trashRef.set({
       purgeState: "PURGING",
-      purgeStartedAt: admin.firestore.FieldValue.serverTimestamp()
+      purgeStartedAt: fieldValue.serverTimestamp()
     }, { merge: true });
 
     const trashStoragePath = cleanStoragePath(trash.trashStoragePath);
@@ -791,7 +793,7 @@ function createContentLifecycleFunctions({
     }
 
     const { contentType, resourceId, targetAppIds, payload, action } = validated;
-    const projectId = admin.app().options.projectId;
+    const projectId = app.options.projectId;
     const configRefs = targetAppIds.map((id) => db.collection("tenant_auth_configs").doc(id));
     const configSnapshots = await Promise.all(configRefs.map((ref) => ref.get()));
     configSnapshots.forEach((snap, idx) => {

@@ -13,8 +13,50 @@ const {
 
 const MAX_DURATION_DAYS = 3650;
 
+function resolvePaymentOrderScope(orderSnapshot) {
+  const ref = orderSnapshot && orderSnapshot.ref;
+  const path = ref && typeof ref.path === "string" ? ref.path : "";
+  const parts = path.split("/");
+  if (
+    parts.length !== 4 ||
+    parts[0] !== "apps" ||
+    parts[2] !== "payment_orders" ||
+    !parts[1] ||
+    !parts[3]
+  ) {
+    return null;
+  }
+
+  const order = orderSnapshot.data() || {};
+  const projectId = typeof order.firebaseProjectId === "string"
+    ? order.firebaseProjectId.trim()
+    : "";
+  const tenantId = typeof order.firebaseAuthTenantId === "string"
+    ? order.firebaseAuthTenantId.trim()
+    : "";
+  const uid = typeof order.userId === "string" ? order.userId.trim() : "";
+  if (
+    order.appId !== parts[1] ||
+    order.orderId !== parts[3] ||
+    !projectId ||
+    !tenantId ||
+    !uid
+  ) {
+    return null;
+  }
+
+  return {
+    appId: parts[1],
+    projectId,
+    tenantId,
+    uid
+  };
+}
+
 function createTenantPaymentFunctions({
-  admin,
+  app,
+  auth,
+  fieldValue,
   db,
   onCall,
   onRequest,
@@ -27,7 +69,6 @@ function createTenantPaymentFunctions({
   cashfreeEnv,
   razorpayClientFactory = (options) => new Razorpay(options)
 }) {
-  const fieldValue = admin.firestore.FieldValue;
   const cashfreeRuntimeServiceAccount =
     "fn-cashfree-payment-runtime@android-apps-001.iam.gserviceaccount.com";
 
@@ -63,7 +104,7 @@ function createTenantPaymentFunctions({
     const tenantId = getTenantId(context);
     const appId = cleanId(requestedAppId, "appId");
     const projectId =
-      (admin.app().options && admin.app().options.projectId) ||
+      (app.options && app.options.projectId) ||
       process.env.GCLOUD_PROJECT ||
       process.env.GOOGLE_CLOUD_PROJECT ||
       (context.auth.token && context.auth.token.aud) ||
@@ -608,7 +649,7 @@ function createTenantPaymentFunctions({
     if (action !== "REVOKE" && !planTitle) {
       fail("invalid-argument", "planTitle is required.");
     }
-    const tenantAuth = admin.auth().tenantManager().authForTenant(scope.tenantId);
+    const tenantAuth = auth.tenantManager().authForTenant(scope.tenantId);
     try {
       await tenantAuth.getUser(targetUid);
     } catch (error) {
@@ -743,7 +784,7 @@ function createTenantPaymentFunctions({
     if (typeof data.isAdmin !== "boolean") {
       fail("invalid-argument", "isAdmin must be a boolean.");
     }
-    const tenantAuth = admin.auth().tenantManager().authForTenant(scope.tenantId);
+    const tenantAuth = auth.tenantManager().authForTenant(scope.tenantId);
     let target;
     try {
       target = await tenantAuth.getUser(targetUid);
@@ -817,17 +858,14 @@ function createTenantPaymentFunctions({
         return res.status(200).json({ status: "unmatched_order" });
       }
       const orderSnapshot = appSnapshots.docs[0];
-      const appId = orderSnapshot.ref.parent.parent.id;
       const order = orderSnapshot.data();
+      const scope = resolvePaymentOrderScope(orderSnapshot);
+      if (!scope) {
+        return res.status(200).json({ status: "unmatched_order" });
+      }
       if (order.provider && order.provider !== "RAZORPAY") {
         return res.status(200).json({ status: "unmatched_order" });
       }
-      const scope = {
-        appId,
-        projectId: order.firebaseProjectId,
-        tenantId: order.firebaseAuthTenantId,
-        uid: order.userId
-      };
       if (order.status === "PAID" && order.providerPaymentId === payment.id) {
         return res.status(200).json({ status: "duplicate" });
       }
@@ -895,14 +933,11 @@ function createTenantPaymentFunctions({
           return res.status(200).json({ status: "unmatched_order" });
         }
         const orderSnapshot = orderSnapshots.docs[0];
-        const appId = orderSnapshot.ref.parent.parent.id;
         const order = orderSnapshot.data() || {};
-        const scope = {
-          appId,
-          projectId: order.firebaseProjectId,
-          tenantId: order.firebaseAuthTenantId,
-          uid: order.userId
-        };
+        const scope = resolvePaymentOrderScope(orderSnapshot);
+        if (!scope) {
+          return res.status(200).json({ status: "unmatched_order" });
+        }
         if (
           order.provider !== "CASHFREE" ||
           !scope.projectId ||
@@ -946,4 +981,7 @@ function createTenantPaymentFunctions({
   };
 }
 
-module.exports = { createTenantPaymentFunctions };
+module.exports = {
+  resolvePaymentOrderScope,
+  createTenantPaymentFunctions
+};
