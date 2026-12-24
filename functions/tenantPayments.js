@@ -63,10 +63,18 @@ function createTenantPaymentFunctions({
   HttpsError,
   razorpayKeyId,
   razorpayKeySecret,
+  razorpayTestKeyId,
+  razorpayTestKeySecret,
   razorpayWebhookSecret,
+  razorpayTestWebhookSecret,
+  razorpayMode,
   cashfreeAppId,
   cashfreeSecretKey,
   cashfreeEnv,
+  cashfreeSandboxAppId,
+  cashfreeSandboxSecretKey,
+  cashfreeSandboxEnv,
+  cashfreeMode,
   razorpayClientFactory = (options) => new Razorpay(options)
 }) {
   const cashfreeRuntimeServiceAccount =
@@ -124,11 +132,31 @@ function createTenantPaymentFunctions({
     return { appId, tenantId, projectId, uid: context.auth.uid };
   }
 
+  function getRazorpayMode() {
+    const mode = String(razorpayMode.value()).trim().toUpperCase();
+    if (mode !== "TEST" && mode !== "LIVE") {
+      fail("failed-precondition", "Razorpay mode must be TEST or LIVE.");
+    }
+    return mode;
+  }
+
   function getRazorpay() {
-    const keyId = razorpayKeyId.value();
-    const keySecret = razorpayKeySecret.value();
+    const mode = getRazorpayMode();
+    let keyId;
+    let keySecret;
+    if (mode === "TEST") {
+      keyId = razorpayTestKeyId.value();
+      keySecret = razorpayTestKeySecret.value();
+    } else if (mode === "LIVE") {
+      keyId = razorpayKeyId.value();
+      keySecret = razorpayKeySecret.value();
+    }
     if (!keyId || !keySecret) {
       fail("failed-precondition", "Razorpay is not configured for this Firebase project.");
+    }
+    const expectedPrefix = mode === "TEST" ? "rzp_test_" : "rzp_live_";
+    if (!keyId.startsWith(expectedPrefix)) {
+      fail("failed-precondition", `Razorpay ${mode.toLowerCase()} credentials are not configured correctly.`);
     }
     return {
       keyId,
@@ -137,17 +165,47 @@ function createTenantPaymentFunctions({
     };
   }
 
+  function getRazorpayWebhookSecret() {
+    const mode = getRazorpayMode();
+    const webhookSecret = mode === "TEST"
+      ? razorpayTestWebhookSecret.value()
+      : razorpayWebhookSecret.value();
+    if (!webhookSecret) {
+      fail("failed-precondition", `Razorpay ${mode.toLowerCase()} webhook secret is not configured.`);
+    }
+    return webhookSecret;
+  }
+
   function getCashfreeConfig() {
-    const appId = cashfreeAppId.value();
-    const secret = cashfreeSecretKey.value();
+    const mode = String(cashfreeMode.value()).trim().toUpperCase();
+    let appId;
+    let secret;
+    let environmentValue;
+    if (mode === "SANDBOX") {
+      appId = cashfreeSandboxAppId.value();
+      secret = cashfreeSandboxSecretKey.value();
+      environmentValue = cashfreeSandboxEnv.value();
+    } else if (mode === "PRODUCTION") {
+      appId = cashfreeAppId.value();
+      secret = cashfreeSecretKey.value();
+      environmentValue = cashfreeEnv.value();
+    } else {
+      fail("failed-precondition", "Cashfree mode must be SANDBOX or PRODUCTION.");
+    }
     if (!appId || !secret) {
       fail("failed-precondition", "Cashfree is not configured.");
     }
     let environment;
     try {
-      environment = normalizeCashfreeEnvironment(cashfreeEnv.value());
+      environment = normalizeCashfreeEnvironment(environmentValue);
     } catch {
       fail("failed-precondition", "Cashfree environment is not configured correctly.");
+    }
+    if (
+      (mode === "SANDBOX" && environment !== "sandbox") ||
+      (mode === "PRODUCTION" && environment !== "production")
+    ) {
+      fail("failed-precondition", "Cashfree environment does not match the selected mode.");
     }
     return { appId, secret, environment };
   }
@@ -387,7 +445,14 @@ function createTenantPaymentFunctions({
   }
 
   const createRazorpayOrder = onCall(
-    { secrets: [razorpayKeyId, razorpayKeySecret] },
+    {
+      secrets: [
+        razorpayKeyId,
+        razorpayKeySecret,
+        razorpayTestKeyId,
+        razorpayTestKeySecret
+      ]
+    },
     async (request) => {
     const data = request.data || {};
     const context = { auth: request.auth };
@@ -440,7 +505,14 @@ function createTenantPaymentFunctions({
   });
 
   const verifyRazorpayPayment = onCall(
-    { secrets: [razorpayKeyId, razorpayKeySecret] },
+    {
+      secrets: [
+        razorpayKeyId,
+        razorpayKeySecret,
+        razorpayTestKeyId,
+        razorpayTestKeySecret
+      ]
+    },
     async (request) => {
     const data = request.data || {};
     const context = { auth: request.auth };
@@ -492,7 +564,14 @@ function createTenantPaymentFunctions({
   const createCashfreeOrder = onCall(
     {
       serviceAccount: cashfreeRuntimeServiceAccount,
-      secrets: [cashfreeAppId, cashfreeSecretKey, cashfreeEnv]
+      secrets: [
+        cashfreeAppId,
+        cashfreeSecretKey,
+        cashfreeEnv,
+        cashfreeSandboxAppId,
+        cashfreeSandboxSecretKey,
+        cashfreeSandboxEnv
+      ]
     },
     async (request) => {
       const data = request.data || {};
@@ -592,7 +671,14 @@ function createTenantPaymentFunctions({
   const verifyCashfreePayment = onCall(
     {
       serviceAccount: cashfreeRuntimeServiceAccount,
-      secrets: [cashfreeAppId, cashfreeSecretKey, cashfreeEnv]
+      secrets: [
+        cashfreeAppId,
+        cashfreeSecretKey,
+        cashfreeEnv,
+        cashfreeSandboxAppId,
+        cashfreeSandboxSecretKey,
+        cashfreeSandboxEnv
+      ]
     },
     async (request) => {
       const data = request.data || {};
@@ -823,11 +909,27 @@ function createTenantPaymentFunctions({
   });
 
   const razorpayWebhook = onRequest(
-    { secrets: [razorpayKeyId, razorpayKeySecret, razorpayWebhookSecret] },
+    {
+      secrets: [
+        razorpayKeyId,
+        razorpayKeySecret,
+        razorpayTestKeyId,
+        razorpayTestKeySecret,
+        razorpayWebhookSecret,
+        razorpayTestWebhookSecret
+      ]
+    },
     async (req, res) => {
     if (req.method !== "POST") return res.status(405).send("Method Not Allowed");
-    const webhookSecret = razorpayWebhookSecret.value();
-    if (!webhookSecret) return res.status(503).send("Webhook is not configured");
+    let webhookSecret;
+    try {
+      webhookSecret = getRazorpayWebhookSecret();
+    } catch (error) {
+      if (error && error.code === "failed-precondition") {
+        return res.status(503).send("Webhook is not configured");
+      }
+      throw error;
+    }
     const signature = (req.get("x-razorpay-signature") || "").trim();
     const rawBody = req.rawBody;
     if (!rawBody || !/^[0-9a-f]{64}$/i.test(signature)) return res.status(400).send("Invalid webhook");
@@ -886,7 +988,14 @@ function createTenantPaymentFunctions({
   const cashfreeWebhook = onRequest(
     {
       serviceAccount: cashfreeRuntimeServiceAccount,
-      secrets: [cashfreeAppId, cashfreeSecretKey, cashfreeEnv]
+      secrets: [
+        cashfreeAppId,
+        cashfreeSecretKey,
+        cashfreeEnv,
+        cashfreeSandboxAppId,
+        cashfreeSandboxSecretKey,
+        cashfreeSandboxEnv
+      ]
     },
     async (req, res) => {
       if (req.method !== "POST") return res.status(405).send("Method Not Allowed");

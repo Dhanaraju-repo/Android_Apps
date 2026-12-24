@@ -6,7 +6,7 @@ const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const { onCall, onRequest, HttpsError } = require("firebase-functions/https");
-const { defineSecret } = require("firebase-functions/params");
+const { defineSecret, defineString } = require("firebase-functions/params");
 const { createContentLifecycleFunctions } = require("./contentLifecycle");
 const { createTenantPaymentFunctions } = require("./tenantPayments");
 const { createSuperAdminAuthFunctions } = require("./superAdminAuth");
@@ -20,10 +20,18 @@ const auth = getAuth(app);
 const storage = getStorage(app);
 const razorpayKeyId = defineSecret("RAZORPAY_KEY_ID");
 const razorpayKeySecret = defineSecret("RAZORPAY_KEY_SECRET");
+const razorpayTestKeyId = defineSecret("RAZORPAY_TEST_KEY_ID");
+const razorpayTestKeySecret = defineSecret("RAZORPAY_TEST_KEY_SECRET");
 const razorpayWebhookSecret = defineSecret("RAZORPAY_WEBHOOK_SECRET");
+const razorpayTestWebhookSecret = defineSecret("RAZORPAY_TEST_WEBHOOK_SECRET");
+const razorpayMode = defineString("RAZORPAY_MODE", { default: "LIVE" });
 const cashfreeAppId = defineSecret("CASHFREE_APP_ID");
 const cashfreeSecretKey = defineSecret("CASHFREE_SECRET_KEY");
 const cashfreeEnv = defineSecret("CASHFREE_ENV");
+const cashfreeSandboxAppId = defineSecret("CASHFREE_SANDBOX_APP_ID");
+const cashfreeSandboxSecretKey = defineSecret("CASHFREE_SANDBOX_SECRET_KEY");
+const cashfreeSandboxEnv = defineSecret("CASHFREE_SANDBOX_ENV");
+const cashfreeMode = defineString("CASHFREE_MODE", { default: "PRODUCTION" });
 const configEncryptionMasterKey = defineSecret("CONFIG_ENCRYPTION_MASTER_KEY");
 
 Object.assign(
@@ -46,10 +54,18 @@ Object.assign(
     HttpsError,
     razorpayKeyId,
     razorpayKeySecret,
+    razorpayTestKeyId,
+    razorpayTestKeySecret,
     razorpayWebhookSecret,
+    razorpayTestWebhookSecret,
+    razorpayMode,
     cashfreeAppId,
     cashfreeSecretKey,
-    cashfreeEnv
+    cashfreeEnv,
+    cashfreeSandboxAppId,
+    cashfreeSandboxSecretKey,
+    cashfreeSandboxEnv,
+    cashfreeMode
   }),
   createSuperAdminAuthFunctions({
     app,
