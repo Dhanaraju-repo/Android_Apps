@@ -379,10 +379,6 @@ class MainActivity : ComponentActivity(), com.razorpay.PaymentResultWithDataList
                 }
             }
 
-            var showLaunchSplash by androidx.compose.runtime.saveable.rememberSaveable {
-                mutableStateOf(true)
-            }
-
             CompositionLocalProvider(
                 LocalAppConfig provides appConfig
             ) {
@@ -391,23 +387,7 @@ class MainActivity : ComponentActivity(), com.razorpay.PaymentResultWithDataList
                         modifier = Modifier.fillMaxSize(),
                         color = rootBgColor
                     ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            AppNavigationHost()
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = showLaunchSplash,
-                                exit = androidx.compose.animation.fadeOut(
-                                    animationSpec = androidx.compose.animation.core.tween(durationMillis = 420)
-                                ) + androidx.compose.animation.scaleOut(
-                                    targetScale = 1.06f,
-                                    animationSpec = androidx.compose.animation.core.tween(durationMillis = 420)
-                                )
-                            ) {
-                                FullScreenSplashScreen(
-                                    displayDurationMs = 1600L,
-                                    onFinished = { showLaunchSplash = false }
-                                )
-                            }
-                        }
+                        AppNavigationHost()
                     }
                 }
             }
