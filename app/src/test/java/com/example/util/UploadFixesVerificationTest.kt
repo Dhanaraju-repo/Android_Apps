@@ -30,6 +30,16 @@ class UploadFixesVerificationTest {
     }
 
     @Test
+    fun `ImageStorageManager computes deterministic content hash for duplicate detection`() {
+        val bytes = "duplicate-image-payload".toByteArray(Charsets.UTF_8)
+        val first = ImageStorageManager.computeContentHash(bytes)
+        val second = ImageStorageManager.computeContentHash(bytes)
+        assertEquals(64, first.length)
+        assertEquals(first, second)
+        assertFalse(first.equals(ImageStorageManager.computeContentHash("different".toByteArray())))
+    }
+
+    @Test
     fun `ImageStorageManager rejects source images above the upload limit before decoding`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val oversizedImage = File(context.cacheDir, "oversized_admin_image.jpg")

@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.AppApplication
 import com.example.data.SampleData
 import com.example.model.ContentLevel
+import com.example.model.ExamContentSourceModel
 import com.example.model.PdfDocumentModel
 import com.example.model.Question
 import com.example.model.Subject
@@ -513,6 +514,7 @@ class UnifiedContentUploadTest {
         val blockAsJson = runBlocking {
             UnifiedUploadCoordinator.importValidatedJson(context, jsonAsPdf, target)
         }
+
         assertTrue(blockAsJson.isFailure)
         val blockAsPdf = UnifiedUploadCoordinator.startPdfUpload(context, jsonAsPdf, target, "Disguised")
         assertTrue(blockAsPdf.isFailure)
@@ -562,6 +564,32 @@ class UnifiedContentUploadTest {
     }
 
     // 9. Large PDF upload & recovery (3 GB O(1) RAM inspection + resumable session restore + history persistence)
+    @Test
+    fun `URL save rejects the same normalized URL across destinations`() = runBlocking {
+        SampleData.setExamContentSourceModel(testAppId, ExamContentSourceModel.URL)
+        val firstTarget = targetFor(ContentLevel.TOPIC)
+        val first = UnifiedUploadCoordinator.saveValidatedWebsiteUrl(
+            context = context,
+            target = firstTarget,
+            rawUrl = "https://example.gov.in/resource",
+            title = "First destination"
+        )
+        assertTrue(first.isSuccess)
+
+        val secondTarget = firstTarget.copy(
+            topicId = siblingTopicId,
+            topicName = "Gupta Empire"
+        )
+        val duplicate = UnifiedUploadCoordinator.saveValidatedWebsiteUrl(
+            context = context,
+            target = secondTarget,
+            rawUrl = "https://example.gov.in/resource",
+            title = "Duplicate destination"
+        )
+        assertTrue(duplicate.isFailure)
+        assertTrue(duplicate.exceptionOrNull()?.message.orEmpty().contains("already exists"))
+    }
+
     @Test
     fun `09 Large 3GB PDF inspection uses O1 RAM and resumable session plus upload history survive recovery`() = runBlocking {
         val sparsePdf = File.createTempFile("unified_sparse_3gb_", ".pdf", context.cacheDir)

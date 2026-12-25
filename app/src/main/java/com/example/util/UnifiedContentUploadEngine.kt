@@ -1173,8 +1173,8 @@ object UnifiedUploadCoordinator {
         if (duplicate != null) {
             return Result.failure(
                 IllegalArgumentException(
-                    "This URL already exists in ${duplicate.appId} at ${duplicate.subjectId}/${duplicate.unitId}/${duplicate.topicId}. "
-                    "Edit that existing URL instead of creating a duplicate."
+                    "This URL already exists in ${duplicate.appId} at ${duplicate.subjectId}/${duplicate.unitId}/${duplicate.topicId}. " +
+                        "Edit that existing URL instead of creating a duplicate."
                 )
             )
         }

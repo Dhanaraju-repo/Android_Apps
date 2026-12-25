@@ -94,6 +94,35 @@ object CloudflareR2Client {
     private val JSON_MEDIA_TYPE: MediaType = "application/json; charset=utf-8".toMediaType()
     private val PDF_MEDIA_TYPE: MediaType = "application/pdf".toMediaType()
 
+    internal fun validateUploadResponseContract(
+        responseBucket: String,
+        responseKey: String,
+        expectedBucket: String,
+        expectedKey: String
+    ) {
+        if (responseBucket != expectedBucket) {
+            throw IllegalStateException(
+                "Cloudflare Worker returned bucket '$responseBucket'; expected '$expectedBucket'."
+            )
+        }
+        if (responseKey != expectedKey) {
+            throw IllegalStateException(
+                "Cloudflare Worker returned object key '$responseKey'; expected '$expectedKey'."
+            )
+        }
+    }
+
+    internal fun isRetryableWorkerStatus(statusCode: Int): Boolean =
+        statusCode in 500..599 || statusCode == 429
+
+    internal fun validateDeleteResponse(raw: String): Boolean {
+        val deleted = JSONObject(raw).optBoolean("deleted", false)
+        if (!deleted) {
+            throw IllegalStateException("Cloudflare Worker did not confirm deletion.")
+        }
+        return true
+    }
+
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
@@ -691,7 +720,7 @@ object CloudflareR2Client {
                     token = getFirebaseIdToken(forceRefresh = true)
                     return@repeat
                 }
-                if (response.code in 500..599 && attempt < 2) {
+                if (isRetryableWorkerStatus(response.code) && attempt < 2) {
                     response.close()
                     delay(250L * (attempt + 1))
                     return@repeat
@@ -819,11 +848,7 @@ object CloudflareR2Client {
             }
             val raw = res.body?.string().orEmpty()
             if (!res.isSuccessful) throw parseWorkerErrorMessage(res.code, raw)
-            val deleted = JSONObject(raw).optBoolean("deleted", false)
-            if (!deleted) {
-                throw IllegalStateException("Cloudflare Worker did not confirm deletion of '$cleanKey'.")
-            }
-            true
+            validateDeleteResponse(raw)
         }
         if (!deleteResponse) {
             throw IllegalStateException("Cloudflare Worker deletion failed for '$cleanKey'.")
@@ -861,7 +886,7 @@ object CloudflareR2Client {
         repeat(3) { attempt ->
             try {
                 val response = httpClient.newCall(request).execute()
-                if (response.code in 500..599 && attempt < 2) {
+                if (isRetryableWorkerStatus(response.code) && attempt < 2) {
                     response.close()
                     delay(250L * (attempt + 1))
                     return@repeat
@@ -894,16 +919,12 @@ object CloudflareR2Client {
         val json = JSONObject(raw)
         val responseBucket = json.optString("bucket").trim()
         val responseKey = json.optString("key").trim()
-        if (responseBucket != expectedBucket) {
-            throw IllegalStateException(
-                "Cloudflare Worker returned bucket '$responseBucket'; expected '$expectedBucket'."
-            )
-        }
-        if (responseKey != expectedKey) {
-            throw IllegalStateException(
-                "Cloudflare Worker returned object key '$responseKey'; expected '$expectedKey'."
-            )
-        }
+        validateUploadResponseContract(
+            responseBucket = responseBucket,
+            responseKey = responseKey,
+            expectedBucket = expectedBucket,
+            expectedKey = expectedKey
+        )
         return R2UploadResult(
             bucket = responseBucket,
             key = responseKey,

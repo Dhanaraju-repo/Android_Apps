@@ -165,6 +165,10 @@ class LargePdfUploadManagerTest {
             contentUriString = "content://com.android.providers.downloads.documents/document/42",
             storagePath = "pdf_documents/tn-andhra-pradesh-appsc-group-2-en/subj_history/unit_1/topic_2_indian_history_1gb.pdf",
             uploadSessionUri = sessionUri,
+            completedMultipartParts = listOf(
+                MultipartUploadPart(partNumber = 1, etag = "etag-1", sizeBytes = 10 * 1024 * 1024),
+                MultipartUploadPart(partNumber = 2, etag = "etag-2", sizeBytes = 10 * 1024 * 1024)
+            ),
             expectedSizeBytes = 1024L * 1024L * 1024L,
             bytesTransferred = 536_870_912L,
             status = PdfUploadStatus.PAUSED
@@ -174,6 +178,8 @@ class LargePdfUploadManagerTest {
         val restored = store.loadSession()
         assertNotNull(restored)
         assertEquals(sessionUri, restored!!.uploadSessionUri)
+        assertEquals(2, restored.completedMultipartParts.size)
+        assertEquals(2, restored.completedMultipartParts.last().partNumber)
         assertEquals(PdfUploadStatus.PAUSED, restored.status)
         assertEquals(536_870_912L, restored.bytesTransferred)
 

@@ -35,6 +35,11 @@ object ImageStorageManager {
     private const val LEGACY_MEDIA_SUBDIR = "exam_media"
     private const val MAX_IMAGE_UPLOAD_BYTES = 25L * 1024L * 1024L
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    internal fun computeContentHash(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(bytes)
+            .joinToString("") { "%02x".format(it) }
     private val _uploadStatusState = mutableStateOf<ImageUploadStatus?>(null)
     val uploadStatusState: State<ImageUploadStatus?> get() = _uploadStatusState
 
@@ -58,9 +63,7 @@ object ImageStorageManager {
             val appContext = context.applicationContext
             val normalizedAppId = TenantAuthManager.normalizeInternalAppId(appId)
             val imageBytes = prepareImageBytes(appContext, sourceUri)
-            val contentHash = MessageDigest.getInstance("SHA-256")
-                .digest(imageBytes)
-                .joinToString("") { "%02x".format(it) }
+            val contentHash = computeContentHash(imageBytes)
 
             val safeEntityType = entityType.lowercase()
                 .replace(Regex("[^a-z0-9_-]"), "_")
