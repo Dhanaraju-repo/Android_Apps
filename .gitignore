@@ -47,3 +47,5 @@ jdk-*/oracleJdk-27/
 secure-config/
 token.json
 admob-token.json
+__pycache__/
+*.pyc
