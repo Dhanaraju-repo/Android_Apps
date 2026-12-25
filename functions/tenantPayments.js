@@ -10,6 +10,16 @@ const {
   toPaise,
   verifyCashfreeWebhookSignature
 } = require("./paymentProviders");
+const {
+  createGooglePlayApiClient,
+  createGooglePlayRtdnVerifier,
+  getBasePlanId,
+  getLineItemForProduct,
+  normalizeSubscriptionState,
+  parseExpiryTimestamp,
+  parsePubSubMessage,
+  purchaseTokenHash
+} = require("./googlePlayBilling");
 
 const MAX_DURATION_DAYS = 3650;
 
@@ -75,6 +85,10 @@ function createTenantPaymentFunctions({
   cashfreeSandboxSecretKey,
   cashfreeSandboxEnv,
   cashfreeMode,
+  googlePlayServiceAccountJson,
+  googlePlayRtdnAudience,
+  googlePlayApiClientFactory = createGooglePlayApiClient,
+  googlePlayRtdnVerifierFactory = createGooglePlayRtdnVerifier,
   razorpayClientFactory = (options) => new Razorpay(options)
 }) {
   const cashfreeRuntimeServiceAccount =
@@ -90,6 +104,96 @@ function createTenantPaymentFunctions({
       fail("invalid-argument", `${label} is required.`);
     }
     return id;
+  }
+
+  function cleanPackageName(value) {
+    const packageName = typeof value === "string" ? value.trim() : "";
+    if (
+      !packageName ||
+      packageName.length > 255 ||
+      !/^([a-zA-Z0-9_]+\.)+[a-zA-Z0-9_]+$/.test(packageName)
+    ) {
+      fail("invalid-argument", "A valid Android package name is required.");
+    }
+    return packageName;
+  }
+
+  function cleanPurchaseToken(value) {
+    const token = typeof value === "string" ? value.trim() : "";
+    if (
+      !token ||
+      token.length > 4096 ||
+      /[\u0000-\u001f\u007f]/.test(token)
+    ) {
+      fail("invalid-argument", "A valid Google Play purchase token is required.");
+    }
+    return token;
+  }
+
+  let googlePlayApiClientCache;
+  let googlePlayRtdnVerifierCache;
+
+  function getGooglePlayApiClient() {
+    if (googlePlayApiClientCache) return googlePlayApiClientCache;
+    if (!googlePlayServiceAccountJson || typeof googlePlayServiceAccountJson.value !== "function") {
+      fail("failed-precondition", "Google Play service account credentials are not configured.");
+    }
+    googlePlayApiClientCache = googlePlayApiClientFactory(
+      googlePlayServiceAccountJson.value()
+    );
+    return googlePlayApiClientCache;
+  }
+
+  function getGooglePlayRtdnVerifier() {
+    if (googlePlayRtdnVerifierCache) return googlePlayRtdnVerifierCache;
+    if (
+      !googlePlayRtdnAudience ||
+      typeof googlePlayRtdnAudience.value !== "function"
+    ) {
+      fail("failed-precondition", "Google Play RTDN audience is not configured.");
+    }
+    googlePlayRtdnVerifierCache = googlePlayRtdnVerifierFactory(
+      googlePlayRtdnAudience.value()
+    );
+    return googlePlayRtdnVerifierCache;
+  }
+
+  function resolveGooglePlayPlan(appId, productId) {
+    const cleanAppId = appId.replace(/-/g, "_");
+    const suffixes = [
+      ["_sub_1month", "1_month"],
+      ["_sub_3months", "3_months"],
+      ["_sub_6months", "6_months"],
+      ["_sub_12months", "12_months"],
+      ["_pass_1day", "1_day_pass"],
+    ];
+    const matched = suffixes.find(([suffix]) =>
+      productId === `${cleanAppId}${suffix}`
+    );
+    if (!matched) {
+      fail("invalid-argument", "The Google Play product is not registered for this app.");
+    }
+    return matched[1];
+  }
+
+  function googlePlaySubscriptionState(subscription) {
+    const state = normalizeSubscriptionState(subscription && subscription.subscriptionState);
+    if (!state) {
+      fail("failed-precondition", "Google Play returned an unsupported subscription state.");
+    }
+    return state;
+  }
+
+  function googlePlayStatus(state, expiryTimestamp) {
+    if (state === "PENDING") return "PENDING";
+    if (state === "EXPIRED" || expiryTimestamp <= Date.now()) return "EXPIRED";
+    if (state === "ON_HOLD") return "ON_HOLD";
+    if (state === "PAUSED") return "PAUSED";
+    return "ACTIVE";
+  }
+
+  function googlePlayAutoRenew(state) {
+    return state === "ACTIVE" || state === "IN_GRACE_PERIOD";
   }
 
   function getTenantId(context) {
@@ -129,7 +233,7 @@ function createTenantPaymentFunctions({
       fail("permission-denied", "This app is not authorized for the signed-in Firebase tenant and project.");
     }
 
-    return { appId, tenantId, projectId, uid: context.auth.uid };
+    return { appId, tenantId, projectId, uid: context.auth.uid, config };
   }
 
   function getRazorpayMode() {
@@ -444,6 +548,183 @@ function createTenantPaymentFunctions({
     };
   }
 
+  async function activateGooglePlayPurchase(
+    scope,
+    purchaseToken,
+    packageName,
+    productId,
+    basePlanId,
+    plan,
+    subscription
+  ) {
+    const subscriptionState = googlePlaySubscriptionState(subscription);
+    if (subscriptionState === "PENDING") {
+      return {
+        success: false,
+        status: "PENDING",
+        transactionId: "",
+        planId: plan.planId,
+        planTitle: plan.planTitle,
+        productId,
+        basePlanId,
+        subscriptionState
+      };
+    }
+    const lineItem = getLineItemForProduct(subscription, productId);
+    if (!lineItem) {
+      fail("failed-precondition", "Google Play returned a different product.");
+    }
+    const returnedBasePlanId = getBasePlanId(lineItem);
+    if (!returnedBasePlanId || returnedBasePlanId !== basePlanId) {
+      fail("failed-precondition", "Google Play returned a different base plan.");
+    }
+    if (
+      subscription.packageName &&
+      subscription.packageName !== packageName
+    ) {
+      fail("failed-precondition", "Google Play returned a different package.");
+    }
+
+    const expiryTimestamp = parseExpiryTimestamp(lineItem.expiryTime);
+    if (
+      !expiryTimestamp ||
+      (subscriptionState !== "EXPIRED" && expiryTimestamp <= Date.now())
+    ) {
+      fail("failed-precondition", "Google Play returned an invalid expiry time.");
+    }
+
+    const tokenHash = purchaseTokenHash(purchaseToken);
+    const transactionId = `GP_${tokenHash}`;
+    const transaction = transactionRef(scope.appId, tokenHash);
+    const subscriptionRef = db.collection("subscriptions")
+      .doc(subscriptionDocId(scope));
+    const entitlement = db.collection("entitlements")
+      .doc(subscriptionDocId(scope));
+    const appUser = db.collection("apps").doc(scope.appId)
+      .collection("users").doc(scope.uid);
+    const scopedUser = db.collection("users")
+      .doc(`${scope.appId}__${scope.uid}`);
+    const now = Date.now();
+    const state = googlePlayStatus(subscriptionState, expiryTimestamp);
+    const autoRenew = googlePlayAutoRenew(subscriptionState);
+    const recordBase = {
+      transactionId,
+      providerPaymentId: purchaseToken,
+      providerOrderId: "",
+      firebaseProjectId: scope.projectId,
+      firebaseAuthTenantId: scope.tenantId,
+      appId: scope.appId,
+      userId: scope.uid,
+      uid: scope.uid,
+      planId: plan.planId,
+      planTitle: plan.planTitle,
+      provider: "GOOGLE_PLAY",
+      gateway: "GOOGLE_PLAY_BILLING",
+      productId,
+      basePlanId,
+      packageName,
+      subscriptionState,
+      autoRenew,
+      currency: plan.currency,
+      amountRupees: plan.amountPaise / 100,
+      isVerified: true,
+      status: state,
+      updatedAt: fieldValue.serverTimestamp()
+    };
+
+    const storedEntitlement = await db.runTransaction(async (tx) => {
+      const [existing, currentSubscription] = await Promise.all([
+        tx.get(transaction),
+        tx.get(subscriptionRef)
+      ]);
+      if (existing.exists) {
+        const existingRecord = existing.data() || {};
+        if (
+          existingRecord.userId !== scope.uid ||
+          existingRecord.firebaseAuthTenantId !== scope.tenantId ||
+          existingRecord.firebaseProjectId !== scope.projectId ||
+          existingRecord.appId !== scope.appId ||
+          existingRecord.provider !== "GOOGLE_PLAY" ||
+          existingRecord.providerPaymentId !== purchaseToken ||
+          existingRecord.productId !== productId ||
+          existingRecord.basePlanId !== basePlanId
+        ) {
+          fail("permission-denied", "The Google Play purchase belongs to another account scope.");
+        }
+        const existingExpiry = Number(existingRecord.expiryTimestamp) || 0;
+        const existingState = existingRecord.subscriptionState || "";
+        if (
+          existingExpiry >= expiryTimestamp &&
+          existingState === subscriptionState
+        ) {
+          return existingRecord;
+        }
+      }
+
+      const startDate =
+        existing.exists
+          ? Number(existing.data().startDate) || now
+          : currentSubscription.exists
+            ? Number(currentSubscription.get("startDate")) || now
+            : now;
+      const record = {
+        ...recordBase,
+        startDate,
+        expiryTimestamp,
+        createdAt: existing.exists
+          ? existing.data().createdAt || fieldValue.serverTimestamp()
+          : fieldValue.serverTimestamp()
+      };
+      tx.set(transaction, record, { merge: true });
+      tx.set(subscriptionRef, record, { merge: true });
+      tx.set(entitlement, record, { merge: true });
+      tx.set(appUser, {
+        uid: scope.uid,
+        userId: scope.uid,
+        appId: scope.appId,
+        internalAppTenantId: scope.appId,
+        firebaseProjectId: scope.projectId,
+        firebaseAuthTenantId: scope.tenantId,
+        isProSubscribed: state === "ACTIVE",
+        proPlanName: state === "ACTIVE" ? plan.planTitle : "",
+        expiresAt: expiryTimestamp,
+        updatedAt: fieldValue.serverTimestamp()
+      }, { merge: true });
+      tx.set(scopedUser, {
+        uid: scope.uid,
+        userId: scope.uid,
+        appId: scope.appId,
+        internalAppTenantId: scope.appId,
+        firebaseProjectId: scope.projectId,
+        firebaseAuthTenantId: scope.tenantId,
+        isProSubscribed: state === "ACTIVE",
+        proPlanName: state === "ACTIVE" ? plan.planTitle : "",
+        expiresAt: expiryTimestamp,
+        updatedAt: fieldValue.serverTimestamp()
+      }, { merge: true });
+      return record;
+    });
+
+    return {
+      success: true,
+      transactionId,
+      planId: plan.planId,
+      planTitle: plan.planTitle,
+      amountRupees: plan.amountPaise / 100,
+      currency: plan.currency,
+      expiryTimestamp,
+      startDate: storedEntitlement.startDate || now,
+      productId,
+      basePlanId,
+      subscriptionState,
+      autoRenew,
+      firebaseProjectId: scope.projectId,
+      firebaseAuthTenantId: scope.tenantId,
+      appId: scope.appId,
+      userId: scope.uid
+    };
+  }
+
   const createRazorpayOrder = onCall(
     {
       secrets: [
@@ -560,6 +841,64 @@ function createTenantPaymentFunctions({
     const result = await activateVerifiedPayment(scope, order, payment);
     return { success: true, ...result };
   });
+
+  const verifyGooglePlayPurchase = onCall(
+    {
+      secrets: [googlePlayServiceAccountJson]
+    },
+    async (request) => {
+      const data = request.data || {};
+      const scope = await requireScope({ auth: request.auth }, data.appId, false);
+      const packageName = cleanPackageName(data.packageName);
+      const productId = cleanId(data.productId, "productId");
+      const basePlanId = cleanId(data.basePlanId, "basePlanId");
+      const purchaseToken = cleanPurchaseToken(data.purchaseToken);
+      if (
+        typeof scope.config.packageName !== "string" ||
+        scope.config.packageName.trim() !== packageName
+      ) {
+        fail("permission-denied", "The Android package does not match this app.");
+      }
+
+      const planId = resolveGooglePlayPlan(scope.appId, productId);
+      const plan = await getPlan(scope.appId, planId);
+      let subscription;
+      try {
+        subscription = await getGooglePlayApiClient()
+          .getSubscription(packageName, purchaseToken);
+      } catch (error) {
+        if (
+          error &&
+          (error.code === 404 || error.status === 404 ||
+            error.response?.status === 404)
+        ) {
+          fail("failed-precondition", "The Google Play purchase token is invalid.");
+        }
+        console.error("Google Play purchase lookup failed.");
+        fail("unavailable", "Google Play verification is temporarily unavailable.");
+      }
+
+      const result = await activateGooglePlayPurchase(
+        scope,
+        purchaseToken,
+        packageName,
+        productId,
+        basePlanId,
+        plan,
+        subscription
+      );
+      if (!result.success) return result;
+
+      try {
+        await getGooglePlayApiClient()
+          .acknowledgeSubscription(packageName, purchaseToken);
+      } catch {
+        console.error("Google Play purchase acknowledgement failed.");
+        fail("unavailable", "Google Play purchase acknowledgement failed.");
+      }
+      return result;
+    }
+  );
 
   const createCashfreeOrder = onCall(
     {
@@ -908,6 +1247,106 @@ function createTenantPaymentFunctions({
     };
   });
 
+  const googlePlayRtdn = onRequest(
+    {
+      secrets: [googlePlayServiceAccountJson]
+    },
+    async (req, res) => {
+      if (req.method !== "POST") return res.status(405).send("Method Not Allowed");
+      const authorization = req.get("authorization") || "";
+      const match = authorization.match(/^Bearer\s+(.+)$/i);
+      if (!match) return res.status(401).send("Invalid authorization");
+      try {
+        await getGooglePlayRtdnVerifier()(match[1]);
+      } catch {
+        return res.status(401).send("Invalid authorization");
+      }
+
+      let message;
+      try {
+        message = parsePubSubMessage(req.body && req.body.message && req.body.message.data);
+      } catch {
+        return res.status(400).send("Invalid Pub/Sub message");
+      }
+      const notification = message.subscriptionNotification;
+      if (!notification) {
+        return res.status(200).json({ status: "ignored" });
+      }
+      const packageName = cleanPackageName(message.packageName);
+      const purchaseToken = cleanPurchaseToken(notification.purchaseToken);
+
+      try {
+        const configSnapshots = await db.collectionGroup("tenant_auth_configs")
+          .where("packageName", "==", packageName)
+          .limit(2)
+          .get();
+        if (configSnapshots.size !== 1) {
+          return res.status(200).json({ status: "unmatched_package" });
+        }
+        const config = configSnapshots.docs[0].data() || {};
+        const appId = cleanId(config.internalAppTenantId, "appId");
+        const projectId =
+          (app.options && app.options.projectId) ||
+          process.env.GCLOUD_PROJECT ||
+          process.env.GOOGLE_CLOUD_PROJECT ||
+          "";
+        const tenantId = cleanId(config.firebaseAuthTenantId, "firebaseAuthTenantId");
+        if (
+          config.firebaseProjectId !== projectId ||
+          config.isTenantAuthEnabled === false ||
+          config.isIdentityPlatformEnabled === false
+        ) {
+          return res.status(200).json({ status: "unmatched_package" });
+        }
+
+        const purchaseSnapshots = await db.collectionGroup("payment_transactions")
+          .where("providerPaymentId", "==", purchaseToken)
+          .limit(2)
+          .get();
+        if (purchaseSnapshots.size !== 1) {
+          return res.status(200).json({ status: "unmatched_purchase" });
+        }
+        const existing = purchaseSnapshots.docs[0].data() || {};
+        if (
+          existing.appId !== appId ||
+          existing.firebaseProjectId !== projectId ||
+          existing.firebaseAuthTenantId !== tenantId ||
+          existing.provider !== "GOOGLE_PLAY" ||
+          existing.packageName !== packageName
+        ) {
+          return res.status(200).json({ status: "unmatched_purchase" });
+        }
+
+        const scope = {
+          appId,
+          projectId,
+          tenantId,
+          uid: cleanId(existing.userId, "userId")
+        };
+        const plan = await getPlan(appId, existing.planId);
+        const subscription = await getGooglePlayApiClient()
+          .getSubscription(packageName, purchaseToken);
+        const result = await activateGooglePlayPurchase(
+          scope,
+          purchaseToken,
+          packageName,
+          existing.productId,
+          existing.basePlanId,
+          plan,
+          subscription
+        );
+        if (result.success) {
+          await getGooglePlayApiClient()
+            .acknowledgeSubscription(packageName, purchaseToken);
+        }
+        return res.status(200).json({ status: "ok" });
+      } catch (error) {
+        console.error("Google Play RTDN processing failed.");
+        return res.status(500).send("RTDN processing failed");
+      }
+    }
+  );
+
   const razorpayWebhook = onRequest(
     {
       secrets: [
@@ -1080,11 +1519,13 @@ function createTenantPaymentFunctions({
   return {
     createRazorpayOrder,
     verifyRazorpayPayment,
+    verifyGooglePlayPurchase,
     createCashfreeOrder,
     verifyCashfreePayment,
     manageTenantSubscription,
     getCurrentTenantEntitlement,
     setTenantAdminRole,
+    googlePlayRtdn,
     razorpayWebhook,
     cashfreeWebhook
   };

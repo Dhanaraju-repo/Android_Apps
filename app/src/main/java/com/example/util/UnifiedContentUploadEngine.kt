@@ -643,7 +643,8 @@ object UnifiedUploadCoordinator {
         allowDuplicates: Boolean = false,
         blockOnDuplicateIds: Boolean = false,
         adminId: String = "admin_01",
-        adminName: String = "Admin"
+        adminName: String = "Admin",
+        onProgress: (Float) -> Unit = {}
     ): Result<ImportExecutionResult> {
         val destCheck = target.validate()
         if (!destCheck.isValid) {
@@ -683,12 +684,38 @@ object UnifiedUploadCoordinator {
             .takeLast(120)
             .ifBlank { "mcq-package.json" }
         val storagePath = "json_packages/$normalizedAppId/$packageId/${System.currentTimeMillis()}_${UUID.randomUUID()}_$safeFileName"
-        val tenantId = TenantAuthManager.resolveBindingForAppId(normalizedAppId).firebaseAuthTenantId
         val jsonBytes = inspection.textPayload.toByteArray(StandardCharsets.UTF_8)
 
         val isLocalRobolectricTest = android.os.Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
 
         if (!isLocalRobolectricTest) {
+            onProgress(2f)
+            val authorizedScope = try {
+                AdminContentLifecycleService.requireAuthorizedScope(normalizedAppId)
+            } catch (error: Exception) {
+                val message = error.message ?: "Authorized Firebase Admin scope could not be verified."
+                UploadHistoryStore.record(
+                    context = context,
+                    entry = UploadHistoryEntry(
+                        id = "hist_json_auth_err_${System.currentTimeMillis()}",
+                        fileName = inspection.fileName,
+                        fileSizeBytes = inspection.sizeBytes,
+                        contentType = "JSON",
+                        destinationBreadcrumb = target.breadcrumb(),
+                        appId = normalizedAppId,
+                        subjectId = target.subjectId,
+                        unitId = effectiveUnitId,
+                        topicId = effectiveTopicId,
+                        level = target.level.value,
+                        status = "FAILED",
+                        summary = "Admin authorization failed",
+                        errorMessage = message
+                    )
+                )
+                return Result.failure(SecurityException(message, error))
+            }
+            val tenantId = authorizedScope.second
+            onProgress(5f)
             try {
                 withContext(Dispatchers.IO) {
                     val r2Attempt = runCatching {
@@ -696,7 +723,8 @@ object UnifiedUploadCoordinator {
                             objectKey = storagePath,
                             jsonBytes = jsonBytes,
                             appId = normalizedAppId,
-                            tenantId = tenantId
+                            tenantId = tenantId,
+                            onProgress = onProgress
                         )
                     }
                     if (r2Attempt.isFailure) {
@@ -738,6 +766,7 @@ object UnifiedUploadCoordinator {
 
             try {
                 AdminContentLifecycleService.validateStagedJsonPackage(normalizedAppId, storagePath)
+                onProgress(96f)
             } catch (error: Exception) {
                 val message = error.cause?.message ?: error.message ?: "Uploaded JSON validation failed."
                 val cleanupError = try {
@@ -832,6 +861,7 @@ object UnifiedUploadCoordinator {
         }
 
         if (!isLocalRobolectricTest) {
+            onProgress(97f)
             val questionSyncError = try {
                 withTimeout(120_000L) { questionSyncCompletion.await() }
             } catch (error: TimeoutCancellationException) {
@@ -888,6 +918,7 @@ object UnifiedUploadCoordinator {
                         storagePath = storagePath
                     )
                 )
+                onProgress(99f)
             } catch (error: Exception) {
                 val message = error.cause?.message ?: error.message ?: "JSON package replacement failed."
                 val cleanupError = try {
@@ -924,6 +955,7 @@ object UnifiedUploadCoordinator {
         }
 
         return if (processResult.isSuccess) {
+            onProgress(100f)
             val exec = SampleData.lastImportExecutionResult ?: ImportExecutionResult(
                 isSuccess = true,
                 totalProcessed = inspection.previewQuestions.size,
@@ -1086,7 +1118,7 @@ object UnifiedUploadCoordinator {
         return Result.success(historyId)
     }
 
-    fun saveValidatedWebsiteUrl(
+    suspend fun saveValidatedWebsiteUrl(
         context: Context,
         target: UploadDestinationTarget,
         rawUrl: String,
@@ -1109,6 +1141,20 @@ object UnifiedUploadCoordinator {
         if (!validation.isValid) {
             return Result.failure(IllegalArgumentException(validation.errorMessage ?: "Invalid Website URL."))
         }
+        val isLocalRobolectricTest =
+            android.os.Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
+        if (!isLocalRobolectricTest) {
+            try {
+                AdminContentLifecycleService.requireAuthorizedScope(target.appId)
+            } catch (error: Exception) {
+                return Result.failure(
+                    SecurityException(
+                        error.message ?: "Authorized Firebase Admin scope could not be verified.",
+                        error
+                    )
+                )
+            }
+        }
 
         val effectiveUnitId = target.effectiveUnitId
         val effectiveTopicId = target.effectiveTopicId
@@ -1118,9 +1164,23 @@ object UnifiedUploadCoordinator {
             ContentLevel.TOPIC -> target.topicName.ifBlank { "Topic Website Resource" }
         }
         val cleanTitle = title.trim().ifBlank { defaultTitle }
+        val existingId = existingUrlId.trim()
+        val duplicate = SampleData.webUrlContentsState.firstOrNull { existing ->
+            existing.id != existingId &&
+                existing.normalizedUrl.ifBlank { existing.url }
+                    .equals(validation.normalizedUrl, ignoreCase = true)
+        }
+        if (duplicate != null) {
+            return Result.failure(
+                IllegalArgumentException(
+                    "This URL already exists in ${duplicate.appId} at ${duplicate.subjectId}/${duplicate.unitId}/${duplicate.topicId}. "
+                    "Edit that existing URL instead of creating a duplicate."
+                )
+            )
+        }
         val now = System.currentTimeMillis()
         val urlModel = WebUrlContentModel(
-            id = existingUrlId.ifBlank {
+            id = existingId.ifBlank {
                 "url_${target.appId}_${target.subjectId}_${effectiveUnitId}_${effectiveTopicId}".replace(Regex("[^A-Za-z0-9_-]"), "_")
             },
             appId = target.appId,
@@ -1139,9 +1199,24 @@ object UnifiedUploadCoordinator {
             publicationStatus = if (isPublished) "PUBLISHED" else "DRAFT"
         )
 
-        val saveResult = SampleData.saveWebUrlContent(urlModel)
+        val previous = SampleData.webUrlContentsState.firstOrNull { it.id == urlModel.id }
+        val saveResult = SampleData.saveWebUrlContent(urlModel, syncToCloud = false)
         if (saveResult.isSuccess) {
             val saved = saveResult.getOrThrow()
+            if (!isLocalRobolectricTest) {
+                val syncResult = FirebaseSyncManager.syncWebUrlContentToFirestoreAndAwait(saved)
+                if (syncResult.isFailure) {
+                    if (previous != null) {
+                        SampleData.saveWebUrlContent(previous, syncToCloud = false)
+                    } else {
+                        SampleData.deleteWebUrlContent(saved.id, syncToCloud = false)
+                    }
+                    return Result.failure(
+                        syncResult.exceptionOrNull()
+                            ?: IllegalStateException("Firestore URL synchronization failed.")
+                    )
+                }
+            }
             UploadHistoryStore.record(
                 context = context,
                 entry = UploadHistoryEntry(

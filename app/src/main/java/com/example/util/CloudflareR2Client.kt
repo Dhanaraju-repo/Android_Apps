@@ -5,6 +5,7 @@ import android.net.Uri
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -42,6 +43,12 @@ data class R2ObjectMeta(
     val etag: String,
     val contentType: String,
     val customMetadata: Map<String, String>
+)
+
+data class MultipartUploadPart(
+    val partNumber: Int,
+    val etag: String,
+    val sizeBytes: Int
 )
 
 class CloudflareSubscriptionRequiredException(
@@ -294,7 +301,11 @@ object CloudflareR2Client {
                 .header("X-App-Id", cleanAppId)
                 .apply { if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId) }
                 .build()
-            return executeJsonUploadRequest(request, expectedBucket = "learning-app-assets")
+            return executeJsonUploadRequest(
+                request,
+                expectedBucket = "learning-app-assets",
+                expectedKey = cleanKey
+            )
         }
 
         val rawResult = try {
@@ -338,7 +349,8 @@ object CloudflareR2Client {
         objectKey: String,
         jsonBytes: ByteArray,
         appId: String,
-        tenantId: String = ""
+        tenantId: String = "",
+        onProgress: (Float) -> Unit = {}
     ): R2UploadResult = withContext(Dispatchers.IO) {
         val cleanKey = sanitizeKey(objectKey)
         val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
@@ -346,7 +358,12 @@ object CloudflareR2Client {
 
         suspend fun attempt(forceRefresh: Boolean): R2UploadResult {
             val token = getFirebaseIdToken(forceRefresh = forceRefresh)
-            val body = ProgressByteArrayRequestBody(jsonBytes, JSON_MEDIA_TYPE) { _, _ -> }
+            onProgress(10f)
+            val body = ProgressByteArrayRequestBody(jsonBytes, JSON_MEDIA_TYPE) { written, total ->
+                if (total > 0L) {
+                    onProgress(((written.toFloat() / total.toFloat()) * 95f).coerceIn(10f, 95f))
+                }
+            }
             val request = Request.Builder()
                 .url(url)
                 .post(body)
@@ -354,14 +371,20 @@ object CloudflareR2Client {
                 .header("X-App-Id", cleanAppId)
                 .apply { if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId) }
                 .build()
-            return executeJsonUploadRequest(request, expectedBucket = "learning-app-content")
+            return executeJsonUploadRequest(
+                request,
+                expectedBucket = "learning-app-content",
+                expectedKey = cleanKey
+            )
         }
 
-        try {
+        val result = try {
             attempt(forceRefresh = false)
         } catch (_: CloudflareAuthException) {
             attempt(forceRefresh = true)
         }
+        onProgress(100f)
+        result
     }
 
     suspend fun uploadContentJsonUri(
@@ -369,7 +392,8 @@ object CloudflareR2Client {
         objectKey: String,
         sourceUri: Uri,
         appId: String,
-        tenantId: String = ""
+        tenantId: String = "",
+        onProgress: (Float) -> Unit = {}
     ): R2UploadResult = withContext(Dispatchers.IO) {
         val bytes = context.contentResolver.openInputStream(sourceUri)?.use { it.readBytes() }
             ?: throw IOException("Unable to read selected MCQ JSON file.")
@@ -377,7 +401,8 @@ object CloudflareR2Client {
             objectKey = objectKey,
             jsonBytes = bytes,
             appId = appId,
-            tenantId = tenantId
+            tenantId = tenantId,
+            onProgress = onProgress
         )
     }
 
@@ -389,7 +414,11 @@ object CloudflareR2Client {
         appId: String,
         tenantId: String = "",
         isCancelled: () -> Boolean = { false },
-        onProgress: (bytesTransferred: Long, totalBytes: Long) -> Unit = { _, _ -> }
+        onProgress: (bytesTransferred: Long, totalBytes: Long) -> Unit = { _, _ -> },
+        resumeUploadId: String = "",
+        completedParts: List<MultipartUploadPart> = emptyList(),
+        onResumeState: (uploadId: String, parts: List<MultipartUploadPart>, bytesTransferred: Long) -> Unit =
+            { _, _, _ -> }
     ): R2UploadResult = withContext(Dispatchers.IO) {
         val cleanKey = sanitizeKey(objectKey)
         val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
@@ -422,7 +451,10 @@ object CloudflareR2Client {
                 cleanAppId = cleanAppId,
                 tenantId = tenantId,
                 isCancelled = isCancelled,
-                onProgress = onProgress
+                onProgress = onProgress,
+                resumeUploadId = resumeUploadId,
+                completedParts = completedParts,
+                onResumeState = onResumeState
             )
         }
     }
@@ -477,7 +509,11 @@ object CloudflareR2Client {
                 .header("X-App-Id", cleanAppId)
                 .apply { if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId) }
                 .build()
-            return executeJsonUploadRequest(request, expectedBucket = "learning-app-documents")
+            return executeJsonUploadRequest(
+                request,
+                expectedBucket = "learning-app-documents",
+                expectedKey = cleanKey
+            )
         }
 
         return try {
@@ -495,7 +531,10 @@ object CloudflareR2Client {
         cleanAppId: String,
         tenantId: String,
         isCancelled: () -> Boolean,
-        onProgress: (Long, Long) -> Unit
+        onProgress: (Long, Long) -> Unit,
+        resumeUploadId: String,
+        completedParts: List<MultipartUploadPart>,
+        onResumeState: (String, List<MultipartUploadPart>, Long) -> Unit
     ): R2UploadResult {
         // 1. Start multipart upload
         val startPayload = JSONObject().apply {
@@ -503,24 +542,27 @@ object CloudflareR2Client {
             put("tenantId", tenantId)
             put("expectedSizeBytes", totalBytes)
         }.toString()
-        val uploadId = executeAuthenticatedWorkerRequest(
-            requestFactory = { authToken ->
-                Request.Builder()
-                    .url("$WORKER_BASE_URL/api/upload/document/multipart/start")
-                    .post(ProgressByteArrayRequestBody(startPayload.toByteArray(StandardCharsets.UTF_8), JSON_MEDIA_TYPE) { _, _ -> })
-                    .header("Authorization", "Bearer $authToken")
-                    .header("X-App-Id", cleanAppId)
-                    .apply { if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId) }
-                    .build()
+        val uploadId = resumeUploadId.ifBlank {
+            executeAuthenticatedWorkerRequest(
+                requestFactory = { authToken ->
+                    Request.Builder()
+                        .url("$WORKER_BASE_URL/api/upload/document/multipart/start")
+                        .post(ProgressByteArrayRequestBody(startPayload.toByteArray(StandardCharsets.UTF_8), JSON_MEDIA_TYPE) { _, _ -> })
+                        .header("Authorization", "Bearer $authToken")
+                        .header("X-App-Id", cleanAppId)
+                        .apply { if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId) }
+                        .build()
+                }
+            ) { res ->
+                val raw = res.body?.string().orEmpty()
+                if (!res.isSuccessful) throw parseWorkerErrorMessage(res.code, raw)
+                JSONObject(raw).getString("uploadId")
             }
-        ) { res ->
-            val raw = res.body?.string().orEmpty()
-            if (!res.isSuccessful) throw parseWorkerErrorMessage(res.code, raw)
-            JSONObject(raw).getString("uploadId")
         }
 
-        val completedParts = mutableListOf<Triple<Int, String, Int>>()
-        var totalUploaded = 0L
+        val completed = completedParts.toMutableList()
+        var totalUploaded = completed.sumOf { it.sizeBytes.toLong() }
+        onResumeState(uploadId, completed.toList(), totalUploaded)
         try {
             val input = if (pdfUri.scheme.equals("file", ignoreCase = true) && !pdfUri.path.isNullOrBlank()) {
                 java.io.File(pdfUri.path!!).inputStream()
@@ -528,7 +570,21 @@ object CloudflareR2Client {
                 context.contentResolver.openInputStream(pdfUri)
             } ?: throw IOException("Unable to open PDF stream for multipart upload.")
             input.use { stream ->
-                var partNumber = 1
+                if (totalUploaded > 0L) {
+                    var skipped = 0L
+                    while (skipped < totalUploaded) {
+                        val skippedNow = stream.skip(totalUploaded - skipped)
+                        if (skippedNow <= 0L) {
+                            if (stream.read() == -1) {
+                                throw IOException("The selected PDF changed during resumable upload.")
+                            }
+                            skipped++
+                        } else {
+                            skipped += skippedNow
+                        }
+                    }
+                }
+                var partNumber = completed.maxOfOrNull { it.partNumber }?.plus(1) ?: 1
                 val partBuffer = ByteArray(MULTIPART_CHUNK_BYTES)
 
                 while (true) {
@@ -564,14 +620,15 @@ object CloudflareR2Client {
                         if (!res.isSuccessful) throw parseWorkerErrorMessage(res.code, raw)
                         JSONObject(raw).getString("etag")
                     }
-                    completedParts += Triple(partNumber, etag, chunkBytes.size)
+                    completed += MultipartUploadPart(partNumber, etag, chunkBytes.size)
                     totalUploaded += offset
                     onProgress(totalUploaded, maxOf(totalBytes, totalUploaded))
+                    onResumeState(uploadId, completed.toList(), totalUploaded)
                     partNumber++
                 }
             }
 
-            if (completedParts.isEmpty()) {
+            if (completed.isEmpty()) {
                 throw IOException("Selected PDF file is empty.")
             }
             if (totalUploaded != totalBytes) {
@@ -582,11 +639,11 @@ object CloudflareR2Client {
 
             // 3. Complete multipart upload
             val partsArray = JSONArray()
-            completedParts.forEach { (num, etag, sizeBytes) ->
+            completed.forEach { part ->
                 partsArray.put(JSONObject().apply {
-                    put("partNumber", num)
-                    put("etag", etag)
-                    put("sizeBytes", sizeBytes)
+                    put("partNumber", part.partNumber)
+                    put("etag", part.etag)
+                    put("sizeBytes", part.sizeBytes)
                 })
             }
             val completePayload = JSONObject().apply {
@@ -606,10 +663,16 @@ object CloudflareR2Client {
                         .build()
                 }
             ) { res ->
-                parseJsonUploadResponse(res, expectedBucket = "learning-app-documents")
+                parseJsonUploadResponse(
+                    res,
+                    expectedBucket = "learning-app-documents",
+                    expectedKey = cleanKey
+                )
             }
         } catch (err: Exception) {
-            runCatching { abortMultipartUpload(cleanKey, uploadId, cleanAppId) }
+            if (err is CancellationException) {
+                throw err
+            }
             throw err
         }
     }
@@ -619,19 +682,36 @@ object CloudflareR2Client {
         parseResponse: (okhttp3.Response) -> T
     ): T = withContext(Dispatchers.IO) {
         var token = getFirebaseIdToken(forceRefresh = false)
-        repeat(2) { attempt ->
-            val response = httpClient.newCall(requestFactory(token)).execute()
-            if (response.code == 401 && attempt == 0) {
-                response.close()
-                token = getFirebaseIdToken(forceRefresh = true)
-            } else {
+        var lastError: Exception? = null
+        repeat(3) { attempt ->
+            try {
+                val response = httpClient.newCall(requestFactory(token)).execute()
+                if (response.code == 401 && attempt < 2) {
+                    response.close()
+                    token = getFirebaseIdToken(forceRefresh = true)
+                    return@repeat
+                }
+                if (response.code in 500..599 && attempt < 2) {
+                    response.close()
+                    delay(250L * (attempt + 1))
+                    return@repeat
+                }
                 return@withContext response.use(parseResponse)
+            } catch (error: IOException) {
+                lastError = error
+                if (attempt < 2) {
+                    delay(250L * (attempt + 1))
+                } else {
+                    throw error
+                }
             }
         }
-        throw CloudflareAuthException("Firebase session expired. Please sign in again and retry the PDF upload.")
+        throw lastError ?: CloudflareAuthException(
+            "Firebase session expired or the Worker request failed. Sign in again and retry."
+        )
     }
 
-    private suspend fun abortMultipartUpload(cleanKey: String, uploadId: String, appId: String) {
+    suspend fun abortMultipartUpload(cleanKey: String, uploadId: String, appId: String) {
         val token = runCatching { getFirebaseIdToken(false) }.getOrNull() ?: return
         val payload = JSONObject().apply {
             put("key", cleanKey)
@@ -662,6 +742,18 @@ object CloudflareR2Client {
             val raw = res.body?.string().orEmpty()
             if (!res.isSuccessful) throw parseWorkerErrorMessage(res.code, raw)
             val json = JSONObject(raw)
+            val responseBucket = json.optString("bucket").trim()
+            val responseKey = json.optString("key").trim()
+            if (responseBucket.isNotBlank() && responseBucket != bucket) {
+                throw IllegalStateException(
+                    "Cloudflare Worker returned bucket '$responseBucket'; expected '$bucket'."
+                )
+            }
+            if (responseKey.isNotBlank() && responseKey != cleanKey) {
+                throw IllegalStateException(
+                    "Cloudflare Worker returned object key '$responseKey'; expected '$cleanKey'."
+                )
+            }
             val metaJson = json.optJSONObject("customMetadata")
             val customMeta = mutableMapOf<String, String>()
             if (metaJson != null) {
@@ -672,8 +764,8 @@ object CloudflareR2Client {
                 }
             }
             R2ObjectMeta(
-                bucket = json.optString("bucket", bucket),
-                key = json.optString("key", cleanKey),
+                bucket = responseBucket.ifBlank { bucket },
+                key = responseKey.ifBlank { cleanKey },
                 sizeBytes = json.optLong("sizeBytes", 0L),
                 etag = json.optString("etag"),
                 contentType = json.optString("contentType"),
@@ -721,12 +813,28 @@ object CloudflareR2Client {
                 }
             }
             .build()
-        httpClient.newCall(req).execute().use { res ->
-            if (res.code == 404) return@withContext false
+        val deleteResponse = httpClient.newCall(req).execute().use { res ->
+            if (res.code == 404) {
+                return@use true
+            }
             val raw = res.body?.string().orEmpty()
             if (!res.isSuccessful) throw parseWorkerErrorMessage(res.code, raw)
-            JSONObject(raw).optBoolean("deleted", true)
+            val deleted = JSONObject(raw).optBoolean("deleted", false)
+            if (!deleted) {
+                throw IllegalStateException("Cloudflare Worker did not confirm deletion of '$cleanKey'.")
+            }
+            true
         }
+        if (!deleteResponse) {
+            throw IllegalStateException("Cloudflare Worker deletion failed for '$cleanKey'.")
+        }
+        val remaining = getObjectMeta(bucket, cleanKey)
+        if (remaining != null) {
+            throw IllegalStateException(
+                "Cloudflare R2 object '$cleanKey' still exists after deletion."
+            )
+        }
+        true
     }
 
     suspend fun fetchContentJsonText(objectKey: String): String = withContext(Dispatchers.IO) {
@@ -744,15 +852,39 @@ object CloudflareR2Client {
         }
     }
 
-    private fun executeJsonUploadRequest(request: Request, expectedBucket: String): R2UploadResult {
-        httpClient.newCall(request).execute().use { res ->
-            return parseJsonUploadResponse(res, expectedBucket)
+    private suspend fun executeJsonUploadRequest(
+        request: Request,
+        expectedBucket: String,
+        expectedKey: String
+    ): R2UploadResult {
+        var lastError: Exception? = null
+        repeat(3) { attempt ->
+            try {
+                val response = httpClient.newCall(request).execute()
+                if (response.code in 500..599 && attempt < 2) {
+                    response.close()
+                    delay(250L * (attempt + 1))
+                    return@repeat
+                }
+                return response.use {
+                    parseJsonUploadResponse(it, expectedBucket, expectedKey)
+                }
+            } catch (error: IOException) {
+                lastError = error
+                if (attempt < 2) {
+                    delay(250L * (attempt + 1))
+                } else {
+                    throw error
+                }
+            }
         }
+        throw lastError ?: IOException("Cloudflare Worker upload failed without a response.")
     }
 
     private fun parseJsonUploadResponse(
         response: okhttp3.Response,
-        expectedBucket: String
+        expectedBucket: String,
+        expectedKey: String
     ): R2UploadResult {
         val raw = response.body?.string().orEmpty()
         if (!response.isSuccessful) {
@@ -760,9 +892,21 @@ object CloudflareR2Client {
             throw parseWorkerErrorMessage(response.code, raw)
         }
         val json = JSONObject(raw)
+        val responseBucket = json.optString("bucket").trim()
+        val responseKey = json.optString("key").trim()
+        if (responseBucket != expectedBucket) {
+            throw IllegalStateException(
+                "Cloudflare Worker returned bucket '$responseBucket'; expected '$expectedBucket'."
+            )
+        }
+        if (responseKey != expectedKey) {
+            throw IllegalStateException(
+                "Cloudflare Worker returned object key '$responseKey'; expected '$expectedKey'."
+            )
+        }
         return R2UploadResult(
-            bucket = json.optString("bucket", expectedBucket),
-            key = json.getString("key"),
+            bucket = responseBucket,
+            key = responseKey,
             url = json.getString("url"),
             sizeBytes = json.optLong("sizeBytes", 0L),
             contentType = json.optString("contentType"),

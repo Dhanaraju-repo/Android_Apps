@@ -70,6 +70,9 @@ object BillingPaymentManager : CFCheckoutResponseCallback {
     private var pendingPaymentMode: String = "Razorpay Gateway"
     private var pendingDurationHours: Long = 24L
     private var pendingAppId: String = ""
+    private var pendingProductId: String = ""
+    private var pendingBasePlanId: String = ""
+    private var pendingPackageName: String = ""
 
     private const val PREFS_NAME = "razorpay_gateway_prefs"
 
@@ -132,9 +135,28 @@ object BillingPaymentManager : CFCheckoutResponseCallback {
         }
     }
 
+    fun getPlanIdForPlayStoreProductId(
+        productId: String,
+        appId: String = TenantAuthManager.resolveActiveTenantBinding().internalAppTenantId
+    ): String {
+        val cleanAppId = appId.replace("-", "_")
+        val suffixes = listOf(
+            "_sub_1month" to "1_month",
+            "_sub_3months" to "3_months",
+            "_sub_6months" to "6_months",
+            "_sub_12months" to "12_months",
+            "_pass_1day" to "1_day_pass"
+        )
+        return suffixes.firstOrNull { (suffix, _) ->
+            productId == "$cleanAppId$suffix"
+        }?.second.orEmpty()
+    }
+
     private var billingClient: BillingClient? = null
     var isBillingClientReady: Boolean = false
         private set
+    private var reconnectJob: Job? = null
+    private var reconnectAttempts: Int = 0
 
     /**
      * Initializes Google Play BillingClient connection and preloads Razorpay.
@@ -147,56 +169,259 @@ object BillingPaymentManager : CFCheckoutResponseCallback {
             return
         }
 
-        try {
-            val purchasesUpdatedListener = PurchasesUpdatedListener { billingResult, purchases ->
-                if (billingResult.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
-                    for (purchase in purchases) {
-                        handlePurchaseSuccess(context, purchase)
-                    }
-                } else if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
-                    Log.i(TAG, "User canceled Google Play purchase flow")
-                } else {
-                    Log.e(TAG, "Google Play purchase error: ${billingResult.debugMessage}")
-                }
-            }
+        connectBillingClient(context, onReady)
+    }
 
-            billingClient = BillingClient.newBuilder(context)
-                .setListener(purchasesUpdatedListener)
-                .enablePendingPurchases()
-                .build()
+    private fun connectBillingClient(
+        context: Context,
+        onReady: (Boolean) -> Unit = {}
+    ) {
+        try {
+            if (billingClient == null) {
+                val purchasesUpdatedListener = PurchasesUpdatedListener { billingResult, purchases ->
+                    if (
+                        billingResult.responseCode == BillingClient.BillingResponseCode.OK &&
+                        purchases != null
+                    ) {
+                        purchases.forEach { handlePurchaseSuccess(context, it) }
+                    } else if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
+                        Log.i(TAG, "User canceled Google Play purchase flow")
+                        pendingStatusCallback?.invoke(
+                            PaymentCheckoutStatus.Cancelled("Google Play purchase was cancelled.")
+                        )
+                        clearPending()
+                    } else {
+                        Log.e(TAG, "Google Play purchase error: ${billingResult.debugMessage}")
+                        pendingStatusCallback?.invoke(
+                            PaymentCheckoutStatus.Failed(
+                                "Google Play checkout failed (${billingResult.responseCode})."
+                            )
+                        )
+                        clearPending()
+                    }
+                }
+                billingClient = BillingClient.newBuilder(context)
+                    .setListener(purchasesUpdatedListener)
+                    .enablePendingPurchases()
+                    .build()
+            }
 
             billingClient?.startConnection(object : BillingClientStateListener {
                 override fun onBillingSetupFinished(billingResult: BillingResult) {
                     if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                         isBillingClientReady = true
+                        reconnectAttempts = 0
                         Log.d(TAG, "Google Play BillingClient setup successfully connected")
                         onReady(true)
+                        restoreGooglePlayPurchases(context)
                     } else {
                         isBillingClientReady = false
                         Log.w(TAG, "Google Play Billing setup failed code: ${billingResult.responseCode}")
                         onReady(false)
+                        scheduleReconnect(context)
                     }
                 }
 
                 override fun onBillingServiceDisconnected() {
                     isBillingClientReady = false
                     Log.w(TAG, "Google Play Billing service disconnected")
+                    scheduleReconnect(context)
                 }
             })
         } catch (e: Exception) {
             Log.e(TAG, "Exception initializing Play Billing", e)
+            isBillingClientReady = false
             onReady(false)
+            scheduleReconnect(context)
+        }
+    }
+
+    private fun scheduleReconnect(context: Context) {
+        reconnectJob?.cancel()
+        val delayMs = (1000L * (1L shl reconnectAttempts.coerceAtMost(3))).coerceAtMost(10_000L)
+        reconnectAttempts = (reconnectAttempts + 1).coerceAtMost(4)
+        reconnectJob = CoroutineScope(Dispatchers.Main).launch {
+            delay(delayMs)
+            if (!isBillingClientReady) {
+                connectBillingClient(context)
+            }
         }
     }
 
     private fun handlePurchaseSuccess(context: Context, purchase: Purchase) {
-        if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
-            Log.e(TAG, "Google Play purchase received without a trusted server verifier; entitlement was not activated.")
-            Toast.makeText(
-                context,
-                "Purchase received, but secure verification is unavailable. No subscription was activated.",
-                Toast.LENGTH_LONG
-            ).show()
+        when (purchase.purchaseState) {
+            Purchase.PurchaseState.PURCHASED -> verifyPlayPurchase(context, purchase, false)
+            Purchase.PurchaseState.PENDING -> {
+                Log.i(TAG, "Google Play purchase is pending")
+                pendingStatusCallback?.invoke(
+                    PaymentCheckoutStatus.Pending(
+                        "Your Google Play purchase is pending. Premium access will activate after payment completes."
+                    )
+                )
+                clearPending()
+            }
+            else -> {
+                Log.w(TAG, "Google Play purchase has an unsupported state")
+                pendingStatusCallback?.invoke(
+                    PaymentCheckoutStatus.Failed("Google Play purchase state is not supported.")
+                )
+                clearPending()
+            }
+        }
+    }
+
+    private fun verifyPlayPurchase(
+        context: Context,
+        purchase: Purchase,
+        isRestore: Boolean
+    ) {
+        if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) {
+            if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
+                Log.i(TAG, "Skipping pending Google Play purchase during restoration")
+            }
+            return
+        }
+        val purchaseToken = purchase.purchaseToken.trim()
+        val productId = purchase.products.firstOrNull()?.trim().orEmpty()
+        if (purchaseToken.isBlank() || productId.isBlank()) {
+            Log.e(TAG, "Google Play purchase data is incomplete")
+            if (!isRestore) {
+                pendingStatusCallback?.invoke(
+                    PaymentCheckoutStatus.Failed("Google Play purchase data is incomplete.")
+                )
+                clearPending()
+            }
+            return
+        }
+        val appId = pendingAppId.ifBlank {
+            TenantAuthManager.resolveActiveTenantBinding(context = context).internalAppTenantId
+        }
+        val planId = pendingPlanId.takeIf { it.isNotBlank() }
+            ?: getPlanIdForPlayStoreProductId(productId, appId)
+        val basePlanId = pendingBasePlanId.takeIf { it.isNotBlank() }
+            ?: GooglePlayBillingConfig.getBasePlanId(planId, appId)
+        if (planId.isBlank() || basePlanId.isBlank()) {
+            Log.e(TAG, "Google Play plan/base-plan configuration is missing")
+            if (!isRestore) {
+                pendingStatusCallback?.invoke(
+                    PaymentCheckoutStatus.Failed(
+                        "Google Play plan configuration is incomplete. Please contact support."
+                    )
+                )
+                clearPending()
+            }
+            return
+        }
+
+        val identity = TenantAuthManager.currentAccountIdentity(appId, context)
+        if (identity == null || identity.appId != appId) {
+            Log.e(TAG, "Google Play purchase account scope is unavailable")
+            if (!isRestore) {
+                pendingStatusCallback?.invoke(
+                    PaymentCheckoutStatus.Failed("Sign in to this app before verifying a purchase.")
+                )
+                clearPending()
+            }
+            return
+        }
+        if (!isRestore) {
+            pendingStatusCallback?.invoke(PaymentCheckoutStatus.Verifying)
+        }
+        CoroutineScope(Dispatchers.IO).launch {
+            val result = SubscriptionPaymentVerificationService.getInstance(context)
+                .verifyAndActivateSubscription(
+                    PaymentVerificationRequest(
+                        userId = identity.uid,
+                        planId = planId,
+                        planTitle = pendingPlanTitle,
+                        provider = PaymentProvider.GOOGLE_PLAY,
+                        providerOrderId = "",
+                        providerPaymentId = "",
+                        purchaseToken = purchaseToken,
+                        productId = productId,
+                        basePlanId = basePlanId,
+                        packageName = context.packageName,
+                        amountRupees = pendingAmountRupees,
+                        durationHours = pendingDurationHours,
+                        appId = identity.appId
+                    )
+                )
+            withContext(Dispatchers.Main) {
+                when (result) {
+                    is PaymentVerificationResult.Success -> {
+                        if (!isRestore) {
+                            pendingPaymentSuccess?.invoke()
+                            pendingStatusCallback?.invoke(
+                                PaymentCheckoutStatus.Success(
+                                    result.transactionId,
+                                    "Google Play purchase verified."
+                                )
+                            )
+                            clearPending()
+                        }
+                    }
+                    is PaymentVerificationResult.Pending -> {
+                        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Pending(result.userMessage))
+                        clearPending()
+                    }
+                    is PaymentVerificationResult.Verifying -> {
+                        pendingStatusCallback?.invoke(PaymentCheckoutStatus.Pending(result.userMessage))
+                        clearPending()
+                    }
+                    is PaymentVerificationResult.Duplicate -> {
+                        if (!isRestore) {
+                            pendingStatusCallback?.invoke(
+                                PaymentCheckoutStatus.Duplicate(result.userMessage)
+                            )
+                            pendingPaymentSuccess?.invoke()
+                            clearPending()
+                        }
+                    }
+                    is PaymentVerificationResult.Failed -> {
+                        if (!isRestore) {
+                            pendingStatusCallback?.invoke(
+                                PaymentCheckoutStatus.Failed(result.userMessage)
+                            )
+                            clearPending()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun restoreGooglePlayPurchases(context: Context) {
+        if (!isBillingClientReady) {
+            initializePlayBilling(context) { ready ->
+                if (ready) restoreGooglePlayPurchases(context)
+            }
+            return
+        }
+        val appId = TenantAuthManager.resolveActiveTenantBinding(context = context).internalAppTenantId
+        val params = QueryPurchasesParams.newBuilder()
+            .setProductType(BillingClient.ProductType.SUBS)
+            .build()
+        billingClient?.queryPurchasesAsync(params) { billingResult, purchases ->
+            if (billingResult.responseCode != BillingClient.BillingResponseCode.OK) {
+                Log.w(TAG, "Google Play purchase restoration failed: ${billingResult.debugMessage}")
+                return@queryPurchasesAsync
+            }
+            purchases.forEach { purchase ->
+                val productId = purchase.products.firstOrNull()?.trim().orEmpty()
+                val planId = getPlanIdForPlayStoreProductId(productId, appId)
+                val basePlanId = GooglePlayBillingConfig.getBasePlanId(planId, appId)
+                if (planId.isBlank() || basePlanId.isBlank()) {
+                    Log.w(TAG, "Skipping Play purchase without configured plan/base plan")
+                    return@forEach
+                }
+                pendingAppId = appId
+                pendingPlanId = planId
+                pendingBasePlanId = basePlanId
+                pendingProductId = productId
+                pendingPackageName = context.packageName
+                pendingContext = context
+                verifyPlayPurchase(context, purchase, true)
+            }
         }
     }
 
@@ -214,10 +439,149 @@ object BillingPaymentManager : CFCheckoutResponseCallback {
         onSuccess: () -> Unit
     ) {
         val productId = getPlayStoreProductId(planId, appId)
-        val message = "Google Play purchases are temporarily unavailable because secure server verification is not configured."
-        Log.w(TAG, "Google Play checkout is disabled until a trusted purchase-token verifier is configured ($productId).")
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        onStatusChange?.invoke(PaymentCheckoutStatus.Failed(message))
+        val basePlanId = GooglePlayBillingConfig.getBasePlanId(planId, appId)
+        if (planId.isBlank() || basePlanId.isBlank()) {
+            val message = "Google Play base-plan configuration is missing for this plan."
+            Log.e(TAG, "$message ($productId)")
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            onStatusChange?.invoke(PaymentCheckoutStatus.Failed(message))
+            return
+        }
+        pendingContext = context
+        pendingPaymentSuccess = onSuccess
+        pendingStatusCallback = onStatusChange
+        pendingPlanId = planId
+        pendingPlanTitle = planTitle
+        pendingAmountRupees = amountRupees
+        pendingDurationHours = durationHours
+        pendingAppId = appId
+        pendingProductId = productId
+        pendingBasePlanId = basePlanId
+        pendingPackageName = context.packageName
+        pendingPaymentMode = "Google Play Billing"
+
+        initializePlayBilling(context) { ready ->
+            if (!ready) {
+                val message = "Google Play Billing is unavailable. Please try again."
+                onStatusChange?.invoke(PaymentCheckoutStatus.Failed(message))
+                clearPending()
+                return@initializePlayBilling
+            }
+            queryPlayProductDetails(context, productId, basePlanId, retryAttempt = 0)
+        }
+    }
+
+    private fun queryPlayProductDetails(
+        context: Context,
+        productId: String,
+        basePlanId: String,
+        retryAttempt: Int
+    ) {
+        val client = billingClient
+        if (client == null || !isBillingClientReady) {
+            if (retryAttempt < 3) {
+                CoroutineScope(Dispatchers.Main).launch {
+                    delay(500L * (retryAttempt + 1))
+                    queryPlayProductDetails(context, productId, basePlanId, retryAttempt + 1)
+                }
+            } else {
+                pendingStatusCallback?.invoke(
+                    PaymentCheckoutStatus.Failed("Google Play Billing is not ready.")
+                )
+                clearPending()
+            }
+            return
+        }
+        val params = QueryProductDetailsParams.newBuilder()
+            .setProductList(
+                listOf(
+                    QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId(productId)
+                        .setProductType(BillingClient.ProductType.SUBS)
+                        .build()
+                )
+            )
+            .build()
+        client.queryProductDetailsAsync(params) { billingResult, productDetails ->
+            if (billingResult.responseCode != BillingClient.BillingResponseCode.OK) {
+                val transient = billingResult.responseCode in setOf(
+                    BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
+                    BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE
+                )
+                if (transient && retryAttempt < 3) {
+                    CoroutineScope(Dispatchers.Main).launch {
+                        delay(500L * (retryAttempt + 1))
+                        queryPlayProductDetails(context, productId, basePlanId, retryAttempt + 1)
+                    }
+                } else {
+                    pendingStatusCallback?.invoke(
+                        PaymentCheckoutStatus.Failed(
+                            "Google Play product lookup failed (${billingResult.responseCode})."
+                        )
+                    )
+                    clearPending()
+                }
+                return@queryProductDetailsAsync
+            }
+            val details = productDetails.firstOrNull { it.productId == productId }
+            if (details == null) {
+                pendingStatusCallback?.invoke(
+                    PaymentCheckoutStatus.Failed("Google Play subscription product is unavailable.")
+                )
+                clearPending()
+                return@queryProductDetailsAsync
+            }
+            val offer = details.subscriptionOfferDetails
+                ?.filter { it.basePlanId == basePlanId }
+                ?.sortedWith(
+                    compareByDescending<com.android.billingclient.api.ProductDetails.SubscriptionOfferDetails> {
+                        it.offerId == null
+                    }
+                )
+                ?.firstOrNull()
+            if (offer == null || offer.offerToken.isBlank()) {
+                pendingStatusCallback?.invoke(
+                    PaymentCheckoutStatus.Failed(
+                        "Google Play base plan or offer is unavailable."
+                    )
+                )
+                clearPending()
+                return@queryProductDetailsAsync
+            }
+            launchPlayBillingFlow(context, details, offer.offerToken)
+        }
+    }
+
+    private fun launchPlayBillingFlow(
+        context: Context,
+        details: ProductDetails,
+        offerToken: String
+    ) {
+        val activity = findActivity(context)
+        if (activity == null) {
+            pendingStatusCallback?.invoke(
+                PaymentCheckoutStatus.Failed("Google Play checkout requires an activity context.")
+            )
+            clearPending()
+            return
+        }
+        val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
+            .setProductDetails(details)
+            .setOfferToken(offerToken)
+            .build()
+        val flowParams = BillingFlowParams.newBuilder()
+            .setProductDetailsParamsList(listOf(productParams))
+            .build()
+        val result = billingClient?.launchBillingFlow(activity, flowParams)
+        if (result?.responseCode == BillingClient.BillingResponseCode.OK) {
+            pendingStatusCallback?.invoke(PaymentCheckoutStatus.CheckoutLaunched)
+        } else {
+            val code = result?.responseCode ?: BillingClient.BillingResponseCode.ERROR
+            pendingStatusCallback?.invoke(
+                PaymentCheckoutStatus.Failed("Google Play checkout failed ($code).")
+            )
+            clearPending()
+        }
     }
 
     /**
@@ -750,6 +1114,9 @@ object BillingPaymentManager : CFCheckoutResponseCallback {
         pendingAmountRupees = 0
         pendingDurationHours = 24L
         pendingAppId = ""
+        pendingProductId = ""
+        pendingBasePlanId = ""
+        pendingPackageName = ""
         pendingPaymentMode = "Razorpay Gateway"
     }
 

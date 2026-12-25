@@ -221,6 +221,9 @@ class SubscriptionPaymentVerificationService private constructor(
         req: PaymentVerificationRequest
     ): PaymentVerificationResult = withContext(ioDispatcher) {
         try {
+            if (req.provider == PaymentProvider.GOOGLE_PLAY) {
+                return@withContext verifyGooglePlayPayment(req)
+            }
             if (req.provider == PaymentProvider.CASHFREE) {
                 return@withContext verifyCashfreePayment(req)
             }
@@ -230,6 +233,7 @@ class SubscriptionPaymentVerificationService private constructor(
                     technicalReason = "Only server-verified Razorpay transactions are accepted here."
                 )
             }
+
             val identity = requireIdentity(req.appId)
             if (req.userId != identity.uid) {
                 return@withContext PaymentVerificationResult.Failed(
@@ -338,7 +342,8 @@ class SubscriptionPaymentVerificationService private constructor(
             Log.w(TAG, "Payment callable failed with code ${error.code.name}.")
             if (error.code.name in setOf("UNAVAILABLE", "DEADLINE_EXCEEDED", "INTERNAL", "RESOURCE_EXHAUSTED")) {
                 PaymentVerificationResult.Pending(
-                    providerPaymentId = req.providerPaymentId,
+                    providerPaymentId = req.purchaseToken?.trim()?.takeIf { it.isNotBlank() }
+                        ?: req.providerPaymentId,
                     userMessage = "Payment received. Verification is delayed; your subscription will update after confirmation."
                 )
             } else {
@@ -356,6 +361,131 @@ class SubscriptionPaymentVerificationService private constructor(
                 technicalReason = error.localizedMessage ?: "Trusted backend verification is required."
             )
         }
+    }
+
+    private suspend fun verifyGooglePlayPayment(
+        req: PaymentVerificationRequest
+    ): PaymentVerificationResult {
+        val identity = requireIdentity(req.appId)
+        if (req.userId != identity.uid) {
+            return PaymentVerificationResult.Failed(
+                errorCode = "ACCOUNT_SCOPE_MISMATCH",
+                technicalReason = "The Google Play request does not match the authenticated Firebase UID."
+            )
+        }
+        val purchaseToken = req.purchaseToken?.trim().orEmpty()
+        val productId = req.productId.trim()
+        val basePlanId = req.basePlanId.trim()
+        val packageName = req.packageName.trim()
+        if (
+            purchaseToken.isBlank() ||
+            productId.isBlank() ||
+            basePlanId.isBlank() ||
+            packageName.isBlank()
+        ) {
+            return PaymentVerificationResult.Failed(
+                errorCode = "INVALID_PAYMENT_DATA",
+                technicalReason = "The Google Play purchase data is incomplete."
+            )
+        }
+
+        val existing = entitlementDao.getScopedEntitlementByPaymentId(
+            identity.firebaseProjectId,
+            identity.firebaseAuthTenantId,
+            identity.appId,
+            identity.uid,
+            purchaseToken
+        )
+        if (
+            existing != null &&
+            existing.isVerified &&
+            existing.status == "ACTIVE" &&
+            existing.provider == PaymentProvider.GOOGLE_PLAY.name &&
+            existing.expiryTimestamp > System.currentTimeMillis()
+        ) {
+            return PaymentVerificationResult.Duplicate(existing.transactionId)
+        }
+
+        val response = invokePaymentCallable(
+            "verifyGooglePlayPurchase",
+            mapOf(
+                "appId" to identity.appId,
+                "packageName" to packageName,
+                "productId" to productId,
+                "basePlanId" to basePlanId,
+                "purchaseToken" to purchaseToken
+            )
+        )
+        if (response["success"] != true) {
+            if (response.string("status") == "PENDING") {
+                return PaymentVerificationResult.Pending(
+                    providerPaymentId = purchaseToken,
+                    userMessage = "Your Google Play purchase is pending. Premium access will activate after payment completes."
+                )
+            }
+            return PaymentVerificationResult.Failed(
+                errorCode = "PAYMENT_NOT_VERIFIED",
+                technicalReason = "The Google Play backend did not confirm the purchase."
+            )
+        }
+        val transactionId = response.string("transactionId")
+        val expiryTimestamp = response.long("expiryTimestamp")
+        val amountRupees = response.int("amountRupees")
+        val planId = response.string("planId")
+        val planTitle = response.string("planTitle")
+        val returnedProductId = response.string("productId")
+        val returnedBasePlanId = response.string("basePlanId")
+        if (
+            transactionId.isBlank() ||
+            response.string("appId") != identity.appId ||
+            response.string("firebaseProjectId") != identity.firebaseProjectId ||
+            response.string("firebaseAuthTenantId") != identity.firebaseAuthTenantId ||
+            response.string("userId") != identity.uid ||
+            returnedProductId != productId ||
+            returnedBasePlanId != basePlanId ||
+            planId.isBlank() ||
+            planTitle.isBlank() ||
+            amountRupees <= 0 ||
+            expiryTimestamp <= System.currentTimeMillis()
+        ) {
+            return PaymentVerificationResult.Failed(
+                errorCode = "ACCOUNT_SCOPE_MISMATCH",
+                technicalReason = "The Google Play response does not match the authorized purchase."
+            )
+        }
+        val startDate = response.long("startDate").takeIf { it > 0L }
+            ?: System.currentTimeMillis()
+        val entitlement = UserEntitlementEntity(
+            transactionId = transactionId,
+            appId = identity.appId,
+            userId = identity.uid,
+            firebaseProjectId = identity.firebaseProjectId,
+            firebaseAuthTenantId = identity.firebaseAuthTenantId,
+            planId = planId,
+            planTitle = planTitle,
+            provider = PaymentProvider.GOOGLE_PLAY.name,
+            gateway = "GOOGLE_PLAY_BILLING",
+            providerPaymentId = purchaseToken,
+            amountRupees = amountRupees,
+            amount = amountRupees.toDouble(),
+            currency = response.string("currency").ifBlank { "INR" },
+            isVerified = true,
+            purchaseTimestamp = startDate,
+            startDate = startDate,
+            expiryTimestamp = expiryTimestamp,
+            expiryDate = expiryTimestamp,
+            status = "ACTIVE",
+            autoRenew = response["autoRenew"] == true
+        )
+        entitlementDao.insertEntitlement(entitlement)
+        return PaymentVerificationResult.Success(
+            transactionId = transactionId,
+            provider = PaymentProvider.GOOGLE_PLAY,
+            planTitle = planTitle,
+            amountRupees = amountRupees,
+            expiryTimestamp = expiryTimestamp,
+            reportingToken = purchaseToken
+        )
     }
 
     private suspend fun verifyCashfreePayment(

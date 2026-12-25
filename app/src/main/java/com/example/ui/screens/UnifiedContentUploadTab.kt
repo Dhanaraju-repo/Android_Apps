@@ -17,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -156,6 +157,7 @@ fun UnifiedContentUploadTab(
     var documentToReplace by remember { mutableStateOf<PdfDocumentModel?>(null) }
     var lastActionMessage by remember { mutableStateOf<String?>(null) }
     var isImportingJson by remember { mutableStateOf(false) }
+    var jsonUploadProgress by remember { mutableFloatStateOf(0f) }
     var isDeletingPdf by remember { mutableStateOf(false) }
 
     var previewDocument by remember { mutableStateOf<PdfDocumentModel?>(null) }
@@ -472,22 +474,24 @@ fun UnifiedContentUploadTab(
                         existingUrls = destinationUrls,
                         onSaveOrUpdateUrl = {
                             if (!AdminSessionManager.checkPermissionOrNotify(context, "Save Website URL")) return@UnifiedWebsiteUrlContentSection
-                            val res = UnifiedUploadCoordinator.saveValidatedWebsiteUrl(
-                                context = context,
-                                target = destinationTarget,
-                                rawUrl = websiteUrlInput,
-                                title = websiteUrlTitleInput,
-                                isPublished = isPublishedDefault,
-                                existingUrlId = editingUrlId
-                            )
-                            if (res.isSuccess) {
-                                val saved = res.getOrThrow()
-                                lastActionMessage = "Saved Website URL (${saved.sourceHost}) to ${destinationTarget.breadcrumb()}."
-                                Toast.makeText(context, lastActionMessage, Toast.LENGTH_SHORT).show()
-                            } else {
-                                val err = res.exceptionOrNull()?.message ?: "Failed to save Website URL."
-                                inspectionError = err
-                                Toast.makeText(context, err, Toast.LENGTH_LONG).show()
+                            coroutineScope.launch {
+                                val res = UnifiedUploadCoordinator.saveValidatedWebsiteUrl(
+                                    context = context,
+                                    target = destinationTarget,
+                                    rawUrl = websiteUrlInput,
+                                    title = websiteUrlTitleInput,
+                                    isPublished = isPublishedDefault,
+                                    existingUrlId = editingUrlId
+                                )
+                                if (res.isSuccess) {
+                                    val saved = res.getOrThrow()
+                                    lastActionMessage = "Saved Website URL (${saved.sourceHost}) to ${destinationTarget.breadcrumb()}."
+                                    Toast.makeText(context, lastActionMessage, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    val err = res.exceptionOrNull()?.message ?: "Failed to save Website URL."
+                                    inspectionError = err
+                                    Toast.makeText(context, err, Toast.LENGTH_LONG).show()
+                                }
                             }
                         },
                         onTestOpenUrl = { urlToOpen ->
@@ -861,13 +865,18 @@ fun UnifiedContentUploadTab(
                                     onClick = {
                                         if (!com.example.util.AdminSessionManager.checkPermissionOrNotify(context, "Import MCQs")) return@Button
                                         isImportingJson = true
+                                        jsonUploadProgress = 0f
                                         coroutineScope.launch {
                                             try {
                                                 val res = UnifiedUploadCoordinator.importValidatedJson(
                                                     context = context,
                                                     inspection = file,
                                                     target = destinationTarget,
-                                                    allowDuplicates = allowDuplicateOverride
+                                                    allowDuplicates = allowDuplicateOverride,
+                                                    blockOnDuplicateIds = true,
+                                                    onProgress = { progress ->
+                                                        jsonUploadProgress = progress.coerceIn(0f, 100f)
+                                                    }
                                                 )
                                                 if (res.isSuccess) {
                                                     val exec = res.getOrNull()!!
@@ -899,7 +908,8 @@ fun UnifiedContentUploadTab(
                                             }
                                         }
                                     },
-                                    enabled = !isImportingJson,
+                                    enabled = !isImportingJson &&
+                                        duplicateDetection.sameAppExactDuplicate == null,
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF047857)),
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
@@ -912,6 +922,22 @@ fun UnifiedContentUploadTab(
                                     Text(
                                         text = if (isImportingJson) "Importing MCQs..." else "Import ${file.previewQuestions.size} MCQs to Destination",
                                         fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                if (isImportingJson) {
+                                    LinearProgressIndicator(
+                                        progress = { (jsonUploadProgress / 100f).coerceIn(0f, 1f) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(8.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                    )
+                                    Text(
+                                        text = "Uploading JSON... ${jsonUploadProgress.toInt()}%",
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF047857),
+                                        fontWeight = FontWeight.Medium
                                     )
                                 }
                             } else if (file.isValid && file.detectedType == DetectedFileType.PDF) {

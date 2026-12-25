@@ -3552,7 +3552,10 @@ object SampleData {
         }
     }
 
-    fun saveWebUrlContent(urlDoc: WebUrlContentModel): Result<WebUrlContentModel> {
+    fun saveWebUrlContent(
+        urlDoc: WebUrlContentModel,
+        syncToCloud: Boolean = true
+    ): Result<WebUrlContentModel> {
         val consistencyCheck = com.example.util.ContentStatisticsEngine.validateContentSourceForExam(
             appId = urlDoc.appId,
             requestedType = ExamContentSourceModel.URL
@@ -3643,7 +3646,9 @@ object SampleData {
             subjectUpdateRevision.intValue += 1
         }
         persistWebUrlContentsToDisk()
-        com.example.util.FirebaseSyncManager.syncWebUrlContentToFirestore(persistedDoc)
+        if (syncToCloud) {
+            com.example.util.FirebaseSyncManager.syncWebUrlContentToFirestore(persistedDoc)
+        }
         return Result.success(persistedDoc)
     }
 
@@ -3720,7 +3725,10 @@ object SampleData {
         persistWebUrlContentsToDisk()
     }
 
-    fun deleteWebUrlContent(urlId: String) {
+    fun deleteWebUrlContent(
+        urlId: String,
+        syncToCloud: Boolean = true
+    ) {
         val doc = webUrlContentsState.find { it.id == urlId }
         androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
             webUrlContentsState.removeAll { it.id == urlId }
@@ -3731,10 +3739,12 @@ object SampleData {
             resourceIds = listOf(urlId),
             context = appContext
         )
-        com.example.util.FirebaseSyncManager.deleteWebUrlContentFromFirestore(
-            urlId = urlId,
-            appId = doc?.appId.orEmpty()
-        )
+        if (syncToCloud) {
+            com.example.util.FirebaseSyncManager.deleteWebUrlContentFromFirestore(
+                urlId = urlId,
+                appId = doc?.appId.orEmpty()
+            )
+        }
     }
 
     fun togglePublishWebUrlContent(urlId: String) {

@@ -113,7 +113,7 @@ object AdminContentLifecycleService {
                 throw IllegalStateException("Application context is not initialized for Admin lifecycle operations.", e)
             }
 
-    private suspend fun requireAuthorizedScope(appId: String): Pair<String, String> {
+    internal suspend fun requireAuthorizedScope(appId: String): Pair<String, String> {
         val cleanAppId = TenantAuthManager.normalizeInternalAppId(cleanId(appId, "appId"))
         val appContext = resolveAppContext()
         val authResult = AdminFirebaseAuthManager.requireAuthorizedCloudAdmin(
@@ -607,7 +607,10 @@ object AdminContentLifecycleService {
         var lastR2Error: Exception? = null
         for (attempt in 1..STORAGE_DELETE_MAX_ATTEMPTS) {
             try {
-                CloudflareR2Client.deleteObject(r2Bucket, path, appId = appId)
+                val deleted = CloudflareR2Client.deleteObject(r2Bucket, path, appId = appId)
+                if (!deleted) {
+                    throw IllegalStateException("Cloudflare R2 deletion was not confirmed.")
+                }
                 r2Deleted = true
                 lastR2Error = null
                 break
@@ -632,6 +635,16 @@ object AdminContentLifecycleService {
                 val storageRef = storage.reference.child(path)
                 storageRef.metadata.await()
                 storageRef.delete().await()
+                try {
+                    storageRef.metadata.await()
+                    throw IllegalStateException(
+                        "Firebase Storage object '$path' still exists after deletion."
+                    )
+                } catch (verifyError: StorageException) {
+                    val isMissing = verifyError.httpResultCode == 404 ||
+                        verifyError.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND
+                    if (!isMissing) throw verifyError
+                }
                 fbDone = true
                 lastFbError = null
                 break
@@ -965,6 +978,10 @@ object AdminContentLifecycleService {
             val metaAppId = r2Meta.customMetadata["appId"]
             if (!metaAppId.isNullOrBlank() && metaAppId != appId) {
                 throw SecurityException("The staged JSON file does not match the authenticated app.")
+            }
+            val metaTenantId = r2Meta.customMetadata["tenantId"]
+            if (!metaTenantId.isNullOrBlank() && metaTenantId != tenantId) {
+                throw SecurityException("The staged JSON file does not match the authenticated tenant.")
             }
             val rawText = CloudflareR2Client.fetchContentJsonText(storagePath)
                 .removePrefix("\uFEFF")

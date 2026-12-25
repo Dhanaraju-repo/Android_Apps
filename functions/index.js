@@ -32,6 +32,8 @@ const cashfreeSandboxAppId = defineSecret("CASHFREE_SANDBOX_APP_ID");
 const cashfreeSandboxSecretKey = defineSecret("CASHFREE_SANDBOX_SECRET_KEY");
 const cashfreeSandboxEnv = defineSecret("CASHFREE_SANDBOX_ENV");
 const cashfreeMode = defineString("CASHFREE_MODE", { default: "PRODUCTION" });
+const googlePlayServiceAccountJson = defineSecret("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON");
+const googlePlayRtdnAudience = defineString("GOOGLE_PLAY_RTDN_AUDIENCE");
 const configEncryptionMasterKey = defineSecret("CONFIG_ENCRYPTION_MASTER_KEY");
 
 Object.assign(
@@ -65,7 +67,9 @@ Object.assign(
     cashfreeSandboxAppId,
     cashfreeSandboxSecretKey,
     cashfreeSandboxEnv,
-    cashfreeMode
+    cashfreeMode,
+    googlePlayServiceAccountJson,
+    googlePlayRtdnAudience
   }),
   createSuperAdminAuthFunctions({
     app,

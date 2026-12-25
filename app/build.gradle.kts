@@ -705,8 +705,21 @@ android {
                 .replace("\r", "")
         }
 
+        fun resolveRawConfigValue(name: String): String {
+            return (project.findProperty(name) as? String)?.takeIf { it.isNotBlank() }
+                ?: System.getenv(name)?.takeIf { it.isNotBlank() }
+                ?: dotEnvProps.getProperty(name)?.takeIf { it.isNotBlank() }
+                ?: ""
+        }
+
         val razorpayKeyId = resolveConfigValue("RAZORPAY_KEY_ID")
         val appCheckDebugToken = resolveConfigValue("FIREBASE_APPCHECK_DEBUG_TOKEN")
+        val googlePlayBasePlanIdsJson = resolveRawConfigValue("GOOGLE_PLAY_BASE_PLAN_IDS_JSON")
+            .trim()
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("\n", "\\n")
+            .replace("\r", "\\r")
 
         buildConfigField("String", "APP_ID", "\"$buildAppId\"")
         buildConfigField("String", "TENANT_ID", "\"$buildTenantId\"")
@@ -716,6 +729,7 @@ android {
         buildConfigField("String", "APP_VERSION_NAME", "\"$resolvedVersionName\"")
         buildConfigField("String", "RAZORPAY_KEY_ID", "\"$razorpayKeyId\"")
         buildConfigField("String", "FIREBASE_APPCHECK_DEBUG_TOKEN", "\"$appCheckDebugToken\"")
+        buildConfigField("String", "GOOGLE_PLAY_BASE_PLAN_IDS_JSON", "\"$googlePlayBasePlanIdsJson\"")
     }
 
     signingConfigs {

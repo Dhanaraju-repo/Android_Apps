@@ -317,7 +317,7 @@ class UniversalContentAndStatisticsAcceptanceTest {
     // =========================================================================
 
     @Test
-    fun `test app 3 website url model validates urls opens directly updates stats and supports controlled migration`() {
+    fun `test app 3 website url model validates urls opens directly updates stats and supports controlled migration`() = runBlocking {
         val (subject, unit, topic1) = seedHierarchyForApp(testApp3Url, "url_app")
         SampleData.setExamContentSourceModel(testApp3Url, ExamContentSourceModel.URL)
 

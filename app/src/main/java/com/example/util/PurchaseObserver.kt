@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.example.db.AppDatabase
 import com.example.db.UserEntitlementEntity
+import com.example.service.SubscriptionPaymentVerificationService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,8 @@ object PurchaseObserver {
                     return@launch
                 }
 
+                SubscriptionPaymentVerificationService.getInstance(context)
+                    .getActiveSubscriptionDirect(appId)
                 val dao = AppDatabase.getDatabase(context).userEntitlementDao()
                 _allEntitlements.value = dao.getScopedEntitlementsForUser(
                     firebaseProjectId = identity.firebaseProjectId,

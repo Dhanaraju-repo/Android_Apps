@@ -105,6 +105,7 @@ data class PersistedPdfUploadSession(
     val contentUriString: String,
     val storagePath: String,
     val uploadSessionUri: String? = null,
+    val completedMultipartParts: List<MultipartUploadPart> = emptyList(),
     val expectedSizeBytes: Long,
     val bytesTransferred: Long = 0L,
     val isPublished: Boolean = true,
@@ -632,7 +633,7 @@ object LargePdfUploadManager {
                 },
                 errorMessage = restoredSession.errorMessage,
                 isBucketMissing = restoredSession.isBucketMissing,
-                hasResumableSessionUri = false
+                hasResumableSessionUri = !restoredSession.uploadSessionUri.isNullOrBlank()
             )
         }
     }
@@ -713,12 +714,11 @@ object LargePdfUploadManager {
         initialize(appContext)
 
         managerScope.launch {
-            val authCheck = AdminFirebaseAuthManager.requireAuthorizedCloudAdmin(
-                context = appContext,
-                appId = request.appId
-            )
-            if (authCheck.isFailure) {
-                val msg = authCheck.exceptionOrNull()?.message
+            val scopeResult = runCatching {
+                AdminContentLifecycleService.requireAuthorizedScope(request.appId)
+            }
+            if (scopeResult.isFailure) {
+                val msg = scopeResult.exceptionOrNull()?.message
                     ?: "Firebase Admin sign-in is required to upload Study PDFs."
                 failWithoutSession(msg, appContext)
                 return@launch
@@ -923,7 +923,7 @@ object LargePdfUploadManager {
             statusMessage = "Starting private PDF upload...",
             errorMessage = null,
             isBucketMissing = false,
-            hasResumableSessionUri = false
+            hasResumableSessionUri = !session.uploadSessionUri.isNullOrBlank()
         )
 
         try {
@@ -1014,7 +1014,25 @@ object LargePdfUploadManager {
                         appId = session.appId,
                         tenantId = resolvedTenantId,
                         isCancelled = { intentionalPauseRequested || intentionalCancelRequested },
-                        onProgress = onStreamProgress
+                        onProgress = onStreamProgress,
+                        resumeUploadId = session.uploadSessionUri.orEmpty(),
+                        completedParts = session.completedMultipartParts,
+                        onResumeState = { uploadId, parts, transferred ->
+                            val resumed = session.copy(
+                                uploadSessionUri = uploadId,
+                                completedMultipartParts = parts,
+                                bytesTransferred = transferred,
+                                status = PdfUploadStatus.UPLOADING,
+                                updatedAt = System.currentTimeMillis()
+                            )
+                            store.saveSession(resumed)
+                            _uiState.update {
+                                it.copy(
+                                    activeSession = resumed,
+                                    hasResumableSessionUri = uploadId.isNotBlank()
+                                )
+                            }
+                        }
                     )
 
                     activeCloudflareUploadJob = null
@@ -1284,7 +1302,7 @@ object LargePdfUploadManager {
                     status = PdfUploadStatus.PAUSED,
                     formattedSpeed = "Paused",
                     formattedEta = "--",
-                    statusMessage = "Upload stopped at ${it.formattedTransferred} / ${it.formattedTotal}. Resume will restart from the beginning."
+                    statusMessage = "Upload stopped at ${it.formattedTransferred} / ${it.formattedTotal}. Resume continues from the last completed multipart part."
                 )
             }
         }
@@ -1295,12 +1313,11 @@ object LargePdfUploadManager {
         cancelScheduledResumeWork(appContext)
         val session = _uiState.value.activeSession ?: PdfUploadSessionStore(appContext).loadSession() ?: return
         managerScope.launch {
-            val authCheck = AdminFirebaseAuthManager.requireAuthorizedCloudAdmin(
-                context = appContext,
-                appId = session.appId
-            )
-            if (authCheck.isFailure) {
-                val authError = authCheck.exceptionOrNull()?.message
+            val scopeResult = runCatching {
+                AdminContentLifecycleService.requireAuthorizedScope(session.appId)
+            }
+            if (scopeResult.isFailure) {
+                val authError = scopeResult.exceptionOrNull()?.message
                     ?: "Firebase Admin sign-in is required to resume this upload."
                 val paused = session.copy(
                     status = PdfUploadStatus.INTERRUPTED_RETRYABLE,
@@ -1408,6 +1425,18 @@ object LargePdfUploadManager {
 
         val store = PdfUploadSessionStore(appContext)
         _uiState.value.activeSession?.let { active ->
+            val uploadId = active.uploadSessionUri.orEmpty()
+            if (uploadId.isNotBlank()) {
+                managerScope.launch {
+                    runCatching {
+                        CloudflareR2Client.abortMultipartUpload(
+                            cleanKey = active.storagePath,
+                            uploadId = uploadId,
+                            appId = active.appId
+                        )
+                    }
+                }
+            }
             FirebaseSyncManager.deletePdfUploadJobFromFirestore(active.appId, active.sessionId)
         }
         store.clearSession()

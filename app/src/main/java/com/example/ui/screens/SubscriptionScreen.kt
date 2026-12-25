@@ -1573,7 +1573,13 @@ private fun CurrentSubscriptionStatusCard(
 
                 val dateFormat = java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a", java.util.Locale.getDefault())
                 val expiryFormatted = dateFormat.format(java.util.Date(activeEntitlement.expiryTimestamp))
-                val providerLabel = if (activeEntitlement.provider == "GOOGLE_PLAY") "Google Play Billing" else if (activeEntitlement.provider == "ADMIN_GRANTED") "Admin Granted Subscription" else "Razorpay Alternative Billing"
+                val providerLabel = when (activeEntitlement.provider) {
+                    "GOOGLE_PLAY" -> "Google Play Billing"
+                    "CASHFREE" -> "Cashfree"
+                    "RAZORPAY" -> "Razorpay Alternative Billing"
+                    "ADMIN_GRANTED" -> "Admin Granted Subscription"
+                    else -> "Verified Subscription"
+                }
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(

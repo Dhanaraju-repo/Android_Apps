@@ -1,37 +1,41 @@
-name: Learning Academy - Batched State Parallel Build
+name: Learning Academy - Manual Android Build
 
 on:
   workflow_dispatch:
     inputs:
-      state_filter:
-        description: "State prefix to build (e.g. 'telangana', 'andhra-pradesh,telangana', or 'all')"
+      BUILD_TYPE:
+        description: "Output format"
         required: true
-        default: "telangana"
-        type: string
-
-      build_type:
-        description: "Build Type"
-        required: true
-        default: "release"
+        default: "BOTH"
         type: choice
         options:
-          - release
-          - debug
-
-      confirm_release_build:
-        description: "Confirm release build"
-        required: false
-        default: true
-        type: boolean
-
-      version_code_override:
-        description: "Optional Version Code Override"
+          - AAB_ONLY
+          - APK_ONLY
+          - BOTH
+      BUILD_SCOPE:
+        description: "App selection scope"
+        required: true
+        default: "ALL_APPS"
+        type: choice
+        options:
+          - ALL_APPS
+          - STATE_WISE
+          - SELECTED_APPS
+      BUILD_MODE:
+        description: "Android build mode"
+        required: true
+        default: "RELEASE"
+        type: choice
+        options:
+          - DEBUG
+          - RELEASE
+      STATE:
+        description: "Registry state slug for STATE_WISE (for example, andhra-pradesh)"
         required: false
         default: ""
         type: string
-
-      version_name_override:
-        description: "Optional Version Name Override"
+      SELECTED_APPS:
+        description: "Comma or whitespace separated registered app IDs for SELECTED_APPS"
         required: false
         default: ""
         type: string
@@ -40,117 +44,47 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-state-batch-${{ github.ref }}
+  group: android-manual-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  # ---------------------------------------------------------------------------
-  # 1. Discover states from apps_config.json and build the parallel matrix
-  # ---------------------------------------------------------------------------
   prepare-matrix:
-    name: Prepare State Matrix
+    name: Validate Registry and Prepare Matrix
     runs-on: ubuntu-latest
     outputs:
-      states_json: ${{ steps.discover.outputs.states_json }}
+      matrix_json: ${{ steps.prepare.outputs.matrix_json }}
     steps:
       - name: Checkout Source Code
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
 
-      - name: Validate Inputs and Discover States
-        id: discover
+      - name: Validate Registry and Select Apps
+        id: prepare
         env:
-          INPUT_STATES: ${{ inputs.state_filter }}
-          INPUT_BUILD_TYPE: ${{ inputs.build_type }}
-          INPUT_CONFIRM_RELEASE: ${{ inputs.confirm_release_build }}
-          INPUT_VERSION_CODE: ${{ inputs.version_code_override }}
-          INPUT_VERSION_NAME: ${{ inputs.version_name_override }}
+          BUILD_SCOPE: ${{ inputs.BUILD_SCOPE }}
+          STATE: ${{ inputs.STATE }}
+          SELECTED_APPS: ${{ inputs.SELECTED_APPS }}
         run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import re
-          import sys
-          from pathlib import Path
+          python3 .github/scripts/android_registry.py \
+            --registry docs/registry-audit/final_app_registry_268.csv \
+            --catalog app/src/main/assets/apps_config.json \
+            --firebase-root app/firebase-configs \
+            --projects firebase-projects.json \
+            --scope "$BUILD_SCOPE" \
+            --state "$STATE" \
+            --selected-apps "$SELECTED_APPS" \
+            --github-output "$GITHUB_OUTPUT"
 
-          state_filter = os.environ.get("INPUT_STATES", "").strip().lower()
-          build_type = os.environ.get("INPUT_BUILD_TYPE", "release").strip().lower()
-          confirm = os.environ.get("INPUT_CONFIRM_RELEASE", "false").lower() == "true"
-          version_code = os.environ.get("INPUT_VERSION_CODE", "").strip()
-          version_name = os.environ.get("INPUT_VERSION_NAME", "").strip()
-
-          if build_type not in {"debug", "release"}:
-              sys.exit("ERROR: Invalid build type.")
-          if build_type == "release" and not confirm:
-              sys.exit("ERROR: Release confirmation is required.")
-          if version_code and not version_code.isdigit():
-              sys.exit("ERROR: Version code must be numeric.")
-          if version_name and not re.fullmatch(r"[A-Za-z0-9._-]+", version_name):
-              sys.exit("ERROR: Invalid version name.")
-
-          catalog_path = Path("app/src/main/assets/apps_config.json")
-          if not catalog_path.is_file():
-              sys.exit(f"ERROR: Missing {catalog_path}")
-
-          catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-
-          # Known multi-word state/central prefixes (longest first for accurate matching)
-          known_prefixes = [
-              "andhra-pradesh", "arunachal-pradesh", "himachal-pradesh",
-              "madhya-pradesh", "uttar-pradesh", "west-bengal", "tamil-nadu",
-              "central-central-teaching", "central-other-central",
-              "central-ssc", "central-rrb", "central-upsc",
-              "telangana", "karnataka", "kerala", "maharashtra", "gujarat",
-              "rajasthan", "bihar", "odisha", "chhattisgarh", "jharkhand",
-              "haryana", "punjab", "uttarakhand", "goa", "assam", "manipur",
-              "meghalaya", "mizoram", "nagaland", "tripura", "sikkim"
-          ]
-
-          def get_state_group(app_id: str) -> str:
-              low = app_id.lower()
-              for prefix in known_prefixes:
-                  if low.startswith(prefix + "-") or low == prefix:
-                      return prefix
-              return low.split("-")[0]
-
-          all_states = sorted({
-              get_state_group(str(x.get("id", "")).strip())
-              for x in catalog
-              if str(x.get("id", "")).strip()
-          })
-
-          if state_filter in {"all", "*"}:
-              selected = all_states
-          else:
-              requested = [s.strip() for s in state_filter.split(",") if s.strip()]
-              selected = [s for s in requested if s in all_states]
-              missing = [s for s in requested if s not in all_states]
-              if missing:
-                  sys.exit(f"ERROR: Unknown state(s): {missing}. Available: {all_states}")
-
-          if not selected:
-              sys.exit("ERROR: No states selected to build.")
-
-          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              out.write(f"states_json={json.dumps(selected)}\n")
-
-          print(f"Selected {len(selected)} state group(s): {selected}")
-          PY
-
-  # ---------------------------------------------------------------------------
-  # 2. Build all apps inside each state sequentially on one warm runner
-  # ---------------------------------------------------------------------------
   build-state-batch:
-    name: Build [${{ matrix.state }}]
+    name: Build ${{ matrix.state }}
     needs: prepare-matrix
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
-      max-parallel: 20
-      matrix:
-        state: ${{ fromJson(needs.prepare-matrix.outputs.states_json) }}
+      max-parallel: 10
+      matrix: ${{ fromJson(needs.prepare-matrix.outputs.matrix_json) }}
 
     steps:
       - name: Checkout Source Code
@@ -164,7 +98,7 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Gradle Cache
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Validate Gradle Wrapper
@@ -176,10 +110,9 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --version
 
-      # Restore Existing Release JKS
       - name: Prepare Existing Release Signing
         id: signing
-        if: inputs.build_type == 'release'
+        if: inputs.BUILD_MODE == 'RELEASE'
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -209,13 +142,11 @@ jobs:
             echo "KEY_ALIAS=$KEY_ALIAS"
           } >> "$GITHUB_ENV"
 
-          echo "signing_mode=Existing Release JKS" >> "$GITHUB_OUTPUT"
-
-      # Debug Signing
       - name: Prepare Debug Signing
-        id: debug-signing
-        if: inputs.build_type == 'debug'
+        if: inputs.BUILD_MODE == 'DEBUG'
+        shell: bash
         run: |
+          set -euo pipefail
           keytool -genkeypair \
             -alias androiddebugkey \
             -keypass android \
@@ -226,138 +157,121 @@ jobs:
             -keyalg RSA \
             -keysize 2048
 
-          {
-            echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/debug.keystore"
-            echo "STORE_PASSWORD=android"
-            echo "KEY_PASSWORD=android"
-            echo "KEY_ALIAS=androiddebugkey"
-          } >> "$GITHUB_ENV"
-
-          echo "signing_mode=Debug Keystore" >> "$GITHUB_OUTPUT"
-
-      # Loop through all apps belonging to this state
-      - name: Build All Apps for ${{ matrix.state }}
+      - name: Build Apps for ${{ matrix.state }}
         env:
           TARGET_STATE: ${{ matrix.state }}
-          BUILD_TYPE: ${{ inputs.build_type }}
-          VERSION_CODE: ${{ inputs.version_code_override }}
-          VERSION_NAME: ${{ inputs.version_name_override }}
+          APPS_JSON: ${{ matrix.apps }}
+          BUILD_TYPE: ${{ inputs.BUILD_TYPE }}
+          BUILD_MODE: ${{ inputs.BUILD_MODE }}
           RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
         run: |
           set -uo pipefail
 
-          mkdir -p "dist_artifacts/${TARGET_STATE}"
+          mkdir -p "artifacts/${TARGET_STATE}"
           SUMMARY_FILE="$GITHUB_WORKSPACE/state_results.md"
           echo "| App ID | Status | Notes |" > "$SUMMARY_FILE"
           echo "|---|---|---|" >> "$SUMMARY_FILE"
-
-          APP_IDS=$(python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-
-          target = os.environ["TARGET_STATE"].lower()
-          catalog = json.loads(Path("app/src/main/assets/apps_config.json").read_text(encoding="utf-8"))
-          matched = [
-              str(x.get("id", "")).strip()
-              for x in catalog
-              if str(x.get("id", "")).strip().lower().startswith(target + "-")
-              or str(x.get("id", "")).strip().lower() == target
-          ]
-          print("\n".join(matched))
-          PY
-          )
 
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
           FAILED_COUNT=0
           SUCCESS_COUNT=0
 
-          for APP_ID in $APP_IDS; do
+          while IFS=$'\t' read -r APP_ID FIREBASE_PROJECT_ID; do
             echo "============================================================"
-            echo "Building: $APP_ID ($BUILD_TYPE)"
+            echo "Building: $APP_ID ($BUILD_MODE / $BUILD_TYPE)"
             echo "============================================================"
+
+            APP_DIR="artifacts/${TARGET_STATE}/${APP_ID}"
+            mkdir -p "$APP_DIR"
 
             GRADLE_ARGS=(
               "-PappId=$APP_ID"
               "-PtenantId=$APP_ID"
               "-PappConfigId=$APP_ID"
+              "-PstrictFirebaseValidation=true"
+              "-PgoogleServicesFile=app/firebase-configs/${FIREBASE_PROJECT_ID}/google-services.json"
             )
-            [ -n "$VERSION_CODE" ] && GRADLE_ARGS+=("-PversionCode=$VERSION_CODE")
-            [ -n "$VERSION_NAME" ] && GRADLE_ARGS+=("-PversionName=$VERSION_NAME")
 
-            # 1. Verify Firebase config
             if ! ./gradlew :app:verifyFirebaseConfiguration "${GRADLE_ARGS[@]}" --no-daemon --max-workers=2; then
               echo "| \`$APP_ID\` | FAILED | Firebase verification failed |" >> "$SUMMARY_FILE"
               FAILED_COUNT=$((FAILED_COUNT + 1))
               continue
             fi
 
-            if [ "$BUILD_TYPE" = "release" ]; then
-              rm -rf app/build/outputs/apk/release app/build/outputs/bundle/release
-
-              if ! ./gradlew :app:assembleRelease :app:bundleRelease "${GRADLE_ARGS[@]}" --no-daemon --max-workers=2; then
-                echo "| \`$APP_ID\` | FAILED | Gradle release build failed |" >> "$SUMMARY_FILE"
-                FAILED_COUNT=$((FAILED_COUNT + 1))
-                continue
-              fi
-
-              APK_OUT="dist_artifacts/${TARGET_STATE}/${APP_ID}-release.apk"
-              AAB_OUT="dist_artifacts/${TARGET_STATE}/${APP_ID}-release.aab"
-
-              find app/build/outputs/apk/release -type f -name "*.apk" -exec cp {} "$APK_OUT" \;
-              find app/build/outputs/bundle/release -type f -name "*.aab" -exec cp {} "$AAB_OUT" \;
-
-              if [ -s "$APK_OUT" ] && [ -s "$AAB_OUT" ] && "$APKSIGNER" verify "$APK_OUT" >/dev/null 2>&1; then
-                echo "| \`$APP_ID\` | SUCCESS | APK + AAB built & verified |" >> "$SUMMARY_FILE"
-                SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
-              else
-                echo "| \`$APP_ID\` | FAILED | Missing output or invalid signature |" >> "$SUMMARY_FILE"
-                FAILED_COUNT=$((FAILED_COUNT + 1))
-              fi
+            if [ "$BUILD_MODE" = "RELEASE" ]; then
+              MODE_TASK_SUFFIX="Release"
             else
-              rm -rf app/build/outputs/apk/debug
+              MODE_TASK_SUFFIX="Debug"
+            fi
 
-              if ! ./gradlew :app:assembleDebug "${GRADLE_ARGS[@]}" --no-daemon --max-workers=2; then
-                echo "| \`$APP_ID\` | FAILED | Gradle debug build failed |" >> "$SUMMARY_FILE"
-                FAILED_COUNT=$((FAILED_COUNT + 1))
-                continue
-              fi
+            TASKS=()
+            case "$BUILD_TYPE" in
+              AAB_ONLY) TASKS=("bundle${MODE_TASK_SUFFIX}") ;;
+              APK_ONLY) TASKS=("assemble${MODE_TASK_SUFFIX}") ;;
+              BOTH) TASKS=("assemble${MODE_TASK_SUFFIX}" "bundle${MODE_TASK_SUFFIX}") ;;
+              *) echo "ERROR: Invalid BUILD_TYPE '$BUILD_TYPE'"; exit 1 ;;
+            esac
 
-              APK_OUT="dist_artifacts/${TARGET_STATE}/${APP_ID}-debug.apk"
-              find app/build/outputs/apk/debug -type f -name "*.apk" -exec cp {} "$APK_OUT" \;
+            rm -rf "app/build/outputs/apk/${MODE_TASK_SUFFIX,,}" "app/build/outputs/bundle/${MODE_TASK_SUFFIX,,}"
+            if ! ./gradlew "${TASKS[@]/#/:app:}" "${GRADLE_ARGS[@]}" --no-daemon --max-workers=2; then
+              echo "| \`$APP_ID\` | FAILED | Gradle build failed |" >> "$SUMMARY_FILE"
+              FAILED_COUNT=$((FAILED_COUNT + 1))
+              continue
+            fi
 
-              if [ -s "$APK_OUT" ]; then
-                echo "| \`$APP_ID\` | SUCCESS | Debug APK built |" >> "$SUMMARY_FILE"
-                SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
+            OUTPUT_MODE="${MODE_TASK_SUFFIX,,}"
+            APP_SUCCESS=true
+            if [ "$BUILD_TYPE" = "AAB_ONLY" ] || [ "$BUILD_TYPE" = "BOTH" ]; then
+              mapfile -t AABS < <(find "app/build/outputs/bundle/${OUTPUT_MODE}" -type f -name "*.aab")
+              if [ "${#AABS[@]}" -ne 1 ] || [ ! -s "${AABS[0]}" ]; then
+                APP_SUCCESS=false
               else
-                echo "| \`$APP_ID\` | FAILED | Missing debug APK |" >> "$SUMMARY_FILE"
-                FAILED_COUNT=$((FAILED_COUNT + 1))
+                cp "${AABS[0]}" "$APP_DIR/app.aab"
               fi
             fi
-          done
+            if [ "$BUILD_TYPE" = "APK_ONLY" ] || [ "$BUILD_TYPE" = "BOTH" ]; then
+              mapfile -t APKS < <(find "app/build/outputs/apk/${OUTPUT_MODE}" -type f -name "*.apk")
+              if [ "${#APKS[@]}" -ne 1 ] || [ ! -s "${APKS[0]}" ]; then
+                APP_SUCCESS=false
+              else
+                cp "${APKS[0]}" "$APP_DIR/app.apk"
+                if ! "$APKSIGNER" verify "$APP_DIR/app.apk" >/dev/null 2>&1; then
+                  APP_SUCCESS=false
+                fi
+              fi
+            fi
+
+            if [ "$APP_SUCCESS" = true ]; then
+              echo "| \`$APP_ID\` | SUCCESS | $BUILD_TYPE $BUILD_MODE output verified |" >> "$SUMMARY_FILE"
+              SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
+            else
+              echo "| \`$APP_ID\` | FAILED | Missing output or invalid signature |" >> "$SUMMARY_FILE"
+              FAILED_COUNT=$((FAILED_COUNT + 1))
+            fi
+          done < <(python3 -c 'import json, os; [print(x["id"], x["firebase_project_id"], sep="\t") for x in json.loads(os.environ["APPS_JSON"])]')
 
           echo "SUCCESS_COUNT=$SUCCESS_COUNT" >> "$GITHUB_ENV"
           echo "FAILED_COUNT=$FAILED_COUNT" >> "$GITHUB_ENV"
           echo "State batch finished: $SUCCESS_COUNT succeeded, $FAILED_COUNT failed."
 
-          # Fail the state job if zero apps succeeded
-          if [ "$SUCCESS_COUNT" -eq 0 ] && [ "$FAILED_COUNT" -gt 0 ]; then
+          if [ "$FAILED_COUNT" -gt 0 ]; then
             exit 1
           fi
 
-      - name: Upload State Batch Artifacts
+      - name: Upload State Artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Learning-Academy-${{ matrix.state }}-${{ inputs.build_type }}
-          path: dist_artifacts/${{ matrix.state }}/*
+          name: Learning-Academy-${{ matrix.state }}-${{ inputs.BUILD_MODE }}-${{ inputs.BUILD_TYPE }}
+          path: artifacts/
           if-no-files-found: warn
           retention-days: 3
 
-      - name: Generate State Build Summary
+      - name: Generate Build Summary
         if: always()
         run: |
           {
-            echo "## State Batch: \`${{ matrix.state }}\` (${{ inputs.build_type }})"
+            echo "## State: \`${{ matrix.state }}\` (${{ inputs.BUILD_MODE }} / ${{ inputs.BUILD_TYPE }})"
             echo ""
             echo "**Succeeded:** ${SUCCESS_COUNT:-0} | **Failed:** ${FAILED_COUNT:-0}"
             echo ""

@@ -7,6 +7,7 @@ const {
   resolvePaymentOrderScope,
   createTenantPaymentFunctions,
 } = require("./tenantPayments");
+const { purchaseTokenHash } = require("./googlePlayBilling");
 
 const PROJECT_ID = "test-project";
 const APP_ID = "test-app";
@@ -119,17 +120,22 @@ function createHarness(initialDocuments = {}, providers = {}) {
   }
 
   db.collectionGroup = (name) => {
-    let orderId;
+    let field;
+    let value;
     const query = {
-      where: (_field, _operator, value) => {
-        orderId = value;
+      where: (whereField, _operator, whereValue) => {
+        field = whereField;
+        value = whereValue;
         return query;
       },
       limit: () => query,
       get: async () => {
         const docs = [];
         for (const [path, data] of documents) {
-          if (path.split("/").at(-2) === name && data.orderId === orderId) {
+          if (
+            path.split("/").at(-2) === name &&
+            (!field || data[field] === value)
+          ) {
             docs.push({
               ...snapshot(path),
               ref: document(path),
@@ -226,6 +232,22 @@ function createHarness(initialDocuments = {}, providers = {}) {
         ? providers.cashfreeMode
         : "SANDBOX",
     ),
+    googlePlayServiceAccountJson: secret(
+      providers.googlePlayServiceAccountJson ||
+      "test-google-play-service-account"
+    ),
+    googlePlayRtdnAudience: secret(
+      providers.googlePlayRtdnAudience ||
+      "test-google-play-rtdn-audience"
+    ),
+    googlePlayApiClientFactory:
+      providers.googlePlayApiClientFactory || (() => ({
+        getSubscription: async () => ({ subscriptionState: "SUBSCRIPTION_STATE_PENDING" }),
+        acknowledgeSubscription: async () => {},
+      })),
+    googlePlayRtdnVerifierFactory:
+      providers.googlePlayRtdnVerifierFactory ||
+      (() => async () => ({ email_verified: true })),
     razorpayClientFactory:
       providers.razorpayClientFactory || (() => ({ orders: {}, payments: {} })),
   });
@@ -237,6 +259,7 @@ function scopeDocuments(extra = {}) {
   return {
     [`tenant_auth_configs/${APP_ID}`]: {
       internalAppTenantId: APP_ID,
+      packageName: "com.example.testapp",
       firebaseProjectId: PROJECT_ID,
       firebaseAuthTenantId: TENANT_ID,
     },
@@ -256,6 +279,19 @@ function callable(uid = UID) {
     auth: {
       uid,
       token: { firebase: { tenant: TENANT_ID } },
+    },
+  };
+}
+
+function googlePlayRequest(uid = UID) {
+  return {
+    ...callable(uid),
+    data: {
+      appId: APP_ID,
+      packageName: "com.example.testapp",
+      productId: "test_app_sub_1month",
+      basePlanId: "monthly",
+      purchaseToken: "google-play-token",
     },
   };
 }
@@ -1131,5 +1167,237 @@ test("Cashfree webhook rejects a root-level payment order without provider looku
   assert.equal(
     [...documents.keys()].some((path) => path.includes("/entitlements/")),
     false,
+  );
+});
+
+test("Google Play verification activates once and rejects duplicate scope claims", async () => {
+  let acknowledgements = 0;
+  const token = "google-play-token";
+  const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  const subscription = {
+    packageName: "com.example.testapp",
+    subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+    lineItems: [{
+      productId: "test_app_sub_1month",
+      offerDetails: { basePlanId: "monthly" },
+      expiryTime: new Date(expiry).toISOString(),
+    }],
+  };
+  const { documents, functions } = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/subscription_plans/1_month`]: {
+      isActive: true,
+      amountPaise: AMOUNT_PAISE,
+      durationDays: 30,
+      currency: "INR",
+      name: "Monthly",
+    },
+  }), {
+    googlePlayRtdnVerifierFactory: () => async () => ({ email_verified: true }),
+    googlePlayApiClientFactory: () => ({
+      getSubscription: async () => subscription,
+      acknowledgeSubscription: async () => { acknowledgements++; },
+    }),
+  });
+
+  const first = await functions.verifyGooglePlayPurchase(googlePlayRequest());
+  const second = await functions.verifyGooglePlayPurchase(googlePlayRequest());
+  assert.equal(first.success, true);
+  assert.equal(second.success, true);
+  assert.equal(first.transactionId, second.transactionId);
+  assert.equal(acknowledgements, 2);
+  const hash = purchaseTokenHash(token);
+  assert.equal(
+    documents.get(`apps/${APP_ID}/payment_transactions/${hash}`).provider,
+    "GOOGLE_PLAY",
+  );
+  assert.equal(
+    [...documents.keys()].filter((path) =>
+      path === `apps/${APP_ID}/payment_transactions/${hash}`
+    ).length,
+    1,
+  );
+
+  await assert.rejects(
+    functions.verifyGooglePlayPurchase(googlePlayRequest("other-user")),
+    (error) => error.code === "permission-denied",
+  );
+});
+
+test("Google Play invalid tokens, pending purchases, and cancelled purchases are handled separately", async () => {
+  let currentSubscription = {
+    packageName: "com.example.testapp",
+    subscriptionState: "SUBSCRIPTION_STATE_PENDING",
+    lineItems: [],
+  };
+  let acknowledgements = 0;
+  const { functions } = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/subscription_plans/1_month`]: {
+      isActive: true,
+      amountPaise: AMOUNT_PAISE,
+      durationDays: 30,
+      currency: "INR",
+      name: "Monthly",
+    },
+  }), {
+    googlePlayApiClientFactory: () => ({
+      getSubscription: async () => currentSubscription,
+      acknowledgeSubscription: async () => { acknowledgements++; },
+    }),
+  });
+
+  const pending = await functions.verifyGooglePlayPurchase(googlePlayRequest());
+  assert.equal(pending.success, false);
+  assert.equal(pending.status, "PENDING");
+  assert.equal(acknowledgements, 0);
+
+  currentSubscription = {
+    packageName: "com.example.testapp",
+    subscriptionState: "SUBSCRIPTION_STATE_CANCELED",
+    lineItems: [{
+      productId: "test_app_sub_1month",
+      offerDetails: { basePlanId: "monthly" },
+      expiryTime: new Date(Date.now() + 86400000).toISOString(),
+    }],
+  };
+  const cancelled = await functions.verifyGooglePlayPurchase(googlePlayRequest());
+  assert.equal(cancelled.success, true);
+  assert.equal(cancelled.autoRenew, false);
+  assert.equal(acknowledgements, 1);
+
+  const invalidHarness = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/subscription_plans/1_month`]: {
+      isActive: true,
+      amountPaise: AMOUNT_PAISE,
+      durationDays: 30,
+      currency: "INR",
+      name: "Monthly",
+    },
+  }), {
+    googlePlayApiClientFactory: () => ({
+      getSubscription: async () => { throw { code: 404 }; },
+      acknowledgeSubscription: async () => {},
+    }),
+  });
+  await assert.rejects(
+    invalidHarness.functions.verifyGooglePlayPurchase(googlePlayRequest()),
+    (error) => error.code === "failed-precondition",
+  );
+});
+
+test("Google Play cross-tenant rejection and renewal expiration synchronization", async () => {
+  let expiry = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  let state = "SUBSCRIPTION_STATE_ACTIVE";
+  const { documents, functions } = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/subscription_plans/1_month`]: {
+      isActive: true,
+      amountPaise: AMOUNT_PAISE,
+      durationDays: 30,
+      currency: "INR",
+      name: "Monthly",
+    },
+  }), {
+    googlePlayApiClientFactory: () => ({
+      getSubscription: async () => ({
+        packageName: "com.example.testapp",
+        subscriptionState: state,
+        lineItems: [{
+          productId: "test_app_sub_1month",
+          offerDetails: { basePlanId: "monthly" },
+          expiryTime: new Date(expiry).toISOString(),
+        }],
+      }),
+      acknowledgeSubscription: async () => {},
+    }),
+  });
+
+  await functions.verifyGooglePlayPurchase(googlePlayRequest());
+  expiry += 30 * 24 * 60 * 60 * 1000;
+  await functions.verifyGooglePlayPurchase(googlePlayRequest());
+  const hash = purchaseTokenHash("google-play-token");
+  const renewed = documents.get(`apps/${APP_ID}/payment_transactions/${hash}`);
+  assert.equal(renewed.expiryTimestamp, expiry);
+
+  state = "SUBSCRIPTION_STATE_EXPIRED";
+  expiry = Date.now() - 1000;
+  await functions.verifyGooglePlayPurchase(googlePlayRequest());
+  const expired = documents.get(`apps/${APP_ID}/payment_transactions/${hash}`);
+  assert.equal(expired.status, "EXPIRED");
+
+  const crossTenant = {
+    ...googlePlayRequest(),
+    auth: {
+      uid: UID,
+      token: { firebase: { tenant: "other-tenant" } },
+    },
+  };
+  await assert.rejects(
+    functions.verifyGooglePlayPurchase(crossTenant),
+    (error) => error.code === "permission-denied",
+  );
+});
+
+test("Google Play RTDN synchronizes an existing purchase", async () => {
+  const token = "google-play-rtdn-token";
+  const hash = purchaseTokenHash(token);
+  const existingExpiry = Date.now() + 86400000;
+  const renewedExpiry = existingExpiry + 30 * 24 * 60 * 60 * 1000;
+  const { documents, functions } = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/subscription_plans/1_month`]: {
+      isActive: true,
+      amountPaise: AMOUNT_PAISE,
+      durationDays: 30,
+      currency: "INR",
+      name: "Monthly",
+    },
+    [`apps/${APP_ID}/payment_transactions/${hash}`]: {
+      transactionId: `GP_${hash}`,
+      providerPaymentId: token,
+      firebaseProjectId: PROJECT_ID,
+      firebaseAuthTenantId: TENANT_ID,
+      appId: APP_ID,
+      userId: UID,
+      planId: "1_month",
+      provider: "GOOGLE_PLAY",
+      productId: "test_app_sub_1month",
+      basePlanId: "monthly",
+      packageName: "com.example.testapp",
+      subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+      expiryTimestamp: existingExpiry,
+      startDate: Date.now() - 86400000,
+    },
+  }), {
+    googlePlayApiClientFactory: () => ({
+      getSubscription: async () => ({
+        packageName: "com.example.testapp",
+        subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+        lineItems: [{
+          productId: "test_app_sub_1month",
+          offerDetails: { basePlanId: "monthly" },
+          expiryTime: new Date(renewedExpiry).toISOString(),
+        }],
+      }),
+      acknowledgeSubscription: async () => {},
+    }),
+  });
+
+  const message = Buffer.from(JSON.stringify({
+    packageName: "com.example.testapp",
+    subscriptionNotification: {
+      purchaseToken: token,
+      subscriptionId: "test_app_sub_1month",
+      notificationType: 2,
+    },
+  })).toString("base64");
+  const response = webhookResponse();
+  await functions.googlePlayRtdn({
+    method: "POST",
+    body: { message: { data: message } },
+    get: (name) => name === "authorization" ? "Bearer test-token" : "",
+  }, response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(
+    documents.get(`apps/${APP_ID}/payment_transactions/${hash}`).expiryTimestamp,
+    renewedExpiry,
   );
 });

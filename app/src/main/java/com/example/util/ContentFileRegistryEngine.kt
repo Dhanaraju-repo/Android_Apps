@@ -869,7 +869,7 @@ object ContentFileRegistryEngine {
                     path.split("/").none { it == "." || it == ".." || it.isBlank() }) {
                     "Refusing to delete JSON storage object outside the package namespace."
                 }
-                deleteJsonObjectFromBothProviders(path)
+                deleteJsonObjectFromBothProviders(path, normApp)
             }
         }
 
@@ -960,10 +960,17 @@ object ContentFileRegistryEngine {
         )
     }
 
-    private suspend fun deleteJsonObjectFromBothProviders(path: String) {
+    private suspend fun deleteJsonObjectFromBothProviders(path: String, appId: String) {
         val failures = mutableListOf<Exception>()
         try {
-            CloudflareR2Client.deleteObject(CloudflareR2Client.BUCKET_CONTENT, path)
+            val deleted = CloudflareR2Client.deleteObject(
+                CloudflareR2Client.BUCKET_CONTENT,
+                path,
+                appId = appId
+            )
+            if (!deleted) {
+                throw IllegalStateException("Cloudflare R2 deletion was not confirmed.")
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -974,6 +981,16 @@ object ContentFileRegistryEngine {
             val storageRef = FirebaseSyncManager.storage.reference.child(path)
             storageRef.metadata.await()
             storageRef.delete().await()
+            try {
+                storageRef.metadata.await()
+                throw IllegalStateException(
+                    "Firebase Storage object '$path' still exists after deletion."
+                )
+            } catch (verifyError: StorageException) {
+                val isMissing = verifyError.httpResultCode == 404 ||
+                    verifyError.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND
+                if (!isMissing) throw verifyError
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

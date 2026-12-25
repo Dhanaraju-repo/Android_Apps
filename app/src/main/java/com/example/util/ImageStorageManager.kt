@@ -16,6 +16,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
 import java.text.DecimalFormat
 import java.util.UUID
 
@@ -56,6 +58,9 @@ object ImageStorageManager {
             val appContext = context.applicationContext
             val normalizedAppId = TenantAuthManager.normalizeInternalAppId(appId)
             val imageBytes = prepareImageBytes(appContext, sourceUri)
+            val contentHash = MessageDigest.getInstance("SHA-256")
+                .digest(imageBytes)
+                .joinToString("") { "%02x".format(it) }
 
             val safeEntityType = entityType.lowercase()
                 .replace(Regex("[^a-z0-9_-]"), "_")
@@ -73,15 +78,25 @@ object ImageStorageManager {
                 extension = "jpg"
             )
 
-            val authCheck = AdminFirebaseAuthManager.requireAuthorizedCloudAdmin(
-                context = appContext,
-                appId = normalizedAppId
-            )
-            val authorized = authCheck.getOrNull()
-            val tenantId = authorized?.tenantId.orEmpty()
-            if (authorized == null || tenantId.isBlank()) {
-                val err = authCheck.exceptionOrNull()
-                throw SecurityException(err?.message ?: "Admin Firebase authentication required for image upload.", err)
+            val authorizedScope = AdminContentLifecycleService.requireAuthorizedScope(normalizedAppId)
+            val tenantId = authorizedScope.second
+
+            val duplicateSnap = FirebaseSyncManager.firestore.collection("apps")
+                .document(normalizedAppId)
+                .collection("media_assets")
+                .whereEqualTo("contentHash", contentHash)
+                .limit(1)
+                .get(com.google.firebase.firestore.Source.SERVER)
+                .await()
+            val duplicate = duplicateSnap.documents.firstOrNull()
+            if (duplicate != null) {
+                val duplicateUrl = duplicate.getString("downloadUrl").orEmpty()
+                if (duplicateUrl.isBlank()) {
+                    throw IOException("Duplicate image metadata has no download URL.")
+                }
+                completeUploadStatus(uploadId, "Duplicate image detected; existing CDN URL reused.")
+                preloadIntoCoil(appContext, duplicateUrl)
+                return@withContext duplicateUrl
             }
 
             var downloadUrl = ""
@@ -153,7 +168,7 @@ object ImageStorageManager {
                 }
             }
 
-            runCatching {
+            try {
                 FirebaseSyncManager.firestore.collection("apps")
                     .document(normalizedAppId)
                     .collection("media_assets")
@@ -168,6 +183,7 @@ object ImageStorageManager {
                             "fileName" to fileName,
                             "contentType" to "image/jpeg",
                             "fileSizeBytes" to uploadedBytes,
+                            "contentHash" to contentHash,
                             "storagePath" to storagePath,
                             "downloadUrl" to downloadUrl,
                             "storageProvider" to storageProvider,
@@ -177,8 +193,23 @@ object ImageStorageManager {
                         )
                     )
                     .await()
-            }.onFailure { metaErr ->
-                Log.w(TAG, "Image uploaded ($storageProvider) but Firestore metadata index write failed: ${metaErr.message}")
+            } catch (metaErr: Exception) {
+                val cleanupError = runCatching {
+                    if (storageProvider == "cloudflare_r2") {
+                        CloudflareR2Client.deleteObject(
+                            CloudflareR2Client.BUCKET_ASSETS,
+                            storagePath,
+                            appId = normalizedAppId
+                        )
+                    } else {
+                        FirebaseSyncManager.storage.reference.child(storagePath).delete().await()
+                    }
+                }.exceptionOrNull()
+                val message = "Image uploaded but Firestore metadata write failed: ${metaErr.message ?: "unknown error"}"
+                if (cleanupError != null) {
+                    throw IOException("$message Cleanup also failed: ${cleanupError.message}", metaErr)
+                }
+                throw IOException(message, metaErr)
             }
 
             FirebaseSyncManager.bumpLiveContentVersion(
