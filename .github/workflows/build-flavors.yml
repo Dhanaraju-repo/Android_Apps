@@ -58,6 +58,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          ref: ${{ github.sha }}
 
       - name: Validate Registry and Select Apps
         id: prepare
@@ -91,6 +92,16 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          ref: ${{ github.sha }}
+
+      - name: Validate All Firebase Configurations
+        run: |
+          python3 .github/scripts/android_registry.py \
+            --registry docs/registry-audit/final_app_registry_264.csv \
+            --catalog app/src/main/assets/apps_config.json \
+            --firebase-root app/firebase-configs \
+            --projects firebase-projects.json \
+            --scope ALL_APPS
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
