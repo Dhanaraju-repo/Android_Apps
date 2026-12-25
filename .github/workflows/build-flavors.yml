@@ -67,7 +67,7 @@ jobs:
           SELECTED_APPS: ${{ inputs.SELECTED_APPS }}
         run: |
           python3 .github/scripts/android_registry.py \
-            --registry docs/registry-audit/final_app_registry_268.csv \
+            --registry docs/registry-audit/final_app_registry_264.csv \
             --catalog app/src/main/assets/apps_config.json \
             --firebase-root app/firebase-configs \
             --projects firebase-projects.json \
