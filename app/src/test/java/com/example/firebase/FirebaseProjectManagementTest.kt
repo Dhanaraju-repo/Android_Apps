@@ -23,7 +23,7 @@ class FirebaseProjectManagementTest {
     fun testAllAppMappingsUseProvidedSigningFingerprints() {
         val mappings = FirebaseProjectRepository.appMappingsFlow.value
         assertTrue("App mappings must not be empty", mappings.isNotEmpty())
-        assertEquals("All 270 app mappings must receive the signing fingerprints", 270, mappings.size)
+        assertEquals("All 264 app mappings must receive the signing fingerprints", 264, mappings.size)
 
         mappings.forEach { mapping ->
             assertEquals(

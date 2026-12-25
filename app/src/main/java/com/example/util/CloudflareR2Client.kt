@@ -589,7 +589,7 @@ object CloudflareR2Client {
             }
         }
 
-        val completed = completedParts.toMutableList()
+        val completed = if (resumeUploadId.isBlank()) mutableListOf() else completedParts.toMutableList()
         var totalUploaded = completed.sumOf { it.sizeBytes.toLong() }
         onResumeState(uploadId, completed.toList(), totalUploaded)
         try {
@@ -642,6 +642,7 @@ object CloudflareR2Client {
                                 .put(partBody)
                                 .header("Authorization", "Bearer $authToken")
                                 .header("X-App-Id", cleanAppId)
+                                .apply { if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId) }
                                 .build()
                         }
                     ) { res ->
@@ -689,6 +690,7 @@ object CloudflareR2Client {
                         .post(ProgressByteArrayRequestBody(completePayload.toByteArray(StandardCharsets.UTF_8), JSON_MEDIA_TYPE) { _, _ -> })
                         .header("Authorization", "Bearer $authToken")
                         .header("X-App-Id", cleanAppId)
+                        .apply { if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId) }
                         .build()
                 }
             ) { res ->

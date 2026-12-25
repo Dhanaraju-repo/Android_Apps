@@ -4,7 +4,7 @@ import com.example.model.AppTenantModel
 import com.example.model.AppStatus
 
 /**
- * Multi-Tenant Exam Applications Configuration (268 Unified Exam Catalog Entries)
+ * Multi-Tenant Exam Applications Configuration (264 Unified Exam Catalog Entries)
  * Each unified application consolidates both media (Mother Language + English) into a single app,
  * allowing candidates to seamlessly read and switch between languages within the same application.
  * Synchronized with app/src/main/assets/apps_config.json.
@@ -79,7 +79,7 @@ object ExamAppsData {
         return AppTenantModel(
             id = id,
             name = stdName,
-            shortName = stdName,
+            shortName = shortName.ifBlank { stdName },
             category = category,
             examName = stdName,
             description = "Unified bilingual syllabus MCQs, Mock Tests, Practice Arena & Study Material for $stdName ($stdMedium).",
@@ -143,7 +143,7 @@ object ExamAppsData {
         createApp("tamil-nadu-tntet", "TNTET", "TNTET", "TAMIL NADU", "TNTET", "Tamil + English", "ta", "com.independent.examapps.tamilnadu.tntet", "Tamil", listOf("Tamil", "English"), listOf("ta", "en"), listOf("tamil-nadu-tntet-en", "tamil-nadu-tntet-ta")),
         createApp("tamil-nadu-tn-trb", "TN TRB", "TN TRB", "TAMIL NADU", "TN TRB", "Tamil + English", "ta", "com.independent.examapps.tamilnadu.tntrb", "Tamil", listOf("Tamil", "English"), listOf("ta", "en"), listOf("tamil-nadu-tn-trb-en", "tamil-nadu-tn-trb-ta")),
         createApp("tamil-nadu-tnpsc-group-1", "TNPSC Group 1", "TNPSC Group 1", "TAMIL NADU", "TNPSC Group 1", "Tamil + English", "ta", "com.independent.examapps.tamilnadu.tnpscgroup1", "Tamil", listOf("Tamil", "English"), listOf("ta", "en"), listOf("tamil-nadu-tnpsc-group-1-en", "tamil-nadu-tnpsc-group-1-ta")),
-        createApp("tamil-nadu-tnpsc-group-2", "TNPSC Group II & IIA – Combined Civil Services Examination", "TNPSC Group II & IIA", "TAMIL NADU", "TNPSC Group II & IIA", "Tamil + English", "ta", "com.independent.examapps.tamilnadu.tnpscgroup2", "Tamil", listOf("Tamil", "English"), listOf("ta", "en"), listOf("tamil-nadu-tnpsc-group-2-en", "tamil-nadu-tnpsc-group-2-ta", "tamil-nadu-tnpsc-group-2a-en", "tamil-nadu-tnpsc-group-2a-ta")),
+        createApp("tamil-nadu-tnpsc-group-2", "TNPSC Group II & IIA – Combined Civil Services Examination", "TNPSC Group II & IIA", "TAMIL NADU", "TNPSC Group II & IIA", "Tamil + English", "ta", "com.independent.examapps.tamilnadu.tnpscgroup2", "Tamil", listOf("Tamil", "English"), listOf("ta", "en"), listOf("tamil-nadu-tnpsc-group-2-en", "tamil-nadu-tnpsc-group-2-ta", "tamil-nadu-tnpsc-group-2a", "tamil-nadu-tnpsc-group-2a-en", "tamil-nadu-tnpsc-group-2a-ta")),
         createApp("tamil-nadu-tnpsc-group-4", "TNPSC Group 4", "TNPSC Group 4", "TAMIL NADU", "TNPSC Group 4", "Tamil + English", "ta", "com.independent.examapps.tamilnadu.tnpscgroup4", "Tamil", listOf("Tamil", "English"), listOf("ta", "en"), listOf("tamil-nadu-tnpsc-group-4-en", "tamil-nadu-tnpsc-group-4-ta")),
         createApp("tamil-nadu-tnusrb-police-constable", "TNUSRB Police Constable", "TNUSRB Police Constable", "TAMIL NADU", "TNUSRB Police Constable", "Tamil + English", "ta", "com.independent.examapps.tamilnadu.tnusrbpoliceconstable", "Tamil", listOf("Tamil", "English"), listOf("ta", "en"), listOf("tamil-nadu-tnusrb-police-constable-en", "tamil-nadu-tnusrb-police-constable-ta")),
         createApp("tamil-nadu-tnusrb-police-si", "TNUSRB Police SI", "TNUSRB Police SI", "TAMIL NADU", "TNUSRB Police SI", "Tamil + English", "ta", "com.independent.examapps.tamilnadu.tnusrbpolicesi", "Tamil", listOf("Tamil", "English"), listOf("ta", "en"), listOf("tamil-nadu-tnusrb-police-si-en", "tamil-nadu-tnusrb-police-si-ta")),
@@ -201,8 +201,7 @@ object ExamAppsData {
         createApp("uttar-pradesh-up-police-si", "UP Police SI", "UP Police SI", "UTTAR PRADESH", "UP Police SI", "Hindi + English", "hi", "com.independent.examapps.uttarpradesh.uppolicesi", "Hindi", listOf("Hindi", "English"), listOf("hi", "en"), listOf("uttar-pradesh-up-police-si-en", "uttar-pradesh-up-police-si-hi")),
         createApp("uttar-pradesh-up-forest-guard", "UP Forest Guard", "UP Forest Guard", "UTTAR PRADESH", "UP Forest Guard", "Hindi + English", "hi", "com.independent.examapps.uttarpradesh.upforestguard", "Hindi", listOf("Hindi", "English"), listOf("hi", "en"), listOf("uttar-pradesh-up-forest-guard-en", "uttar-pradesh-up-forest-guard-hi")),
         createApp("bihar-stet", "STET", "STET", "BIHAR", "STET", "Hindi + English", "hi", "com.independent.examapps.bihar.stet", "Hindi", listOf("Hindi", "English"), listOf("hi", "en"), listOf("bihar-stet-en", "bihar-stet-hi")),
-        createApp("bihar-bpsc-teacher-recruitment", "BPSC Teacher Recruitment", "BPSC Teacher Recruitment", "BIHAR", "BPSC Teacher Recruitment", "Hindi + English", "hi", "com.independent.examapps.bihar.bpscteacherrecruitment", "Hindi", listOf("Hindi", "English"), listOf("hi", "en"), listOf("bihar-bpsc-teacher-recruitment-en", "bihar-bpsc-teacher-recruitment-hi")),
-        createApp("bihar-bpsc-tre", "BPSC TRE", "BPSC TRE", "BIHAR", "BPSC TRE", "Hindi + English", "hi", "com.independent.examapps.bihar.bpsctre", "Hindi", listOf("Hindi", "English"), listOf("hi", "en"), listOf("bihar-bpsc-tre-en", "bihar-bpsc-tre-hi")),
+        createApp("bihar-bpsc-tre", "BPSC TRE (Teacher Recruitment)", "BPSC TRE", "BIHAR", "BPSC TRE (Teacher Recruitment)", "Hindi + English", "hi", "com.independent.examapps.bihar.bpsctre", "Hindi", listOf("Hindi", "English"), listOf("hi", "en"), listOf("bihar-bpsc-tre-en", "bihar-bpsc-tre-hi", "bihar-bpsc-teacher-recruitment", "bihar-bpsc-teacher-recruitment-en", "bihar-bpsc-teacher-recruitment-hi")),
         createApp("bihar-bpsc-cce", "BPSC CCE", "BPSC CCE", "BIHAR", "BPSC CCE", "Hindi + English", "hi", "com.independent.examapps.bihar.bpsccce", "Hindi", listOf("Hindi", "English"), listOf("hi", "en"), listOf("bihar-bpsc-cce-en", "bihar-bpsc-cce-hi")),
         createApp("bihar-bssc-cgl", "BSSC CGL", "BSSC CGL", "BIHAR", "BSSC CGL", "Hindi + English", "hi", "com.independent.examapps.bihar.bssccgl", "Hindi", listOf("Hindi", "English"), listOf("hi", "en"), listOf("bihar-bssc-cgl-en", "bihar-bssc-cgl-hi")),
         createApp("bihar-bssc-inter-level", "BSSC Inter Level", "BSSC Inter Level", "BIHAR", "BSSC Inter Level", "Hindi + English", "hi", "com.independent.examapps.bihar.bsscinterlevel", "Hindi", listOf("Hindi", "English"), listOf("hi", "en"), listOf("bihar-bssc-inter-level-en", "bihar-bssc-inter-level-hi")),
@@ -212,13 +211,10 @@ object ExamAppsData {
         createApp("odisha-otet", "OTET", "OTET", "ODISHA", "OTET", "Odia + English", "or", "com.independent.examapps.odisha.otet", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-otet-en", "odisha-otet-or")),
         createApp("odisha-osstet", "OSSTET", "OSSTET", "ODISHA", "OSSTET", "Odia + English", "or", "com.independent.examapps.odisha.osstet", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-osstet-en", "odisha-osstet-or")),
         createApp("odisha-odisha-teacher-recruitment", "Odisha Teacher Recruitment", "Odisha Teacher Recruitment", "ODISHA", "Odisha Teacher Recruitment", "Odia + English", "or", "com.independent.examapps.odisha.odishateacherrecruitment", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-odisha-teacher-recruitment-en", "odisha-odisha-teacher-recruitment-or")),
-        createApp("odisha-opsc-oas", "OPSC OAS", "OPSC OAS", "ODISHA", "OPSC OAS", "Odia + English", "or", "com.independent.examapps.odisha.opscoas", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-opsc-oas-en", "odisha-opsc-oas-or")),
-        createApp("odisha-opsc-group-b", "OPSC Group B", "OPSC Group B", "ODISHA", "OPSC Group B", "Odia + English", "or", "com.independent.examapps.odisha.opscgroupb", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-opsc-group-b-en", "odisha-opsc-group-b-or")),
+        createApp("odisha-opsc-ocs", "Odisha OPSC OCS", "OPSC OCS", "ODISHA", "Odisha OPSC OCS", "Odia + English", "or", "com.independent.examapps.odisha.opscoas", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-opsc-oas", "odisha-opsc-oas-en", "odisha-opsc-oas-or", "odisha-opsc-group-b", "odisha-opsc-group-b-en", "odisha-opsc-group-b-or", "odisha-opsc-ocs-en", "odisha-opsc-ocs-or")),
         createApp("odisha-ossc-cgl", "OSSC CGL", "OSSC CGL", "ODISHA", "OSSC CGL", "Odia + English", "or", "com.independent.examapps.odisha.ossccgl", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-ossc-cgl-en", "odisha-ossc-cgl-or")),
         createApp("odisha-ossc-chsl", "OSSC CHSL", "OSSC CHSL", "ODISHA", "OSSC CHSL", "Odia + English", "or", "com.independent.examapps.odisha.osscchsl", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-ossc-chsl-en", "odisha-ossc-chsl-or")),
-        createApp("odisha-osssc-ri", "OSSSC RI", "OSSSC RI", "ODISHA", "OSSSC RI", "Odia + English", "or", "com.independent.examapps.odisha.ossscri", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-osssc-ri-en", "odisha-osssc-ri-or")),
-        createApp("odisha-osssc-ari", "OSSSC ARI", "OSSSC ARI", "ODISHA", "OSSSC ARI", "Odia + English", "or", "com.independent.examapps.odisha.ossscari", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-osssc-ari-en", "odisha-osssc-ari-or")),
-        createApp("odisha-osssc-amin", "OSSSC Amin", "OSSSC Amin", "ODISHA", "OSSSC Amin", "Odia + English", "or", "com.independent.examapps.odisha.ossscamin", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-osssc-amin-en", "odisha-osssc-amin-or")),
+        createApp("odisha-os-osssc-cre-ri-ari-amin", "Odisha OSSSC CRE (RI, ARI & Amin)", "OSSSC CRE (RI, ARI & Amin)", "ODISHA", "Odisha OSSSC CRE (RI, ARI & Amin)", "Odia + English", "or", "com.independent.examapps.odisha.ossscri", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-osssc-ri", "odisha-osssc-ri-en", "odisha-osssc-ri-or", "odisha-osssc-ari", "odisha-osssc-ari-en", "odisha-osssc-ari-or", "odisha-osssc-amin", "odisha-osssc-amin-en", "odisha-osssc-amin-or", "odisha-os-osssc-cre-ri-ari-amin-en", "odisha-os-osssc-cre-ri-ari-amin-or")),
         createApp("odisha-odisha-police-constable", "Odisha Police Constable", "Odisha Police Constable", "ODISHA", "Odisha Police Constable", "Odia + English", "or", "com.independent.examapps.odisha.odishapoliceconstable", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-odisha-police-constable-en", "odisha-odisha-police-constable-or")),
         createApp("odisha-odisha-police-si", "Odisha Police SI", "Odisha Police SI", "ODISHA", "Odisha Police SI", "Odia + English", "or", "com.independent.examapps.odisha.odishapolicesi", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-odisha-police-si-en", "odisha-odisha-police-si-or")),
         createApp("odisha-odisha-forest-guard", "Odisha Forest Guard", "Odisha Forest Guard", "ODISHA", "Odisha Forest Guard", "Odia + English", "or", "com.independent.examapps.odisha.odishaforestguard", "Odia", listOf("Odia", "English"), listOf("or", "en"), listOf("odisha-odisha-forest-guard-en", "odisha-odisha-forest-guard-or")),
@@ -375,4 +371,69 @@ object ExamAppsData {
         createApp("central-other-central-delhi-police-head-constable", "Delhi Police Head Constable", "Delhi Police Head Constable", "CENTRAL (OTHER CENTRAL)", "Delhi Police Head Constable", "Hindi + English", "hi", "com.independent.examapps.centralothercentral.delhipoliceheadconstable", "Hindi", listOf("Hindi", "English"), listOf("hi", "en"), listOf("central-other-central-delhi-police-head-constable-en", "central-other-central-delhi-police-head-constable-hi")),
         createApp("central-other-central-cbi-sub-inspector", "CBI Sub Inspector", "CBI Sub Inspector", "CENTRAL (OTHER CENTRAL)", "CBI Sub Inspector", "Hindi + English", "hi", "com.independent.examapps.centralothercentral.cbisubinspector", "Hindi", listOf("Hindi", "English"), listOf("hi", "en"), listOf("central-other-central-cbi-sub-inspector-en", "central-other-central-cbi-sub-inspector-hi"))
     )
+
+    /**
+     * Separate recruitment category sections preserved inside consolidated apps so syllabus,
+     * subjects, units, topics, practice questions, and exam-specific sections remain distinct.
+     */
+    data class MergedRecruitmentCategory(
+        val sectionId: String,
+        val displayName: String,
+        val legacySourceAppId: String,
+        val description: String
+    )
+
+    val mergedRecruitmentCategories: Map<String, List<MergedRecruitmentCategory>> = mapOf(
+        "odisha-opsc-ocs" to listOf(
+            MergedRecruitmentCategory(
+                sectionId = "opsc-oas",
+                displayName = "OPSC OAS",
+                legacySourceAppId = "odisha-opsc-oas",
+                description = "Odisha Administrative Service (OAS) syllabus, subjects, units, topics, and practice sets."
+            ),
+            MergedRecruitmentCategory(
+                sectionId = "opsc-group-b",
+                displayName = "OPSC Group B",
+                legacySourceAppId = "odisha-opsc-group-b",
+                description = "OPSC Group B service-specific syllabus, subjects, units, topics, and practice sets."
+            )
+        ),
+        "odisha-os-osssc-cre-ri-ari-amin" to listOf(
+            MergedRecruitmentCategory(
+                sectionId = "osssc-ri",
+                displayName = "OSSSC RI",
+                legacySourceAppId = "odisha-osssc-ri",
+                description = "Revenue Inspector (RI) syllabus, subjects, units, topics, and practice questions."
+            ),
+            MergedRecruitmentCategory(
+                sectionId = "osssc-ari",
+                displayName = "OSSSC ARI",
+                legacySourceAppId = "odisha-osssc-ari",
+                description = "Assistant Revenue Inspector (ARI) syllabus, subjects, units, topics, and practice questions."
+            ),
+            MergedRecruitmentCategory(
+                sectionId = "osssc-amin",
+                displayName = "OSSSC Amin",
+                legacySourceAppId = "odisha-osssc-amin",
+                description = "Amin syllabus, subjects, units, topics, and practice questions."
+            )
+        ),
+        "bihar-bpsc-tre" to listOf(
+            MergedRecruitmentCategory(
+                sectionId = "bpsc-tre",
+                displayName = "BPSC TRE",
+                legacySourceAppId = "bihar-bpsc-tre",
+                description = "Bihar Public Service Commission TRE syllabus, subjects, units, topics, and practice sets."
+            ),
+            MergedRecruitmentCategory(
+                sectionId = "bpsc-teacher-recruitment",
+                displayName = "BPSC Teacher Recruitment",
+                legacySourceAppId = "bihar-bpsc-teacher-recruitment",
+                description = "Legacy BPSC Teacher Recruitment syllabus, subjects, units, topics, and practice sets."
+            )
+        )
+    )
+
+    fun getRecruitmentCategoriesForApp(appId: String): List<MergedRecruitmentCategory> =
+        mergedRecruitmentCategories[appId.trim().lowercase()].orEmpty()
 }

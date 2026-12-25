@@ -55,7 +55,7 @@ object TenantAuthManager {
     val activeBindingFlow: StateFlow<TenantAuthBinding> = _activeBindingFlow.asStateFlow()
 
     /**
-     * Loads the 270-tenant static auth mapping JSON from assets/tenant_auth_mapping.json.
+     * Loads the 264-tenant static auth mapping JSON from assets/tenant_auth_mapping.json.
      * Safe to invoke multiple times and from background/unit test threads.
      */
     fun ensureInitialized(context: Context?) {
@@ -202,6 +202,39 @@ object TenantAuthManager {
                 "andhra-pradesh-appsc-group-1"
             candidate == "ap-tet" || candidate == "andhra-pradesh-ap-tet-en" || candidate == "andhra-pradesh-ap-tet-te" ->
                 "andhra-pradesh-ap-tet"
+            candidate.equals("bihar-bpsc-teacher-recruitment", ignoreCase = true) ||
+                candidate.equals("bihar-bpsc-teacher-recruitment-en", ignoreCase = true) ||
+                candidate.equals("bihar-bpsc-teacher-recruitment-hi", ignoreCase = true) ||
+                candidate.equals("bihar-bpsc-tre-en", ignoreCase = true) ||
+                candidate.equals("bihar-bpsc-tre-hi", ignoreCase = true) ->
+                "bihar-bpsc-tre"
+            candidate.equals("odisha-opsc-oas", ignoreCase = true) ||
+                candidate.equals("odisha-opsc-oas-en", ignoreCase = true) ||
+                candidate.equals("odisha-opsc-oas-or", ignoreCase = true) ||
+                candidate.equals("odisha-opsc-group-b", ignoreCase = true) ||
+                candidate.equals("odisha-opsc-group-b-en", ignoreCase = true) ||
+                candidate.equals("odisha-opsc-group-b-or", ignoreCase = true) ||
+                candidate.equals("odisha-opsc-ocs-en", ignoreCase = true) ||
+                candidate.equals("odisha-opsc-ocs-or", ignoreCase = true) ->
+                "odisha-opsc-ocs"
+            candidate.equals("odisha-osssc-ri", ignoreCase = true) ||
+                candidate.equals("odisha-osssc-ri-en", ignoreCase = true) ||
+                candidate.equals("odisha-osssc-ri-or", ignoreCase = true) ||
+                candidate.equals("odisha-osssc-ari", ignoreCase = true) ||
+                candidate.equals("odisha-osssc-ari-en", ignoreCase = true) ||
+                candidate.equals("odisha-osssc-ari-or", ignoreCase = true) ||
+                candidate.equals("odisha-osssc-amin", ignoreCase = true) ||
+                candidate.equals("odisha-osssc-amin-en", ignoreCase = true) ||
+                candidate.equals("odisha-osssc-amin-or", ignoreCase = true) ||
+                candidate.equals("odisha-os-osssc-cre-ri-ari-amin-en", ignoreCase = true) ||
+                candidate.equals("odisha-os-osssc-cre-ri-ari-amin-or", ignoreCase = true) ->
+                "odisha-os-osssc-cre-ri-ari-amin"
+            candidate.equals("tamil-nadu-tnpsc-group-2a", ignoreCase = true) ||
+                candidate.equals("tamil-nadu-tnpsc-group-2a-en", ignoreCase = true) ||
+                candidate.equals("tamil-nadu-tnpsc-group-2a-ta", ignoreCase = true) ||
+                candidate.equals("tamil-nadu-tnpsc-group-2-en", ignoreCase = true) ||
+                candidate.equals("tamil-nadu-tnpsc-group-2-ta", ignoreCase = true) ->
+                "tamil-nadu-tnpsc-group-2"
             else -> {
                 val stripped = candidate
                     .removeSuffix("-en").removeSuffix("-te").removeSuffix("-hi")

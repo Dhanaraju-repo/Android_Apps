@@ -1,7 +1,7 @@
 package com.example.model
 
 /**
- * Core tenant identification and runtime context for the 270 multi-app platform.
+ * Core tenant identification and runtime context for the 264 multi-app platform.
  */
 data class TenantContext(
     val appId: String,
@@ -23,7 +23,7 @@ data class TenantContext(
 }
 
 /**
- * Standardized feature flags across all 270 tenant applications.
+ * Standardized feature flags across all 264 tenant applications.
  * Can be dynamically toggled per app from the Central Admin Panel or remote configuration.
  */
 enum class TenantFeatureFlag(val key: String, val displayName: String, val defaultEnabled: Boolean) {

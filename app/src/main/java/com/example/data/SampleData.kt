@@ -5621,9 +5621,11 @@ object SampleData {
                         val appId = map["id"]?.toString() ?: ""
                         val rawMedium = map["medium"]?.toString() ?: "Telugu + English"
                         val rawName = map["name"]?.toString() ?: ""
+                        val rawShortName = map["shortName"]?.toString()?.takeIf { it.isNotBlank() }
                         val langCode = map["languageCode"]?.toString() ?: "te"
                         val cleanMedium = com.example.util.MediumStandardizer.standardizeLanguageName(rawMedium)
                         val cleanName = com.example.util.MediumStandardizer.standardizeAppName(rawName, cleanMedium, langCode)
+                        val cleanShortName = rawShortName ?: cleanName
                         val resolvedBinding = com.example.util.TenantAuthManager.resolveBindingForAppId(appId)
                         val authTenantId = map["firebaseAuthTenantId"]?.toString()?.takeIf { it.isNotBlank() }
                             ?: resolvedBinding.firebaseAuthTenantId
@@ -5644,7 +5646,7 @@ object SampleData {
                             baseModel.copy(
                                 id = appId,
                                 name = cleanName,
-                                shortName = cleanName,
+                                shortName = cleanShortName,
                                 packageName = pkg.ifBlank { baseModel.packageName },
                                 category = category.ifBlank { baseModel.category },
                                 examName = cleanName,
@@ -5663,7 +5665,7 @@ object SampleData {
                             AppTenantModel(
                                 id = appId,
                                 name = cleanName,
-                                shortName = cleanName,
+                                shortName = cleanShortName,
                                 packageName = pkg,
                                 category = category,
                                 examName = cleanName,

@@ -41,15 +41,15 @@ class TenantAuthIsolationTest {
     }
 
     @Test
-    fun `apps_config and tenant_auth_mapping have 270 unified exam entries with 1-to-1 unique firebaseAuthTenantIds`() {
+    fun `apps_config and tenant_auth_mapping have 264 unified exam entries with 1-to-1 unique firebaseAuthTenantIds`() {
         val appsJson = context.assets.open("apps_config.json").bufferedReader().use { it.readText() }
         val mappingJson = context.assets.open("tenant_auth_mapping.json").bufferedReader().use { it.readText() }
 
         val appsArray = JsonParser.parseString(appsJson).asJsonArray
         val mappingArray = JsonParser.parseString(mappingJson).asJsonArray
 
-        assertEquals("Expected 270 unified exam apps in apps_config.json", 270, appsArray.size())
-        assertEquals("Expected 270 unified exam mappings in tenant_auth_mapping.json", 270, mappingArray.size())
+        assertEquals("Expected 264 unified exam apps in apps_config.json", 264, appsArray.size())
+        assertEquals("Expected 264 unified exam mappings in tenant_auth_mapping.json", 264, mappingArray.size())
 
         val appIds = mutableSetOf<String>()
         val packageNames = mutableSetOf<String>()
@@ -80,10 +80,20 @@ class TenantAuthIsolationTest {
             mappingByAppId[internalId] = fbTenantId
         }
 
+        val expectedProjectCounts = mapOf(
+            "android-apps-001" to 30,
+            "android-apps-002" to 29,
+            "android-apps-003" to 30,
+            "android-apps-004" to 25,
+            "android-apps-005" to 30,
+            "android-apps-006" to 30,
+            "android-apps-007" to 30,
+            "android-apps-008" to 30,
+            "android-apps-009" to 30
+        )
         assertEquals("Expected exactly 9 Firebase projects", 9, projectCounts.size)
-        for (idx in 1..9) {
-            val expectedProject = "android-apps-00$idx"
-            assertEquals("Expected exactly 30 apps in $expectedProject", 30, projectCounts[expectedProject])
+        expectedProjectCounts.forEach { (expectedProject, expectedCount) ->
+            assertEquals("Expected exactly $expectedCount apps in $expectedProject", expectedCount, projectCounts[expectedProject])
         }
 
         for (elem in appsArray) {
@@ -96,7 +106,9 @@ class TenantAuthIsolationTest {
 
         val distribution = TenantAuthManager.getProjectDistributionSummary()
         assertEquals(9, distribution.size)
-        assertTrue(distribution.values.all { it == 30 })
+        expectedProjectCounts.forEach { (proj, expectedCount) ->
+            assertEquals(expectedCount, distribution[proj])
+        }
 
         val tenantProjectBinding = TenantAuthManager.resolveBindingForAppId("telangana-tg-dsc")
         assertEquals("android-apps-001", tenantProjectBinding.firebaseProjectId)
@@ -599,7 +611,7 @@ class TenantAuthIsolationTest {
     @Test
     fun `one central uid validates across every exam app without a per-app auth tenant`() {
         val bindings = TenantAuthManager.getAllBindings()
-        assertEquals("Expected all 270 exam app mappings", 270, bindings.size)
+        assertEquals("Expected all 264 exam app mappings", 264, bindings.size)
 
         bindings.forEach { binding ->
             val centralValid = TenantAuthManager.verifyTenantValues(
@@ -614,5 +626,40 @@ class TenantAuthIsolationTest {
                 centralValid is TenantAuthValidationResult.Valid
             )
         }
+    }
+
+    @Test
+    fun `merged apps preserve verified Firebase tenant IDs and safe legacy redirects`() {
+        val opsc = TenantAuthManager.resolveBindingForAppId("odisha-opsc-ocs")
+        assertEquals("odisha-opsc-ocs", opsc.internalAppTenantId)
+        assertEquals("tn-odisha-opsc-oas", opsc.firebaseAuthTenantId)
+        assertEquals("com.independent.examapps.odisha.opscoas", opsc.packageName)
+        assertEquals("odisha-opsc-ocs", TenantAuthManager.normalizeInternalAppId("odisha-opsc-oas"))
+        assertEquals("odisha-opsc-ocs", TenantAuthManager.normalizeInternalAppId("odisha-opsc-group-b"))
+        assertEquals("odisha-opsc-ocs", TenantAuthManager.normalizeInternalAppId("odisha-opsc-group-b-or"))
+
+        val osssc = TenantAuthManager.resolveBindingForAppId("odisha-os-osssc-cre-ri-ari-amin")
+        assertEquals("odisha-os-osssc-cre-ri-ari-amin", osssc.internalAppTenantId)
+        assertEquals("tn-odisha-osssc-ri", osssc.firebaseAuthTenantId)
+        assertEquals("com.independent.examapps.odisha.ossscri", osssc.packageName)
+        assertEquals("odisha-os-osssc-cre-ri-ari-amin", TenantAuthManager.normalizeInternalAppId("odisha-osssc-ri"))
+        assertEquals("odisha-os-osssc-cre-ri-ari-amin", TenantAuthManager.normalizeInternalAppId("odisha-osssc-ari"))
+        assertEquals("odisha-os-osssc-cre-ri-ari-amin", TenantAuthManager.normalizeInternalAppId("odisha-osssc-amin"))
+        assertEquals("odisha-os-osssc-cre-ri-ari-amin", TenantAuthManager.normalizeInternalAppId("odisha-osssc-amin-en"))
+
+        val bpsc = TenantAuthManager.resolveBindingForAppId("bihar-bpsc-tre")
+        assertEquals("bihar-bpsc-tre", bpsc.internalAppTenantId)
+        assertEquals("tn-bihar-bpsc-tre", bpsc.firebaseAuthTenantId)
+        assertEquals("BPSC TRE (Teacher Recruitment)", bpsc.appName)
+        assertEquals("BPSC TRE", bpsc.shortName)
+        assertEquals("bihar-bpsc-tre", TenantAuthManager.normalizeInternalAppId("bihar-bpsc-teacher-recruitment"))
+        assertEquals("bihar-bpsc-tre", TenantAuthManager.normalizeInternalAppId("bihar-bpsc-teacher-recruitment-hi"))
+
+        assertEquals("tamil-nadu-tnpsc-group-2", TenantAuthManager.normalizeInternalAppId("tamil-nadu-tnpsc-group-2a"))
+        assertEquals("tamil-nadu-tnpsc-group-2", TenantAuthManager.normalizeInternalAppId("tamil-nadu-tnpsc-group-2a-ta"))
+
+        // Retired bihar-btet must NOT be silently redirected to bihar-stet
+        assertEquals("bihar-btet", TenantAuthManager.normalizeInternalAppId("bihar-btet"))
+        assertFalse(TenantAuthManager.resolveBindingForAppId("bihar-btet").isTenantAuthEnabled)
     }
 }

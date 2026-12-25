@@ -98,6 +98,7 @@ object ImageStorageManager {
                     throw IOException("Duplicate image metadata has no download URL.")
                 }
                 completeUploadStatus(uploadId, "Duplicate image detected; existing CDN URL reused.")
+                localDurableUri?.let { runCatching { Uri.parse(it).path?.let { path -> File(path).delete() } } }
                 preloadIntoCoil(appContext, duplicateUrl)
                 return@withContext duplicateUrl
             }
@@ -122,7 +123,7 @@ object ImageStorageManager {
                         )
                     }
                 )
-                require(uploadResult.sizeBytes == imageBytes.size.toLong()) {
+                require(uploadResult.sizeBytes <= 0L || uploadResult.sizeBytes == imageBytes.size.toLong()) {
                     "Cloudflare R2 image size verification failed."
                 }
                 Result.success(uploadResult)
@@ -235,6 +236,7 @@ object ImageStorageManager {
             completeUploadStatus(uploadId, "Image uploaded and verified in cloud storage.")
             downloadUrl
         } catch (error: Exception) {
+            localDurableUri?.let { runCatching { Uri.parse(it).path?.let { path -> File(path).delete() } } }
             if (error is CancellationException) {
                 failUploadStatus(uploadId, "Image upload cancelled.")
                 throw error

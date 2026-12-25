@@ -98,6 +98,8 @@ fun AdminCaExternalArticlesSection() {
     var publicationYear by remember { mutableStateOf("2026") }
     var publishedDate by remember { mutableStateOf(CurrentAffairsDepartmentEngine.currentDateStr()) }
     var status by remember { mutableStateOf("PUBLISHED") }
+    var importedSourceContentHash by remember { mutableStateOf("") }
+    var importedFetchedAt by remember { mutableLongStateOf(0L) }
 
     var isUploadingThumb by remember { mutableStateOf(false) }
     var uploadProgress by remember { mutableFloatStateOf(0f) }
@@ -177,6 +179,8 @@ fun AdminCaExternalArticlesSection() {
         publicationYear = "2026"
         publishedDate = CurrentAffairsDepartmentEngine.currentDateStr()
         status = "PUBLISHED"
+        importedSourceContentHash = ""
+        importedFetchedAt = 0L
         formError = null
     }
 
@@ -333,6 +337,10 @@ fun AdminCaExternalArticlesSection() {
                         if (importedPubDate.isNotBlank()) publishedDate = importedPubDate
                         if (importedSource.isNotBlank()) sourceWebsiteName = importedSource
                         formError = null
+                    },
+                    onApplyImportMetadata = { fetchedAt, contentHash ->
+                        importedFetchedAt = fetchedAt
+                        importedSourceContentHash = contentHash
                     }
                 )
 
@@ -693,8 +701,8 @@ fun AdminCaExternalArticlesSection() {
                                 articleImages = inlineImageItems.map { it.url }.ifEmpty { existingArticle?.articleImages.orEmpty() }.distinct(),
                                 translationHidden = existingArticle?.translationHidden ?: false,
                                 hiddenAppIdsForTranslation = existingArticle?.hiddenAppIdsForTranslation.orEmpty(),
-                                sourceContentHash = existingArticle?.sourceContentHash.orEmpty(),
-                                fetchedAt = existingArticle?.fetchedAt ?: 0L,
+                                sourceContentHash = importedSourceContentHash.ifBlank { existingArticle?.sourceContentHash.orEmpty() },
+                                fetchedAt = if (importedFetchedAt > 0L) importedFetchedAt else (existingArticle?.fetchedAt ?: 0L),
                                 publishedTranslationsAt = existingArticle?.publishedTranslationsAt.orEmpty()
                             ).copy(
                                 authorName = authorName.trim(),
@@ -1246,6 +1254,8 @@ fun AdminCaExternalArticlesSection() {
                                         publicationYear = art.year.ifBlank { "2026" }
                                         publishedDate = art.publishedDate
                                         status = if (art.status.equals("DRAFT", ignoreCase = true)) "DRAFT" else "PUBLISHED"
+                                        importedSourceContentHash = art.sourceContentHash
+                                        importedFetchedAt = art.fetchedAt
                                         formError = null
                                     }, modifier = Modifier.testTag("admin_ext_edit_${art.id}")) { Text("Edit", fontSize = 11.5.sp) }
 

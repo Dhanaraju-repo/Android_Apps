@@ -64,7 +64,7 @@ data class FirebaseProjectConfig(
 }
 
 /**
- * Secure App-to-Firebase mapping record for each of the 270 Learning Academy Android applications.
+ * Secure App-to-Firebase mapping record for each of the 264 Learning Academy Android applications.
  */
 data class AppFirebaseMapping(
     val appId: String = "",

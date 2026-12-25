@@ -291,7 +291,7 @@ fun PlansTabContent(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // App-Scope Resolver Bar (Inspect exact plans served to any of the 270 apps)
+        // App-Scope Resolver Bar (Inspect exact plans served to any of the 264 apps)
         Box(modifier = Modifier.fillMaxWidth()) {
             val scopeAppName = if (selectedScopeAppId == "ALL") {
                 "All Catalog Plans (${activePlans.size})"
@@ -2553,7 +2553,7 @@ private fun AdminGrantSubscriptionDialog(
 
                 HorizontalDivider(color = Color(0xFFE2E8F0))
 
-                // 1. Target Exam App Selector (all 270 apps)
+                // 1. Target Exam App Selector (all 264 apps)
                 Text("1. Target Exam Application", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = Color(0xFF1E293B))
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
@@ -2585,7 +2585,7 @@ private fun AdminGrantSubscriptionDialog(
                             OutlinedTextField(
                                 value = appSearchQuery,
                                 onValueChange = { appSearchQuery = it },
-                                placeholder = { Text("Search 268 apps...", fontSize = 11.sp) },
+                                placeholder = { Text("Search 264 apps...", fontSize = 11.sp) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )

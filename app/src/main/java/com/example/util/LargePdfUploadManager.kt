@@ -1092,9 +1092,24 @@ object LargePdfUploadManager {
                     } else {
                         ex.localizedMessage ?: ex.message ?: "Cloudflare R2 PDF upload failed."
                     }
+                    val errText = ex.message.orEmpty()
+                    val isStaleMultipartSession = !currentSession.uploadSessionUri.isNullOrBlank() && (
+                        errText.contains("NoSuchUpload", ignoreCase = true) ||
+                            errText.contains("uploadId", ignoreCase = true) ||
+                            errText.contains("multipart", ignoreCase = true) ||
+                            errText.contains("HTTP 404", ignoreCase = true) ||
+                            errText.contains("not found", ignoreCase = true)
+                        )
                     val updatedSession = currentSession.copy(
                         status = nextStatus,
-                        errorMessage = message,
+                        errorMessage = if (isStaleMultipartSession) {
+                            "$message Tap Retry to restart the upload cleanly."
+                        } else {
+                            message
+                        },
+                        uploadSessionUri = if (isStaleMultipartSession) null else currentSession.uploadSessionUri,
+                        completedMultipartParts = if (isStaleMultipartSession) emptyList() else currentSession.completedMultipartParts,
+                        bytesTransferred = if (isStaleMultipartSession) 0L else currentSession.bytesTransferred,
                         isBucketMissing = false,
                         updatedAt = System.currentTimeMillis()
                     )
@@ -1374,11 +1389,19 @@ object LargePdfUploadManager {
                 }
                 return@launch
             }
+            val hasValidMultipartResume = !session.uploadSessionUri.isNullOrBlank() &&
+                session.completedMultipartParts.isNotEmpty()
+            val resumedBytes = if (hasValidMultipartResume) {
+                session.completedMultipartParts.sumOf { it.sizeBytes.toLong() }
+            } else {
+                0L
+            }
             startPrivatePdfUpload(
                 appContext,
                 session.copy(
-                    bytesTransferred = 0L,
-                    uploadSessionUri = null,
+                    bytesTransferred = resumedBytes,
+                    uploadSessionUri = if (hasValidMultipartResume) session.uploadSessionUri else null,
+                    completedMultipartParts = if (hasValidMultipartResume) session.completedMultipartParts else emptyList(),
                     status = PdfUploadStatus.UPLOADING,
                     errorMessage = null,
                     updatedAt = System.currentTimeMillis()

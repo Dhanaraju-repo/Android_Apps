@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 
-EXPECTED_APP_COUNT = 268
+EXPECTED_APP_COUNT = 264
 EXPECTED_FIREBASE_PROJECT_COUNT = 9
 
 

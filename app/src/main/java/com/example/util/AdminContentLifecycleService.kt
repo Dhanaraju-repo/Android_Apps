@@ -800,7 +800,11 @@ object AdminContentLifecycleService {
             }
 
             val deletedFromR2 = runCatching {
-                CloudflareR2Client.deleteObject(CloudflareR2Client.BUCKET_CONTENT, validatedPath)
+                CloudflareR2Client.deleteObject(
+                    CloudflareR2Client.BUCKET_CONTENT,
+                    validatedPath,
+                    appId = cleanAppId
+                )
             }.getOrDefault(false)
             if (deletedFromR2) return@withContext
 
@@ -966,9 +970,7 @@ object AdminContentLifecycleService {
         tenantId: String,
         storagePath: String
     ): JsonInspectionResult {
-        val r2Meta = runCatching {
-            CloudflareR2Client.getObjectMeta(CloudflareR2Client.BUCKET_CONTENT, storagePath)
-        }.getOrNull()
+        val r2Meta = CloudflareR2Client.getObjectMeta(CloudflareR2Client.BUCKET_CONTENT, storagePath)
 
         if (r2Meta != null) {
             val sizeBytes = r2Meta.sizeBytes

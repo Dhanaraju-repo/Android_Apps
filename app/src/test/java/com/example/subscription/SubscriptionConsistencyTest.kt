@@ -49,9 +49,9 @@ class SubscriptionConsistencyTest {
     }
 
     @Test
-    fun `all 270 apps resolve identical authoritative plan ids, prices, currencies, and canonical durations across student UI and checkout`() {
+    fun `all 264 apps resolve identical authoritative plan ids, prices, currencies, and canonical durations across student UI and checkout`() {
         val apps = SampleData.appsListState.toList()
-        assertEquals("Expected 270 apps loaded from apps_config.json", 270, apps.size)
+        assertEquals("Expected 264 apps loaded from apps_config.json", 264, apps.size)
 
         val expectedDurations = mapOf(
             "1_month" to 30,

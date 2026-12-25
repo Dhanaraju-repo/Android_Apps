@@ -81,7 +81,7 @@ data class LegalDocument(
     val legalStatus: LegalDocStatus = LegalDocStatus.PUBLISHED,
     val effectiveDateMs: Long = System.currentTimeMillis(),
     val scheduledPublishTimeMs: Long? = null,
-    val mappedAppIds: List<String> = emptyList(), // Empty means Global (all 270 apps)
+    val mappedAppIds: List<String> = emptyList(), // Empty means Global (all 264 apps)
     val isEnabled: Boolean = true,
     val order: Int = 0,
     val lastUpdated: Long = System.currentTimeMillis(),

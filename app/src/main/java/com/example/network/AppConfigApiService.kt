@@ -60,7 +60,7 @@ interface AppConfigApiService {
     ): Map<String, Boolean>
 
     /**
-     * Administrative endpoint for retrieving all 270 tenant app configurations:
+     * Administrative endpoint for retrieving all 264 tenant app configurations:
      * GET /api/apps/configurations
      */
     @GET("api/apps/configurations")

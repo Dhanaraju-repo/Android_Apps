@@ -146,7 +146,7 @@ private object IconStudioPalette {
 }
 
 /**
- * Centralized App Icon Studio for all 270 Android applications across 9 Firebase projects.
+ * Centralized App Icon Studio for all 264 Android applications across 9 Firebase projects.
  * Unified single-scroll architecture so top hero, KPI quick-filters, search/filter dock,
  * dual-track app cards, and bottom footer scroll smoothly from top to bottom on all devices.
  */

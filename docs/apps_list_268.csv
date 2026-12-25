@@ -1,0 +1,269 @@
+App Name,Package Name
+AP TET,com.independent.examapps.andhrapradesh.aptet
+AP DSC,com.independent.examapps.andhrapradesh.apdsc
+APPSC Group 1,com.independent.examapps.andhrapradesh.appscgroup1
+APPSC Group 2,com.independent.examapps.andhrapradesh.appscgroup2
+APPSC Group 3,com.independent.examapps.andhrapradesh.appscgroup3
+APPSC Group 4,com.independent.examapps.andhrapradesh.appscgroup4
+AP Police Constable,com.independent.examapps.andhrapradesh.appoliceconstable
+AP Police SI,com.independent.examapps.andhrapradesh.appolicesi
+AP Forest Beat Officer,com.independent.examapps.andhrapradesh.apforestbeatofficer
+AP Forest Section Officer,com.independent.examapps.andhrapradesh.apforestsectionofficer
+AP Grama/Ward Sachivalayam,com.independent.examapps.andhrapradesh.apgramawardsachivalayam
+AP Panchayat Development Officer (PDO),com.independent.examapps.andhrapradesh.appanchayatsecretary
+TG TET,com.independent.examapps.telangana.tgtet
+TG DSC,com.independent.examapps.telangana.tgdsc
+TGPSC Group 1,com.independent.examapps.telangana.tgpscgroup1
+TGPSC Group 2,com.independent.examapps.telangana.tgpscgroup2
+TGPSC Group 3,com.independent.examapps.telangana.tgpscgroup3
+TGPSC Group 4,com.independent.examapps.telangana.tgpscgroup4
+Telangana Police Constable,com.independent.examapps.telangana.telanganapoliceconstable
+Telangana Police SI,com.independent.examapps.telangana.telanganapolicesi
+Telangana Forest Beat Officer,com.independent.examapps.telangana.telanganaforestbeatofficer
+Telangana Forest Section Officer,com.independent.examapps.telangana.telanganaforestsectionofficer
+KARTET,com.independent.examapps.karnataka.kartet
+Karnataka Teacher Recruitment,com.independent.examapps.karnataka.karnatakateacherrecruitment
+KPSC Group A,com.independent.examapps.karnataka.kpscgroupa
+KPSC Group B,com.independent.examapps.karnataka.kpscgroupb
+KPSC Group C,com.independent.examapps.karnataka.kpscgroupc
+Karnataka Police Constable,com.independent.examapps.karnataka.karnatakapoliceconstable
+Karnataka Police SI,com.independent.examapps.karnataka.karnatakapolicesi
+Karnataka Forest Guard,com.independent.examapps.karnataka.karnatakaforestguard
+Karnataka Forest Officer,com.independent.examapps.karnataka.karnatakaforestofficer
+Karnataka PDO,com.independent.examapps.karnataka.karnatakapdo
+Karnataka FDA,com.independent.examapps.karnataka.karnatakafda
+Karnataka SDA,com.independent.examapps.karnataka.karnatakasda
+TNTET,com.independent.examapps.tamilnadu.tntet
+TN TRB,com.independent.examapps.tamilnadu.tntrb
+TNPSC Group 1,com.independent.examapps.tamilnadu.tnpscgroup1
+TNPSC Group II & IIA – Combined Civil Services Examination,com.independent.examapps.tamilnadu.tnpscgroup2
+TNPSC Group 4,com.independent.examapps.tamilnadu.tnpscgroup4
+TNUSRB Police Constable,com.independent.examapps.tamilnadu.tnusrbpoliceconstable
+TNUSRB Police SI,com.independent.examapps.tamilnadu.tnusrbpolicesi
+Tamil Nadu Forest Guard,com.independent.examapps.tamilnadu.tamilnaduforestguard
+Tamil Nadu Forest Watcher,com.independent.examapps.tamilnadu.tamilnaduforestwatcher
+KTET,com.independent.examapps.kerala.ktet
+Kerala PSC Degree,com.independent.examapps.kerala.keralapscdegree
+Kerala PSC Plus Two,com.independent.examapps.kerala.keralapscplustwo
+Kerala PSC 10th Level,com.independent.examapps.kerala.keralapsc10thlevel
+Kerala PSC LDC,com.independent.examapps.kerala.keralapscldc
+Kerala PSC LGS,com.independent.examapps.kerala.keralapsclgs
+Kerala Police Constable,com.independent.examapps.kerala.keralapoliceconstable
+Kerala Police SI,com.independent.examapps.kerala.keralapolicesi
+Kerala Forest Guard,com.independent.examapps.kerala.keralaforestguard
+Kerala Excise Officer,com.independent.examapps.kerala.keralaexciseofficer
+MAHA TET,com.independent.examapps.maharashtra.mahatet
+TAIT,com.independent.examapps.maharashtra.tait
+Maharashtra Teacher Recruitment,com.independent.examapps.maharashtra.maharashtrateacherrecruitment
+MPSC Rajyaseva,com.independent.examapps.maharashtra.mpscrajyaseva
+MPSC Group B,com.independent.examapps.maharashtra.mpscgroupb
+MPSC Group C,com.independent.examapps.maharashtra.mpscgroupc
+Maharashtra Police Constable,com.independent.examapps.maharashtra.maharashtrapoliceconstable
+Maharashtra Police SI,com.independent.examapps.maharashtra.maharashtrapolicesi
+Maharashtra Talathi,com.independent.examapps.maharashtra.maharashtratalathi
+Maharashtra Forest Guard,com.independent.examapps.maharashtra.maharashtraforestguard
+Gujarat TET,com.independent.examapps.gujarat.gujarattet
+Gujarat TAT,com.independent.examapps.gujarat.gujarattat
+GPSC Class 1,com.independent.examapps.gujarat.gpscclass1
+GPSC Class 2,com.independent.examapps.gujarat.gpscclass2
+GSSSB,com.independent.examapps.gujarat.gsssb
+GPSSB,com.independent.examapps.gujarat.gpssb
+Gujarat Police Constable,com.independent.examapps.gujarat.gujaratpoliceconstable
+Gujarat PSI,com.independent.examapps.gujarat.gujaratpsi
+Gujarat Forest Guard,com.independent.examapps.gujarat.gujaratforestguard
+Gujarat Revenue Talati,com.independent.examapps.gujarat.gujaratrevenuetalati
+REET,com.independent.examapps.rajasthan.reet
+Rajasthan Teacher Recruitment,com.independent.examapps.rajasthan.rajasthanteacherrecruitment
+RPSC RAS,com.independent.examapps.rajasthan.rpscras
+RPSC School Lecturer,com.independent.examapps.rajasthan.rpscschoollecturer
+RPSC Senior Teacher,com.independent.examapps.rajasthan.rpscseniorteacher
+RPSC Assistant Professor,com.independent.examapps.rajasthan.rpscassistantprofessor
+RSSB CET,com.independent.examapps.rajasthan.rssbcet
+Rajasthan Patwari,com.independent.examapps.rajasthan.rajasthanpatwari
+Rajasthan Police Constable,com.independent.examapps.rajasthan.rajasthanpoliceconstable
+Rajasthan Police SI,com.independent.examapps.rajasthan.rajasthanpolicesi
+Rajasthan Forest Guard,com.independent.examapps.rajasthan.rajasthanforestguard
+UPTET,com.independent.examapps.uttarpradesh.uptet
+UP Teacher Recruitment,com.independent.examapps.uttarpradesh.upteacherrecruitment
+UPPSC PCS,com.independent.examapps.uttarpradesh.uppscpcs
+UPPSC RO/ARO,com.independent.examapps.uttarpradesh.uppscroaro
+UPSSSC PET,com.independent.examapps.uttarpradesh.upssscpet
+UPSSSC Junior Assistant,com.independent.examapps.uttarpradesh.upssscjuniorassistant
+UPSSSC Lekhpal,com.independent.examapps.uttarpradesh.upsssclekhpal
+UP Police Constable,com.independent.examapps.uttarpradesh.uppoliceconstable
+UP Police SI,com.independent.examapps.uttarpradesh.uppolicesi
+UP Forest Guard,com.independent.examapps.uttarpradesh.upforestguard
+STET,com.independent.examapps.bihar.stet
+BPSC Teacher Recruitment,com.independent.examapps.bihar.bpscteacherrecruitment
+BPSC TRE,com.independent.examapps.bihar.bpsctre
+BPSC CCE,com.independent.examapps.bihar.bpsccce
+BSSC CGL,com.independent.examapps.bihar.bssccgl
+BSSC Inter Level,com.independent.examapps.bihar.bsscinterlevel
+Bihar Police Constable,com.independent.examapps.bihar.biharpoliceconstable
+Bihar Police SI,com.independent.examapps.bihar.biharpolicesi
+Bihar Forest Guard,com.independent.examapps.bihar.biharforestguard
+OTET,com.independent.examapps.odisha.otet
+OSSTET,com.independent.examapps.odisha.osstet
+Odisha Teacher Recruitment,com.independent.examapps.odisha.odishateacherrecruitment
+OPSC OAS,com.independent.examapps.odisha.opscoas
+OPSC Group B,com.independent.examapps.odisha.opscgroupb
+OSSC CGL,com.independent.examapps.odisha.ossccgl
+OSSC CHSL,com.independent.examapps.odisha.osscchsl
+OSSSC RI,com.independent.examapps.odisha.ossscri
+OSSSC ARI,com.independent.examapps.odisha.ossscari
+OSSSC Amin,com.independent.examapps.odisha.ossscamin
+Odisha Police Constable,com.independent.examapps.odisha.odishapoliceconstable
+Odisha Police SI,com.independent.examapps.odisha.odishapolicesi
+Odisha Forest Guard,com.independent.examapps.odisha.odishaforestguard
+Odisha Forest Ranger,com.independent.examapps.odisha.odishaforestranger
+WB TET,com.independent.examapps.westbengal.wbtet
+WB Primary Teacher,com.independent.examapps.westbengal.wbprimaryteacher
+WB SLST,com.independent.examapps.westbengal.wbslst
+WBPSC WBCS,com.independent.examapps.westbengal.wbpscwbcs
+WBPSC Miscellaneous,com.independent.examapps.westbengal.wbpscmiscellaneous
+WBPSC Clerkship,com.independent.examapps.westbengal.wbpscclerkship
+West Bengal Police Constable,com.independent.examapps.westbengal.westbengalpoliceconstable
+West Bengal Police SI,com.independent.examapps.westbengal.westbengalpolicesi
+West Bengal Forest Guard,com.independent.examapps.westbengal.westbengalforestguard
+West Bengal Excise Constable,com.independent.examapps.westbengal.westbengalexciseconstable
+MP TET,com.independent.examapps.madhyapradesh.mptet
+MP Teacher Recruitment,com.independent.examapps.madhyapradesh.mpteacherrecruitment
+MPPSC State Service,com.independent.examapps.madhyapradesh.mppscstateservice
+MPPSC Forest Service,com.independent.examapps.madhyapradesh.mppscforestservice
+MPESB Group 1,com.independent.examapps.madhyapradesh.mpesbgroup1
+MPESB Group 2,com.independent.examapps.madhyapradesh.mpesbgroup2
+MPESB Group 4,com.independent.examapps.madhyapradesh.mpesbgroup4
+MP Police Constable,com.independent.examapps.madhyapradesh.mppoliceconstable
+MP Police SI,com.independent.examapps.madhyapradesh.mppolicesi
+MP Patwari,com.independent.examapps.madhyapradesh.mppatwari
+MP Forest Guard,com.independent.examapps.madhyapradesh.mpforestguard
+CG TET,com.independent.examapps.chhattisgarh.cgtet
+Chhattisgarh Teacher Recruitment,com.independent.examapps.chhattisgarh.chhattisgarhteacherrecruitment
+CGPSC State Service,com.independent.examapps.chhattisgarh.cgpscstateservice
+CGSSB – Chhattisgarh Staff Selection Board,com.independent.examapps.chhattisgarh.cgvyapam
+Chhattisgarh Police Constable,com.independent.examapps.chhattisgarh.chhattisgarhpoliceconstable
+Chhattisgarh Police SI,com.independent.examapps.chhattisgarh.chhattisgarhpolicesi
+Chhattisgarh Forest Guard,com.independent.examapps.chhattisgarh.chhattisgarhforestguard
+Chhattisgarh Patwari,com.independent.examapps.chhattisgarh.chhattisgarhpatwari
+JTET,com.independent.examapps.jharkhand.jtet
+Jharkhand Teacher Recruitment,com.independent.examapps.jharkhand.jharkhandteacherrecruitment
+JPSC Civil Services,com.independent.examapps.jharkhand.jpsccivilservices
+JSSC CGL,com.independent.examapps.jharkhand.jssccgl
+JSSC Inter Level,com.independent.examapps.jharkhand.jsscinterlevel
+Jharkhand Police Constable,com.independent.examapps.jharkhand.jharkhandpoliceconstable
+Jharkhand Police SI,com.independent.examapps.jharkhand.jharkhandpolicesi
+Jharkhand Forest Guard,com.independent.examapps.jharkhand.jharkhandforestguard
+HTET,com.independent.examapps.haryana.htet
+Haryana Teacher Recruitment,com.independent.examapps.haryana.haryanateacherrecruitment
+HPSC HCS,com.independent.examapps.haryana.hpschcs
+HSSC CET,com.independent.examapps.haryana.hssccet
+HSSC Group C,com.independent.examapps.haryana.hsscgroupc
+HSSC Group D,com.independent.examapps.haryana.hsscgroupd
+Haryana Police Constable,com.independent.examapps.haryana.haryanapoliceconstable
+Haryana Police SI,com.independent.examapps.haryana.haryanapolicesi
+Haryana Patwari,com.independent.examapps.haryana.haryanapatwari
+Haryana Forest Guard,com.independent.examapps.haryana.haryanaforestguard
+PSTET,com.independent.examapps.punjab.pstet
+Punjab Teacher Recruitment,com.independent.examapps.punjab.punjabteacherrecruitment
+PPSC PCS,com.independent.examapps.punjab.ppscpcs
+PSSSB,com.independent.examapps.punjab.psssb
+Punjab Police Constable,com.independent.examapps.punjab.punjabpoliceconstable
+Punjab Police SI,com.independent.examapps.punjab.punjabpolicesi
+Punjab Patwari,com.independent.examapps.punjab.punjabpatwari
+Punjab Forest Guard,com.independent.examapps.punjab.punjabforestguard
+HP TET,com.independent.examapps.himachalpradesh.hptet
+Himachal Pradesh Teacher Recruitment,com.independent.examapps.himachalpradesh.himachalpradeshteacherrecruitment
+HPPSC HPAS,com.independent.examapps.himachalpradesh.hppschpas
+HPRCA – Himachal Pradesh Rajya Chayan Aayog,com.independent.examapps.himachalpradesh.hpssc
+Himachal Pradesh Police Constable,com.independent.examapps.himachalpradesh.himachalpradeshpoliceconstable
+Himachal Pradesh Police SI,com.independent.examapps.himachalpradesh.himachalpradeshpolicesi
+Himachal Pradesh Forest Guard,com.independent.examapps.himachalpradesh.himachalpradeshforestguard
+UTET,com.independent.examapps.uttarakhand.utet
+Uttarakhand Teacher Recruitment,com.independent.examapps.uttarakhand.uttarakhandteacherrecruitment
+UKPSC PCS,com.independent.examapps.uttarakhand.ukpscpcs
+UKSSSC,com.independent.examapps.uttarakhand.uksssc
+Uttarakhand Police Constable,com.independent.examapps.uttarakhand.uttarakhandpoliceconstable
+Uttarakhand Police SI,com.independent.examapps.uttarakhand.uttarakhandpolicesi
+Uttarakhand Patwari,com.independent.examapps.uttarakhand.uttarakhandpatwari
+Uttarakhand Lekhpal,com.independent.examapps.uttarakhand.uttarakhandlekhpal
+Uttarakhand Forest Guard,com.independent.examapps.uttarakhand.uttarakhandforestguard
+Goa TET,com.independent.examapps.goa.goatet
+Goa Teacher Recruitment,com.independent.examapps.goa.goateacherrecruitment
+GPSC,com.independent.examapps.goa.gpsc
+Goa Police Constable,com.independent.examapps.goa.goapoliceconstable
+Goa Police SI,com.independent.examapps.goa.goapolicesi
+Goa Forest Guard,com.independent.examapps.goa.goaforestguard
+Assam TET,com.independent.examapps.assam.assamtet
+Assam Teacher Recruitment,com.independent.examapps.assam.assamteacherrecruitment
+APSC CCE,com.independent.examapps.assam.apsccce
+Assam Direct Recruitment,com.independent.examapps.assam.assamdirectrecruitment
+Assam Police Constable,com.independent.examapps.assam.assampoliceconstable
+Assam Police SI,com.independent.examapps.assam.assampolicesi
+Assam Forest Guard,com.independent.examapps.assam.assamforestguard
+Assam Forest Ranger,com.independent.examapps.assam.assamforestranger
+Arunachal Pradesh TET,com.independent.examapps.arunachalpradesh.arunachalpradeshtet
+Arunachal Pradesh Teacher Recruitment,com.independent.examapps.arunachalpradesh.arunachalpradeshteacherrecruitment
+APPSC Civil Services,com.independent.examapps.arunachalpradesh.appsccivilservices
+Arunachal Pradesh Police Constable,com.independent.examapps.arunachalpradesh.arunachalpradeshpoliceconstable
+Arunachal Pradesh Police SI,com.independent.examapps.arunachalpradesh.arunachalpradeshpolicesi
+Arunachal Pradesh Forest Guard,com.independent.examapps.arunachalpradesh.arunachalpradeshforestguard
+Manipur TET,com.independent.examapps.manipur.manipurtet
+Manipur Teacher Recruitment,com.independent.examapps.manipur.manipurteacherrecruitment
+Manipur PSC,com.independent.examapps.manipur.manipurpsc
+Manipur Police Constable,com.independent.examapps.manipur.manipurpoliceconstable
+Manipur Police SI,com.independent.examapps.manipur.manipurpolicesi
+Manipur Forest Guard,com.independent.examapps.manipur.manipurforestguard
+Meghalaya TET,com.independent.examapps.meghalaya.meghalayatet
+Meghalaya Teacher Recruitment,com.independent.examapps.meghalaya.meghalayateacherrecruitment
+Meghalaya PSC,com.independent.examapps.meghalaya.meghalayapsc
+Meghalaya Police Constable,com.independent.examapps.meghalaya.meghalayapoliceconstable
+Meghalaya Police SI,com.independent.examapps.meghalaya.meghalayapolicesi
+Meghalaya Forest Guard,com.independent.examapps.meghalaya.meghalayaforestguard
+Mizoram TET,com.independent.examapps.mizoram.mizoramtet
+Mizoram Teacher Recruitment,com.independent.examapps.mizoram.mizoramteacherrecruitment
+Mizoram PSC,com.independent.examapps.mizoram.mizorampsc
+Mizoram Police Constable,com.independent.examapps.mizoram.mizorampoliceconstable
+Mizoram Police SI,com.independent.examapps.mizoram.mizorampolicesi
+Mizoram Forest Guard,com.independent.examapps.mizoram.mizoramforestguard
+N-TET,com.independent.examapps.nagaland.ntet
+Nagaland Teacher Recruitment,com.independent.examapps.nagaland.nagalandteacherrecruitment
+NPSC,com.independent.examapps.nagaland.npsc
+Nagaland Police Constable,com.independent.examapps.nagaland.nagalandpoliceconstable
+Nagaland Police SI,com.independent.examapps.nagaland.nagalandpolicesi
+Nagaland Forest Guard,com.independent.examapps.nagaland.nagalandforestguard
+Tripura TET,com.independent.examapps.tripura.tripuratet
+Tripura Teacher Recruitment,com.independent.examapps.tripura.tripurateacherrecruitment
+TPSC,com.independent.examapps.tripura.tpsc
+Tripura Police Constable,com.independent.examapps.tripura.tripurapoliceconstable
+Tripura Police SI,com.independent.examapps.tripura.tripurapolicesi
+Tripura Forest Guard,com.independent.examapps.tripura.tripuraforestguard
+Sikkim TET,com.independent.examapps.sikkim.sikkimtet
+Sikkim Teacher Recruitment,com.independent.examapps.sikkim.sikkimteacherrecruitment
+SPSC,com.independent.examapps.sikkim.spsc
+Sikkim Police Constable,com.independent.examapps.sikkim.sikkimpoliceconstable
+Sikkim Police SI,com.independent.examapps.sikkim.sikkimpolicesi
+Sikkim Forest Guard,com.independent.examapps.sikkim.sikkimforestguard
+SSC CGL,com.independent.examapps.centralssc.ssccgl
+SSC CHSL,com.independent.examapps.centralssc.sscchsl
+SSC MTS,com.independent.examapps.centralssc.sscmts
+SSC GD Constable,com.independent.examapps.centralssc.sscgdconstable
+SSC CPO,com.independent.examapps.centralssc.ssccpo
+SSC JE,com.independent.examapps.centralssc.sscje
+RRB NTPC Graduate,com.independent.examapps.centralrrb.rrbntpcgraduate
+RRB NTPC Undergraduate,com.independent.examapps.centralrrb.rrbntpcundergraduate
+RRB Group D,com.independent.examapps.centralrrb.rrbgroupd
+RRB ALP,com.independent.examapps.centralrrb.rrbalp
+RRB Technician,com.independent.examapps.centralrrb.rrbtechnician
+RRB JE,com.independent.examapps.centralrrb.rrbje
+RPF Constable,com.independent.examapps.centralrrb.rpfconstable
+RPF SI,com.independent.examapps.centralrrb.rpfsi
+UPSC Civil Services,com.independent.examapps.centralupsc.upsccivilservices
+KVS Teacher Recruitment,com.independent.examapps.centralcentralteaching.kvsteacherrecruitment
+NVS Teacher Recruitment,com.independent.examapps.centralcentralteaching.nvsteacherrecruitment
+EPFO,com.independent.examapps.centralothercentral.epfo
+ESIC,com.independent.examapps.centralothercentral.esic
+India Post Postal Assistant,com.independent.examapps.centralothercentral.indiapostpostalassistant
+Delhi Police Constable,com.independent.examapps.centralothercentral.delhipoliceconstable
+Delhi Police SI,com.independent.examapps.centralothercentral.delhipolicesi
+Delhi Police Head Constable,com.independent.examapps.centralothercentral.delhipoliceheadconstable
+CBI Sub Inspector,com.independent.examapps.centralothercentral.cbisubinspector

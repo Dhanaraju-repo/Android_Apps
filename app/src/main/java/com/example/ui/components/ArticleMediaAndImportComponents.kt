@@ -67,6 +67,7 @@ fun ArticleUrlImportCard(
         publishedDate: String,
         sourceWebsiteName: String
     ) -> Unit,
+    onApplyImportMetadata: ((fetchedAt: Long, sourceContentHash: String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -383,6 +384,10 @@ fun ArticleUrlImportCard(
                                             displayOrder = i
                                         )
                                     }
+                                    onApplyImportMetadata?.invoke(
+                                        snap.fetchedAt.takeIf { it > 0L } ?: System.currentTimeMillis(),
+                                        snap.contentHash
+                                    )
                                     onApplyExtracted(
                                         snap.sourceUrl.ifBlank { urlInput.trim() },
                                         snap.title,

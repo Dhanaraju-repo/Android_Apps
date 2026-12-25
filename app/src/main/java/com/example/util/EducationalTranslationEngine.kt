@@ -523,16 +523,21 @@ object EducationalTranslationEngine {
 
     private fun performWorldClassNeuralTranslateHttpRequest(cleanText: String, apiLangCode: String): String {
         val encoded = URLEncoder.encode(cleanText, "UTF-8")
-        // Use high-capacity neural translation endpoint with professional exam-grade formatting preservation
-        val endpoint = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=$apiLangCode&dt=t&q=$encoded"
+        // Use POST form body so long or non-ASCII (Telugu/Hindi/Urdu/etc.) segments never hit HTTP 414 URI limits
+        val endpoint = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=$apiLangCode&dt=t"
+        val formBody = "q=$encoded".toByteArray(Charsets.UTF_8)
         val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
+            requestMethod = "POST"
+            doOutput = true
             connectTimeout = 8000
             readTimeout = 10000
+            setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
             setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) LearningAcademy-NeuralTranslator/3.0")
             setRequestProperty("Accept-Charset", "UTF-8")
+            setFixedLengthStreamingMode(formBody.size)
         }
         return try {
+            conn.outputStream.use { it.write(formBody) }
             val code = conn.responseCode
             if (code !in 200..299) {
                 throw IllegalStateException("Translation HTTP $code")
@@ -563,7 +568,7 @@ object EducationalTranslationEngine {
         if (preservedUrls.isNotEmpty()) {
             preservedUrls.forEachIndexed { idx, exactUrl ->
                 out = out.replace(
-                    Regex("\\]\\s*\\(\\s*LNKTOK${idx}END\\s*\\)", RegexOption.IGNORE_CASE),
+                    Regex("\\]\\s*\\(\\s*LNK\\s*TOK\\s*${idx}\\s*END\\s*\\)", RegexOption.IGNORE_CASE),
                     "]($exactUrl)"
                 )
             }
@@ -609,7 +614,7 @@ object EducationalTranslationEngine {
         if (protectedCodes.isNotEmpty()) {
             protectedCodes.forEachIndexed { idx, exactToken ->
                 out = out.replace(
-                    Regex("\\bCODTOK${idx}END\\b", RegexOption.IGNORE_CASE),
+                    Regex("COD\\s*TOK\\s*${idx}\\s*END", RegexOption.IGNORE_CASE),
                     Regex.escapeReplacement(exactToken)
                 )
             }
@@ -671,7 +676,10 @@ object EducationalTranslationEngine {
                 PreparedLine(idx, rawLine, "", "", emptyList(), needsTranslation = false)
             } else if (lineTrimmed.startsWith("|") && lineTrimmed.endsWith("|") && lineTrimmed.count { it == '|' } >= 2) {
                 // Translate each table cell preserving Markdown column alignment pipes
-                val rawCells = lineTrimmed.trim('|').split("|")
+                val rawCells = lineTrimmed
+                    .removePrefix("|")
+                    .removeSuffix("|")
+                    .split(Regex("(?<!\\\\)\\|"))
                 val translatedCells = ArrayList<String>(rawCells.size)
                 var cellFailed = false
                 for (cell in rawCells) {

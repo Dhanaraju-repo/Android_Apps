@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Comprehensive Unit Test Suite for Independent Android Launcher & Google Play Store Icon Management:
- * - 270 Apps Partitioned across 9 Firebase Projects (30 apps per project)
+ * - 264 Apps Partitioned across 9 Firebase Projects (max 30 apps per project)
  * - Strict Independence Invariant: Modifying Launcher NEVER touches Play Store, and vice-versa
  * - Android Launcher Icon Pipeline: Upload, Build Required status, Adaptive XML & Mipmaps generation, Released status
  * - Google Play Store Icon Pipeline: Upload, 512x512 Validation, Ready to Publish, Confirmed Live verification
@@ -56,19 +56,29 @@ class AppIconManagementTest {
     }
 
     @Test
-    fun testAll270AppsSeededAcross9FirebaseProjectsWithDualTracks() {
+    fun testAll264AppsSeededAcross9FirebaseProjectsWithDualTracks() {
         val apps = AppIconManager.appIconsState.value
-        assertEquals("Total apps must equal exactly 270", 270, apps.size)
+        assertEquals("Total apps must equal exactly 264", 264, apps.size)
 
         // Verify distribution across exactly 9 projects: android-apps-001 through android-apps-009
         val projectGroups = apps.groupBy { it.firebaseProjectId }
         assertEquals("Must contain exactly 9 Firebase projects", 9, projectGroups.size)
 
-        (1..9).forEach { num ->
-            val projectId = "android-apps-00$num"
+        val expectedCounts = mapOf(
+            "android-apps-001" to 30,
+            "android-apps-002" to 29,
+            "android-apps-003" to 30,
+            "android-apps-004" to 25,
+            "android-apps-005" to 30,
+            "android-apps-006" to 30,
+            "android-apps-007" to 30,
+            "android-apps-008" to 30,
+            "android-apps-009" to 30
+        )
+        expectedCounts.forEach { (projectId, expectedCount) ->
             val projectApps = projectGroups[projectId]
             assertNotNull("Project $projectId must exist", projectApps)
-            assertEquals("Project $projectId must contain exactly 30 apps", 30, projectApps?.size)
+            assertEquals("Project $projectId must contain exactly $expectedCount apps", expectedCount, projectApps?.size)
         }
 
         // Verify each app has unique appId, package name, tenantId, and expected track state
@@ -77,44 +87,43 @@ class AppIconManagementTest {
             assertTrue("App Name must not be blank", app.appName.isNotBlank())
             assertTrue("Package name must be valid", app.packageName.startsWith("com."))
             assertTrue("Tenant ID must not be blank", app.tenantId.isNotBlank())
-            if (app.appId in AppIconManager.REMOVED_AP_LAUNCHER_APP_IDS) {
-                assertEquals("Removed AP launcher URL must be blank for ${app.appId}", "", app.launcherIconUrl)
-                assertEquals("Removed AP launcher version must be 0 for ${app.appId}", 0, app.launcherVersion)
-                assertTrue("Removed AP launcher versions must be empty for ${app.appId}", app.launcherVersions.isEmpty())
-                assertFalse("Removed AP launcher prepared flag must be false for ${app.appId}", app.launcherIconPrepared)
-            } else {
-                assertTrue("Must have initial launcher version for ${app.appId}", app.launcherVersions.isNotEmpty())
-                assertTrue("Launcher URL must not be blank for ${app.appId}", app.launcherIconUrl.isNotBlank())
-            }
+            assertEquals("Launcher URL must be blank for ${app.appId}", "", app.launcherIconUrl)
+            assertEquals("Launcher R2 path must be blank for ${app.appId}", "", app.launcherIconR2Path)
+            assertEquals("Launcher version must be 0 for ${app.appId}", 0, app.launcherVersion)
+            assertTrue("Launcher versions must be empty for ${app.appId}", app.launcherVersions.isEmpty())
+            assertFalse("Launcher prepared flag must be false for ${app.appId}", app.launcherIconPrepared)
+            assertFalse("In-app branding flag must be false for ${app.appId}", app.inAppBrandingPublished)
             assertTrue("Must have initial Play Store version", app.playStoreVersions.isNotEmpty())
             assertTrue("Play Store URL must not be blank", app.playStoreIconUrl.isNotBlank())
         }
     }
 
     @Test
-    fun testAll12AndhraPradeshLaunchersPurgedWithoutAffectingPlayStoreOrOtherApps() {
+    fun testAll264AppLaunchersPurgedWithoutAffectingPlayStore() {
+        val apps = AppIconManager.appIconsState.value
+        assertEquals(264, apps.size)
         assertEquals(12, AppIconManager.REMOVED_AP_LAUNCHER_APP_IDS.size)
 
-        AppIconManager.REMOVED_AP_LAUNCHER_APP_IDS.forEach { apAppId ->
-            val config = AppIconManager.getConfigForApp(apAppId)
-            assertEquals("Launcher URL must be blank for $apAppId", "", config.launcherIconUrl)
-            assertEquals("Launcher R2 path must be blank for $apAppId", "", config.launcherIconR2Path)
-            assertEquals("Launcher version must be 0 for $apAppId", 0, config.launcherVersion)
-            assertTrue("Launcher versions must be empty for $apAppId", config.launcherVersions.isEmpty())
-            assertFalse("Launcher prepared must be false for $apAppId", config.launcherIconPrepared)
-            assertFalse("In-app branding must be false for $apAppId", config.inAppBrandingPublished)
+        apps.forEach { config ->
+            assertEquals("Launcher URL must be blank for ${config.appId}", "", config.launcherIconUrl)
+            assertEquals("Launcher R2 path must be blank for ${config.appId}", "", config.launcherIconR2Path)
+            assertEquals("Launcher version must be 0 for ${config.appId}", 0, config.launcherVersion)
+            assertTrue("Launcher versions must be empty for ${config.appId}", config.launcherVersions.isEmpty())
+            assertFalse("Launcher prepared must be false for ${config.appId}", config.launcherIconPrepared)
+            assertFalse("In-app branding must be false for ${config.appId}", config.inAppBrandingPublished)
             assertEquals(
-                "Effective launcher URL must be blank for $apAppId",
+                "Effective launcher URL must be blank for ${config.appId}",
                 "",
                 AppIconManager.getEffectiveAppIconUrl(config, AppIconTarget.LAUNCHER)
             )
-            assertTrue("Play Store icon must remain intact for $apAppId", config.playStoreIconUrl.isNotBlank())
+            assertTrue("Play Store icon must remain intact for ${config.appId}", config.playStoreIconUrl.isNotBlank())
         }
 
-        // Verify a non-AP app (e.g., Telangana) retains its launcher icon
-        val nonAp = AppIconManager.getConfigForApp("telangana-tgpsc-group-1")
-        assertTrue("Non-AP launcher URL must remain populated", nonAp.launcherIconUrl.isNotBlank())
-        assertTrue("Non-AP launcher version must be >= 1", nonAp.launcherVersion >= 1)
+        // Verify refresh preserves the purged launcher state across all apps
+        AppIconManager.refresh(context)
+        assertTrue(AppIconManager.appIconsState.value.all {
+            it.launcherIconUrl.isBlank() && it.launcherVersion == 0 && it.launcherVersions.isEmpty() && it.playStoreIconUrl.isNotBlank()
+        })
     }
 
     @Test
@@ -325,10 +334,15 @@ class AppIconManagementTest {
     fun testIndependentRollbackAndVersionDelete() = runBlocking {
         val targetAppId = "ssc_cgl"
         val initialConfig = AppIconManager.getConfigForApp(targetAppId)
-        val initialLauncherUrl = initialConfig.launcherIconUrl
         val initialPlayStoreUrl = initialConfig.playStoreIconUrl
 
-        // Upload v2 for Launcher
+        // Upload v1 and v2 for Launcher
+        val v1LauncherUrl = "https://cdn.appscprep.com/launcher/v1.png"
+        AppIconManager.uploadLauncherIcon(
+            appId = targetAppId,
+            sourceUriOrUrl = v1LauncherUrl,
+            context = context
+        )
         AppIconManager.uploadLauncherIcon(
             appId = targetAppId,
             sourceUriOrUrl = "https://cdn.appscprep.com/launcher/v2.png",
@@ -354,7 +368,7 @@ class AppIconManagementTest {
 
         val afterLauncherRollback = AppIconManager.getConfigForApp(targetAppId)
         assertEquals("Launcher should be restored to v1", 1, afterLauncherRollback.launcherVersion)
-        assertEquals("Launcher URL should match original", initialLauncherUrl, afterLauncherRollback.launcherIconUrl)
+        assertEquals("Launcher URL should match v1", v1LauncherUrl, afterLauncherRollback.launcherIconUrl)
         assertEquals("Play Store must REMAIN v2", 2, afterLauncherRollback.playStoreVersion)
 
         // Roll back Play Store to v1
@@ -485,7 +499,7 @@ class AppIconManagementTest {
         val csv = AppIconManager.exportInventoryReportCsv(apps)
         assertTrue("CSV must contain launcher columns", csv.contains("Launcher Version,Launcher Status,Launcher URL,Launcher Prepared"))
         assertTrue("CSV must contain Play Store columns", csv.contains("Play Store Version,Play Store Status,Play Store URL,Play Store Asset Ready"))
-        assertEquals("CSV must contain 271 lines (header + 270 apps)", 271, csv.lines().filter { it.isNotBlank() }.size)
+        assertEquals("CSV must contain 265 lines (header + 264 apps)", 265, csv.lines().filter { it.isNotBlank() }.size)
 
         val json = AppIconManager.exportInventoryReportJson(apps)
         assertTrue("JSON must start with array bracket", json.trim().startsWith("["))

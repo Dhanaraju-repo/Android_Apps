@@ -1194,7 +1194,7 @@ fun AdminDashboardScreen(
         "Voice Learning",
         // Department 4 (Admin Only): Centralized Firebase Multi-Project & App Mapping Management
         "Firebase Projects",
-        // Department 4 (Admin Only): Centralized Multi-Tenant App Icon Management (270 apps across 9 projects)
+        // Department 4 (Admin Only): Centralized Multi-Tenant App Icon Management (264 apps across 9 projects)
         "App Icons",
         // 27: Subjects, Units & Topics Content Design Studio
         "Content Design Studio",

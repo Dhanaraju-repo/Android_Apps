@@ -64,7 +64,7 @@ object FirebaseProjectRepository {
 
     /**
      * Canonical 9 Firebase Projects matching root firebase-projects.json.
-     * Distributes all 268 active multi-tenant exam apps across 9 Firebase projects (max 30/project).
+     * Distributes all 264 active multi-tenant exam apps across 9 Firebase projects (max 30/project).
      */
     val DEFAULT_PROJECTS: List<FirebaseProjectConfig> = listOf(
         FirebaseProjectConfig(
@@ -172,7 +172,7 @@ object FirebaseProjectRepository {
             authDomain = "android-apps-009.firebaseapp.com",
             environment = FirebaseEnvironment.PRODUCTION,
             isActive = true,
-            description = "Isolated Firebase project shard 009 (Apps 241-270, max 30 apps).",
+            description = "Isolated Firebase project shard 009 (Apps 235-264, max 30 apps).",
             maxAllowedApps = 30
         )
     )
@@ -226,23 +226,39 @@ object FirebaseProjectRepository {
 
             val canonicalSeeded = seedInitialMappings(appContext, projects)
             val canonicalById = canonicalSeeded.associateBy { it.appId }
-            val retiredAppIds = setOf("bihar-btet", "tamil-nadu-tnpsc-group-2a")
-            val mappings = if (parsedMappings == null || parsedMappings.size < canonicalSeeded.size ||
-                parsedMappings.any { it.firebaseProjectId !in projects.map { p -> p.projectId }.toSet() }
+            val retiredAppIds = setOf(
+                "bihar-btet",
+                "tamil-nadu-tnpsc-group-2a",
+                "bihar-bpsc-teacher-recruitment",
+                "odisha-opsc-oas",
+                "odisha-opsc-group-b",
+                "odisha-osssc-ri",
+                "odisha-osssc-ari",
+                "odisha-osssc-amin"
+            )
+            val validProjectIds = projects.map { p -> p.projectId }.toSet()
+            val savedById = parsedMappings
+                ?.filterNot { it.appId in retiredAppIds }
+                ?.associateBy { it.appId }
+                .orEmpty()
+            val mappings = if (parsedMappings == null ||
+                parsedMappings.any { it.firebaseProjectId !in validProjectIds }
             ) {
                 canonicalSeeded
             } else {
-                parsedMappings
-                    .filterNot { it.appId in retiredAppIds }
-                    .map { saved ->
-                        val canonical = canonicalById[saved.appId]
-                        val synced = if (canonical != null && saved.appName != canonical.appName) {
-                            saved.copy(appName = canonical.appName)
-                        } else {
-                            saved
-                        }
-                        synced.withDefaultFingerprints()
+                canonicalSeeded.map { canonical ->
+                    val saved = savedById[canonical.appId]
+                    if (saved != null) {
+                        saved.copy(
+                            appName = canonical.appName,
+                            packageName = canonical.packageName,
+                            firebaseProjectId = canonical.firebaseProjectId,
+                            firebaseProjectNumber = canonical.firebaseProjectNumber
+                        ).withDefaultFingerprints()
+                    } else {
+                        canonical.withDefaultFingerprints()
                     }
+                }
             }
 
             // Calculate actual assigned app counts per project
@@ -263,7 +279,7 @@ object FirebaseProjectRepository {
         val projectsById = projects.associateBy { it.projectId }
         val primaryProject = projectsById[DEFAULT_PROJECT_ID] ?: projects.first()
 
-        // Prefer the canonical 268-app bindings loaded from tenant_auth_mapping.json (9 shards, max 30/project)
+        // Prefer the canonical 264-app bindings loaded from tenant_auth_mapping.json (9 shards, max 30/project)
         val uniqueBindings = TenantAuthManager.getAllBindings()
             .distinctBy { it.internalAppTenantId.lowercase(Locale.ROOT) }
 

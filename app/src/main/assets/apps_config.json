@@ -2,6 +2,7 @@
   {
     "id": "andhra-pradesh-ap-tet",
     "name": "AP TET",
+    "shortName": "AP TET",
     "category": "ANDHRA PRADESH",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -30,6 +31,7 @@
   {
     "id": "andhra-pradesh-ap-dsc",
     "name": "AP DSC",
+    "shortName": "AP DSC",
     "category": "ANDHRA PRADESH",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -58,6 +60,7 @@
   {
     "id": "andhra-pradesh-appsc-group-1",
     "name": "APPSC Group 1",
+    "shortName": "APPSC Group 1",
     "category": "ANDHRA PRADESH",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -86,6 +89,7 @@
   {
     "id": "andhra-pradesh-appsc-group-2",
     "name": "APPSC Group 2",
+    "shortName": "APPSC Group 2",
     "category": "ANDHRA PRADESH",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -114,6 +118,7 @@
   {
     "id": "andhra-pradesh-appsc-group-3",
     "name": "APPSC Group 3",
+    "shortName": "APPSC Group 3",
     "category": "ANDHRA PRADESH",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -142,6 +147,7 @@
   {
     "id": "andhra-pradesh-appsc-group-4",
     "name": "APPSC Group 4",
+    "shortName": "APPSC Group 4",
     "category": "ANDHRA PRADESH",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -170,6 +176,7 @@
   {
     "id": "andhra-pradesh-ap-police-constable",
     "name": "AP Police Constable",
+    "shortName": "AP Police Constable",
     "category": "ANDHRA PRADESH",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -198,6 +205,7 @@
   {
     "id": "andhra-pradesh-ap-police-si",
     "name": "AP Police SI",
+    "shortName": "AP Police SI",
     "category": "ANDHRA PRADESH",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -226,6 +234,7 @@
   {
     "id": "andhra-pradesh-ap-forest-beat-officer",
     "name": "AP Forest Beat Officer",
+    "shortName": "AP Forest Beat Officer",
     "category": "ANDHRA PRADESH",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -254,6 +263,7 @@
   {
     "id": "andhra-pradesh-ap-forest-section-officer",
     "name": "AP Forest Section Officer",
+    "shortName": "AP Forest Section Officer",
     "category": "ANDHRA PRADESH",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -282,6 +292,7 @@
   {
     "id": "andhra-pradesh-ap-grama-ward-sachivalayam",
     "name": "AP Grama/Ward Sachivalayam",
+    "shortName": "AP Grama/Ward Sachivalayam",
     "category": "ANDHRA PRADESH",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -309,7 +320,8 @@
   },
   {
     "id": "andhra-pradesh-ap-panchayat-secretary",
-    "name": "AP Panchayat Secretary",
+    "name": "AP Panchayat Development Officer (PDO)",
+    "shortName": "AP Panchayat Development Officer (PDO)",
     "category": "ANDHRA PRADESH",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -338,6 +350,7 @@
   {
     "id": "telangana-tg-tet",
     "name": "TG TET",
+    "shortName": "TG TET",
     "category": "TELANGANA",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -366,6 +379,7 @@
   {
     "id": "telangana-tg-dsc",
     "name": "TG DSC",
+    "shortName": "TG DSC",
     "category": "TELANGANA",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -394,6 +408,7 @@
   {
     "id": "telangana-tgpsc-group-1",
     "name": "TGPSC Group 1",
+    "shortName": "TGPSC Group 1",
     "category": "TELANGANA",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -422,6 +437,7 @@
   {
     "id": "telangana-tgpsc-group-2",
     "name": "TGPSC Group 2",
+    "shortName": "TGPSC Group 2",
     "category": "TELANGANA",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -450,6 +466,7 @@
   {
     "id": "telangana-tgpsc-group-3",
     "name": "TGPSC Group 3",
+    "shortName": "TGPSC Group 3",
     "category": "TELANGANA",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -478,6 +495,7 @@
   {
     "id": "telangana-tgpsc-group-4",
     "name": "TGPSC Group 4",
+    "shortName": "TGPSC Group 4",
     "category": "TELANGANA",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -506,6 +524,7 @@
   {
     "id": "telangana-telangana-police-constable",
     "name": "Telangana Police Constable",
+    "shortName": "Telangana Police Constable",
     "category": "TELANGANA",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -534,6 +553,7 @@
   {
     "id": "telangana-telangana-police-si",
     "name": "Telangana Police SI",
+    "shortName": "Telangana Police SI",
     "category": "TELANGANA",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -562,6 +582,7 @@
   {
     "id": "telangana-telangana-forest-beat-officer",
     "name": "Telangana Forest Beat Officer",
+    "shortName": "Telangana Forest Beat Officer",
     "category": "TELANGANA",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -590,6 +611,7 @@
   {
     "id": "telangana-telangana-forest-section-officer",
     "name": "Telangana Forest Section Officer",
+    "shortName": "Telangana Forest Section Officer",
     "category": "TELANGANA",
     "medium": "Telugu + English",
     "primaryLanguage": "Telugu",
@@ -618,6 +640,7 @@
   {
     "id": "karnataka-kartet",
     "name": "KARTET",
+    "shortName": "KARTET",
     "category": "KARNATAKA",
     "medium": "Kannada + English",
     "primaryLanguage": "Kannada",
@@ -646,6 +669,7 @@
   {
     "id": "karnataka-karnataka-teacher-recruitment",
     "name": "Karnataka Teacher Recruitment",
+    "shortName": "Karnataka Teacher Recruitment",
     "category": "KARNATAKA",
     "medium": "Kannada + English",
     "primaryLanguage": "Kannada",
@@ -674,6 +698,7 @@
   {
     "id": "karnataka-kpsc-group-a",
     "name": "KPSC Group A",
+    "shortName": "KPSC Group A",
     "category": "KARNATAKA",
     "medium": "Kannada + English",
     "primaryLanguage": "Kannada",
@@ -702,6 +727,7 @@
   {
     "id": "karnataka-kpsc-group-b",
     "name": "KPSC Group B",
+    "shortName": "KPSC Group B",
     "category": "KARNATAKA",
     "medium": "Kannada + English",
     "primaryLanguage": "Kannada",
@@ -730,6 +756,7 @@
   {
     "id": "karnataka-kpsc-group-c",
     "name": "KPSC Group C",
+    "shortName": "KPSC Group C",
     "category": "KARNATAKA",
     "medium": "Kannada + English",
     "primaryLanguage": "Kannada",
@@ -758,6 +785,7 @@
   {
     "id": "karnataka-karnataka-police-constable",
     "name": "Karnataka Police Constable",
+    "shortName": "Karnataka Police Constable",
     "category": "KARNATAKA",
     "medium": "Kannada + English",
     "primaryLanguage": "Kannada",
@@ -786,6 +814,7 @@
   {
     "id": "karnataka-karnataka-police-si",
     "name": "Karnataka Police SI",
+    "shortName": "Karnataka Police SI",
     "category": "KARNATAKA",
     "medium": "Kannada + English",
     "primaryLanguage": "Kannada",
@@ -814,6 +843,7 @@
   {
     "id": "karnataka-karnataka-forest-guard",
     "name": "Karnataka Forest Guard",
+    "shortName": "Karnataka Forest Guard",
     "category": "KARNATAKA",
     "medium": "Kannada + English",
     "primaryLanguage": "Kannada",
@@ -842,6 +872,7 @@
   {
     "id": "karnataka-karnataka-forest-officer",
     "name": "Karnataka Forest Officer",
+    "shortName": "Karnataka Forest Officer",
     "category": "KARNATAKA",
     "medium": "Kannada + English",
     "primaryLanguage": "Kannada",
@@ -870,6 +901,7 @@
   {
     "id": "karnataka-karnataka-pdo",
     "name": "Karnataka PDO",
+    "shortName": "Karnataka PDO",
     "category": "KARNATAKA",
     "medium": "Kannada + English",
     "primaryLanguage": "Kannada",
@@ -898,6 +930,7 @@
   {
     "id": "karnataka-karnataka-fda",
     "name": "Karnataka FDA",
+    "shortName": "Karnataka FDA",
     "category": "KARNATAKA",
     "medium": "Kannada + English",
     "primaryLanguage": "Kannada",
@@ -926,6 +959,7 @@
   {
     "id": "karnataka-karnataka-sda",
     "name": "Karnataka SDA",
+    "shortName": "Karnataka SDA",
     "category": "KARNATAKA",
     "medium": "Kannada + English",
     "primaryLanguage": "Kannada",
@@ -954,6 +988,7 @@
   {
     "id": "tamil-nadu-tntet",
     "name": "TNTET",
+    "shortName": "TNTET",
     "category": "TAMIL NADU",
     "medium": "Tamil + English",
     "primaryLanguage": "Tamil",
@@ -982,6 +1017,7 @@
   {
     "id": "tamil-nadu-tn-trb",
     "name": "TN TRB",
+    "shortName": "TN TRB",
     "category": "TAMIL NADU",
     "medium": "Tamil + English",
     "primaryLanguage": "Tamil",
@@ -1010,6 +1046,7 @@
   {
     "id": "tamil-nadu-tnpsc-group-1",
     "name": "TNPSC Group 1",
+    "shortName": "TNPSC Group 1",
     "category": "TAMIL NADU",
     "medium": "Tamil + English",
     "primaryLanguage": "Tamil",
@@ -1037,7 +1074,8 @@
   },
   {
     "id": "tamil-nadu-tnpsc-group-2",
-    "name": "TNPSC Group 2",
+    "name": "TNPSC Group II & IIA – Combined Civil Services Examination",
+    "shortName": "TNPSC Group II & IIA",
     "category": "TAMIL NADU",
     "medium": "Tamil + English",
     "primaryLanguage": "Tamil",
@@ -1057,43 +1095,19 @@
     "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
     "legacyAppIds": [
       "tamil-nadu-tnpsc-group-2-en",
-      "tamil-nadu-tnpsc-group-2-ta"
+      "tamil-nadu-tnpsc-group-2-ta",
+      "tamil-nadu-tnpsc-group-2a",
+      "tamil-nadu-tnpsc-group-2a-en",
+      "tamil-nadu-tnpsc-group-2a-ta"
     ],
     "firebaseProjectId": "android-apps-002",
     "firebaseProjectNumber": "650263476433",
     "firebaseAuthTenantId": "tn-tamil-nadu-tnpsc-group-2"
   },
   {
-    "id": "tamil-nadu-tnpsc-group-2a",
-    "name": "TNPSC Group 2A",
-    "category": "TAMIL NADU",
-    "medium": "Tamil + English",
-    "primaryLanguage": "Tamil",
-    "languageCode": "ta",
-    "supportedLanguages": [
-      "ta",
-      "en"
-    ],
-    "allowedLanguages": [
-      "Tamil",
-      "English"
-    ],
-    "package": "com.independent.examapps.tamilnadu.tnpscgroup2a",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
-      "tamil-nadu-tnpsc-group-2a-en",
-      "tamil-nadu-tnpsc-group-2a-ta"
-    ],
-    "firebaseProjectId": "android-apps-002",
-    "firebaseProjectNumber": "650263476433",
-    "firebaseAuthTenantId": "tn-tamil-nadu-tnpsc-group-2a"
-  },
-  {
     "id": "tamil-nadu-tnpsc-group-4",
     "name": "TNPSC Group 4",
+    "shortName": "TNPSC Group 4",
     "category": "TAMIL NADU",
     "medium": "Tamil + English",
     "primaryLanguage": "Tamil",
@@ -1122,6 +1136,7 @@
   {
     "id": "tamil-nadu-tnusrb-police-constable",
     "name": "TNUSRB Police Constable",
+    "shortName": "TNUSRB Police Constable",
     "category": "TAMIL NADU",
     "medium": "Tamil + English",
     "primaryLanguage": "Tamil",
@@ -1150,6 +1165,7 @@
   {
     "id": "tamil-nadu-tnusrb-police-si",
     "name": "TNUSRB Police SI",
+    "shortName": "TNUSRB Police SI",
     "category": "TAMIL NADU",
     "medium": "Tamil + English",
     "primaryLanguage": "Tamil",
@@ -1178,6 +1194,7 @@
   {
     "id": "tamil-nadu-tamil-nadu-forest-guard",
     "name": "Tamil Nadu Forest Guard",
+    "shortName": "Tamil Nadu Forest Guard",
     "category": "TAMIL NADU",
     "medium": "Tamil + English",
     "primaryLanguage": "Tamil",
@@ -1206,6 +1223,7 @@
   {
     "id": "tamil-nadu-tamil-nadu-forest-watcher",
     "name": "Tamil Nadu Forest Watcher",
+    "shortName": "Tamil Nadu Forest Watcher",
     "category": "TAMIL NADU",
     "medium": "Tamil + English",
     "primaryLanguage": "Tamil",
@@ -1234,6 +1252,7 @@
   {
     "id": "kerala-ktet",
     "name": "KTET",
+    "shortName": "KTET",
     "category": "KERALA",
     "medium": "Malayalam + English",
     "primaryLanguage": "Malayalam",
@@ -1262,6 +1281,7 @@
   {
     "id": "kerala-kerala-psc-degree",
     "name": "Kerala PSC Degree",
+    "shortName": "Kerala PSC Degree",
     "category": "KERALA",
     "medium": "Malayalam + English",
     "primaryLanguage": "Malayalam",
@@ -1290,6 +1310,7 @@
   {
     "id": "kerala-kerala-psc-plus-two",
     "name": "Kerala PSC Plus Two",
+    "shortName": "Kerala PSC Plus Two",
     "category": "KERALA",
     "medium": "Malayalam + English",
     "primaryLanguage": "Malayalam",
@@ -1318,6 +1339,7 @@
   {
     "id": "kerala-kerala-psc-10th-level",
     "name": "Kerala PSC 10th Level",
+    "shortName": "Kerala PSC 10th Level",
     "category": "KERALA",
     "medium": "Malayalam + English",
     "primaryLanguage": "Malayalam",
@@ -1346,6 +1368,7 @@
   {
     "id": "kerala-kerala-psc-ldc",
     "name": "Kerala PSC LDC",
+    "shortName": "Kerala PSC LDC",
     "category": "KERALA",
     "medium": "Malayalam + English",
     "primaryLanguage": "Malayalam",
@@ -1374,6 +1397,7 @@
   {
     "id": "kerala-kerala-psc-lgs",
     "name": "Kerala PSC LGS",
+    "shortName": "Kerala PSC LGS",
     "category": "KERALA",
     "medium": "Malayalam + English",
     "primaryLanguage": "Malayalam",
@@ -1402,6 +1426,7 @@
   {
     "id": "kerala-kerala-police-constable",
     "name": "Kerala Police Constable",
+    "shortName": "Kerala Police Constable",
     "category": "KERALA",
     "medium": "Malayalam + English",
     "primaryLanguage": "Malayalam",
@@ -1430,6 +1455,7 @@
   {
     "id": "kerala-kerala-police-si",
     "name": "Kerala Police SI",
+    "shortName": "Kerala Police SI",
     "category": "KERALA",
     "medium": "Malayalam + English",
     "primaryLanguage": "Malayalam",
@@ -1458,6 +1484,7 @@
   {
     "id": "kerala-kerala-forest-guard",
     "name": "Kerala Forest Guard",
+    "shortName": "Kerala Forest Guard",
     "category": "KERALA",
     "medium": "Malayalam + English",
     "primaryLanguage": "Malayalam",
@@ -1486,6 +1513,7 @@
   {
     "id": "kerala-kerala-excise-officer",
     "name": "Kerala Excise Officer",
+    "shortName": "Kerala Excise Officer",
     "category": "KERALA",
     "medium": "Malayalam + English",
     "primaryLanguage": "Malayalam",
@@ -1514,6 +1542,7 @@
   {
     "id": "maharashtra-maha-tet",
     "name": "MAHA TET",
+    "shortName": "MAHA TET",
     "category": "MAHARASHTRA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -1542,6 +1571,7 @@
   {
     "id": "maharashtra-tait",
     "name": "TAIT",
+    "shortName": "TAIT",
     "category": "MAHARASHTRA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -1570,6 +1600,7 @@
   {
     "id": "maharashtra-maharashtra-teacher-recruitment",
     "name": "Maharashtra Teacher Recruitment",
+    "shortName": "Maharashtra Teacher Recruitment",
     "category": "MAHARASHTRA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -1598,6 +1629,7 @@
   {
     "id": "maharashtra-mpsc-rajyaseva",
     "name": "MPSC Rajyaseva",
+    "shortName": "MPSC Rajyaseva",
     "category": "MAHARASHTRA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -1626,6 +1658,7 @@
   {
     "id": "maharashtra-mpsc-group-b",
     "name": "MPSC Group B",
+    "shortName": "MPSC Group B",
     "category": "MAHARASHTRA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -1654,6 +1687,7 @@
   {
     "id": "maharashtra-mpsc-group-c",
     "name": "MPSC Group C",
+    "shortName": "MPSC Group C",
     "category": "MAHARASHTRA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -1682,6 +1716,7 @@
   {
     "id": "maharashtra-maharashtra-police-constable",
     "name": "Maharashtra Police Constable",
+    "shortName": "Maharashtra Police Constable",
     "category": "MAHARASHTRA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -1710,6 +1745,7 @@
   {
     "id": "maharashtra-maharashtra-police-si",
     "name": "Maharashtra Police SI",
+    "shortName": "Maharashtra Police SI",
     "category": "MAHARASHTRA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -1738,6 +1774,7 @@
   {
     "id": "maharashtra-maharashtra-talathi",
     "name": "Maharashtra Talathi",
+    "shortName": "Maharashtra Talathi",
     "category": "MAHARASHTRA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -1766,6 +1803,7 @@
   {
     "id": "maharashtra-maharashtra-forest-guard",
     "name": "Maharashtra Forest Guard",
+    "shortName": "Maharashtra Forest Guard",
     "category": "MAHARASHTRA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -1794,6 +1832,7 @@
   {
     "id": "gujarat-gujarat-tet",
     "name": "Gujarat TET",
+    "shortName": "Gujarat TET",
     "category": "GUJARAT",
     "medium": "Gujarati + English",
     "primaryLanguage": "Gujarati",
@@ -1822,6 +1861,7 @@
   {
     "id": "gujarat-gujarat-tat",
     "name": "Gujarat TAT",
+    "shortName": "Gujarat TAT",
     "category": "GUJARAT",
     "medium": "Gujarati + English",
     "primaryLanguage": "Gujarati",
@@ -1850,6 +1890,7 @@
   {
     "id": "gujarat-gpsc-class-1",
     "name": "GPSC Class 1",
+    "shortName": "GPSC Class 1",
     "category": "GUJARAT",
     "medium": "Gujarati + English",
     "primaryLanguage": "Gujarati",
@@ -1878,6 +1919,7 @@
   {
     "id": "gujarat-gpsc-class-2",
     "name": "GPSC Class 2",
+    "shortName": "GPSC Class 2",
     "category": "GUJARAT",
     "medium": "Gujarati + English",
     "primaryLanguage": "Gujarati",
@@ -1906,6 +1948,7 @@
   {
     "id": "gujarat-gsssb",
     "name": "GSSSB",
+    "shortName": "GSSSB",
     "category": "GUJARAT",
     "medium": "Gujarati + English",
     "primaryLanguage": "Gujarati",
@@ -1934,6 +1977,7 @@
   {
     "id": "gujarat-gpssb",
     "name": "GPSSB",
+    "shortName": "GPSSB",
     "category": "GUJARAT",
     "medium": "Gujarati + English",
     "primaryLanguage": "Gujarati",
@@ -1962,6 +2006,7 @@
   {
     "id": "gujarat-gujarat-police-constable",
     "name": "Gujarat Police Constable",
+    "shortName": "Gujarat Police Constable",
     "category": "GUJARAT",
     "medium": "Gujarati + English",
     "primaryLanguage": "Gujarati",
@@ -1990,6 +2035,7 @@
   {
     "id": "gujarat-gujarat-psi",
     "name": "Gujarat PSI",
+    "shortName": "Gujarat PSI",
     "category": "GUJARAT",
     "medium": "Gujarati + English",
     "primaryLanguage": "Gujarati",
@@ -2018,6 +2064,7 @@
   {
     "id": "gujarat-gujarat-forest-guard",
     "name": "Gujarat Forest Guard",
+    "shortName": "Gujarat Forest Guard",
     "category": "GUJARAT",
     "medium": "Gujarati + English",
     "primaryLanguage": "Gujarati",
@@ -2046,6 +2093,7 @@
   {
     "id": "gujarat-gujarat-revenue-talati",
     "name": "Gujarat Revenue Talati",
+    "shortName": "Gujarat Revenue Talati",
     "category": "GUJARAT",
     "medium": "Gujarati + English",
     "primaryLanguage": "Gujarati",
@@ -2074,6 +2122,7 @@
   {
     "id": "rajasthan-reet",
     "name": "REET",
+    "shortName": "REET",
     "category": "RAJASTHAN",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2102,6 +2151,7 @@
   {
     "id": "rajasthan-rajasthan-teacher-recruitment",
     "name": "Rajasthan Teacher Recruitment",
+    "shortName": "Rajasthan Teacher Recruitment",
     "category": "RAJASTHAN",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2130,6 +2180,7 @@
   {
     "id": "rajasthan-rpsc-ras",
     "name": "RPSC RAS",
+    "shortName": "RPSC RAS",
     "category": "RAJASTHAN",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2158,6 +2209,7 @@
   {
     "id": "rajasthan-rpsc-school-lecturer",
     "name": "RPSC School Lecturer",
+    "shortName": "RPSC School Lecturer",
     "category": "RAJASTHAN",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2186,6 +2238,7 @@
   {
     "id": "rajasthan-rpsc-senior-teacher",
     "name": "RPSC Senior Teacher",
+    "shortName": "RPSC Senior Teacher",
     "category": "RAJASTHAN",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2214,6 +2267,7 @@
   {
     "id": "rajasthan-rpsc-assistant-professor",
     "name": "RPSC Assistant Professor",
+    "shortName": "RPSC Assistant Professor",
     "category": "RAJASTHAN",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2242,6 +2296,7 @@
   {
     "id": "rajasthan-rssb-cet",
     "name": "RSSB CET",
+    "shortName": "RSSB CET",
     "category": "RAJASTHAN",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2270,6 +2325,7 @@
   {
     "id": "rajasthan-rajasthan-patwari",
     "name": "Rajasthan Patwari",
+    "shortName": "Rajasthan Patwari",
     "category": "RAJASTHAN",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2298,6 +2354,7 @@
   {
     "id": "rajasthan-rajasthan-police-constable",
     "name": "Rajasthan Police Constable",
+    "shortName": "Rajasthan Police Constable",
     "category": "RAJASTHAN",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2326,6 +2383,7 @@
   {
     "id": "rajasthan-rajasthan-police-si",
     "name": "Rajasthan Police SI",
+    "shortName": "Rajasthan Police SI",
     "category": "RAJASTHAN",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2354,6 +2412,7 @@
   {
     "id": "rajasthan-rajasthan-forest-guard",
     "name": "Rajasthan Forest Guard",
+    "shortName": "Rajasthan Forest Guard",
     "category": "RAJASTHAN",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2382,6 +2441,7 @@
   {
     "id": "uttar-pradesh-uptet",
     "name": "UPTET",
+    "shortName": "UPTET",
     "category": "UTTAR PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2410,6 +2470,7 @@
   {
     "id": "uttar-pradesh-up-teacher-recruitment",
     "name": "UP Teacher Recruitment",
+    "shortName": "UP Teacher Recruitment",
     "category": "UTTAR PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2438,6 +2499,7 @@
   {
     "id": "uttar-pradesh-uppsc-pcs",
     "name": "UPPSC PCS",
+    "shortName": "UPPSC PCS",
     "category": "UTTAR PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2466,6 +2528,7 @@
   {
     "id": "uttar-pradesh-uppsc-ro-aro",
     "name": "UPPSC RO/ARO",
+    "shortName": "UPPSC RO/ARO",
     "category": "UTTAR PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2494,6 +2557,7 @@
   {
     "id": "uttar-pradesh-upsssc-pet",
     "name": "UPSSSC PET",
+    "shortName": "UPSSSC PET",
     "category": "UTTAR PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2522,6 +2586,7 @@
   {
     "id": "uttar-pradesh-upsssc-junior-assistant",
     "name": "UPSSSC Junior Assistant",
+    "shortName": "UPSSSC Junior Assistant",
     "category": "UTTAR PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2550,6 +2615,7 @@
   {
     "id": "uttar-pradesh-upsssc-lekhpal",
     "name": "UPSSSC Lekhpal",
+    "shortName": "UPSSSC Lekhpal",
     "category": "UTTAR PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2578,6 +2644,7 @@
   {
     "id": "uttar-pradesh-up-police-constable",
     "name": "UP Police Constable",
+    "shortName": "UP Police Constable",
     "category": "UTTAR PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2606,6 +2673,7 @@
   {
     "id": "uttar-pradesh-up-police-si",
     "name": "UP Police SI",
+    "shortName": "UP Police SI",
     "category": "UTTAR PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2634,6 +2702,7 @@
   {
     "id": "uttar-pradesh-up-forest-guard",
     "name": "UP Forest Guard",
+    "shortName": "UP Forest Guard",
     "category": "UTTAR PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2660,36 +2729,9 @@
     "firebaseAuthTenantId": "tn-uttar-pradesh-up-forest-guard"
   },
   {
-    "id": "bihar-btet",
-    "name": "BTET",
-    "category": "BIHAR",
-    "medium": "Hindi + English",
-    "primaryLanguage": "Hindi",
-    "languageCode": "hi",
-    "supportedLanguages": [
-      "hi",
-      "en"
-    ],
-    "allowedLanguages": [
-      "Hindi",
-      "English"
-    ],
-    "package": "com.independent.examapps.bihar.btet",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
-      "bihar-btet-en",
-      "bihar-btet-hi"
-    ],
-    "firebaseProjectId": "android-apps-004",
-    "firebaseProjectNumber": "424167872875",
-    "firebaseAuthTenantId": "tn-bihar-btet"
-  },
-  {
     "id": "bihar-stet",
     "name": "STET",
+    "shortName": "STET",
     "category": "BIHAR",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2716,36 +2758,9 @@
     "firebaseAuthTenantId": "tn-bihar-stet"
   },
   {
-    "id": "bihar-bpsc-teacher-recruitment",
-    "name": "BPSC Teacher Recruitment",
-    "category": "BIHAR",
-    "medium": "Hindi + English",
-    "primaryLanguage": "Hindi",
-    "languageCode": "hi",
-    "supportedLanguages": [
-      "hi",
-      "en"
-    ],
-    "allowedLanguages": [
-      "Hindi",
-      "English"
-    ],
-    "package": "com.independent.examapps.bihar.bpscteacherrecruitment",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
-      "bihar-bpsc-teacher-recruitment-en",
-      "bihar-bpsc-teacher-recruitment-hi"
-    ],
-    "firebaseProjectId": "android-apps-004",
-    "firebaseProjectNumber": "424167872875",
-    "firebaseAuthTenantId": "tn-bihar-bpsc-teacher-recruitment"
-  },
-  {
     "id": "bihar-bpsc-tre",
-    "name": "BPSC TRE",
+    "name": "BPSC TRE (Teacher Recruitment)",
+    "shortName": "BPSC TRE",
     "category": "BIHAR",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2765,7 +2780,10 @@
     "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
     "legacyAppIds": [
       "bihar-bpsc-tre-en",
-      "bihar-bpsc-tre-hi"
+      "bihar-bpsc-tre-hi",
+      "bihar-bpsc-teacher-recruitment",
+      "bihar-bpsc-teacher-recruitment-en",
+      "bihar-bpsc-teacher-recruitment-hi"
     ],
     "firebaseProjectId": "android-apps-004",
     "firebaseProjectNumber": "424167872875",
@@ -2774,6 +2792,7 @@
   {
     "id": "bihar-bpsc-cce",
     "name": "BPSC CCE",
+    "shortName": "BPSC CCE",
     "category": "BIHAR",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2802,6 +2821,7 @@
   {
     "id": "bihar-bssc-cgl",
     "name": "BSSC CGL",
+    "shortName": "BSSC CGL",
     "category": "BIHAR",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2830,6 +2850,7 @@
   {
     "id": "bihar-bssc-inter-level",
     "name": "BSSC Inter Level",
+    "shortName": "BSSC Inter Level",
     "category": "BIHAR",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2858,6 +2879,7 @@
   {
     "id": "bihar-bihar-police-constable",
     "name": "Bihar Police Constable",
+    "shortName": "Bihar Police Constable",
     "category": "BIHAR",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2886,6 +2908,7 @@
   {
     "id": "bihar-bihar-police-si",
     "name": "Bihar Police SI",
+    "shortName": "Bihar Police SI",
     "category": "BIHAR",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2914,6 +2937,7 @@
   {
     "id": "bihar-bihar-forest-guard",
     "name": "Bihar Forest Guard",
+    "shortName": "Bihar Forest Guard",
     "category": "BIHAR",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -2942,6 +2966,7 @@
   {
     "id": "odisha-otet",
     "name": "OTET",
+    "shortName": "OTET",
     "category": "ODISHA",
     "medium": "Odia + English",
     "primaryLanguage": "Odia",
@@ -2970,6 +2995,7 @@
   {
     "id": "odisha-osstet",
     "name": "OSSTET",
+    "shortName": "OSSTET",
     "category": "ODISHA",
     "medium": "Odia + English",
     "primaryLanguage": "Odia",
@@ -2998,6 +3024,7 @@
   {
     "id": "odisha-odisha-teacher-recruitment",
     "name": "Odisha Teacher Recruitment",
+    "shortName": "Odisha Teacher Recruitment",
     "category": "ODISHA",
     "medium": "Odia + English",
     "primaryLanguage": "Odia",
@@ -3024,64 +3051,9 @@
     "firebaseAuthTenantId": "tn-odisha-odisha-teacher-recruitment"
   },
   {
-    "id": "odisha-opsc-oas",
-    "name": "OPSC OAS",
-    "category": "ODISHA",
-    "medium": "Odia + English",
-    "primaryLanguage": "Odia",
-    "languageCode": "or",
-    "supportedLanguages": [
-      "or",
-      "en"
-    ],
-    "allowedLanguages": [
-      "Odia",
-      "English"
-    ],
-    "package": "com.independent.examapps.odisha.opscoas",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
-      "odisha-opsc-oas-en",
-      "odisha-opsc-oas-or"
-    ],
-    "firebaseProjectId": "android-apps-004",
-    "firebaseProjectNumber": "424167872875",
-    "firebaseAuthTenantId": "tn-odisha-opsc-oas"
-  },
-  {
-    "id": "odisha-opsc-group-b",
-    "name": "OPSC Group B",
-    "category": "ODISHA",
-    "medium": "Odia + English",
-    "primaryLanguage": "Odia",
-    "languageCode": "or",
-    "supportedLanguages": [
-      "or",
-      "en"
-    ],
-    "allowedLanguages": [
-      "Odia",
-      "English"
-    ],
-    "package": "com.independent.examapps.odisha.opscgroupb",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
-      "odisha-opsc-group-b-en",
-      "odisha-opsc-group-b-or"
-    ],
-    "firebaseProjectId": "android-apps-004",
-    "firebaseProjectNumber": "424167872875",
-    "firebaseAuthTenantId": "tn-odisha-opsc-group-b"
-  },
-  {
     "id": "odisha-ossc-cgl",
     "name": "OSSC CGL",
+    "shortName": "OSSC CGL",
     "category": "ODISHA",
     "medium": "Odia + English",
     "primaryLanguage": "Odia",
@@ -3108,8 +3080,44 @@
     "firebaseAuthTenantId": "tn-odisha-ossc-cgl"
   },
   {
+    "id": "odisha-opsc-ocs",
+    "name": "Odisha OPSC OCS",
+    "shortName": "OPSC OCS",
+    "category": "ODISHA",
+    "medium": "Odia + English",
+    "primaryLanguage": "Odia",
+    "languageCode": "or",
+    "supportedLanguages": [
+      "or",
+      "en"
+    ],
+    "allowedLanguages": [
+      "Odia",
+      "English"
+    ],
+    "package": "com.independent.examapps.odisha.opscoas",
+    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
+    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
+    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
+    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
+    "legacyAppIds": [
+      "odisha-opsc-oas",
+      "odisha-opsc-oas-en",
+      "odisha-opsc-oas-or",
+      "odisha-opsc-group-b",
+      "odisha-opsc-group-b-en",
+      "odisha-opsc-group-b-or",
+      "odisha-opsc-ocs-en",
+      "odisha-opsc-ocs-or"
+    ],
+    "firebaseProjectId": "android-apps-004",
+    "firebaseProjectNumber": "424167872875",
+    "firebaseAuthTenantId": "tn-odisha-opsc-oas"
+  },
+  {
     "id": "odisha-ossc-chsl",
     "name": "OSSC CHSL",
+    "shortName": "OSSC CHSL",
     "category": "ODISHA",
     "medium": "Odia + English",
     "primaryLanguage": "Odia",
@@ -3136,8 +3144,9 @@
     "firebaseAuthTenantId": "tn-odisha-ossc-chsl"
   },
   {
-    "id": "odisha-osssc-ri",
-    "name": "OSSSC RI",
+    "id": "odisha-os-osssc-cre-ri-ari-amin",
+    "name": "Odisha OSSSC CRE (RI, ARI & Amin)",
+    "shortName": "OSSSC CRE (RI, ARI & Amin)",
     "category": "ODISHA",
     "medium": "Odia + English",
     "primaryLanguage": "Odia",
@@ -3156,72 +3165,26 @@
     "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
     "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
     "legacyAppIds": [
+      "odisha-osssc-ri",
       "odisha-osssc-ri-en",
-      "odisha-osssc-ri-or"
+      "odisha-osssc-ri-or",
+      "odisha-osssc-ari",
+      "odisha-osssc-ari-en",
+      "odisha-osssc-ari-or",
+      "odisha-osssc-amin",
+      "odisha-osssc-amin-en",
+      "odisha-osssc-amin-or",
+      "odisha-os-osssc-cre-ri-ari-amin-en",
+      "odisha-os-osssc-cre-ri-ari-amin-or"
     ],
     "firebaseProjectId": "android-apps-004",
     "firebaseProjectNumber": "424167872875",
     "firebaseAuthTenantId": "tn-odisha-osssc-ri"
   },
   {
-    "id": "odisha-osssc-ari",
-    "name": "OSSSC ARI",
-    "category": "ODISHA",
-    "medium": "Odia + English",
-    "primaryLanguage": "Odia",
-    "languageCode": "or",
-    "supportedLanguages": [
-      "or",
-      "en"
-    ],
-    "allowedLanguages": [
-      "Odia",
-      "English"
-    ],
-    "package": "com.independent.examapps.odisha.ossscari",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
-      "odisha-osssc-ari-en",
-      "odisha-osssc-ari-or"
-    ],
-    "firebaseProjectId": "android-apps-004",
-    "firebaseProjectNumber": "424167872875",
-    "firebaseAuthTenantId": "tn-odisha-osssc-ari"
-  },
-  {
-    "id": "odisha-osssc-amin",
-    "name": "OSSSC Amin",
-    "category": "ODISHA",
-    "medium": "Odia + English",
-    "primaryLanguage": "Odia",
-    "languageCode": "or",
-    "supportedLanguages": [
-      "or",
-      "en"
-    ],
-    "allowedLanguages": [
-      "Odia",
-      "English"
-    ],
-    "package": "com.independent.examapps.odisha.ossscamin",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
-      "odisha-osssc-amin-en",
-      "odisha-osssc-amin-or"
-    ],
-    "firebaseProjectId": "android-apps-004",
-    "firebaseProjectNumber": "424167872875",
-    "firebaseAuthTenantId": "tn-odisha-osssc-amin"
-  },
-  {
     "id": "odisha-odisha-police-constable",
     "name": "Odisha Police Constable",
+    "shortName": "Odisha Police Constable",
     "category": "ODISHA",
     "medium": "Odia + English",
     "primaryLanguage": "Odia",
@@ -3250,6 +3213,7 @@
   {
     "id": "odisha-odisha-police-si",
     "name": "Odisha Police SI",
+    "shortName": "Odisha Police SI",
     "category": "ODISHA",
     "medium": "Odia + English",
     "primaryLanguage": "Odia",
@@ -3278,6 +3242,7 @@
   {
     "id": "odisha-odisha-forest-guard",
     "name": "Odisha Forest Guard",
+    "shortName": "Odisha Forest Guard",
     "category": "ODISHA",
     "medium": "Odia + English",
     "primaryLanguage": "Odia",
@@ -3306,6 +3271,7 @@
   {
     "id": "odisha-odisha-forest-ranger",
     "name": "Odisha Forest Ranger",
+    "shortName": "Odisha Forest Ranger",
     "category": "ODISHA",
     "medium": "Odia + English",
     "primaryLanguage": "Odia",
@@ -3334,6 +3300,7 @@
   {
     "id": "west-bengal-wb-tet",
     "name": "WB TET",
+    "shortName": "WB TET",
     "category": "WEST BENGAL",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -3362,6 +3329,7 @@
   {
     "id": "west-bengal-wb-primary-teacher",
     "name": "WB Primary Teacher",
+    "shortName": "WB Primary Teacher",
     "category": "WEST BENGAL",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -3390,6 +3358,7 @@
   {
     "id": "west-bengal-wb-slst",
     "name": "WB SLST",
+    "shortName": "WB SLST",
     "category": "WEST BENGAL",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -3418,6 +3387,7 @@
   {
     "id": "west-bengal-wbpsc-wbcs",
     "name": "WBPSC WBCS",
+    "shortName": "WBPSC WBCS",
     "category": "WEST BENGAL",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -3446,6 +3416,7 @@
   {
     "id": "west-bengal-wbpsc-miscellaneous",
     "name": "WBPSC Miscellaneous",
+    "shortName": "WBPSC Miscellaneous",
     "category": "WEST BENGAL",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -3474,6 +3445,7 @@
   {
     "id": "west-bengal-wbpsc-clerkship",
     "name": "WBPSC Clerkship",
+    "shortName": "WBPSC Clerkship",
     "category": "WEST BENGAL",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -3502,6 +3474,7 @@
   {
     "id": "west-bengal-west-bengal-police-constable",
     "name": "West Bengal Police Constable",
+    "shortName": "West Bengal Police Constable",
     "category": "WEST BENGAL",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -3530,6 +3503,7 @@
   {
     "id": "west-bengal-west-bengal-police-si",
     "name": "West Bengal Police SI",
+    "shortName": "West Bengal Police SI",
     "category": "WEST BENGAL",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -3558,6 +3532,7 @@
   {
     "id": "west-bengal-west-bengal-forest-guard",
     "name": "West Bengal Forest Guard",
+    "shortName": "West Bengal Forest Guard",
     "category": "WEST BENGAL",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -3586,6 +3561,7 @@
   {
     "id": "west-bengal-west-bengal-excise-constable",
     "name": "West Bengal Excise Constable",
+    "shortName": "West Bengal Excise Constable",
     "category": "WEST BENGAL",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -3614,6 +3590,7 @@
   {
     "id": "madhya-pradesh-mp-tet",
     "name": "MP TET",
+    "shortName": "MP TET",
     "category": "MADHYA PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3642,6 +3619,7 @@
   {
     "id": "madhya-pradesh-mp-teacher-recruitment",
     "name": "MP Teacher Recruitment",
+    "shortName": "MP Teacher Recruitment",
     "category": "MADHYA PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3670,6 +3648,7 @@
   {
     "id": "madhya-pradesh-mppsc-state-service",
     "name": "MPPSC State Service",
+    "shortName": "MPPSC State Service",
     "category": "MADHYA PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3698,6 +3677,7 @@
   {
     "id": "madhya-pradesh-mppsc-forest-service",
     "name": "MPPSC Forest Service",
+    "shortName": "MPPSC Forest Service",
     "category": "MADHYA PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3726,6 +3706,7 @@
   {
     "id": "madhya-pradesh-mpesb-group-1",
     "name": "MPESB Group 1",
+    "shortName": "MPESB Group 1",
     "category": "MADHYA PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3754,6 +3735,7 @@
   {
     "id": "madhya-pradesh-mpesb-group-2",
     "name": "MPESB Group 2",
+    "shortName": "MPESB Group 2",
     "category": "MADHYA PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3782,6 +3764,7 @@
   {
     "id": "madhya-pradesh-mpesb-group-4",
     "name": "MPESB Group 4",
+    "shortName": "MPESB Group 4",
     "category": "MADHYA PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3810,6 +3793,7 @@
   {
     "id": "madhya-pradesh-mp-police-constable",
     "name": "MP Police Constable",
+    "shortName": "MP Police Constable",
     "category": "MADHYA PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3838,6 +3822,7 @@
   {
     "id": "madhya-pradesh-mp-police-si",
     "name": "MP Police SI",
+    "shortName": "MP Police SI",
     "category": "MADHYA PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3866,6 +3851,7 @@
   {
     "id": "madhya-pradesh-mp-patwari",
     "name": "MP Patwari",
+    "shortName": "MP Patwari",
     "category": "MADHYA PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3894,6 +3880,7 @@
   {
     "id": "madhya-pradesh-mp-forest-guard",
     "name": "MP Forest Guard",
+    "shortName": "MP Forest Guard",
     "category": "MADHYA PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3922,6 +3909,7 @@
   {
     "id": "chhattisgarh-cg-tet",
     "name": "CG TET",
+    "shortName": "CG TET",
     "category": "CHHATTISGARH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3950,6 +3938,7 @@
   {
     "id": "chhattisgarh-chhattisgarh-teacher-recruitment",
     "name": "Chhattisgarh Teacher Recruitment",
+    "shortName": "Chhattisgarh Teacher Recruitment",
     "category": "CHHATTISGARH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -3978,6 +3967,7 @@
   {
     "id": "chhattisgarh-cgpsc-state-service",
     "name": "CGPSC State Service",
+    "shortName": "CGPSC State Service",
     "category": "CHHATTISGARH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4005,7 +3995,8 @@
   },
   {
     "id": "chhattisgarh-cg-vyapam",
-    "name": "CG Vyapam",
+    "name": "CGSSB – Chhattisgarh Staff Selection Board",
+    "shortName": "CGSSB",
     "category": "CHHATTISGARH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4034,6 +4025,7 @@
   {
     "id": "chhattisgarh-chhattisgarh-police-constable",
     "name": "Chhattisgarh Police Constable",
+    "shortName": "Chhattisgarh Police Constable",
     "category": "CHHATTISGARH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4062,6 +4054,7 @@
   {
     "id": "chhattisgarh-chhattisgarh-police-si",
     "name": "Chhattisgarh Police SI",
+    "shortName": "Chhattisgarh Police SI",
     "category": "CHHATTISGARH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4090,6 +4083,7 @@
   {
     "id": "chhattisgarh-chhattisgarh-forest-guard",
     "name": "Chhattisgarh Forest Guard",
+    "shortName": "Chhattisgarh Forest Guard",
     "category": "CHHATTISGARH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4118,6 +4112,7 @@
   {
     "id": "chhattisgarh-chhattisgarh-patwari",
     "name": "Chhattisgarh Patwari",
+    "shortName": "Chhattisgarh Patwari",
     "category": "CHHATTISGARH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4146,6 +4141,7 @@
   {
     "id": "jharkhand-jtet",
     "name": "JTET",
+    "shortName": "JTET",
     "category": "JHARKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4174,6 +4170,7 @@
   {
     "id": "jharkhand-jharkhand-teacher-recruitment",
     "name": "Jharkhand Teacher Recruitment",
+    "shortName": "Jharkhand Teacher Recruitment",
     "category": "JHARKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4202,6 +4199,7 @@
   {
     "id": "jharkhand-jpsc-civil-services",
     "name": "JPSC Civil Services",
+    "shortName": "JPSC Civil Services",
     "category": "JHARKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4230,6 +4228,7 @@
   {
     "id": "jharkhand-jssc-cgl",
     "name": "JSSC CGL",
+    "shortName": "JSSC CGL",
     "category": "JHARKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4258,6 +4257,7 @@
   {
     "id": "jharkhand-jssc-inter-level",
     "name": "JSSC Inter Level",
+    "shortName": "JSSC Inter Level",
     "category": "JHARKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4286,6 +4286,7 @@
   {
     "id": "jharkhand-jharkhand-police-constable",
     "name": "Jharkhand Police Constable",
+    "shortName": "Jharkhand Police Constable",
     "category": "JHARKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4314,6 +4315,7 @@
   {
     "id": "jharkhand-jharkhand-police-si",
     "name": "Jharkhand Police SI",
+    "shortName": "Jharkhand Police SI",
     "category": "JHARKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4342,6 +4344,7 @@
   {
     "id": "jharkhand-jharkhand-forest-guard",
     "name": "Jharkhand Forest Guard",
+    "shortName": "Jharkhand Forest Guard",
     "category": "JHARKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4370,6 +4373,7 @@
   {
     "id": "haryana-htet",
     "name": "HTET",
+    "shortName": "HTET",
     "category": "HARYANA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4398,6 +4402,7 @@
   {
     "id": "haryana-haryana-teacher-recruitment",
     "name": "Haryana Teacher Recruitment",
+    "shortName": "Haryana Teacher Recruitment",
     "category": "HARYANA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4426,6 +4431,7 @@
   {
     "id": "haryana-hpsc-hcs",
     "name": "HPSC HCS",
+    "shortName": "HPSC HCS",
     "category": "HARYANA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4454,6 +4460,7 @@
   {
     "id": "haryana-hssc-cet",
     "name": "HSSC CET",
+    "shortName": "HSSC CET",
     "category": "HARYANA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4482,6 +4489,7 @@
   {
     "id": "haryana-hssc-group-c",
     "name": "HSSC Group C",
+    "shortName": "HSSC Group C",
     "category": "HARYANA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4510,6 +4518,7 @@
   {
     "id": "haryana-hssc-group-d",
     "name": "HSSC Group D",
+    "shortName": "HSSC Group D",
     "category": "HARYANA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4538,6 +4547,7 @@
   {
     "id": "haryana-haryana-police-constable",
     "name": "Haryana Police Constable",
+    "shortName": "Haryana Police Constable",
     "category": "HARYANA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4566,6 +4576,7 @@
   {
     "id": "haryana-haryana-police-si",
     "name": "Haryana Police SI",
+    "shortName": "Haryana Police SI",
     "category": "HARYANA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4594,6 +4605,7 @@
   {
     "id": "haryana-haryana-patwari",
     "name": "Haryana Patwari",
+    "shortName": "Haryana Patwari",
     "category": "HARYANA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4622,6 +4634,7 @@
   {
     "id": "haryana-haryana-forest-guard",
     "name": "Haryana Forest Guard",
+    "shortName": "Haryana Forest Guard",
     "category": "HARYANA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4650,6 +4663,7 @@
   {
     "id": "punjab-pstet",
     "name": "PSTET",
+    "shortName": "PSTET",
     "category": "PUNJAB",
     "medium": "Punjabi + English",
     "primaryLanguage": "Punjabi",
@@ -4678,6 +4692,7 @@
   {
     "id": "punjab-punjab-teacher-recruitment",
     "name": "Punjab Teacher Recruitment",
+    "shortName": "Punjab Teacher Recruitment",
     "category": "PUNJAB",
     "medium": "Punjabi + English",
     "primaryLanguage": "Punjabi",
@@ -4706,6 +4721,7 @@
   {
     "id": "punjab-ppsc-pcs",
     "name": "PPSC PCS",
+    "shortName": "PPSC PCS",
     "category": "PUNJAB",
     "medium": "Punjabi + English",
     "primaryLanguage": "Punjabi",
@@ -4734,6 +4750,7 @@
   {
     "id": "punjab-psssb",
     "name": "PSSSB",
+    "shortName": "PSSSB",
     "category": "PUNJAB",
     "medium": "Punjabi + English",
     "primaryLanguage": "Punjabi",
@@ -4762,6 +4779,7 @@
   {
     "id": "punjab-punjab-police-constable",
     "name": "Punjab Police Constable",
+    "shortName": "Punjab Police Constable",
     "category": "PUNJAB",
     "medium": "Punjabi + English",
     "primaryLanguage": "Punjabi",
@@ -4790,6 +4808,7 @@
   {
     "id": "punjab-punjab-police-si",
     "name": "Punjab Police SI",
+    "shortName": "Punjab Police SI",
     "category": "PUNJAB",
     "medium": "Punjabi + English",
     "primaryLanguage": "Punjabi",
@@ -4818,6 +4837,7 @@
   {
     "id": "punjab-punjab-patwari",
     "name": "Punjab Patwari",
+    "shortName": "Punjab Patwari",
     "category": "PUNJAB",
     "medium": "Punjabi + English",
     "primaryLanguage": "Punjabi",
@@ -4846,6 +4866,7 @@
   {
     "id": "punjab-punjab-forest-guard",
     "name": "Punjab Forest Guard",
+    "shortName": "Punjab Forest Guard",
     "category": "PUNJAB",
     "medium": "Punjabi + English",
     "primaryLanguage": "Punjabi",
@@ -4874,6 +4895,7 @@
   {
     "id": "himachal-pradesh-hp-tet",
     "name": "HP TET",
+    "shortName": "HP TET",
     "category": "HIMACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4902,6 +4924,7 @@
   {
     "id": "himachal-pradesh-himachal-pradesh-teacher-recruitment",
     "name": "Himachal Pradesh Teacher Recruitment",
+    "shortName": "Himachal Pradesh Teacher Recruitment",
     "category": "HIMACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4930,6 +4953,7 @@
   {
     "id": "himachal-pradesh-hppsc-hpas",
     "name": "HPPSC HPAS",
+    "shortName": "HPPSC HPAS",
     "category": "HIMACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4957,7 +4981,8 @@
   },
   {
     "id": "himachal-pradesh-hpssc",
-    "name": "HPSSC",
+    "name": "HPRCA – Himachal Pradesh Rajya Chayan Aayog",
+    "shortName": "HPRCA",
     "category": "HIMACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -4986,6 +5011,7 @@
   {
     "id": "himachal-pradesh-himachal-pradesh-police-constable",
     "name": "Himachal Pradesh Police Constable",
+    "shortName": "Himachal Pradesh Police Constable",
     "category": "HIMACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5014,6 +5040,7 @@
   {
     "id": "himachal-pradesh-himachal-pradesh-police-si",
     "name": "Himachal Pradesh Police SI",
+    "shortName": "Himachal Pradesh Police SI",
     "category": "HIMACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5042,6 +5069,7 @@
   {
     "id": "himachal-pradesh-himachal-pradesh-forest-guard",
     "name": "Himachal Pradesh Forest Guard",
+    "shortName": "Himachal Pradesh Forest Guard",
     "category": "HIMACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5070,6 +5098,7 @@
   {
     "id": "uttarakhand-utet",
     "name": "UTET",
+    "shortName": "UTET",
     "category": "UTTARAKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5098,6 +5127,7 @@
   {
     "id": "uttarakhand-uttarakhand-teacher-recruitment",
     "name": "Uttarakhand Teacher Recruitment",
+    "shortName": "Uttarakhand Teacher Recruitment",
     "category": "UTTARAKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5126,6 +5156,7 @@
   {
     "id": "uttarakhand-ukpsc-pcs",
     "name": "UKPSC PCS",
+    "shortName": "UKPSC PCS",
     "category": "UTTARAKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5154,6 +5185,7 @@
   {
     "id": "uttarakhand-uksssc",
     "name": "UKSSSC",
+    "shortName": "UKSSSC",
     "category": "UTTARAKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5182,6 +5214,7 @@
   {
     "id": "uttarakhand-uttarakhand-police-constable",
     "name": "Uttarakhand Police Constable",
+    "shortName": "Uttarakhand Police Constable",
     "category": "UTTARAKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5210,6 +5243,7 @@
   {
     "id": "uttarakhand-uttarakhand-police-si",
     "name": "Uttarakhand Police SI",
+    "shortName": "Uttarakhand Police SI",
     "category": "UTTARAKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5238,6 +5272,7 @@
   {
     "id": "uttarakhand-uttarakhand-patwari",
     "name": "Uttarakhand Patwari",
+    "shortName": "Uttarakhand Patwari",
     "category": "UTTARAKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5266,6 +5301,7 @@
   {
     "id": "uttarakhand-uttarakhand-lekhpal",
     "name": "Uttarakhand Lekhpal",
+    "shortName": "Uttarakhand Lekhpal",
     "category": "UTTARAKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5294,6 +5330,7 @@
   {
     "id": "uttarakhand-uttarakhand-forest-guard",
     "name": "Uttarakhand Forest Guard",
+    "shortName": "Uttarakhand Forest Guard",
     "category": "UTTARAKHAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5322,6 +5359,7 @@
   {
     "id": "goa-goa-tet",
     "name": "Goa TET",
+    "shortName": "Goa TET",
     "category": "GOA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -5350,6 +5388,7 @@
   {
     "id": "goa-goa-teacher-recruitment",
     "name": "Goa Teacher Recruitment",
+    "shortName": "Goa Teacher Recruitment",
     "category": "GOA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -5378,6 +5417,7 @@
   {
     "id": "goa-gpsc",
     "name": "GPSC",
+    "shortName": "GPSC",
     "category": "GOA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -5406,6 +5446,7 @@
   {
     "id": "goa-goa-police-constable",
     "name": "Goa Police Constable",
+    "shortName": "Goa Police Constable",
     "category": "GOA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -5434,6 +5475,7 @@
   {
     "id": "goa-goa-police-si",
     "name": "Goa Police SI",
+    "shortName": "Goa Police SI",
     "category": "GOA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -5462,6 +5504,7 @@
   {
     "id": "goa-goa-forest-guard",
     "name": "Goa Forest Guard",
+    "shortName": "Goa Forest Guard",
     "category": "GOA",
     "medium": "Marathi + English",
     "primaryLanguage": "Marathi",
@@ -5490,6 +5533,7 @@
   {
     "id": "assam-assam-tet",
     "name": "Assam TET",
+    "shortName": "Assam TET",
     "category": "ASSAM",
     "medium": "Assamese + English",
     "primaryLanguage": "Assamese",
@@ -5518,6 +5562,7 @@
   {
     "id": "assam-assam-teacher-recruitment",
     "name": "Assam Teacher Recruitment",
+    "shortName": "Assam Teacher Recruitment",
     "category": "ASSAM",
     "medium": "Assamese + English",
     "primaryLanguage": "Assamese",
@@ -5546,6 +5591,7 @@
   {
     "id": "assam-apsc-cce",
     "name": "APSC CCE",
+    "shortName": "APSC CCE",
     "category": "ASSAM",
     "medium": "Assamese + English",
     "primaryLanguage": "Assamese",
@@ -5574,6 +5620,7 @@
   {
     "id": "assam-assam-direct-recruitment",
     "name": "Assam Direct Recruitment",
+    "shortName": "Assam Direct Recruitment",
     "category": "ASSAM",
     "medium": "Assamese + English",
     "primaryLanguage": "Assamese",
@@ -5602,6 +5649,7 @@
   {
     "id": "assam-assam-police-constable",
     "name": "Assam Police Constable",
+    "shortName": "Assam Police Constable",
     "category": "ASSAM",
     "medium": "Assamese + English",
     "primaryLanguage": "Assamese",
@@ -5630,6 +5678,7 @@
   {
     "id": "assam-assam-police-si",
     "name": "Assam Police SI",
+    "shortName": "Assam Police SI",
     "category": "ASSAM",
     "medium": "Assamese + English",
     "primaryLanguage": "Assamese",
@@ -5658,6 +5707,7 @@
   {
     "id": "assam-assam-forest-guard",
     "name": "Assam Forest Guard",
+    "shortName": "Assam Forest Guard",
     "category": "ASSAM",
     "medium": "Assamese + English",
     "primaryLanguage": "Assamese",
@@ -5686,6 +5736,7 @@
   {
     "id": "assam-assam-forest-ranger",
     "name": "Assam Forest Ranger",
+    "shortName": "Assam Forest Ranger",
     "category": "ASSAM",
     "medium": "Assamese + English",
     "primaryLanguage": "Assamese",
@@ -5714,6 +5765,7 @@
   {
     "id": "arunachal-pradesh-arunachal-pradesh-tet",
     "name": "Arunachal Pradesh TET",
+    "shortName": "Arunachal Pradesh TET",
     "category": "ARUNACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5742,6 +5794,7 @@
   {
     "id": "arunachal-pradesh-arunachal-pradesh-teacher-recruitment",
     "name": "Arunachal Pradesh Teacher Recruitment",
+    "shortName": "Arunachal Pradesh Teacher Recruitment",
     "category": "ARUNACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5770,6 +5823,7 @@
   {
     "id": "arunachal-pradesh-appsc-civil-services",
     "name": "APPSC Civil Services",
+    "shortName": "APPSC Civil Services",
     "category": "ARUNACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5798,6 +5852,7 @@
   {
     "id": "arunachal-pradesh-arunachal-pradesh-police-constable",
     "name": "Arunachal Pradesh Police Constable",
+    "shortName": "Arunachal Pradesh Police Constable",
     "category": "ARUNACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5826,6 +5881,7 @@
   {
     "id": "arunachal-pradesh-arunachal-pradesh-police-si",
     "name": "Arunachal Pradesh Police SI",
+    "shortName": "Arunachal Pradesh Police SI",
     "category": "ARUNACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5854,6 +5910,7 @@
   {
     "id": "arunachal-pradesh-arunachal-pradesh-forest-guard",
     "name": "Arunachal Pradesh Forest Guard",
+    "shortName": "Arunachal Pradesh Forest Guard",
     "category": "ARUNACHAL PRADESH",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -5882,6 +5939,7 @@
   {
     "id": "manipur-manipur-tet",
     "name": "Manipur TET",
+    "shortName": "Manipur TET",
     "category": "MANIPUR",
     "medium": "Manipuri + English",
     "primaryLanguage": "Manipuri",
@@ -5910,6 +5968,7 @@
   {
     "id": "manipur-manipur-teacher-recruitment",
     "name": "Manipur Teacher Recruitment",
+    "shortName": "Manipur Teacher Recruitment",
     "category": "MANIPUR",
     "medium": "Manipuri + English",
     "primaryLanguage": "Manipuri",
@@ -5938,6 +5997,7 @@
   {
     "id": "manipur-manipur-psc",
     "name": "Manipur PSC",
+    "shortName": "Manipur PSC",
     "category": "MANIPUR",
     "medium": "Manipuri + English",
     "primaryLanguage": "Manipuri",
@@ -5966,6 +6026,7 @@
   {
     "id": "manipur-manipur-police-constable",
     "name": "Manipur Police Constable",
+    "shortName": "Manipur Police Constable",
     "category": "MANIPUR",
     "medium": "Manipuri + English",
     "primaryLanguage": "Manipuri",
@@ -5994,6 +6055,7 @@
   {
     "id": "manipur-manipur-police-si",
     "name": "Manipur Police SI",
+    "shortName": "Manipur Police SI",
     "category": "MANIPUR",
     "medium": "Manipuri + English",
     "primaryLanguage": "Manipuri",
@@ -6022,6 +6084,7 @@
   {
     "id": "manipur-manipur-forest-guard",
     "name": "Manipur Forest Guard",
+    "shortName": "Manipur Forest Guard",
     "category": "MANIPUR",
     "medium": "Manipuri + English",
     "primaryLanguage": "Manipuri",
@@ -6050,6 +6113,7 @@
   {
     "id": "meghalaya-meghalaya-tet",
     "name": "Meghalaya TET",
+    "shortName": "Meghalaya TET",
     "category": "MEGHALAYA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6078,6 +6142,7 @@
   {
     "id": "meghalaya-meghalaya-teacher-recruitment",
     "name": "Meghalaya Teacher Recruitment",
+    "shortName": "Meghalaya Teacher Recruitment",
     "category": "MEGHALAYA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6106,6 +6171,7 @@
   {
     "id": "meghalaya-meghalaya-psc",
     "name": "Meghalaya PSC",
+    "shortName": "Meghalaya PSC",
     "category": "MEGHALAYA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6134,6 +6200,7 @@
   {
     "id": "meghalaya-meghalaya-police-constable",
     "name": "Meghalaya Police Constable",
+    "shortName": "Meghalaya Police Constable",
     "category": "MEGHALAYA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6162,6 +6229,7 @@
   {
     "id": "meghalaya-meghalaya-police-si",
     "name": "Meghalaya Police SI",
+    "shortName": "Meghalaya Police SI",
     "category": "MEGHALAYA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6190,6 +6258,7 @@
   {
     "id": "meghalaya-meghalaya-forest-guard",
     "name": "Meghalaya Forest Guard",
+    "shortName": "Meghalaya Forest Guard",
     "category": "MEGHALAYA",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6218,6 +6287,7 @@
   {
     "id": "mizoram-mizoram-tet",
     "name": "Mizoram TET",
+    "shortName": "Mizoram TET",
     "category": "MIZORAM",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6246,6 +6316,7 @@
   {
     "id": "mizoram-mizoram-teacher-recruitment",
     "name": "Mizoram Teacher Recruitment",
+    "shortName": "Mizoram Teacher Recruitment",
     "category": "MIZORAM",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6274,6 +6345,7 @@
   {
     "id": "mizoram-mizoram-psc",
     "name": "Mizoram PSC",
+    "shortName": "Mizoram PSC",
     "category": "MIZORAM",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6302,6 +6374,7 @@
   {
     "id": "mizoram-mizoram-police-constable",
     "name": "Mizoram Police Constable",
+    "shortName": "Mizoram Police Constable",
     "category": "MIZORAM",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6330,6 +6403,7 @@
   {
     "id": "mizoram-mizoram-police-si",
     "name": "Mizoram Police SI",
+    "shortName": "Mizoram Police SI",
     "category": "MIZORAM",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6358,6 +6432,7 @@
   {
     "id": "mizoram-mizoram-forest-guard",
     "name": "Mizoram Forest Guard",
+    "shortName": "Mizoram Forest Guard",
     "category": "MIZORAM",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6386,6 +6461,7 @@
   {
     "id": "nagaland-n-tet",
     "name": "N-TET",
+    "shortName": "N-TET",
     "category": "NAGALAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6414,6 +6490,7 @@
   {
     "id": "nagaland-nagaland-teacher-recruitment",
     "name": "Nagaland Teacher Recruitment",
+    "shortName": "Nagaland Teacher Recruitment",
     "category": "NAGALAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6442,6 +6519,7 @@
   {
     "id": "nagaland-npsc",
     "name": "NPSC",
+    "shortName": "NPSC",
     "category": "NAGALAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6470,6 +6548,7 @@
   {
     "id": "nagaland-nagaland-police-constable",
     "name": "Nagaland Police Constable",
+    "shortName": "Nagaland Police Constable",
     "category": "NAGALAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6498,6 +6577,7 @@
   {
     "id": "nagaland-nagaland-police-si",
     "name": "Nagaland Police SI",
+    "shortName": "Nagaland Police SI",
     "category": "NAGALAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6526,6 +6606,7 @@
   {
     "id": "nagaland-nagaland-forest-guard",
     "name": "Nagaland Forest Guard",
+    "shortName": "Nagaland Forest Guard",
     "category": "NAGALAND",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6554,6 +6635,7 @@
   {
     "id": "tripura-tripura-tet",
     "name": "Tripura TET",
+    "shortName": "Tripura TET",
     "category": "TRIPURA",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -6582,6 +6664,7 @@
   {
     "id": "tripura-tripura-teacher-recruitment",
     "name": "Tripura Teacher Recruitment",
+    "shortName": "Tripura Teacher Recruitment",
     "category": "TRIPURA",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -6610,6 +6693,7 @@
   {
     "id": "tripura-tpsc",
     "name": "TPSC",
+    "shortName": "TPSC",
     "category": "TRIPURA",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -6638,6 +6722,7 @@
   {
     "id": "tripura-tripura-police-constable",
     "name": "Tripura Police Constable",
+    "shortName": "Tripura Police Constable",
     "category": "TRIPURA",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -6666,6 +6751,7 @@
   {
     "id": "tripura-tripura-police-si",
     "name": "Tripura Police SI",
+    "shortName": "Tripura Police SI",
     "category": "TRIPURA",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -6694,6 +6780,7 @@
   {
     "id": "tripura-tripura-forest-guard",
     "name": "Tripura Forest Guard",
+    "shortName": "Tripura Forest Guard",
     "category": "TRIPURA",
     "medium": "Bengali + English",
     "primaryLanguage": "Bengali",
@@ -6722,6 +6809,7 @@
   {
     "id": "sikkim-sikkim-tet",
     "name": "Sikkim TET",
+    "shortName": "Sikkim TET",
     "category": "SIKKIM",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6750,6 +6838,7 @@
   {
     "id": "sikkim-sikkim-teacher-recruitment",
     "name": "Sikkim Teacher Recruitment",
+    "shortName": "Sikkim Teacher Recruitment",
     "category": "SIKKIM",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6778,6 +6867,7 @@
   {
     "id": "sikkim-spsc",
     "name": "SPSC",
+    "shortName": "SPSC",
     "category": "SIKKIM",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6806,6 +6896,7 @@
   {
     "id": "sikkim-sikkim-police-constable",
     "name": "Sikkim Police Constable",
+    "shortName": "Sikkim Police Constable",
     "category": "SIKKIM",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6834,6 +6925,7 @@
   {
     "id": "sikkim-sikkim-police-si",
     "name": "Sikkim Police SI",
+    "shortName": "Sikkim Police SI",
     "category": "SIKKIM",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6862,6 +6954,7 @@
   {
     "id": "sikkim-sikkim-forest-guard",
     "name": "Sikkim Forest Guard",
+    "shortName": "Sikkim Forest Guard",
     "category": "SIKKIM",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6890,6 +6983,7 @@
   {
     "id": "central-ssc-ssc-cgl",
     "name": "SSC CGL",
+    "shortName": "SSC CGL",
     "category": "CENTRAL (SSC)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6918,6 +7012,7 @@
   {
     "id": "central-ssc-ssc-chsl",
     "name": "SSC CHSL",
+    "shortName": "SSC CHSL",
     "category": "CENTRAL (SSC)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6946,6 +7041,7 @@
   {
     "id": "central-ssc-ssc-mts",
     "name": "SSC MTS",
+    "shortName": "SSC MTS",
     "category": "CENTRAL (SSC)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -6974,6 +7070,7 @@
   {
     "id": "central-ssc-ssc-gd-constable",
     "name": "SSC GD Constable",
+    "shortName": "SSC GD Constable",
     "category": "CENTRAL (SSC)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7002,6 +7099,7 @@
   {
     "id": "central-ssc-ssc-cpo",
     "name": "SSC CPO",
+    "shortName": "SSC CPO",
     "category": "CENTRAL (SSC)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7030,6 +7128,7 @@
   {
     "id": "central-ssc-ssc-je",
     "name": "SSC JE",
+    "shortName": "SSC JE",
     "category": "CENTRAL (SSC)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7058,6 +7157,7 @@
   {
     "id": "central-rrb-rrb-ntpc-graduate",
     "name": "RRB NTPC Graduate",
+    "shortName": "RRB NTPC Graduate",
     "category": "COMPETITIVE EXAMS",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7086,6 +7186,7 @@
   {
     "id": "central-rrb-rrb-ntpc-undergraduate",
     "name": "RRB NTPC Undergraduate",
+    "shortName": "RRB NTPC Undergraduate",
     "category": "COMPETITIVE EXAMS",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7114,6 +7215,7 @@
   {
     "id": "central-rrb-rrb-group-d",
     "name": "RRB Group D",
+    "shortName": "RRB Group D",
     "category": "COMPETITIVE EXAMS",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7142,6 +7244,7 @@
   {
     "id": "central-rrb-rrb-alp",
     "name": "RRB ALP",
+    "shortName": "RRB ALP",
     "category": "COMPETITIVE EXAMS",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7170,6 +7273,7 @@
   {
     "id": "central-rrb-rrb-technician",
     "name": "RRB Technician",
+    "shortName": "RRB Technician",
     "category": "COMPETITIVE EXAMS",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7198,6 +7302,7 @@
   {
     "id": "central-rrb-rrb-je",
     "name": "RRB JE",
+    "shortName": "RRB JE",
     "category": "COMPETITIVE EXAMS",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7226,6 +7331,7 @@
   {
     "id": "central-rrb-rpf-constable",
     "name": "RPF Constable",
+    "shortName": "RPF Constable",
     "category": "COMPETITIVE EXAMS",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7254,6 +7360,7 @@
   {
     "id": "central-rrb-rpf-si",
     "name": "RPF SI",
+    "shortName": "RPF SI",
     "category": "COMPETITIVE EXAMS",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7282,6 +7389,7 @@
   {
     "id": "central-upsc-upsc-civil-services",
     "name": "UPSC Civil Services",
+    "shortName": "UPSC Civil Services",
     "category": "CENTRAL (UPSC)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7310,6 +7418,7 @@
   {
     "id": "central-central-teaching-kvs-teacher-recruitment",
     "name": "KVS Teacher Recruitment",
+    "shortName": "KVS Teacher Recruitment",
     "category": "CENTRAL (TEACHING)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7338,6 +7447,7 @@
   {
     "id": "central-central-teaching-nvs-teacher-recruitment",
     "name": "NVS Teacher Recruitment",
+    "shortName": "NVS Teacher Recruitment",
     "category": "CENTRAL (TEACHING)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7366,6 +7476,7 @@
   {
     "id": "central-other-central-epfo",
     "name": "EPFO",
+    "shortName": "EPFO",
     "category": "CENTRAL (OTHER CENTRAL)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7394,6 +7505,7 @@
   {
     "id": "central-other-central-esic",
     "name": "ESIC",
+    "shortName": "ESIC",
     "category": "CENTRAL (OTHER CENTRAL)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7422,6 +7534,7 @@
   {
     "id": "central-other-central-india-post-postal-assistant",
     "name": "India Post Postal Assistant",
+    "shortName": "India Post Postal Assistant",
     "category": "CENTRAL (OTHER CENTRAL)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7450,6 +7563,7 @@
   {
     "id": "central-other-central-delhi-police-constable",
     "name": "Delhi Police Constable",
+    "shortName": "Delhi Police Constable",
     "category": "CENTRAL (OTHER CENTRAL)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7478,6 +7592,7 @@
   {
     "id": "central-other-central-delhi-police-si",
     "name": "Delhi Police SI",
+    "shortName": "Delhi Police SI",
     "category": "CENTRAL (OTHER CENTRAL)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7506,6 +7621,7 @@
   {
     "id": "central-other-central-delhi-police-head-constable",
     "name": "Delhi Police Head Constable",
+    "shortName": "Delhi Police Head Constable",
     "category": "CENTRAL (OTHER CENTRAL)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",
@@ -7534,6 +7650,7 @@
   {
     "id": "central-other-central-cbi-sub-inspector",
     "name": "CBI Sub Inspector",
+    "shortName": "CBI Sub Inspector",
     "category": "CENTRAL (OTHER CENTRAL)",
     "medium": "Hindi + English",
     "primaryLanguage": "Hindi",

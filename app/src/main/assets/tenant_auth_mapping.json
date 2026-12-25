@@ -301,8 +301,8 @@
   {
     "internalAppTenantId": "andhra-pradesh-ap-panchayat-secretary",
     "packageName": "com.independent.examapps.andhrapradesh.appanchayatsecretary",
-    "appName": "AP Panchayat Secretary",
-    "shortName": "AP Panchayat Secretary",
+    "appName": "AP Panchayat Development Officer (PDO)",
+    "shortName": "AP Panchayat Development Officer (PDO)",
     "medium": "Telugu + English",
     "languageCode": "te",
     "supportedLanguages": [
@@ -1003,8 +1003,8 @@
   {
     "internalAppTenantId": "tamil-nadu-tnpsc-group-2",
     "packageName": "com.independent.examapps.tamilnadu.tnpscgroup2",
-    "appName": "TNPSC Group 2",
-    "shortName": "TNPSC Group 2",
+    "appName": "TNPSC Group II & IIA – Combined Civil Services Examination",
+    "shortName": "TNPSC Group II & IIA",
     "medium": "Tamil + English",
     "languageCode": "ta",
     "supportedLanguages": [
@@ -1019,32 +1019,8 @@
     "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
     "legacyAppIds": [
       "tamil-nadu-tnpsc-group-2-en",
-      "tamil-nadu-tnpsc-group-2-ta"
-    ],
-    "authProviders": [
-      "password",
-      "google.com"
-    ],
-    "firebaseProjectNumber": "650263476433"
-  },
-  {
-    "internalAppTenantId": "tamil-nadu-tnpsc-group-2a",
-    "packageName": "com.independent.examapps.tamilnadu.tnpscgroup2a",
-    "appName": "TNPSC Group 2A",
-    "shortName": "TNPSC Group 2A",
-    "medium": "Tamil + English",
-    "languageCode": "ta",
-    "supportedLanguages": [
-      "ta",
-      "en"
-    ],
-    "firebaseAuthTenantId": "tn-tamil-nadu-tnpsc-group-2a",
-    "firebaseProjectId": "android-apps-002",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
+      "tamil-nadu-tnpsc-group-2-ta",
+      "tamil-nadu-tnpsc-group-2a",
       "tamil-nadu-tnpsc-group-2a-en",
       "tamil-nadu-tnpsc-group-2a-ta"
     ],
@@ -2567,33 +2543,6 @@
     "firebaseProjectNumber": "424167872875"
   },
   {
-    "internalAppTenantId": "bihar-btet",
-    "packageName": "com.independent.examapps.bihar.btet",
-    "appName": "BTET",
-    "shortName": "BTET",
-    "medium": "Hindi + English",
-    "languageCode": "hi",
-    "supportedLanguages": [
-      "hi",
-      "en"
-    ],
-    "firebaseAuthTenantId": "tn-bihar-btet",
-    "firebaseProjectId": "android-apps-004",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
-      "bihar-btet-en",
-      "bihar-btet-hi"
-    ],
-    "authProviders": [
-      "password",
-      "google.com"
-    ],
-    "firebaseProjectNumber": "424167872875"
-  },
-  {
     "internalAppTenantId": "bihar-stet",
     "packageName": "com.independent.examapps.bihar.stet",
     "appName": "STET",
@@ -2621,36 +2570,9 @@
     "firebaseProjectNumber": "424167872875"
   },
   {
-    "internalAppTenantId": "bihar-bpsc-teacher-recruitment",
-    "packageName": "com.independent.examapps.bihar.bpscteacherrecruitment",
-    "appName": "BPSC Teacher Recruitment",
-    "shortName": "BPSC Teacher Recruitment",
-    "medium": "Hindi + English",
-    "languageCode": "hi",
-    "supportedLanguages": [
-      "hi",
-      "en"
-    ],
-    "firebaseAuthTenantId": "tn-bihar-bpsc-teacher-recruitment",
-    "firebaseProjectId": "android-apps-004",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
-      "bihar-bpsc-teacher-recruitment-en",
-      "bihar-bpsc-teacher-recruitment-hi"
-    ],
-    "authProviders": [
-      "password",
-      "google.com"
-    ],
-    "firebaseProjectNumber": "424167872875"
-  },
-  {
     "internalAppTenantId": "bihar-bpsc-tre",
     "packageName": "com.independent.examapps.bihar.bpsctre",
-    "appName": "BPSC TRE",
+    "appName": "BPSC TRE (Teacher Recruitment)",
     "shortName": "BPSC TRE",
     "medium": "Hindi + English",
     "languageCode": "hi",
@@ -2666,7 +2588,10 @@
     "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
     "legacyAppIds": [
       "bihar-bpsc-tre-en",
-      "bihar-bpsc-tre-hi"
+      "bihar-bpsc-tre-hi",
+      "bihar-bpsc-teacher-recruitment",
+      "bihar-bpsc-teacher-recruitment-en",
+      "bihar-bpsc-teacher-recruitment-hi"
     ],
     "authProviders": [
       "password",
@@ -2918,60 +2843,6 @@
     "firebaseProjectNumber": "424167872875"
   },
   {
-    "internalAppTenantId": "odisha-opsc-oas",
-    "packageName": "com.independent.examapps.odisha.opscoas",
-    "appName": "OPSC OAS",
-    "shortName": "OPSC OAS",
-    "medium": "Odia + English",
-    "languageCode": "or",
-    "supportedLanguages": [
-      "or",
-      "en"
-    ],
-    "firebaseAuthTenantId": "tn-odisha-opsc-oas",
-    "firebaseProjectId": "android-apps-004",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
-      "odisha-opsc-oas-en",
-      "odisha-opsc-oas-or"
-    ],
-    "authProviders": [
-      "password",
-      "google.com"
-    ],
-    "firebaseProjectNumber": "424167872875"
-  },
-  {
-    "internalAppTenantId": "odisha-opsc-group-b",
-    "packageName": "com.independent.examapps.odisha.opscgroupb",
-    "appName": "OPSC Group B",
-    "shortName": "OPSC Group B",
-    "medium": "Odia + English",
-    "languageCode": "or",
-    "supportedLanguages": [
-      "or",
-      "en"
-    ],
-    "firebaseAuthTenantId": "tn-odisha-opsc-group-b",
-    "firebaseProjectId": "android-apps-004",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
-      "odisha-opsc-group-b-en",
-      "odisha-opsc-group-b-or"
-    ],
-    "authProviders": [
-      "password",
-      "google.com"
-    ],
-    "firebaseProjectNumber": "424167872875"
-  },
-  {
     "internalAppTenantId": "odisha-ossc-cgl",
     "packageName": "com.independent.examapps.odisha.ossccgl",
     "appName": "OSSC CGL",
@@ -2991,6 +2862,39 @@
     "legacyAppIds": [
       "odisha-ossc-cgl-en",
       "odisha-ossc-cgl-or"
+    ],
+    "authProviders": [
+      "password",
+      "google.com"
+    ],
+    "firebaseProjectNumber": "424167872875"
+  },
+  {
+    "internalAppTenantId": "odisha-opsc-ocs",
+    "packageName": "com.independent.examapps.odisha.opscoas",
+    "appName": "Odisha OPSC OCS",
+    "shortName": "OPSC OCS",
+    "medium": "Odia + English",
+    "languageCode": "or",
+    "supportedLanguages": [
+      "or",
+      "en"
+    ],
+    "firebaseAuthTenantId": "tn-odisha-opsc-oas",
+    "firebaseProjectId": "android-apps-004",
+    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
+    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
+    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
+    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
+    "legacyAppIds": [
+      "odisha-opsc-oas",
+      "odisha-opsc-oas-en",
+      "odisha-opsc-oas-or",
+      "odisha-opsc-group-b",
+      "odisha-opsc-group-b-en",
+      "odisha-opsc-group-b-or",
+      "odisha-opsc-ocs-en",
+      "odisha-opsc-ocs-or"
     ],
     "authProviders": [
       "password",
@@ -3026,10 +2930,10 @@
     "firebaseProjectNumber": "424167872875"
   },
   {
-    "internalAppTenantId": "odisha-osssc-ri",
+    "internalAppTenantId": "odisha-os-osssc-cre-ri-ari-amin",
     "packageName": "com.independent.examapps.odisha.ossscri",
-    "appName": "OSSSC RI",
-    "shortName": "OSSSC RI",
+    "appName": "Odisha OSSSC CRE (RI, ARI & Amin)",
+    "shortName": "OSSSC CRE (RI, ARI & Amin)",
     "medium": "Odia + English",
     "languageCode": "or",
     "supportedLanguages": [
@@ -3043,62 +2947,17 @@
     "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
     "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
     "legacyAppIds": [
+      "odisha-osssc-ri",
       "odisha-osssc-ri-en",
-      "odisha-osssc-ri-or"
-    ],
-    "authProviders": [
-      "password",
-      "google.com"
-    ],
-    "firebaseProjectNumber": "424167872875"
-  },
-  {
-    "internalAppTenantId": "odisha-osssc-ari",
-    "packageName": "com.independent.examapps.odisha.ossscari",
-    "appName": "OSSSC ARI",
-    "shortName": "OSSSC ARI",
-    "medium": "Odia + English",
-    "languageCode": "or",
-    "supportedLanguages": [
-      "or",
-      "en"
-    ],
-    "firebaseAuthTenantId": "tn-odisha-osssc-ari",
-    "firebaseProjectId": "android-apps-004",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
+      "odisha-osssc-ri-or",
+      "odisha-osssc-ari",
       "odisha-osssc-ari-en",
-      "odisha-osssc-ari-or"
-    ],
-    "authProviders": [
-      "password",
-      "google.com"
-    ],
-    "firebaseProjectNumber": "424167872875"
-  },
-  {
-    "internalAppTenantId": "odisha-osssc-amin",
-    "packageName": "com.independent.examapps.odisha.ossscamin",
-    "appName": "OSSSC Amin",
-    "shortName": "OSSSC Amin",
-    "medium": "Odia + English",
-    "languageCode": "or",
-    "supportedLanguages": [
-      "or",
-      "en"
-    ],
-    "firebaseAuthTenantId": "tn-odisha-osssc-amin",
-    "firebaseProjectId": "android-apps-004",
-    "sha1Debug": "11:BC:B5:4F:1E:37:8D:2E:82:82:6A:64:6C:4F:BC:C4:5B:F3:A1:E7",
-    "sha256Debug": "02:50:60:D6:FC:16:F4:59:AA:57:98:86:0A:0C:D7:7F:00:0F:CF:10:99:D9:E5:55:CB:27:6B:46:22:7E:1D:8C",
-    "sha1Release": "D4:E3:2E:0A:A6:1F:81:B9:E1:C0:69:4C:AF:E1:93:6B:57:DD:20:4D",
-    "sha256Release": "EC:3A:8C:72:1D:2B:F1:34:C5:75:45:2D:C5:E3:25:22:3F:86:B1:F4:7B:F1:50:33:7C:E6:4C:8D:4A:7F:01:1B",
-    "legacyAppIds": [
+      "odisha-osssc-ari-or",
+      "odisha-osssc-amin",
       "odisha-osssc-amin-en",
-      "odisha-osssc-amin-or"
+      "odisha-osssc-amin-or",
+      "odisha-os-osssc-cre-ri-ari-amin-en",
+      "odisha-os-osssc-cre-ri-ari-amin-or"
     ],
     "authProviders": [
       "password",
@@ -3865,8 +3724,8 @@
   {
     "internalAppTenantId": "chhattisgarh-cg-vyapam",
     "packageName": "com.independent.examapps.chhattisgarh.cgvyapam",
-    "appName": "CG Vyapam",
-    "shortName": "CG Vyapam",
+    "appName": "CGSSB – Chhattisgarh Staff Selection Board",
+    "shortName": "CGSSB",
     "medium": "Hindi + English",
     "languageCode": "hi",
     "supportedLanguages": [
@@ -4783,8 +4642,8 @@
   {
     "internalAppTenantId": "himachal-pradesh-hpssc",
     "packageName": "com.independent.examapps.himachalpradesh.hpssc",
-    "appName": "HPSSC",
-    "shortName": "HPSSC",
+    "appName": "HPRCA – Himachal Pradesh Rajya Chayan Aayog",
+    "shortName": "HPRCA",
     "medium": "Hindi + English",
     "languageCode": "hi",
     "supportedLanguages": [

@@ -1282,7 +1282,7 @@ internal fun BulkApplySingleIconModal(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Bulk Apply Single Icon", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
                         Text(
-                            "Apply one icon across selected apps, a project, or all 268 apps",
+                            "Apply one icon across selected apps, a project, or all 264 apps",
                             fontSize = 12.sp,
                             color = Color(0xFF64748B)
                         )

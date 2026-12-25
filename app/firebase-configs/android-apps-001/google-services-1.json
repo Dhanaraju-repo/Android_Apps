@@ -36,7 +36,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -52,14 +52,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-8de832jaie8u649a0gm2ckpf9pu1nadn.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.apforestbeatofficer",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -73,7 +65,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -89,14 +81,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-37bs675ub8i4n8coq621cc6jq93gg7cv.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.apforestsectionofficer",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -110,7 +94,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -126,14 +110,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-bgfh8pre9la69r9re4gmq2hnvnee775u.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.apgramawardsachivalayam",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -147,7 +123,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -163,14 +139,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-7fj958j7n1k1qvia2dptg2k82tpqdpf6.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.appanchayatsecretary",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -184,7 +152,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -200,14 +168,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-kblqr06k7nvpvvnptdveemn0p3cjmm3e.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.appoliceconstable",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -221,7 +181,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -237,14 +197,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-802u0rtbl9fp62iupl389ll9rn1u86op.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.appolicesi",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -258,7 +210,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -274,14 +226,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-b1n3lghg3abovu9o7i6mo1m5rkqrj928.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.appscgroup1",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -295,7 +239,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -316,14 +260,6 @@
           "android_info": {
             "package_name": "com.independent.examapps.andhrapradesh.appscgroup2",
             "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
-          "client_id": "131264500567-b29hj7h0btc59c3htun9beqnhqb2ar6g.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.appscgroup2",
-            "certificate_hash": "11bcb54f1e378d2e82826a646c4fbcc45bf3a1e7"
           }
         },
         {
@@ -348,7 +284,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -364,14 +300,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-nnq72kcfhkfe344frve3p0pj94qn28c4.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.appscgroup3",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -385,7 +313,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -401,14 +329,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-5rksqo9p8j4rhfo3o7f016v4iisf36gj.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.appscgroup4",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -422,7 +342,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -438,14 +358,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-n60bp2370ua727vt0gg298oflakh75kr.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.aptet",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -459,7 +371,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -475,14 +387,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-4ih93bg8j604j0b4q06o0v9trpmk4s8d.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.karnataka.karnatakaforestguard",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -496,7 +400,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -512,14 +416,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-afgn1c869r6hnuhsea6obqv90lgcdu3c.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.karnataka.karnatakapoliceconstable",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -533,7 +429,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -549,14 +445,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-lbde86mo0rdba2hhsnrgo43emiivvkhg.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.karnataka.karnatakapolicesi",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -570,7 +458,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -586,14 +474,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-9vhcc9abao05f7ek5gqrr1kthdf1bmbp.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.karnataka.karnatakateacherrecruitment",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -607,7 +487,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -623,14 +503,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-lnoq5navftc037k1qgkk9q2n9872gils.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.karnataka.kartet",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -644,7 +516,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -660,14 +532,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-4p4lufdr5l12lthkdempulkojs7hk1qd.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.karnataka.kpscgroupa",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -681,7 +545,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -697,14 +561,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-pce5t2jkluh63kr4vbnagacee91g90ie.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.karnataka.kpscgroupb",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -718,7 +574,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -734,14 +590,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-n8456kmeb1som4tvc7lr77a6ga5qgnqc.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.karnataka.kpscgroupc",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -755,7 +603,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -771,14 +619,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-gl8mm7ehbhvugkhobch85qg545k3f547.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.telangana.telanganaforestbeatofficer",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -792,7 +632,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -808,14 +648,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-skcv64g8388t5gc0e87lhti9lt2t703o.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.telangana.telanganaforestsectionofficer",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -829,7 +661,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -845,14 +677,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-5vmcvaen99059gr0v8lpqfhnr0qspkud.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.telangana.telanganapoliceconstable",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -866,7 +690,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -882,14 +706,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-l57lkjcvlbk0g62ucouaf9i92vg0ub4r.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.telangana.telanganapolicesi",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -903,7 +719,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -919,14 +735,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-kbtu30gvv6ub7o5o3ekig12ppeu36f50.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.telangana.tgdsc",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -940,7 +748,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -956,14 +764,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-cgataof5grm0pe88l3dkjr2e293dqnp2.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.telangana.tgpscgroup1",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -977,7 +777,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -993,14 +793,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-n4qujho3n44m44mvb840b7m7c531qvkq.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.telangana.tgpscgroup2",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -1014,7 +806,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -1030,14 +822,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-nn09cl582d55um3e9eeppkrusqofd2b4.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.telangana.tgpscgroup3",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -1051,7 +835,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -1067,14 +851,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-ghl354v4sp5qct23vrgtfare2k1halkv.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.telangana.tgpscgroup4",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -1088,7 +864,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -1104,14 +880,6 @@
       },
       "oauth_client": [
         {
-          "client_id": "131264500567-jl34ngru91glahi197jljrli0ia3vq0g.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.telangana.tgtet",
-            "certificate_hash": "d4e32e0aa61f81b9e1c0694cafe1936b57dd204d"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -1125,7 +893,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "131264500567-5m2tqu8tu71iueoclgkdpj1g8t5lvph8.apps.googleusercontent.com",
+              "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

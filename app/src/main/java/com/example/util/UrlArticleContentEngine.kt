@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -257,9 +258,10 @@ object UrlArticleContentEngine {
         rawUrl: String,
         timeoutMs: Int
     ): Result<String>? {
+        val currentUser = FirebaseSyncManager.auth.currentUser
+            ?: runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
         val idToken = runCatching {
-            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-                ?.getIdToken(false)?.result?.token
+            currentUser?.getIdToken(false)?.await()?.token
         }.getOrNull().orEmpty()
         if (idToken.isBlank()) return null
 

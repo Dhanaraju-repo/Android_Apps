@@ -111,7 +111,7 @@ object ArticleImageUploadHelper {
                 caption = caption.trim(),
                 altText = altText.trim(),
                 dimensions = dims,
-                format = meta.format,
+                format = "JPEG",
                 sizeBytes = preparedBytes.size.toLong(),
                 displayOrder = displayOrder,
                 localizedCaptions = if (caption.isNotBlank()) mapOf("en" to caption.trim()) else emptyMap()
@@ -125,12 +125,19 @@ object ArticleImageUploadHelper {
      */
     suspend fun deleteArticleImageFromStorage(
         context: Context?,
-        item: ArticleImageItem
+        item: ArticleImageItem,
+        appId: String? = null
     ) = withContext(Dispatchers.IO) {
         runCatching {
             ImageStorageManager.evictFromCoil(context, item.url)
             if (item.storagePath.isNotBlank()) {
-                CloudflareR2Client.deleteObject(CloudflareR2Client.BUCKET_ASSETS, item.storagePath)
+                val resolvedAppId = appId?.takeIf { it.isNotBlank() }
+                    ?: Regex("^apps/([^/]+)/").find(item.storagePath)?.groupValues?.getOrNull(1)
+                CloudflareR2Client.deleteObject(
+                    CloudflareR2Client.BUCKET_ASSETS,
+                    item.storagePath,
+                    appId = resolvedAppId
+                )
             }
         }
     }

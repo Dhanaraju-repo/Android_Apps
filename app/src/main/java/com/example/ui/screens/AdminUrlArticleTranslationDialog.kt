@@ -325,8 +325,18 @@ fun AdminUrlArticleTranslationDialog(
         draftReadyKey = draftKey
     }
 
-    LaunchedEffect(draftKey, draftReadyKey, editTitle, editSummary, editContent) {
+    LaunchedEffect(draftKey, draftReadyKey, editTitle, editSummary, editContent, initTitle, initSummary, initBody) {
         if (draftReadyKey != draftKey) return@LaunchedEffect
+        val isDirty = editTitle != initTitle || editSummary != initSummary || editContent != initBody
+        if (!isDirty) {
+            if (draftPreferences.contains(draftKey)) {
+                draftPreferences.edit().remove(draftKey).apply()
+            }
+            if (draftStatus == "Draft autosaved") {
+                draftStatus = null
+            }
+            return@LaunchedEffect
+        }
         delay(450)
         val draft = JSONObject()
             .put("title", editTitle)
@@ -528,6 +538,11 @@ fun AdminUrlArticleTranslationDialog(
                                                     isUniversalCa = t.isUniversalCa,
                                                     forceRefresh = false
                                                 )
+                                                val editor = draftPreferences.edit()
+                                                (res.preparedLanguages + activeLangCode).distinct().forEach { langCode ->
+                                                    editor.remove("admin_url_editor_draft_${itemId}_${langCode}")
+                                                }
+                                                editor.apply()
                                                 target = t.copy(model = updated)
                                                 statusBanner = "Prepared ${res.preparedLanguages.size} translation(s) (cache hits: ${res.reusedFromCacheCount})."
                                                 if (res.fetchError != null || res.failedLanguages.isNotEmpty() || res.persistenceError != null) {
@@ -541,6 +556,11 @@ fun AdminUrlArticleTranslationDialog(
                                                     targetLanguageCodes = codes,
                                                     forceRefresh = false
                                                 )
+                                                val editor = draftPreferences.edit()
+                                                (res.preparedLanguages + activeLangCode).distinct().forEach { langCode ->
+                                                    editor.remove("admin_url_editor_draft_${itemId}_${langCode}")
+                                                }
+                                                editor.apply()
                                                 target = t.copy(article = updated)
                                                 statusBanner = "Prepared ${res.preparedLanguages.size} translation(s) (cache hits: ${res.reusedFromCacheCount})."
                                                 if (res.fetchError != null || res.failedLanguages.isNotEmpty() || res.persistenceError != null) {
