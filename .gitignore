@@ -49,3 +49,5 @@ token.json
 admob-token.json
 __pycache__/
 *.pyc
+
+app/firebase-configs-backup/
