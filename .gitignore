@@ -51,3 +51,5 @@ __pycache__/
 *.pyc
 
 app/firebase-configs-backup/
+
+/app/firebase-configs/
