@@ -194,7 +194,7 @@ object BillingPaymentManager : CFCheckoutResponseCallback {
                         Log.e(TAG, "Google Play purchase error: ${billingResult.debugMessage}")
                         pendingStatusCallback?.invoke(
                             PaymentCheckoutStatus.Failed(
-                                "Google Play checkout failed (${billingResult.responseCode})."
+                                getPurchaseFailureMessage(billingResult)
                             )
                         )
                         clearPending()
@@ -202,7 +202,11 @@ object BillingPaymentManager : CFCheckoutResponseCallback {
                 }
                 billingClient = BillingClient.newBuilder(context)
                     .setListener(purchasesUpdatedListener)
-                    .enablePendingPurchases()
+                    .enablePendingPurchases(
+                        PendingPurchasesParams.newBuilder()
+                            .enableOneTimeProducts()
+                            .build()
+                    )
                     .build()
             }
 
@@ -233,6 +237,20 @@ object BillingPaymentManager : CFCheckoutResponseCallback {
             isBillingClientReady = false
             onReady(false)
             scheduleReconnect(context)
+        }
+    }
+
+    private fun getPurchaseFailureMessage(billingResult: BillingResult): String {
+        return when (billingResult.onPurchasesUpdatedSubResponseCode) {
+            BillingClient.OnPurchasesUpdatedSubResponseCode.PAYMENT_DECLINED_DUE_TO_INSUFFICIENT_FUNDS ->
+                "Payment declined because there are insufficient funds."
+            BillingClient.OnPurchasesUpdatedSubResponseCode.USER_INELIGIBLE ->
+                "This account is not eligible for the selected subscription offer."
+            else -> when (billingResult.responseCode) {
+                BillingClient.BillingResponseCode.BILLING_UNAVAILABLE ->
+                    "Google Play Billing is unavailable on this device."
+                else -> "Google Play checkout failed (${billingResult.responseCode})."
+            }
         }
     }
 
@@ -502,7 +520,7 @@ object BillingPaymentManager : CFCheckoutResponseCallback {
                 )
             )
             .build()
-        client.queryProductDetailsAsync(params) { billingResult, productDetails ->
+        client.queryProductDetailsAsync(params) { billingResult, productDetailsResult ->
             if (billingResult.responseCode != BillingClient.BillingResponseCode.OK) {
                 val transient = billingResult.responseCode in setOf(
                     BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
@@ -523,7 +541,8 @@ object BillingPaymentManager : CFCheckoutResponseCallback {
                 }
                 return@queryProductDetailsAsync
             }
-            val details = productDetails.firstOrNull { it.productId == productId }
+            val details = productDetailsResult.productDetailsList
+                .firstOrNull { it.productId == productId }
             if (details == null) {
                 pendingStatusCallback?.invoke(
                     PaymentCheckoutStatus.Failed("Google Play subscription product is unavailable.")

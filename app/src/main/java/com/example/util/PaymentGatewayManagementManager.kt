@@ -139,7 +139,7 @@ object PaymentGatewayManagementManager {
                 "returnUrl" to "https://appscprep.com/payment/cashfree/callback"
             )
             "google_play" -> mapOf(
-                "billingLibraryVersion" to "7.1.1",
+                "billingLibraryVersion" to "9.2.1",
                 "autoAcknowledgePurchases" to "true",
                 "prorationMode" to "IMMEDIATE_WITH_TIME_PRORATION",
                 "alternativeBillingChoice" to "true",
