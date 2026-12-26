@@ -229,7 +229,9 @@ fun CurrentAffairsScreen(
                     onOpenMagazinePdf = { title, url -> onNavigateToPdf(url, title) }
                 )
             } else {
-                pop()
+                LaunchedEffect(dest) {
+                    pop()
+                }
             }
         }
 
@@ -268,7 +270,9 @@ fun CurrentAffairsScreen(
                     }
                 )
             } else {
-                pop()
+                LaunchedEffect(dest) {
+                    pop()
+                }
             }
         }
 
@@ -289,7 +293,9 @@ fun CurrentAffairsScreen(
                     }
                 )
             } else {
-                pop()
+                LaunchedEffect(dest) {
+                    pop()
+                }
             }
         }
 
@@ -329,7 +335,9 @@ fun CurrentAffairsScreen(
                     onHome = onNavigateToHome
                 )
             } else {
-                pop()
+                LaunchedEffect(dest) {
+                    pop()
+                }
             }
         }
 
