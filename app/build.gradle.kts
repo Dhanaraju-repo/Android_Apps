@@ -85,6 +85,7 @@ val explicitGoogleServicesPath = providers.gradleProperty("googleServicesFile")
     .orElse(providers.environmentVariable("GOOGLE_SERVICES_FILE"))
     .orNull
     ?: (project.findProperty("googleServicesFile") as? String)
+val strictFirebaseValidation = providers.gradleProperty("strictFirebaseValidation").orNull == "true"
 
 @Suppress("UNCHECKED_CAST")
 fun createDefaultFirebaseConfig(tenant: TenantBuildIdentity): Map<String, Any?> {
@@ -152,6 +153,11 @@ fun resolveFirebaseConfigFile(tenant: TenantBuildIdentity): File {
     if (!explicitGoogleServicesPath.isNullOrBlank()) {
         val explicitFile = file(explicitGoogleServicesPath)
         if (explicitFile.isFile) return explicitFile
+        if (strictFirebaseValidation) {
+            throw GradleException(
+                "FATAL (Strict): Required Firebase configuration is missing: ${explicitFile.absolutePath}"
+            )
+        }
     }
 
     // 2. App-specific configuration file
@@ -161,6 +167,12 @@ fun resolveFirebaseConfigFile(tenant: TenantBuildIdentity): File {
     // 2b. Assigned Firebase project shard configuration (9 projects x 30 apps = 270 apps)
     val projectSpecific = file("firebase-configs/${tenant.firebaseProjectId}/google-services.json")
     if (projectSpecific.isFile) return projectSpecific
+    if (strictFirebaseValidation) {
+        throw GradleException(
+            "FATAL (Strict): Required Firebase configuration is missing for project " +
+                "'${tenant.firebaseProjectId}': ${projectSpecific.absolutePath}"
+        )
+    }
 
     // 3. Multi-project directories under firebase-configs/
     val configRoot = file("firebase-configs")
@@ -241,6 +253,12 @@ tasks.register("verifyFirebaseConfiguration") {
         val projectId = projectInfo["project_id"] as? String
             ?: throw GradleException("FATAL: Missing 'project_id' in project_info")
         val projectNumber = projectInfo["project_number"]?.toString() ?: "UNKNOWN"
+        if (projectId != selectedTenant.firebaseProjectId) {
+            throw GradleException(
+                "FATAL: Firebase project ID mismatch in ${configFile.name}: " +
+                    "expected '${selectedTenant.firebaseProjectId}', found '$projectId'"
+            )
+        }
 
         @Suppress("UNCHECKED_CAST")
         val clients = (parsed["client"] as? List<Map<String, Any?>>).orEmpty()
@@ -265,8 +283,7 @@ tasks.register("verifyFirebaseConfiguration") {
                 val androidClientInfo = clientInfo?.get("android_client_info") as? Map<String, Any?>
                 println(" - ${androidClientInfo?.get("package_name")}")
             }
-            val isStrict = providers.gradleProperty("strictFirebaseValidation").orNull == "true"
-            if (isStrict) {
+            if (strictFirebaseValidation) {
                 throw GradleException("FATAL (Strict): Package '${selectedTenant.packageName}' is not registered in ${configFile.name}")
             }
         } else {
@@ -285,11 +302,10 @@ tasks.register("verifyFirebaseConfiguration") {
             println("Firebase App ID:     $appId")
             println("OAuth Web Clients:   ${webClientIds.size}")
             println("OAuth Android Certs: ${androidCertHashes.size} (${androidCertHashes.joinToString(", ").ifBlank { "NONE" }})")
-            val isStrict = providers.gradleProperty("strictFirebaseValidation").orNull == "true"
             if (webClientIds.isEmpty() || androidCertHashes.isEmpty()) {
                 val warningMsg = "WARNING: Google Sign-In OAuth clients incomplete for '${selectedTenant.packageName}' in $projectId (webClients=${webClientIds.size}, androidCerts=${androidCertHashes.size})."
                 println(warningMsg)
-                if (isStrict) {
+                if (strictFirebaseValidation) {
                     throw GradleException("FATAL (Strict): $warningMsg")
                 }
             }

@@ -22,6 +22,11 @@ serviceAccountKey.json
 service-account*.json
 *firebase-adminsdk*.json
 
+# Required Firebase client configurations are permanently tracked.
+!app/firebase-configs/
+!app/firebase-configs/**/
+!app/firebase-configs/**/google-services.json
+
 # Other secrets and certificates
 secrets/
 credentials/
@@ -49,7 +54,5 @@ token.json
 admob-token.json
 __pycache__/
 *.pyc
-
-app/firebase-configs-backup/
 
 
