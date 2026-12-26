@@ -258,35 +258,12 @@ fun PracticeArenaScreen(
         return
     }
 
-    if (!isSessionLoaded) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = if (isDarkMode) Color(0xFF0F172A) else Color(0xFFF1F5F9)
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        }
-        return
-    }
-
-    val restoredQuestions = remember(questions, preserveQuestionOrder, savedSession) {
-        val baseQuestions = if (preserveQuestionOrder) {
+    val restoredQuestions = remember(questions, preserveQuestionOrder) {
+        if (preserveQuestionOrder) {
             questions
         } else {
             // Highly randomize questions and multiple choice options with cryptographic multi-pass shuffle
             questions.map { it.shuffledOptions() }.highlyShuffled()
-        }
-        val savedQuestionOrder = savedSession?.questionIdsOrder.orEmpty()
-        if (savedQuestionOrder.isEmpty()) {
-            baseQuestions
-        } else {
-            val questionsById = baseQuestions.associateBy { it.id }
-            savedQuestionOrder.mapNotNull { questionsById[it] } +
-                baseQuestions.filterNot { savedQuestionOrder.contains(it.id) }
         }
     }
 
@@ -297,25 +274,16 @@ fun PracticeArenaScreen(
             }
         )
     }
-    var currentIndex by remember(
-        appConfig.appId,
-        practiceSessionId,
-        initialQuestionIndex,
-        activeQuestions.size,
-        savedSession
-    ) {
-        val restoredIndex = savedSession?.currentQuestionIndex ?: initialQuestionIndex
-        mutableStateOf(restoredIndex.coerceIn(0, (activeQuestions.size - 1).coerceAtLeast(0)))
+    var currentIndex by remember(appConfig.appId, practiceSessionId, initialQuestionIndex, activeQuestions.size) {
+        mutableStateOf(initialQuestionIndex.coerceIn(0, (activeQuestions.size - 1).coerceAtLeast(0)))
     }
     var isShuffled by remember(appConfig.appId, practiceSessionId) { mutableStateOf(!preserveQuestionOrder) }
-    val userAnswers = remember(appConfig.appId, practiceSessionId, savedSession) {
+    val userAnswers = remember(appConfig.appId, practiceSessionId) {
         mutableStateMapOf<String, String>().apply {
-            putAll(savedSession?.userAnswers ?: initialUserAnswers)
+            putAll(initialUserAnswers)
         }
     }
-    var markedForReviewIds by remember(appConfig.appId, practiceSessionId, savedSession) {
-        mutableStateOf(savedSession?.markedForReviewIds ?: emptySet())
-    }
+    var markedForReviewIds by remember(appConfig.appId, practiceSessionId) { mutableStateOf(setOf<String>()) }
     var bookmarkedQuestionIds by remember(initialBookmarkedIds, appConfig.appId, practiceSessionId) { mutableStateOf(initialBookmarkedIds) }
     var visitedIndices by remember(appConfig.appId, practiceSessionId) { mutableStateOf(setOf(currentIndex)) }
     var showExitDialog by remember { mutableStateOf(false) }
@@ -387,9 +355,7 @@ fun PracticeArenaScreen(
         Unit
     }
     val totalTimeSeconds = (durationMinutes * 60).coerceAtLeast(30)
-    val sessionStartTimestamp = remember(savedSession) {
-        savedSession?.startTimestamp ?: System.currentTimeMillis()
-    }
+    val sessionStartTimestamp = remember { System.currentTimeMillis() }
     val accumulatedElapsedTime = remember(savedSession) { savedSession?.elapsedTime ?: 0L }
     val secondsDeltaState = remember { mutableStateOf(0L) }
     var isTimerRunning by remember { mutableStateOf(true) }

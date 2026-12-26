@@ -4660,10 +4660,10 @@ object SampleData {
                         identity = null,
                         forceClear = true
                     )
-                    com.example.util.PracticeSessionManager.clearSessionsForApp(
-                        context = ctx,
-                        appId = activeBinding.internalAppTenantId
-                    )
+                    ctx.getSharedPreferences("practice_session_prefs", android.content.Context.MODE_PRIVATE)
+                        .edit()
+                        .clear()
+                        .commit()
                 } catch (e: Exception) {
                     android.util.Log.e("SampleData", "Unable to clear tenant-local account data on logout.", e)
                 }
@@ -4754,10 +4754,8 @@ object SampleData {
                         android.content.Context.MODE_PRIVATE
                     )
                     scopedPrefs.edit().clear().apply()
-                    com.example.util.PracticeSessionManager.clearSessionsForApp(
-                        context = appCtx,
-                        appId = activeTenantId
-                    )
+                    val sessionPrefs = appCtx.getSharedPreferences("practice_session_prefs", android.content.Context.MODE_PRIVATE)
+                    sessionPrefs.edit().clear().apply()
                 } catch (_: Exception) {}
 
                 // 4. Delete Firebase Auth user credentials

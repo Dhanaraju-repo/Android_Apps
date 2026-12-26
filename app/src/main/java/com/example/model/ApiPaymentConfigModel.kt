@@ -21,7 +21,7 @@ object AdminApiPaymentConfigManager {
         ApiPaymentConfigModel("CASHFREE_ENV", "production", "CASHFREE", false, "Cashfree environment mode (production/sandbox)"),
         // Server signing secrets must be provisioned by a trusted backend, never bundled in the client.
         ApiPaymentConfigModel("CASHFREE_SECRET_KEY", "", "CASHFREE", true, "Cashfree secret API signing key"),
-        ApiPaymentConfigModel("DATABASE_URL", "https://android-apps-001-default-rtdb.firebaseio.com", "DATABASE", true, "Primary Firebase Realtime Database and Firestore endpoint"),
+        ApiPaymentConfigModel("DATABASE_URL", "https://android-apps-001-default-rtdb.asia-southeast1.firebasedatabase.app", "DATABASE", true, "Primary Firebase Realtime Database and Firestore endpoint"),
         ApiPaymentConfigModel("RAZORPAY_KEY_ID", "rzp_live_appsc_group2_live_k8", "RAZORPAY", true, "Razorpay public order and payment key identifier"),
         ApiPaymentConfigModel("RAZORPAY_KEY_SECRET", "", "RAZORPAY", true, "Razorpay secure checkout secret signing key"),
         ApiPaymentConfigModel("RAZORPAY_WEBHOOK_SECRET", "", "RAZORPAY", true, "Razorpay webhook signature verification secret"),

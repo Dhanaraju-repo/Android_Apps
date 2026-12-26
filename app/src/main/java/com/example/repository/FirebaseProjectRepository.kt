@@ -72,7 +72,7 @@ object FirebaseProjectRepository {
             projectName = "Android Apps 001 (Primary)",
             projectNumber = "131264500567",
             defaultStorageBucket = "android-apps-001.firebasestorage.app",
-            defaultWebClientId = "131264500567-5u62s4337bcv581q43qglv3q73o002u9.apps.googleusercontent.com",
+            defaultWebClientId = "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
             authDomain = "android-apps-001.firebaseapp.com",
             environment = FirebaseEnvironment.PRODUCTION,
             isActive = true,
@@ -84,7 +84,7 @@ object FirebaseProjectRepository {
             projectName = "Android Apps 002",
             projectNumber = "650263476433",
             defaultStorageBucket = "android-apps-002.firebasestorage.app",
-            defaultWebClientId = "",
+            defaultWebClientId = "650263476433-42l71pn85p1mcbdng7u141clncqnadvp.apps.googleusercontent.com",
             authDomain = "android-apps-002.firebaseapp.com",
             environment = FirebaseEnvironment.PRODUCTION,
             isActive = true,
@@ -96,7 +96,7 @@ object FirebaseProjectRepository {
             projectName = "Android Apps 003",
             projectNumber = "365956249180",
             defaultStorageBucket = "android-apps-003.firebasestorage.app",
-            defaultWebClientId = "",
+            defaultWebClientId = "365956249180-7jcojku1riden41u2snql9trcgh1mssf.apps.googleusercontent.com",
             authDomain = "android-apps-003.firebaseapp.com",
             environment = FirebaseEnvironment.PRODUCTION,
             isActive = true,
@@ -108,7 +108,7 @@ object FirebaseProjectRepository {
             projectName = "Android Apps 004",
             projectNumber = "424167872875",
             defaultStorageBucket = "android-apps-004.firebasestorage.app",
-            defaultWebClientId = "",
+            defaultWebClientId = "424167872875-ipqefm62gqddcap0vt7n0fgm9efgo4jk.apps.googleusercontent.com",
             authDomain = "android-apps-004.firebaseapp.com",
             environment = FirebaseEnvironment.PRODUCTION,
             isActive = true,
@@ -120,7 +120,7 @@ object FirebaseProjectRepository {
             projectName = "Android Apps 005",
             projectNumber = "284106546600",
             defaultStorageBucket = "android-apps-005.firebasestorage.app",
-            defaultWebClientId = "",
+            defaultWebClientId = "284106546600-8c9eni9ub2nke7ojfn380vugk4sn837r.apps.googleusercontent.com",
             authDomain = "android-apps-005.firebaseapp.com",
             environment = FirebaseEnvironment.PRODUCTION,
             isActive = true,
@@ -132,7 +132,7 @@ object FirebaseProjectRepository {
             projectName = "Android Apps 006",
             projectNumber = "1054762492956",
             defaultStorageBucket = "android-apps-006.firebasestorage.app",
-            defaultWebClientId = "",
+            defaultWebClientId = "1054762492956-571ta6puqranp5bj8r5n8ubqtduchtjl.apps.googleusercontent.com",
             authDomain = "android-apps-006.firebaseapp.com",
             environment = FirebaseEnvironment.PRODUCTION,
             isActive = true,
@@ -144,7 +144,7 @@ object FirebaseProjectRepository {
             projectName = "Android Apps 007",
             projectNumber = "1011989309573",
             defaultStorageBucket = "android-apps-007.firebasestorage.app",
-            defaultWebClientId = "",
+            defaultWebClientId = "1011989309573-3eolnq6ao6q1s8a6e6no6qihkj4ppepe.apps.googleusercontent.com",
             authDomain = "android-apps-007.firebaseapp.com",
             environment = FirebaseEnvironment.PRODUCTION,
             isActive = true,
@@ -156,7 +156,7 @@ object FirebaseProjectRepository {
             projectName = "Android Apps 008",
             projectNumber = "860249417429",
             defaultStorageBucket = "android-apps-008.firebasestorage.app",
-            defaultWebClientId = "",
+            defaultWebClientId = "860249417429-a03ku0eagp9jl7t9otkbhgefvlje0roo.apps.googleusercontent.com",
             authDomain = "android-apps-008.firebaseapp.com",
             environment = FirebaseEnvironment.PRODUCTION,
             isActive = true,
@@ -168,7 +168,7 @@ object FirebaseProjectRepository {
             projectName = "Android Apps 009",
             projectNumber = "489038909675",
             defaultStorageBucket = "android-apps-009.firebasestorage.app",
-            defaultWebClientId = "",
+            defaultWebClientId = "489038909675-cof6q2rks9s3pv5usoqm4q2b4j3t01l0.apps.googleusercontent.com",
             authDomain = "android-apps-009.firebaseapp.com",
             environment = FirebaseEnvironment.PRODUCTION,
             isActive = true,
@@ -205,10 +205,19 @@ object FirebaseProjectRepository {
                 parsedProjects.any { it.projectId == requiredId }
             }
             val hasLegacyPlaceholderProject = parsedProjects.any { it.projectId.startsWith("learning-academy-") }
+            val defaultsById = DEFAULT_PROJECTS.associateBy { it.projectId }
             val projects = if (!hasAllCanonicalProjects || hasLegacyPlaceholderProject) {
                 DEFAULT_PROJECTS
             } else {
-                parsedProjects
+                parsedProjects.map { existing ->
+                    val canonical = defaultsById[existing.projectId]
+                    val staleWebClientId = "131264500567-5u62s4337bcv581q43qglv3q73o002u9.apps.googleusercontent.com"
+                    if (canonical != null && (existing.defaultWebClientId.isBlank() || existing.defaultWebClientId == staleWebClientId)) {
+                        existing.copy(defaultWebClientId = canonical.defaultWebClientId)
+                    } else {
+                        existing
+                    }
+                }
             }
 
             val savedMappingsJson = prefs.getString(KEY_MAPPINGS_JSON, null)
@@ -327,8 +336,8 @@ object FirebaseProjectRepository {
             packageName = packageName,
             firebaseProjectId = project.projectId,
             firebaseProjectNumber = project.projectNumber,
-            firebaseAppId = if (isAppscGroup2) "1:131264500567:android:a1b2c3d4e5f67890" else "",
-            configReference = if (isAppscGroup2) "google-services.json" else "firebase-configs/${project.projectId}/google-services.json",
+            firebaseAppId = if (isAppscGroup2) "1:131264500567:android:6f29721cae1d199810e412" else "",
+            configReference = "firebase-configs/${project.projectId}/google-services.json",
             sha1Debug = DEFAULT_SHA1,
             sha256Debug = DEFAULT_SHA256,
             sha1Release = DEFAULT_SHA1,
