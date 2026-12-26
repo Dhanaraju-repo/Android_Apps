@@ -196,15 +196,6 @@ function createTenantPaymentFunctions({
     return state === "ACTIVE" || state === "IN_GRACE_PERIOD";
   }
 
-  function getTenantId(context) {
-    const tenantId = context && context.auth && context.auth.token &&
-      context.auth.token.firebase && context.auth.token.firebase.tenant;
-    if (typeof tenantId !== "string" || !tenantId.trim()) {
-      fail("permission-denied", "A tenant-scoped Firebase session is required.");
-    }
-    return tenantId.trim();
-  }
-
   async function requireScope(context, requestedAppId, requireAdmin) {
     if (!context || !context.auth || !context.auth.uid) {
       fail("unauthenticated", "Authentication required.");
@@ -213,7 +204,6 @@ function createTenantPaymentFunctions({
       fail("permission-denied", "A tenant administrator is required.");
     }
 
-    const tenantId = getTenantId(context);
     const appId = cleanId(requestedAppId, "appId");
     const projectId =
       (app.options && app.options.projectId) ||
@@ -223,14 +213,44 @@ function createTenantPaymentFunctions({
       "";
     const configSnapshot = await db.collection("tenant_auth_configs").doc(appId).get();
     const config = configSnapshot.exists ? configSnapshot.data() || {} : {};
-    if (
-      config.internalAppTenantId !== appId ||
-      config.firebaseProjectId !== projectId ||
-      config.firebaseAuthTenantId !== tenantId ||
-      config.isTenantAuthEnabled === false ||
-      config.isIdentityPlatformEnabled === false
-    ) {
-      fail("permission-denied", "This app is not authorized for the signed-in Firebase tenant and project.");
+    const tokenTenantId = context.auth.token &&
+      context.auth.token.firebase &&
+      typeof context.auth.token.firebase.tenant === "string"
+      ? context.auth.token.firebase.tenant.trim()
+      : "";
+    const tokenAudience = typeof context.auth.token.aud === "string"
+      ? context.auth.token.aud.trim()
+      : "";
+    let tenantId = tokenTenantId;
+
+    if (tenantId) {
+      if (
+        config.internalAppTenantId !== appId ||
+        config.firebaseProjectId !== projectId ||
+        config.firebaseAuthTenantId !== tenantId ||
+        config.isTenantAuthEnabled === false ||
+        config.isIdentityPlatformEnabled === false
+      ) {
+        fail("permission-denied", "This app is not authorized for the signed-in Firebase tenant and project.");
+      }
+    } else {
+      const isCentralIdentitySession =
+        projectId === "android-apps-001" &&
+        tokenAudience === "android-apps-001";
+      const mappedTenantId = typeof config.firebaseAuthTenantId === "string"
+        ? config.firebaseAuthTenantId.trim()
+        : "";
+      if (
+        !isCentralIdentitySession ||
+        config.internalAppTenantId !== appId ||
+        config.firebaseProjectId !== "android-apps-001" ||
+        !mappedTenantId ||
+        config.isTenantAuthEnabled === false ||
+        config.isIdentityPlatformEnabled === false
+      ) {
+        fail("permission-denied", "A verified tenant or central identity session is required.");
+      }
+      tenantId = mappedTenantId;
     }
 
     return { appId, tenantId, projectId, uid: context.auth.uid, config };

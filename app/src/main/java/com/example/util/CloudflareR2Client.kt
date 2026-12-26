@@ -123,6 +123,49 @@ object CloudflareR2Client {
         return true
     }
 
+    internal fun validateAbortResponse(raw: String): Boolean {
+        val aborted = JSONObject(raw).optBoolean("aborted", false)
+        if (!aborted) {
+            throw IllegalStateException("Cloudflare Worker did not confirm multipart abort.")
+        }
+        return true
+    }
+
+    internal fun validateMultipartCompletionContract(
+        expectedSizeBytes: Long,
+        parts: List<MultipartUploadPart>
+    ) {
+        if (expectedSizeBytes <= 0L || expectedSizeBytes > MAX_PDF_UPLOAD_BYTES) {
+            throw IllegalArgumentException("Multipart PDF size must be between 1 byte and 3 GB.")
+        }
+        val expectedPartCount =
+            ((expectedSizeBytes + MULTIPART_CHUNK_BYTES - 1) / MULTIPART_CHUNK_BYTES).toInt()
+        val orderedParts = parts.sortedBy(MultipartUploadPart::partNumber)
+        if (orderedParts.size != expectedPartCount) {
+            throw IllegalArgumentException("Multipart PDF is missing one or more upload parts.")
+        }
+
+        var totalBytes = 0L
+        orderedParts.forEachIndexed { index, part ->
+            val expectedPartNumber = index + 1
+            val expectedPartSize = minOf(
+                MULTIPART_CHUNK_BYTES.toLong(),
+                expectedSizeBytes - index.toLong() * MULTIPART_CHUNK_BYTES
+            ).toInt()
+            if (
+                part.partNumber != expectedPartNumber ||
+                part.etag.isBlank() ||
+                part.sizeBytes != expectedPartSize
+            ) {
+                throw IllegalArgumentException("Multipart PDF part $expectedPartNumber is invalid.")
+            }
+            totalBytes += part.sizeBytes
+        }
+        if (totalBytes != expectedSizeBytes) {
+            throw IllegalArgumentException("Multipart PDF parts do not match the expected total size.")
+        }
+    }
+
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
@@ -153,6 +196,60 @@ object CloudflareR2Client {
         return KNOWN_WORKER_BASE_URLS.any { base ->
             url.startsWith("$base/documents/", ignoreCase = true)
         }
+    }
+
+    internal fun isFirebaseStorageDownloadUrl(url: String?): Boolean {
+        if (url.isNullOrBlank()) return false
+        val uri = Uri.parse(url.trim())
+        return uri.scheme.equals("https", ignoreCase = true) &&
+            uri.host.equals("firebasestorage.googleapis.com", ignoreCase = true)
+    }
+
+    internal fun isPrivateFirebaseStorageDownloadUrl(url: String?): Boolean =
+        firebaseStorageObjectKey(url)?.let(::isPrivatePdfObjectKey) == true
+
+    internal fun privateDocumentWorkerUrlFromFirebaseDownloadUrl(
+        url: String?,
+        appId: String
+    ): String? {
+        val objectKey = firebaseStorageObjectKey(url) ?: return null
+        if (!isPrivatePdfStorageKey(objectKey, appId)) return null
+        return buildPrivateDocumentUrl(objectKey)
+    }
+
+    private fun firebaseStorageObjectKey(url: String?): String? {
+        val cleanUrl = url?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (!isFirebaseStorageDownloadUrl(cleanUrl)) return null
+        val segments = Uri.parse(cleanUrl).pathSegments
+        if (
+            segments.size < 5 ||
+            segments[0] != "v0" ||
+            segments[1] != "b" ||
+            segments[3] != "o"
+        ) {
+            return null
+        }
+        return segments.drop(4).joinToString("/")
+    }
+
+    internal fun isPrivatePdfStorageKey(objectKey: String, appId: String): Boolean {
+        val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
+        if (cleanAppId.isBlank() || !isPrivatePdfObjectKey(objectKey)) return false
+        return objectKey.startsWith("pdf_documents/$cleanAppId/") ||
+            objectKey.startsWith("apps/$cleanAppId/current_affairs/") ||
+            objectKey.startsWith("apps/$cleanAppId/current_affairs_pdfs/")
+    }
+
+    private fun isPrivatePdfObjectKey(objectKey: String): Boolean {
+        if (objectKey.isBlank()) return false
+        val segments = objectKey.split("/")
+        if (segments.any { it.isBlank() || it == "." || it == ".." }) return false
+        if (!objectKey.matches(Regex("[A-Za-z0-9._/-]+"))) return false
+        return objectKey.startsWith("pdf_documents/") ||
+            objectKey.startsWith("current_affairs_pdfs/") ||
+            (segments.size >= 3 &&
+                segments[0] == "apps" &&
+                segments[2] in setOf("current_affairs", "current_affairs_pdfs"))
     }
 
     fun isPrivateDocumentUrlForKey(url: String?, objectKey: String): Boolean {
@@ -666,10 +763,12 @@ object CloudflareR2Client {
                     "The selected PDF changed during upload: read ${totalUploaded} bytes, expected $totalBytes bytes."
                 )
             }
+            val orderedParts = completed.sortedBy(MultipartUploadPart::partNumber)
+            validateMultipartCompletionContract(totalBytes, orderedParts)
 
             // 3. Complete multipart upload
             val partsArray = JSONArray()
-            completed.forEach { part ->
+            orderedParts.forEach { part ->
                 partsArray.put(JSONObject().apply {
                     put("partNumber", part.partNumber)
                     put("etag", part.etag)
@@ -743,18 +842,31 @@ object CloudflareR2Client {
     }
 
     suspend fun abortMultipartUpload(cleanKey: String, uploadId: String, appId: String) {
-        val token = runCatching { getFirebaseIdToken(false) }.getOrNull() ?: return
+        val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
+        val tenantId = TenantAuthManager.resolveBindingForAppId(cleanAppId).firebaseAuthTenantId
         val payload = JSONObject().apply {
             put("key", cleanKey)
             put("uploadId", uploadId)
         }.toString()
-        val req = Request.Builder()
-            .url("$WORKER_BASE_URL/api/upload/document/multipart/abort")
-            .post(ProgressByteArrayRequestBody(payload.toByteArray(StandardCharsets.UTF_8), JSON_MEDIA_TYPE) { _, _ -> })
-            .header("Authorization", "Bearer $token")
-            .header("X-App-Id", appId)
-            .build()
-        httpClient.newCall(req).execute().close()
+        withContext(Dispatchers.IO) {
+            executeAuthenticatedWorkerRequest(
+                requestFactory = { token ->
+                    Request.Builder()
+                        .url("$WORKER_BASE_URL/api/upload/document/multipart/abort")
+                        .post(ProgressByteArrayRequestBody(payload.toByteArray(StandardCharsets.UTF_8), JSON_MEDIA_TYPE) { _, _ -> })
+                        .header("Authorization", "Bearer $token")
+                        .header("X-App-Id", cleanAppId)
+                        .header("X-Tenant-Id", tenantId)
+                        .build()
+                }
+            ) { response ->
+                val raw = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    throw parseWorkerErrorMessage(response.code, raw)
+                }
+                validateAbortResponse(raw)
+            }
+        }
     }
 
     suspend fun getObjectMeta(bucket: String, objectKey: String): R2ObjectMeta? = withContext(Dispatchers.IO) {

@@ -718,28 +718,13 @@ object UnifiedUploadCoordinator {
             onProgress(5f)
             try {
                 withContext(Dispatchers.IO) {
-                    val r2Attempt = runCatching {
-                        CloudflareR2Client.uploadContentJsonBytes(
-                            objectKey = storagePath,
-                            jsonBytes = jsonBytes,
-                            appId = normalizedAppId,
-                            tenantId = tenantId,
-                            onProgress = onProgress
-                        )
-                    }
-                    if (r2Attempt.isFailure) {
-                        android.util.Log.w(
-                            "UnifiedUploadCoordinator",
-                            "Cloudflare R2 JSON upload failed (${r2Attempt.exceptionOrNull()?.message}); attempting Firebase Storage fallback."
-                        )
-                        val storageRef = FirebaseSyncManager.storage.reference.child(storagePath)
-                        val metadata = StorageMetadata.Builder()
-                            .setContentType("application/json")
-                            .setCustomMetadata("appId", normalizedAppId)
-                            .setCustomMetadata("tenantId", tenantId)
-                            .build()
-                        Tasks.await(storageRef.putBytes(jsonBytes, metadata))
-                    }
+                    CloudflareR2Client.uploadContentJsonBytes(
+                        objectKey = storagePath,
+                        jsonBytes = jsonBytes,
+                        appId = normalizedAppId,
+                        tenantId = tenantId,
+                        onProgress = onProgress
+                    )
                 }
             } catch (error: Exception) {
                 val message = error.cause?.message ?: error.message ?: "JSON upload failed."

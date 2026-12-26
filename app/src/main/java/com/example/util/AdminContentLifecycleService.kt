@@ -704,6 +704,11 @@ object AdminContentLifecycleService {
 
             val storagePath = validateObjectPath(packageInfo.storagePath, cleanAppId, "JSON")
             val inspection = inspectJsonPackage(cleanAppId, tenantId, storagePath)
+            if (inspection.storageProvider != "cloudflare_r2") {
+                throw IllegalStateException(
+                    "JSON packages must be staged in Cloudflare R2 before publication."
+                )
+            }
             val uid = AdminSessionManager.getVerifiedFirebaseUid(resolveAppContext())
                 .ifBlank { FirebaseSyncManager.auth.currentUser?.uid.orEmpty() }
             val nowMs = System.currentTimeMillis()
@@ -962,7 +967,8 @@ object AdminContentLifecycleService {
     private data class JsonInspectionResult(
         val fileSizeBytes: Long,
         val questionCount: Int,
-        val contentHash: String
+        val contentHash: String,
+        val storageProvider: String
     )
 
     private suspend fun inspectJsonPackage(
@@ -997,7 +1003,8 @@ object AdminContentLifecycleService {
             return JsonInspectionResult(
                 fileSizeBytes = sizeBytes,
                 questionCount = questionCount,
-                contentHash = hash
+                contentHash = hash,
+                storageProvider = "cloudflare_r2"
             )
         }
 
@@ -1031,7 +1038,8 @@ object AdminContentLifecycleService {
             JsonInspectionResult(
                 fileSizeBytes = sizeBytes,
                 questionCount = questionCount,
-                contentHash = hash
+                contentHash = hash,
+                storageProvider = "firebase_storage"
             )
         } finally {
             tempFile.delete()

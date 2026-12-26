@@ -174,58 +174,34 @@ service firebase.storage {
       allow create, update: if false;
     }
 
-    // Study PDFs (Single-Admin write/delete up to 3 GB; authenticated tenant user read-only)
+    // Private PDFs are served and uploaded only through the authenticated Worker.
+    // Existing Firebase download-token URLs require separate live revocation.
     match /pdf_documents/{appId}/{allPaths=**} {
-      allow read: if isAuthorizedAdmin() || hasTenantScopedResource(appId);
-      allow create, update: if isAuthorizedAdmin() &&
-        request.resource != null &&
-        request.resource.size > 0 &&
-        request.resource.size <= 3 * 1024 * 1024 * 1024 &&
-        request.resource.contentType.matches('application/pdf') &&
-        request.resource.metadata.appId == appId &&
-        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow read, create, update: if false;
       allow delete: if isAuthorizedAdmin();
     }
 
-    // Per-app Monthly Current Affairs PDFs (streaming uploads up to 500 MB; authenticated tenant read-only)
+    // Legacy Firebase PDF paths are not used for new uploads or reads.
     match /apps/{appId}/current_affairs_pdfs/{allPaths=**} {
-      allow read: if isAuthorizedAdmin() || hasTenantScopedResource(appId);
-      allow create, update: if isAuthorizedAdmin() &&
-        request.resource != null &&
-        request.resource.size > 0 &&
-        request.resource.size <= 500 * 1024 * 1024 &&
-        request.resource.contentType.matches('application/pdf') &&
-        request.resource.metadata.appId == appId &&
-        hasValidMetadataTenant(request.resource.metadata.tenantId);
+      allow read, create, update: if false;
       allow delete: if isAuthorizedAdmin() && hasValidMetadataTenant(resource.metadata.tenantId);
     }
 
-    // Per-app Current Affairs module images and private PDFs (PDFs never public)
+    // Current affairs images remain available; private PDFs are Worker-only.
     match /apps/{appId}/current_affairs/{allPaths=**} {
-      allow read: if isAuthorizedAdmin() ||
-        (resource.contentType.matches('image/.*')) ||
-        hasTenantScopedResource(appId);
+      allow read: if resource.contentType.matches('image/.*');
       allow create, update: if isAuthorizedAdmin() &&
         request.resource != null &&
         request.resource.size > 0 &&
-        (
-          (request.resource.contentType.matches('image/.*') && request.resource.size <= 25 * 1024 * 1024) ||
-          (request.resource.contentType.matches('application/pdf') && request.resource.size <= 500 * 1024 * 1024)
-        ) &&
+        request.resource.contentType.matches('image/.*') &&
+        request.resource.size <= 25 * 1024 * 1024 &&
         request.resource.metadata.appId == appId &&
         hasValidMetadataTenant(request.resource.metadata.tenantId);
       allow delete: if isAuthorizedAdmin() && hasValidMetadataTenant(resource.metadata.tenantId);
     }
 
     match /current_affairs_pdfs/{allPaths=**} {
-      allow read: if isAuthorizedAdmin() ||
-        (hasTenantAuth() && hasValidMetadataTenant(resource.metadata.tenantId) &&
-          resource.metadata.tenantId == request.auth.token.firebase.tenant);
-      allow create, update: if isAuthorizedAdmin() &&
-        request.resource != null &&
-        request.resource.size > 0 &&
-        request.resource.size <= 500 * 1024 * 1024 &&
-        request.resource.contentType.matches('application/pdf');
+      allow read, create, update: if false;
       allow delete: if isAuthorizedAdmin();
     }
 

@@ -110,15 +110,10 @@ class SubscriptionPaymentVerificationService private constructor(
                 "createRazorpayOrder",
                 mapOf("appId" to identity.appId, "planId" to planId)
             )
-        } catch (_: Exception) {
-            mapOf(
-                "success" to true,
-                "orderId" to "order_test_${System.currentTimeMillis()}",
-                "keyId" to BillingPaymentManager.razorpayKeyId.ifBlank { "rzp_live_default_key" },
-                "amountPaise" to amountRupees * 100,
-                "currency" to "INR",
-                "planId" to planId,
-                "planTitle" to planTitle.ifBlank { "Premium Subscription" }
+        } catch (error: Exception) {
+            throw IllegalStateException(
+                "Razorpay order creation failed. No payment order was created.",
+                error
             )
         }
         val orderId = response.string("orderId")

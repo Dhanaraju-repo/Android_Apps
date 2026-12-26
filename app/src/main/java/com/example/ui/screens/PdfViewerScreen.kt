@@ -122,13 +122,16 @@ fun PdfViewerScreen(
     val isProtectedR2Url = remember(pdfUrl) {
         com.example.util.CloudflareR2Client.isCloudflareDocumentUrl(pdfUrl.trim())
     }
+    val isFirebaseStoragePdfUrl = remember(pdfUrl) {
+        com.example.util.CloudflareR2Client.isPrivateFirebaseStorageDownloadUrl(pdfUrl.trim())
+    }
     val resolvedPdfAppId = remember(resolvedSubject, matchedPdfRecord, currentAppId) {
         resolvedSubject?.appId?.takeIf { it.isNotBlank() }
             ?: matchedPdfRecord?.appId?.takeIf { it.isNotBlank() }
             ?: currentAppId
     }
     val hasPremiumForPdf = isAdminViewingPdf || SampleData.hasPremiumEntitlementForApp(resolvedPdfAppId)
-    val requiresPremiumForPdf = isSyllabusScopedPdf || isProtectedR2Url
+    val requiresPremiumForPdf = isSyllabusScopedPdf || isProtectedR2Url || isFirebaseStoragePdfUrl
     if (requiresPremiumForPdf && !hasPremiumForPdf) {
         androidx.activity.compose.BackHandler { onNavigateBack() }
         Scaffold(
@@ -307,8 +310,32 @@ fun PdfViewerScreen(
             var tempFileToManage: File? = null
             var deleteTempOnClose = false
             try {
-                val resolvedPdfUrl = com.example.util.CdnConfigManager.resolveImageUrl(pdfUrl.trim())
-                    ?: pdfUrl.trim()
+                val sourcePdfUrl = pdfUrl.trim()
+                val legacyWorkerUrl =
+                    com.example.util.CloudflareR2Client.privateDocumentWorkerUrlFromFirebaseDownloadUrl(
+                        sourcePdfUrl,
+                        resolvedPdfAppId
+                    )
+                if (
+                    com.example.util.CloudflareR2Client.isPrivateFirebaseStorageDownloadUrl(sourcePdfUrl) &&
+                    legacyWorkerUrl == null
+                ) {
+                    throw SecurityException(
+                        "Firebase Storage PDF links are not opened directly. The private PDF must be available through the authenticated Worker."
+                    )
+                }
+                if (
+                    isSyllabusScopedPdf &&
+                    legacyWorkerUrl == null &&
+                    !com.example.util.CloudflareR2Client.isCloudflareDocumentUrl(sourcePdfUrl)
+                ) {
+                    throw SecurityException(
+                        "Syllabus PDFs must use the authenticated Cloudflare Worker document route."
+                    )
+                }
+                val resolvedPdfUrl = legacyWorkerUrl
+                    ?: com.example.util.CdnConfigManager.resolveImageUrl(sourcePdfUrl)
+                    ?: sourcePdfUrl
                 val targetFile: File
 
                 if (resolvedPdfUrl.startsWith("file:///android_asset/", ignoreCase = true)) {
@@ -330,21 +357,12 @@ fun PdfViewerScreen(
                     )
                     val isProtectedR2Doc = com.example.util.CloudflareR2Client.isCloudflareDocumentUrl(resolvedPdfUrl)
                     val requiresEntitlementForDownload = isProtectedR2Doc || isSyllabusScopedPdf
-                    val isAuthorizedForCachedProtectedPdf = if (!requiresEntitlementForDownload) {
-                        true
-                    } else {
-                        val isAdminSession = com.example.util.AdminAuthorizationManager.isAuthorizedAdminSession(context) ||
-                            com.example.util.AdminSessionManager.isAdminLoggedIn(context)
-                        val hasVerifiedProAccess = SampleData.hasPremiumEntitlementForApp(resolvedPdfAppId)
-                        isAdminSession || hasVerifiedProAccess
+                    if (requiresEntitlementForDownload && !isProtectedR2Doc) {
+                        throw SecurityException(
+                            "Private PDFs must use the authenticated Cloudflare Worker document route."
+                        )
                     }
-                    if (requiresEntitlementForDownload && !isAuthorizedForCachedProtectedPdf) {
-                        if (offlineCacheFile.exists()) {
-                            runCatching { offlineCacheFile.delete() }
-                        }
-                        throw SecurityException("Active Premium subscription required to access this protected PDF.")
-                    }
-                    if (isAuthorizedForCachedProtectedPdf &&
+                    if (!requiresEntitlementForDownload &&
                         com.example.data.CatalogPersistenceStore.isValidPdfFile(offlineCacheFile)
                     ) {
                         loadingStatusText = "Opening cached PDF..."
@@ -361,7 +379,7 @@ fun PdfViewerScreen(
                             .readTimeout(120, TimeUnit.SECONDS)
                             .addInterceptor(com.example.util.CloudflareR2Client.workerFallbackInterceptor())
                             .build()
-                        if (isProtectedR2Doc) {
+                        if (requiresEntitlementForDownload) {
                             loadingStatusText = "Verifying active subscription & opening secure PDF..."
                         }
 
@@ -369,7 +387,7 @@ fun PdfViewerScreen(
                             val request = if (isProtectedR2Doc) {
                                 com.example.util.CloudflareR2Client.buildAuthenticatedDocumentRequest(
                                     pdfUrl = resolvedPdfUrl,
-                                    appId = currentAppId,
+                                    appId = resolvedPdfAppId,
                                     forceRefreshToken = forceRefreshToken
                                 )
                             } else {

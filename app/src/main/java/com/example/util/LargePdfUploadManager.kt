@@ -1451,12 +1451,20 @@ object LargePdfUploadManager {
             val uploadId = active.uploadSessionUri.orEmpty()
             if (uploadId.isNotBlank()) {
                 managerScope.launch {
-                    runCatching {
+                    try {
                         CloudflareR2Client.abortMultipartUpload(
                             cleanKey = active.storagePath,
                             uploadId = uploadId,
                             appId = active.appId
                         )
+                    } catch (error: Exception) {
+                        val message =
+                            "Upload was cancelled, but the Cloudflare multipart upload could not be aborted: " +
+                                (error.localizedMessage ?: error.message ?: "unknown error")
+                        android.util.Log.e("LargePdfUploadManager", message, error)
+                        _uiState.update {
+                            it.copy(statusMessage = message, errorMessage = message)
+                        }
                     }
                 }
             }

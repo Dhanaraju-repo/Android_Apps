@@ -1,0 +1,1534 @@
+/**
+ * Learning App Cloudflare Worker (Firebase Auth + Firestore + Cloudflare R2 + CDN)
+ *
+ * Deployed URL: https://app-api.learning-academy.in
+ *
+ * R2 Buckets:
+ * - ASSETS_BUCKET    -> learning-app-assets    (Public CDN: https://app-cdn.learning-academy.in)
+ * - CONTENT_BUCKET   -> learning-app-content   (MCQ JSON files, CDN cached via /content/<key>)
+ * - DOCUMENTS_BUCKET -> learning-app-documents (Private PDFs, strictly gated via /documents/<key> for Active Subscription students & Admin)
+ */
+
+import appRegistry from "./app-registry.json" with { type: "json" };
+import {
+  createOfficialAppRegistry,
+  validateAppToken,
+  verifyCentralEntitlement,
+} from "./centralAuthorization.js";
+
+const officialAppRegistry = createOfficialAppRegistry(appRegistry);
+const CENTRAL_FIREBASE_PROJECT_ID = appRegistry.defaultProjectId;
+
+const FIREBASE_JWK_URL =
+  "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+
+const MAX_ASSET_BYTES = 25 * 1024 * 1024; // 25 MB
+const MAX_PROFILE_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB strict limit for profile pictures
+const MAX_CONTENT_BYTES = 50 * 1024 * 1024; // 50 MB
+const MAX_SINGLE_PDF_BYTES = 95 * 1024 * 1024; // 95 MB single request (use multipart for larger PDFs)
+const MAX_MULTIPART_PART_BYTES = 50 * 1024 * 1024; // 50 MB per part
+const MIN_MULTIPART_PART_BYTES = 5 * 1024 * 1024;
+const MAX_MULTIPART_TOTAL_BYTES = 3 * 1024 * 1024 * 1024;
+
+let cachedJwks = null;
+let cachedJwksExpiresAt = 0;
+
+export default {
+  async fetch(request, env, ctx) {
+    try {
+      const url = new URL(request.url);
+      const path = url.pathname;
+      const method = request.method.toUpperCase();
+
+      if (method === "OPTIONS") {
+        return handlePreflight(request, env);
+      }
+
+      // 1. Health Check
+      if (method === "GET" && (path === "/" || path === "/health")) {
+        return jsonResponse(
+          {
+            status: "ok",
+            service: "learning-app-api",
+            buckets: {
+              assets: Boolean(env.ASSETS_BUCKET),
+              content: Boolean(env.CONTENT_BUCKET),
+              documents: Boolean(env.DOCUMENTS_BUCKET),
+            },
+          },
+          200,
+          request
+        );
+      }
+
+      // 2. Public CDN-cached MCQ JSON Content Delivery (learning-app-content)
+      if ((method === "GET" || method === "HEAD") && path.startsWith("/content/")) {
+        const key = decodeAndValidateKey(path.slice("/content/".length));
+        if (!key) {
+          return jsonResponse({ error: "INVALID_KEY", message: "Invalid content key." }, 400, request);
+        }
+        return await handleGetContent(request, env, ctx, key);
+      }
+
+      // 3. Private R2 PDF Delivery (learning-app-documents) — Active Subscription Students & Admin ONLY
+      if ((method === "GET" || method === "HEAD") && path.startsWith("/documents/")) {
+        const key = decodeAndValidateKey(path.slice("/documents/".length));
+        if (!key) {
+          return jsonResponse({ error: "INVALID_KEY", message: "Invalid document key." }, 400, request);
+        }
+        return await handleGetPrivateDocument(request, env, key);
+      }
+
+      // 4. Central authorization for a verified Firebase user and official APP_ID
+      if (method === "POST" && path === "/api/authorize") {
+        return await handleAuthorize(request, env);
+      }
+
+      // 5. Upload Image / Poster / Profile Picture -> learning-app-assets
+      if (method === "POST" && path === "/api/upload/asset") {
+        return await handleUploadAsset(request, env);
+      }
+
+      // 6. Upload MCQ JSON -> learning-app-content (Admin Only)
+      if (method === "POST" && path === "/api/upload/content") {
+        return await handleUploadContent(request, env);
+      }
+
+      // 7. Upload Private PDF (Single Request <= 95 MB) -> learning-app-documents (Admin Only)
+      if (method === "POST" && path === "/api/upload/document") {
+        return await handleUploadDocument(request, env);
+      }
+
+      // 8. Large Private PDF Multipart Upload Endpoints -> learning-app-documents (Admin Only)
+      if (method === "POST" && path === "/api/upload/document/multipart/start") {
+        return await handleMultipartStart(request, env);
+      }
+      if (method === "PUT" && path === "/api/upload/document/multipart/part") {
+        return await handleMultipartPart(request, env);
+      }
+      if (method === "POST" && path === "/api/upload/document/multipart/complete") {
+        return await handleMultipartComplete(request, env);
+      }
+      if (method === "POST" && path === "/api/upload/document/multipart/abort") {
+        return await handleMultipartAbort(request, env);
+      }
+
+      // 9. Object existence / Metadata / Copy / Delete (Admin Only for metadata/copy/delete)
+      if (method === "GET" && path === "/api/object/exists") {
+        return await handleObjectExists(request, env);
+      }
+      if (method === "GET" && path === "/api/object/meta") {
+        return await handleGetObjectMeta(request, env);
+      }
+      if (method === "POST" && path === "/api/object/copy") {
+        return await handleCopyObject(request, env);
+      }
+      if (method === "DELETE" && path === "/api/object") {
+        return await handleDeleteObject(request, env);
+      }
+
+      return jsonResponse({ error: "NOT_FOUND", message: "Route not found." }, 404, request, env);
+    } catch (err) {
+      const status = err?.status || 500;
+      const code = err?.code || "INTERNAL_ERROR";
+      const message = status >= 500 ? "Internal server error." : err?.message || "Request failed.";
+      return jsonResponse({ error: code, message }, status, request, env);
+    }
+  },
+};
+
+// ============================================================================
+// PUBLIC CDN CONTENT DELIVERY (learning-app-content)
+// ============================================================================
+
+async function handleGetContent(request, env, ctx, key) {
+  if (!key.startsWith("json_packages/") && !key.startsWith("content/")) {
+    return jsonResponse({ error: "FORBIDDEN_PATH", message: "Path not permitted." }, 403, request);
+  }
+  const cache = caches.default;
+  const cacheKey = new Request(request.url, { method: "GET" });
+  if (request.method === "GET") {
+    const cached = await cache.match(cacheKey);
+    if (cached) {
+      return cached;
+    }
+  }
+
+  const object = await env.CONTENT_BUCKET.get(key);
+  if (!object) {
+    return jsonResponse({ error: "NOT_FOUND", message: "MCQ JSON file not found." }, 404, request);
+  }
+
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("Content-Type", "application/json; charset=utf-8");
+  headers.set("ETag", object.httpEtag);
+  headers.set("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
+  applySecurityHeaders(headers);
+
+  const response = new Response(request.method === "HEAD" ? null : object.body, {
+    status: 200,
+    headers,
+  });
+
+  if (request.method === "GET" && ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  }
+  return response;
+}
+
+// ============================================================================
+// PRIVATE PDF DELIVERY (learning-app-documents) — SUBSCRIPTION GATED
+// ============================================================================
+
+async function handleGetPrivateDocument(request, env, key) {
+  const appId = resolveStrictAppIdFromKey(key);
+
+  if (!appId || !isAllowedDocumentPrefix(key, appId)) {
+    return jsonResponse(
+      { error: "FORBIDDEN_PATH", message: "Document path is outside allowed app prefix." },
+      403,
+      request,
+      env
+    );
+  }
+  const auth = await requireFirebaseAuth(request, env, appId);
+  const isAdmin = auth.isAdmin;
+
+  if (key.startsWith("trash/") && !isAdmin) {
+    return jsonResponse(
+      { error: "FORBIDDEN", message: "Admin authorization required for archived documents." },
+      403,
+      request,
+      env
+    );
+  }
+
+  if (!isAdmin) {
+    const subStatus = await verifyActiveStudentSubscription(auth, env);
+    if (!subStatus.allowed) {
+      return jsonResponse(
+        {
+          error: "SUBSCRIPTION_REQUIRED",
+          code: subStatus.code,
+          message:
+            subStatus.message ||
+            "Active Subscription is required to view this PDF. Please upgrade or renew your plan.",
+        },
+        403,
+        request,
+        env
+      );
+    }
+  }
+
+  const rangeHeader = request.headers.get("Range");
+  const getOptions = rangeHeader ? { range: request.headers } : undefined;
+  const object =
+    request.method === "HEAD"
+      ? await env.DOCUMENTS_BUCKET.head(key)
+      : await env.DOCUMENTS_BUCKET.get(key, getOptions);
+
+  if (!object) {
+    return jsonResponse({ error: "NOT_FOUND", message: "PDF document not found." }, 404, request);
+  }
+
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("Content-Type", "application/pdf");
+  headers.set("Accept-Ranges", "bytes");
+  headers.set("ETag", object.httpEtag);
+  headers.set("Cache-Control", "private, no-store, no-cache, must-revalidate");
+  headers.set("Pragma", "no-cache");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Content-Disposition", "inline");
+  applySecurityHeaders(headers);
+
+  let status = 200;
+  if (object.range && typeof object.range.offset === "number") {
+    const start = object.range.offset;
+    const end = start + object.range.length - 1;
+    headers.set("Content-Range", `bytes ${start}-${end}/${object.size}`);
+    headers.set("Content-Length", String(object.range.length));
+    status = 206;
+  } else {
+    headers.set("Content-Length", String(object.size));
+  }
+
+  return new Response(request.method === "HEAD" ? null : object.body, {
+    status,
+    headers,
+  });
+}
+
+async function verifyActiveStudentSubscription(auth, env) {
+  const databaseId = String(env.FIRESTORE_DATABASE_ID || "(default)").trim() || "(default)";
+  if (databaseId !== "(default)") {
+    return {
+      allowed: false,
+      code: "INVALID_DATABASE_BINDING",
+      message: "The Worker database binding must be (default).",
+    };
+  }
+
+  return await verifyCentralEntitlement({
+    fetchImpl: auth.fetchImpl,
+    firestoreProjectId: auth.projectId,
+    databaseId,
+    idToken: auth.idToken,
+    uid: auth.claims.sub,
+    appId: auth.app.appId,
+    expectedProjectId: auth.app.firebaseProjectId,
+    expectedTenantId: auth.app.firebaseAuthTenantId,
+  });
+}
+
+// ============================================================================
+// CENTRAL APP AUTHORIZATION
+// ============================================================================
+
+async function handleAuthorize(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const rawAppId =
+    typeof body?.appId === "string"
+      ? body.appId.trim()
+      : (request.headers.get("X-App-Id") || "").trim();
+  const appId = officialAppRegistry.canonicalizeAppId(rawAppId);
+  const headerAppId = officialAppRegistry.canonicalizeAppId(
+    request.headers.get("X-App-Id") || ""
+  );
+
+  if (!appId || (headerAppId && headerAppId !== appId)) {
+    return jsonResponse(
+      { authorized: false, code: "UNKNOWN_APP_ID", message: "APP_ID is not registered." },
+      403,
+      request,
+      env
+    );
+  }
+  const auth = await requireFirebaseAuth(request, env, appId);
+
+  if (auth.isAdmin) {
+    return jsonResponse(
+      {
+        authorized: true,
+        uid: auth.claims.sub,
+        appId,
+        role: "admin",
+        code: "AUTHORIZED_ADMIN",
+      },
+      200,
+      request,
+      env
+    );
+  }
+
+  const databaseId = String(env.FIRESTORE_DATABASE_ID || "(default)").trim() || "(default)";
+  const status = await verifyCentralEntitlement({
+    fetchImpl: auth.fetchImpl,
+    firestoreProjectId: auth.projectId,
+    databaseId,
+    idToken: auth.idToken,
+    uid: auth.claims.sub,
+    appId: auth.app.appId,
+    expectedProjectId: auth.app.firebaseProjectId,
+    expectedTenantId: auth.app.firebaseAuthTenantId,
+  });
+
+  return jsonResponse(
+    {
+      authorized: status.allowed,
+      uid: auth.claims.sub,
+      appId: auth.app.appId,
+      tenantId: auth.claims.firebase?.tenant || null,
+      code: status.code,
+      message: status.message,
+    },
+    status.allowed ? 200 : 403,
+    request,
+    env
+  );
+}
+
+// ============================================================================
+// UPLOAD ENDPOINTS (Assets, MCQ JSON Content, Private PDFs)
+// ============================================================================
+
+async function handleUploadAsset(request, env) {
+  const url = new URL(request.url);
+  const rawKey = url.searchParams.get("key") || request.headers.get("X-Object-Key") || "";
+  const key = decodeAndValidateKey(rawKey);
+  if (!key) {
+    return jsonResponse({ error: "INVALID_KEY", message: "Valid object key is required." }, 400, request);
+  }
+
+  const appIdFromKey = resolveStrictAppIdFromKey(key);
+  const headerAppId = officialAppRegistry.canonicalizeAppId(request.headers.get("X-App-Id") || "");
+  if (!appIdFromKey || (headerAppId && headerAppId !== appIdFromKey)) {
+    return jsonResponse(
+      { error: "APP_MISMATCH", message: "Requested app ID does not match storage path." },
+      403,
+      request,
+      env
+    );
+  }
+  const auth = await requireFirebaseAuth(request, env, appIdFromKey);
+  const appId = appIdFromKey;
+  const isAdmin = auth.isAdmin;
+
+  const ownProfilePrefix = `apps/${appId}/users/${auth.claims.sub}/profile_`;
+  const remainderAfterPrefix = key.startsWith(ownProfilePrefix) ? key.slice(ownProfilePrefix.length) : "";
+  const isStudentOwnProfile =
+    !isAdmin &&
+    key.startsWith(ownProfilePrefix) &&
+    remainderAfterPrefix.length > 0 &&
+    !remainderAfterPrefix.includes("/") &&
+    /^\d+\.(jpg|jpeg|png|webp)$/i.test(remainderAfterPrefix);
+  const isDefaultProfileKey = key.startsWith(`apps/${appId}/default_profile/`);
+
+  if (!isAdmin && !isStudentOwnProfile) {
+    return jsonResponse(
+      { error: "FORBIDDEN", message: "Authorization required to upload to this path." },
+      403,
+      request,
+      env
+    );
+  }
+
+  if (isAdmin && !isAllowedAssetPrefix(key, appId)) {
+    return jsonResponse(
+      { error: "INVALID_PATH", message: "Asset path is outside allowed app prefix." },
+      400,
+      request,
+      env
+    );
+  }
+
+  const contentType = (request.headers.get("Content-Type") || "image/jpeg").split(";")[0].trim().toLowerCase();
+  const allowedTypes = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+  if (!allowedTypes.has(contentType)) {
+    return jsonResponse(
+      { error: "UNSUPPORTED_MEDIA_TYPE", message: "Only JPEG, PNG, and WebP images are supported." },
+      415,
+      request
+    );
+  }
+
+  const maxAllowedBytes =
+    isStudentOwnProfile || isDefaultProfileKey ? MAX_PROFILE_IMAGE_BYTES : MAX_ASSET_BYTES;
+  const buffer = await request.arrayBuffer();
+  if (buffer.byteLength <= 0 || buffer.byteLength > maxAllowedBytes) {
+    const limitMb = Math.round(maxAllowedBytes / (1024 * 1024));
+    return jsonResponse(
+      { error: "INVALID_SIZE", message: `Image must be between 1 byte and ${limitMb} MB.` },
+      413,
+      request
+    );
+  }
+
+  if (!hasValidImageMagicBytes(new Uint8Array(buffer))) {
+    return jsonResponse(
+      { error: "INVALID_IMAGE", message: "File header does not match a valid JPEG, PNG, or WebP image." },
+      400,
+      request
+    );
+  }
+
+  const normalizedType = contentType === "image/jpg" ? "image/jpeg" : contentType;
+  await env.ASSETS_BUCKET.put(key, buffer, {
+    httpMetadata: {
+      contentType: normalizedType,
+      cacheControl: "public, max-age=31536000, immutable",
+    },
+    customMetadata: {
+      appId,
+      uploadedBy: auth.claims.sub,
+      uploadedAt: String(Date.now()),
+    },
+  });
+
+  const publicBase = (env.PUBLIC_ASSETS_URL || "https://app-cdn.learning-academy.in").replace(
+    /\/+$/,
+    ""
+  );
+  const publicUrl = `${publicBase}/${key}`;
+
+  return jsonResponse(
+    {
+      bucket: "learning-app-assets",
+      key,
+      url: publicUrl,
+      sizeBytes: buffer.byteLength,
+      contentType: normalizedType,
+    },
+    200,
+    request
+  );
+}
+
+async function handleUploadContent(request, env) {
+  const url = new URL(request.url);
+  const rawKey = url.searchParams.get("key") || request.headers.get("X-Object-Key") || "";
+  const key = decodeAndValidateKey(rawKey);
+  if (!key) {
+    return jsonResponse({ error: "INVALID_KEY", message: "Valid content key is required." }, 400, request);
+  }
+
+  const appId = resolveAppIdFromRequestAndKey(request, key, env);
+  if (!appId) {
+    return jsonResponse(
+      { error: "UNKNOWN_APP_ID", message: "APP_ID is not registered in the 264-app registry." },
+      403,
+      request,
+      env
+    );
+  }
+  const auth = await requireAdminAuth(request, env, appId);
+  if (!key.startsWith(`json_packages/${appId}/`) && !key.startsWith(`content/${appId}/`)) {
+    return jsonResponse(
+      { error: "INVALID_PATH", message: "MCQ JSON key must stay under json_packages/<appId>/ or content/<appId>/." },
+      400,
+      request
+    );
+  }
+
+  const buffer = await request.arrayBuffer();
+  if (buffer.byteLength <= 0 || buffer.byteLength > MAX_CONTENT_BYTES) {
+    return jsonResponse(
+      { error: "INVALID_SIZE", message: "JSON payload must be between 1 byte and 50 MB." },
+      413,
+      request
+    );
+  }
+
+  const text = new TextDecoder("utf-8").decode(buffer).replace(/^\uFEFF/, "").trim();
+  try {
+    JSON.parse(text);
+  } catch {
+    return jsonResponse({ error: "INVALID_JSON", message: "Uploaded payload is not valid JSON." }, 400, request);
+  }
+
+  const version = String(Date.now());
+  await env.CONTENT_BUCKET.put(key, buffer, {
+    httpMetadata: {
+      contentType: "application/json; charset=utf-8",
+      cacheControl: "public, max-age=300, s-maxage=3600",
+    },
+    customMetadata: {
+      appId,
+      tenantId: auth.app.firebaseAuthTenantId,
+      uploadedBy: auth.claims.sub,
+      uploadedAt: version,
+    },
+  });
+
+  const cdnUrl = `${url.origin}/content/${key}`;
+  return jsonResponse(
+    {
+      bucket: "learning-app-content",
+      key,
+      url: cdnUrl,
+      sizeBytes: buffer.byteLength,
+      contentType: "application/json",
+      version: Number(version),
+    },
+    200,
+    request
+  );
+}
+
+async function handleUploadDocument(request, env) {
+  const url = new URL(request.url);
+  const rawKey = url.searchParams.get("key") || request.headers.get("X-Object-Key") || "";
+  const key = decodeAndValidateKey(rawKey);
+  if (!key) {
+    return jsonResponse({ error: "INVALID_KEY", message: "Valid PDF key is required." }, 400, request);
+  }
+
+  const appId = resolveAppIdFromRequestAndKey(request, key, env);
+  if (!appId) {
+    return jsonResponse(
+      { error: "UNKNOWN_APP_ID", message: "APP_ID is not registered in the 264-app registry." },
+      403,
+      request,
+      env
+    );
+  }
+  const auth = await requireAdminAuth(request, env, appId);
+  if (!isAllowedDocumentPrefix(key, appId)) {
+    return jsonResponse(
+      { error: "INVALID_PATH", message: "PDF key must stay under pdf_documents/<appId>/ or apps/<appId>/current_affairs/." },
+      400,
+      request
+    );
+  }
+
+  const buffer = await request.arrayBuffer();
+  if (buffer.byteLength <= 0 || buffer.byteLength > MAX_SINGLE_PDF_BYTES) {
+    return jsonResponse(
+      {
+        error: "INVALID_SIZE",
+        message: "Single-request PDF upload must be <= 95 MB. Use multipart endpoints for larger PDFs.",
+      },
+      413,
+      request
+    );
+  }
+
+  if (!hasPdfMagicBytes(new Uint8Array(buffer))) {
+    return jsonResponse(
+      { error: "INVALID_PDF", message: "Uploaded file is missing the required '%PDF-' magic header." },
+      400,
+      request
+    );
+  }
+
+  await env.DOCUMENTS_BUCKET.put(key, buffer, {
+    httpMetadata: {
+      contentType: "application/pdf",
+      cacheControl: "private, no-store",
+    },
+    customMetadata: {
+      appId,
+      tenantId: auth.app.firebaseAuthTenantId,
+      uploadedBy: auth.claims.sub,
+      uploadedAt: String(Date.now()),
+    },
+  });
+
+  const protectedUrl = `${url.origin}/documents/${key}`;
+  return jsonResponse(
+    {
+      bucket: "learning-app-documents",
+      key,
+      url: protectedUrl,
+      sizeBytes: buffer.byteLength,
+      contentType: "application/pdf",
+    },
+    200,
+    request
+  );
+}
+
+// ============================================================================
+// LARGE PDF R2 MULTIPART UPLOAD (Admin Only — supports GB-sized PDFs!)
+// ============================================================================
+
+async function handleMultipartStart(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const key = decodeAndValidateKey(body?.key || "");
+  if (!key) {
+    return jsonResponse({ error: "INVALID_KEY", message: "Valid PDF key is required." }, 400, request);
+  }
+  const appId = resolveAppIdFromRequestAndKey(request, key, env);
+  if (!appId) {
+    return jsonResponse(
+      { error: "UNKNOWN_APP_ID", message: "APP_ID is not registered in the 264-app registry." },
+      403,
+      request,
+      env
+    );
+  }
+  const auth = await requireAdminAuth(request, env, appId);
+  const bodyTenantId = normalizeHeader(body?.tenantId);
+  if (bodyTenantId && bodyTenantId !== auth.app.firebaseAuthTenantId) {
+    return jsonResponse(
+      { error: "TENANT_MISMATCH", message: "Requested tenant does not match the app registry." },
+      403,
+      request,
+      env
+    );
+  }
+  if (!isAllowedDocumentPrefix(key, appId)) {
+    return jsonResponse({ error: "INVALID_PATH", message: "PDF key is outside allowed app prefix." }, 400, request);
+  }
+  if (await env.DOCUMENTS_BUCKET.head(key)) {
+    return jsonResponse(
+      { error: "OBJECT_EXISTS", message: "Multipart upload cannot replace an existing document." },
+      409,
+      request,
+      env
+    );
+  }
+  const expectedSizeBytes = Number(body?.expectedSizeBytes);
+  if (
+    !Number.isSafeInteger(expectedSizeBytes) ||
+    expectedSizeBytes <= 0 ||
+    expectedSizeBytes > MAX_MULTIPART_TOTAL_BYTES
+  ) {
+    return jsonResponse(
+      { error: "INVALID_SIZE", message: "Multipart PDF size must be between 1 byte and 3 GB." },
+      413,
+      request,
+      env
+    );
+  }
+
+  const multipart = await env.DOCUMENTS_BUCKET.createMultipartUpload(key, {
+    httpMetadata: {
+      contentType: "application/pdf",
+      cacheControl: "private, no-store",
+    },
+    customMetadata: {
+      appId,
+      tenantId: auth.app.firebaseAuthTenantId,
+      uploadedBy: auth.claims.sub,
+      uploadedAt: String(Date.now()),
+      expectedSizeBytes: String(expectedSizeBytes),
+    },
+  });
+
+  return jsonResponse(
+    {
+      bucket: "learning-app-documents",
+      key: multipart.key,
+      uploadId: multipart.uploadId,
+    },
+    200,
+    request
+  );
+}
+
+async function handleMultipartPart(request, env) {
+  const url = new URL(request.url);
+  const key = decodeAndValidateKey(url.searchParams.get("key") || "");
+  const uploadId = (url.searchParams.get("uploadId") || "").trim();
+  const partNumber = Number(url.searchParams.get("partNumber") || "0");
+
+  if (!key || !uploadId || !Number.isInteger(partNumber) || partNumber < 1 || partNumber > 10000) {
+    return jsonResponse(
+      { error: "INVALID_PARAMS", message: "key, uploadId, and partNumber (1..10000) are required." },
+      400,
+      request,
+      env
+    );
+  }
+  const appId = resolveStrictAppIdFromKey(key);
+  if (!appId || !isAllowedDocumentPrefix(key, appId)) {
+    return jsonResponse(
+      { error: "INVALID_PATH", message: "PDF key is outside allowed app prefix." },
+      400,
+      request,
+      env
+    );
+  }
+  await requireAdminAuth(request, env, appId);
+
+  const buffer = await request.arrayBuffer();
+  if (buffer.byteLength <= 0 || buffer.byteLength > MAX_MULTIPART_PART_BYTES) {
+    return jsonResponse({ error: "INVALID_PART_SIZE", message: "Part size must be 1B..50MB." }, 413, request, env);
+  }
+  if (partNumber === 1 && !hasPdfMagicBytes(new Uint8Array(buffer))) {
+    return jsonResponse(
+      { error: "INVALID_PDF", message: "First part of PDF is missing '%PDF-' magic header." },
+      400,
+      request,
+      env
+    );
+  }
+
+  const multipart = env.DOCUMENTS_BUCKET.resumeMultipartUpload(key, uploadId);
+  const uploadedPart = await multipart.uploadPart(partNumber, buffer);
+
+  return jsonResponse(
+    {
+      partNumber: uploadedPart.partNumber,
+      etag: uploadedPart.etag,
+      sizeBytes: buffer.byteLength,
+    },
+    200,
+    request,
+    env
+  );
+}
+
+async function handleMultipartComplete(request, env) {
+  const url = new URL(request.url);
+  const body = await request.json().catch(() => ({}));
+  const key = decodeAndValidateKey(body?.key || "");
+  const uploadId = String(body?.uploadId || "").trim();
+  const parts = Array.isArray(body?.parts) ? body.parts : [];
+  const expectedSizeBytes = Number(body?.expectedSizeBytes);
+
+  if (
+    !key ||
+    !uploadId ||
+    parts.length === 0 ||
+    parts.length > 10000 ||
+    !Number.isSafeInteger(expectedSizeBytes) ||
+    expectedSizeBytes <= 0 ||
+    expectedSizeBytes > MAX_MULTIPART_TOTAL_BYTES
+  ) {
+    return jsonResponse(
+      {
+        error: "INVALID_PARAMS",
+        message: "key, uploadId, expectedSizeBytes (1B..3GB), and valid parts[] are required.",
+      },
+      expectedSizeBytes > MAX_MULTIPART_TOTAL_BYTES ? 413 : 400,
+      request,
+      env
+    );
+  }
+  const appId = resolveStrictAppIdFromKey(key);
+  if (!appId || !isAllowedDocumentPrefix(key, appId)) {
+    return jsonResponse(
+      { error: "INVALID_PATH", message: "PDF key is outside allowed app prefix." },
+      400,
+      request,
+      env
+    );
+  }
+  await requireAdminAuth(request, env, appId);
+
+  const sanitizedParts = parts
+    .map((p) => ({
+      partNumber: Number(p?.partNumber),
+      etag: typeof p?.etag === "string" ? p.etag.trim() : "",
+      sizeBytes: Number(p?.sizeBytes),
+    }))
+    .sort((a, b) => a.partNumber - b.partNumber);
+  if (
+    sanitizedParts.some(
+      (part, index) =>
+        !Number.isInteger(part.partNumber) ||
+        part.partNumber !== index + 1 ||
+        !part.etag ||
+        !Number.isSafeInteger(part.sizeBytes) ||
+        part.sizeBytes <= 0 ||
+        part.sizeBytes > MAX_MULTIPART_PART_BYTES ||
+        (index < sanitizedParts.length - 1 && part.sizeBytes < MIN_MULTIPART_PART_BYTES)
+    )
+  ) {
+    return jsonResponse(
+      { error: "INVALID_PARTS", message: "Parts must be contiguous, unique, and within the allowed size range." },
+      400,
+      request,
+      env
+    );
+  }
+  const reportedTotalBytes = sanitizedParts.reduce((total, part) => total + part.sizeBytes, 0);
+  if (reportedTotalBytes > MAX_MULTIPART_TOTAL_BYTES || reportedTotalBytes !== expectedSizeBytes) {
+    return jsonResponse(
+      { error: "INVALID_SIZE", message: "Uploaded part sizes do not match the expected PDF size." },
+      413,
+      request,
+      env
+    );
+  }
+
+  const multipart = env.DOCUMENTS_BUCKET.resumeMultipartUpload(key, uploadId);
+  const completed = await multipart.complete(sanitizedParts);
+  const startedExpectedSizeBytes = Number(completed.customMetadata?.expectedSizeBytes);
+  if (
+    Number.isSafeInteger(startedExpectedSizeBytes) &&
+    startedExpectedSizeBytes > 0 &&
+    startedExpectedSizeBytes !== expectedSizeBytes
+  ) {
+    return jsonResponse(
+      { error: "UPLOAD_SIZE_MISMATCH", message: "Completion size differs from the multipart start request." },
+      409,
+      request,
+      env
+    );
+  }
+  if (completed.size !== expectedSizeBytes || completed.size > MAX_MULTIPART_TOTAL_BYTES) {
+    return jsonResponse(
+      {
+        error: "UPLOAD_SIZE_MISMATCH",
+        message: "Completed R2 object size does not match the validated multipart total.",
+      },
+      422,
+      request,
+      env
+    );
+  }
+
+  return jsonResponse(
+    {
+      bucket: "learning-app-documents",
+      key,
+      url: `${url.origin}/documents/${key}`,
+      sizeBytes: completed.size,
+      etag: completed.httpEtag,
+      contentType: "application/pdf",
+    },
+    200,
+    request,
+    env
+  );
+}
+
+async function handleMultipartAbort(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const key = decodeAndValidateKey(body?.key || "");
+  const uploadId = String(body?.uploadId || "").trim();
+  if (!key || !uploadId) {
+    return jsonResponse({ error: "INVALID_PARAMS", message: "key and uploadId are required." }, 400, request, env);
+  }
+  const appId = resolveStrictAppIdFromKey(key);
+  if (!appId || !isAllowedDocumentPrefix(key, appId)) {
+    return jsonResponse(
+      { error: "INVALID_PATH", message: "PDF key is outside allowed app prefix." },
+      400,
+      request,
+      env
+    );
+  }
+  await requireAdminAuth(request, env, appId);
+  const multipart = env.DOCUMENTS_BUCKET.resumeMultipartUpload(key, uploadId);
+  await multipart.abort();
+  return jsonResponse({ aborted: true, key, uploadId }, 200, request, env);
+}
+
+// ============================================================================
+// ADMIN OBJECT MANAGEMENT (Meta / Copy for Trash / Delete)
+// ============================================================================
+
+async function handleObjectExists(request, env) {
+  const url = new URL(request.url);
+  const bucketName = (url.searchParams.get("bucket") || "").trim().toLowerCase();
+  const key = decodeAndValidateKey(url.searchParams.get("key") || "");
+  const appId = key ? resolveStrictAppIdFromKey(key) : "";
+  const bucket = resolveBucketBinding(bucketName, env);
+  if (!bucket || !key || !appId) {
+    return jsonResponse(
+      { error: "INVALID_PARAMS", message: "Valid bucket and key required." },
+      400,
+      request,
+      env
+    );
+  }
+  await requireAdminAuth(request, env, appId);
+  if (!isAllowedKeyForBucket(bucketName, key)) {
+    return jsonResponse(
+      { error: "INVALID_PATH", message: "Object key is outside the allowed app prefix." },
+      400,
+      request,
+      env
+    );
+  }
+  const head = await bucket.head(key);
+  return jsonResponse(
+    {
+      exists: Boolean(head),
+      bucket: bucketName,
+      key,
+      sizeBytes: head?.size || 0,
+    },
+    200,
+    request,
+    env
+  );
+}
+
+async function handleGetObjectMeta(request, env) {
+  const url = new URL(request.url);
+  const bucketName = (url.searchParams.get("bucket") || "").trim().toLowerCase();
+  const key = decodeAndValidateKey(url.searchParams.get("key") || "");
+  const appId = key ? resolveStrictAppIdFromKey(key) : "";
+  const bucket = resolveBucketBinding(bucketName, env);
+  if (!bucket || !key || !appId || !isAllowedKeyForBucket(bucketName, key)) {
+    return jsonResponse({ error: "INVALID_PARAMS", message: "Valid bucket and key required." }, 400, request);
+  }
+  await requireAdminAuth(request, env, appId);
+  const head = await bucket.head(key);
+  if (!head) {
+    return jsonResponse({ error: "NOT_FOUND", message: "Object not found." }, 404, request);
+  }
+  return jsonResponse(
+    {
+      bucket: bucketName,
+      key,
+      sizeBytes: head.size,
+      etag: head.httpEtag,
+      contentType: head.httpMetadata?.contentType || "",
+      customMetadata: head.customMetadata || {},
+    },
+    200,
+    request
+  );
+}
+
+async function handleCopyObject(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const bucketName = String(body?.bucket || "").trim().toLowerCase();
+  const sourceKey = decodeAndValidateKey(body?.sourceKey || "");
+  const destKey = decodeAndValidateKey(body?.destKey || "");
+  const bucket = resolveBucketBinding(bucketName, env);
+  if (!bucket || !sourceKey || !destKey) {
+    return jsonResponse(
+      { error: "INVALID_PARAMS", message: "bucket, sourceKey, and destKey are required." },
+      400,
+      request,
+      env
+    );
+  }
+  const sourceAppId = resolveStrictAppIdFromKey(sourceKey);
+  const destAppId = resolveStrictAppIdFromKey(destKey);
+  if (!sourceAppId || sourceAppId !== destAppId) {
+    return jsonResponse(
+      { error: "APP_MISMATCH", message: "Source and destination must belong to the same official app." },
+      403,
+      request,
+      env
+    );
+  }
+  await requireAdminAuth(request, env, sourceAppId);
+  if (!isAllowedKeyForBucket(bucketName, sourceKey) || !isAllowedKeyForBucket(bucketName, destKey)) {
+    return jsonResponse(
+      { error: "INVALID_PATH", message: "Source or destination key is outside allowed bucket prefix." },
+      400,
+      request,
+      env
+    );
+  }
+  const sourceObj = await bucket.get(sourceKey);
+  if (!sourceObj) {
+    return jsonResponse({ error: "NOT_FOUND", message: "Source object not found." }, 404, request, env);
+  }
+  await bucket.put(destKey, sourceObj.body, {
+    httpMetadata: sourceObj.httpMetadata,
+    customMetadata: sourceObj.customMetadata,
+  });
+  return jsonResponse(
+    { copied: true, bucket: bucketName, sourceKey, destKey, sizeBytes: sourceObj.size },
+    200,
+    request,
+    env
+  );
+}
+
+async function handleDeleteObject(request, env) {
+  const url = new URL(request.url);
+  const bucketName = (url.searchParams.get("bucket") || "").trim().toLowerCase();
+  const key = decodeAndValidateKey(url.searchParams.get("key") || "");
+  const bucket = resolveBucketBinding(bucketName, env);
+  const appId = key ? resolveStrictAppIdFromKey(key) : "";
+  if (!bucket || !key || !appId || !isAllowedKeyForBucket(bucketName, key)) {
+    return jsonResponse({ error: "INVALID_PARAMS", message: "Valid bucket and key required." }, 400, request);
+  }
+
+  const auth = await requireFirebaseAuth(request, env, appId);
+  const isAdmin = auth.isAdmin;
+  if (!isAdmin) {
+    const ownProfilePrefix = appId ? `apps/${appId}/users/${auth.claims.sub}/profile_` : "";
+    const remainder = ownProfilePrefix && key.startsWith(ownProfilePrefix) ? key.slice(ownProfilePrefix.length) : "";
+    const isAssetsBucket = bucketName === "assets" || bucketName === "learning-app-assets";
+    const isOwnerProfileDelete =
+      isAssetsBucket &&
+      Boolean(appId) &&
+      key.startsWith(ownProfilePrefix) &&
+      remainder.length > 0 &&
+      !remainder.includes("/");
+    if (!isOwnerProfileDelete) {
+      return jsonResponse(
+        { error: "FORBIDDEN", message: "Authorization required to delete this object." },
+        403,
+        request,
+        env
+      );
+    }
+  }
+
+  await bucket.delete(key);
+  return jsonResponse({ deleted: true, bucket: bucketName, key }, 200, request);
+}
+
+// ============================================================================
+// FIREBASE AUTH JWT VERIFICATION (RS256 via Web Crypto API)
+// ============================================================================
+
+export async function requireFirebaseAuth(request, env, appId) {
+  const app = officialAppRegistry.getApp(appId || resolveRequestAppId(request));
+  if (!app) {
+    throw httpError(403, "UNKNOWN_APP_ID", "APP_ID is not registered.");
+  }
+  assertRequestAppMatches(request, app);
+
+  const authHeader = request.headers.get("Authorization") || "";
+  if (!authHeader.startsWith("Bearer ")) {
+    throw httpError(401, "AUTH_REQUIRED", "Missing Firebase Authorization Bearer token.");
+  }
+  const idToken = authHeader.slice("Bearer ".length).trim();
+  if (!idToken || idToken.length > 8192) {
+    throw httpError(401, "INVALID_TOKEN", "Invalid Firebase Authorization token.");
+  }
+  const centralProjectId = getCentralProjectId(env);
+  const projectId = getFirebaseTokenAudience(idToken);
+  if (projectId !== app.firebaseProjectId && projectId !== centralProjectId) {
+    throw httpError(401, "PROJECT_MISMATCH", "Firebase token project does not match this app.");
+  }
+  const fetchImpl = env.fetchImpl || fetch;
+  const claims = await verifyFirebaseIdToken(idToken, projectId, fetchImpl);
+  if (claims?.firebase?.sign_in_provider === "anonymous") {
+    throw httpError(403, "ANONYMOUS_NOT_ALLOWED", "Anonymous sessions are not permitted.");
+  }
+  const tenantId = request.headers.get("X-Tenant-Id") || "";
+  const isAdmin = isAuthorizedAdmin(claims, env, projectId);
+  if (isAdmin) {
+    if (normalizeHeader(tenantId) && normalizeHeader(tenantId) !== app.firebaseAuthTenantId) {
+      throw httpError(403, "TENANT_MISMATCH", "Requested tenant does not match the app registry.");
+    }
+    return { idToken, claims, app, projectId, authMode: "admin", isAdmin: true, fetchImpl };
+  }
+  const appToken = validateAppToken(claims, projectId, app, centralProjectId, tenantId);
+  if (!appToken.allowed) {
+    throw httpError(403, appToken.code, "Firebase project or tenant does not match the requested app.");
+  }
+  return {
+    idToken,
+    claims,
+    app,
+    projectId,
+    authMode: appToken.authMode,
+    isAdmin: false,
+    fetchImpl,
+  };
+}
+
+async function requireAdminAuth(request, env, appId) {
+  const app = officialAppRegistry.getApp(appId || resolveRequestAppId(request));
+  const adminApp = officialAppRegistry.getApp(env.ADMIN_APP_ID);
+  if (!app || !adminApp) {
+    throw httpError(403, "UNKNOWN_APP_ID", "APP_ID is not registered.");
+  }
+  assertRequestAppMatches(request, app);
+
+  const headerTenant = normalizeHeader(request.headers.get("X-Tenant-Id"));
+  if (headerTenant && headerTenant !== app.firebaseAuthTenantId) {
+    throw httpError(403, "TENANT_MISMATCH", "Requested tenant does not match the app registry.");
+  }
+  const authHeader = request.headers.get("Authorization") || "";
+  if (!authHeader.startsWith("Bearer ")) {
+    throw httpError(401, "AUTH_REQUIRED", "Missing Firebase Authorization Bearer token.");
+  }
+  const idToken = authHeader.slice("Bearer ".length).trim();
+  if (!idToken || idToken.length > 8192) {
+    throw httpError(401, "INVALID_TOKEN", "Invalid Firebase Authorization token.");
+  }
+  const fetchImpl = env.fetchImpl || fetch;
+  const claims = await verifyFirebaseIdToken(idToken, adminApp.firebaseProjectId, fetchImpl);
+  if (claims?.firebase?.sign_in_provider === "anonymous") {
+    throw httpError(403, "ANONYMOUS_NOT_ALLOWED", "Anonymous sessions are not permitted.");
+  }
+  if (!isAuthorizedAdmin(claims, env, adminApp.firebaseProjectId)) {
+    throw httpError(403, "ADMIN_REQUIRED", "Authorized Admin account is required for this action.");
+  }
+  return {
+    idToken,
+    claims,
+    app,
+    projectId: adminApp.firebaseProjectId,
+    authMode: "admin",
+    isAdmin: true,
+    fetchImpl,
+  };
+}
+
+export function isAuthorizedAdmin(claims, env, verifiedProjectId) {
+  const adminApp = officialAppRegistry.getApp(env.ADMIN_APP_ID);
+  if (!claims?.sub || !adminApp || !env.ADMIN_UID || !verifiedProjectId) return false;
+  const configuredTenant = normalizeHeader(env.ADMIN_TENANT_ID);
+  const email = typeof claims.email === "string" ? claims.email.trim().toLowerCase() : "";
+  const adminEmails = (env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const tokenTenant = normalizeHeader(claims.firebase?.tenant);
+  return (
+    verifiedProjectId === adminApp.firebaseProjectId &&
+    configuredTenant === adminApp.firebaseAuthTenantId &&
+    tokenTenant === adminApp.firebaseAuthTenantId &&
+    claims.sub === env.ADMIN_UID &&
+    Boolean(email) &&
+    adminEmails.includes(email) &&
+    claims.email_verified === true
+  );
+}
+
+function getCentralProjectId(env) {
+  const configuredProjectId = normalizeHeader(env.CENTRAL_FIREBASE_PROJECT_ID);
+  if (configuredProjectId && configuredProjectId !== CENTRAL_FIREBASE_PROJECT_ID) {
+    throw httpError(500, "MISCONFIGURED", "Central Firebase project does not match the app registry.");
+  }
+  return CENTRAL_FIREBASE_PROJECT_ID;
+}
+
+function getFirebaseTokenAudience(token) {
+  const parts = token.split(".");
+  if (parts.length !== 3) {
+    throw httpError(401, "MALFORMED_TOKEN", "Malformed Firebase ID token.");
+  }
+  try {
+    const payload = JSON.parse(decodeBase64UrlToString(parts[1]));
+    if (typeof payload.aud !== "string" || !appRegistry.projectIds.includes(payload.aud)) {
+      throw httpError(401, "INVALID_AUDIENCE", "Firebase token project is not registered.");
+    }
+    return payload.aud;
+  } catch (err) {
+    if (err?.status) throw err;
+    throw httpError(401, "MALFORMED_TOKEN", "Unable to decode Firebase ID token.");
+  }
+}
+
+function resolveRequestAppId(request) {
+  const url = new URL(request.url);
+  const headerAppId = officialAppRegistry.canonicalizeAppId(request.headers.get("X-App-Id") || "");
+  const rawKey =
+    url.searchParams.get("key") ||
+    request.headers.get("X-Object-Key") ||
+    (url.pathname.startsWith("/documents/")
+      ? url.pathname.slice("/documents/".length)
+      : "");
+  const key = rawKey ? decodeAndValidateKey(rawKey) : null;
+  const keyAppId = key ? resolveStrictAppIdFromKey(key) : "";
+  if (headerAppId && keyAppId && headerAppId !== keyAppId) {
+    throw httpError(403, "APP_MISMATCH", "Requested app ID does not match storage path.");
+  }
+  return keyAppId || headerAppId;
+}
+
+function assertRequestAppMatches(request, app) {
+  const headerAppIdRaw = normalizeHeader(request.headers.get("X-App-Id"));
+  const headerAppId = officialAppRegistry.canonicalizeAppId(headerAppIdRaw);
+  if (headerAppIdRaw && (!headerAppId || headerAppId !== app.appId)) {
+    throw httpError(403, "APP_MISMATCH", "Requested app ID does not match the app registry.");
+  }
+
+  const url = new URL(request.url);
+  const rawKey =
+    url.searchParams.get("key") ||
+    request.headers.get("X-Object-Key") ||
+    (url.pathname.startsWith("/documents/")
+      ? url.pathname.slice("/documents/".length)
+      : "");
+  const key = rawKey ? decodeAndValidateKey(rawKey) : null;
+  const keyAppId = key ? resolveStrictAppIdFromKey(key) : "";
+  if (key && (!keyAppId || keyAppId !== app.appId)) {
+    throw httpError(403, "APP_MISMATCH", "Requested object key does not match the app registry.");
+  }
+}
+
+function normalizeHeader(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export async function verifyFirebaseIdToken(token, projectId, fetchImpl = fetch) {
+  if (!projectId) {
+    throw httpError(500, "MISCONFIGURED", "Firebase project is not configured.");
+  }
+  const parts = token.split(".");
+  if (parts.length !== 3) {
+    throw httpError(401, "MALFORMED_TOKEN", "Malformed Firebase ID token.");
+  }
+
+  let header;
+  let payload;
+  try {
+    header = JSON.parse(decodeBase64UrlToString(parts[0]));
+    payload = JSON.parse(decodeBase64UrlToString(parts[1]));
+  } catch {
+    throw httpError(401, "MALFORMED_TOKEN", "Unable to decode Firebase ID token.");
+  }
+
+  if (header.alg !== "RS256" || typeof header.kid !== "string" || !header.kid) {
+    throw httpError(401, "INVALID_ALG", "Unsupported Firebase ID token algorithm.");
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const expectedIssuer = `https://securetoken.google.com/${projectId}`;
+  if (payload.aud !== projectId) {
+    throw httpError(401, "INVALID_AUDIENCE", "Firebase token audience mismatch.");
+  }
+  if (payload.iss !== expectedIssuer) {
+    throw httpError(401, "INVALID_ISSUER", "Firebase token issuer mismatch.");
+  }
+  if (typeof payload.sub !== "string" || !payload.sub || payload.sub.length > 128) {
+    throw httpError(401, "INVALID_SUBJECT", "Firebase token subject missing.");
+  }
+  if (typeof payload.exp !== "number" || payload.exp <= nowSec) {
+    throw httpError(401, "TOKEN_EXPIRED", "Firebase session expired. Please sign in again.");
+  }
+  if (
+    typeof payload.iat !== "number" ||
+    payload.iat <= 0 ||
+    payload.iat > nowSec + 300 ||
+    payload.iat >= payload.exp
+  ) {
+    throw httpError(401, "INVALID_IAT", "Firebase token issued-at time is invalid.");
+  }
+  if (
+    payload.auth_time !== undefined &&
+    (typeof payload.auth_time !== "number" || payload.auth_time <= 0 || payload.auth_time > nowSec + 300)
+  ) {
+    throw httpError(401, "INVALID_AUTH_TIME", "Firebase token authentication time is invalid.");
+  }
+
+  const jwk = await getGoogleFirebaseJwk(header.kid, fetchImpl);
+  if (!jwk) {
+    throw httpError(401, "UNKNOWN_KEY", "Unable to match Firebase signing key.");
+  }
+
+  const cryptoKey = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+
+  const signingInput = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
+  const signature = decodeBase64UrlToBytes(parts[2]);
+  const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", cryptoKey, signature, signingInput);
+  if (!valid) {
+    throw httpError(401, "INVALID_SIGNATURE", "Firebase ID token signature verification failed.");
+  }
+
+  return payload;
+}
+
+async function getGoogleFirebaseJwk(kid, fetchImpl = fetch) {
+  const now = Date.now();
+  if (cachedJwks && now < cachedJwksExpiresAt && cachedJwks[kid]) {
+    return cachedJwks[kid];
+  }
+
+  const res = await fetchImpl(FIREBASE_JWK_URL, {
+    cf: { cacheTtl: 3600, cacheEverything: true },
+  });
+  if (!res.ok) {
+    throw httpError(502, "JWK_FETCH_FAILED", "Could not fetch Firebase public keys.");
+  }
+
+  const cacheControl = res.headers.get("Cache-Control") || "";
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const maxAgeSec = maxAgeMatch ? Number(maxAgeMatch[1]) : 3600;
+  const data = await res.json();
+
+  const map = {};
+  if (Array.isArray(data?.keys)) {
+    for (const key of data.keys) {
+      if (key?.kid) map[key.kid] = key;
+    }
+  }
+  cachedJwks = map;
+  cachedJwksExpiresAt = now + Math.max(60, Math.min(maxAgeSec, 21600)) * 1000;
+  return map[kid] || null;
+}
+
+// ============================================================================
+// VALIDATION & UTILITY HELPERS
+// ============================================================================
+
+function decodeAndValidateKey(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  let decoded;
+  try {
+    decoded = decodeURIComponent(raw).trim();
+  } catch {
+    return null;
+  }
+  if (!decoded || decoded.length > 512) return null;
+  if (decoded.startsWith("/") || decoded.endsWith("/") || decoded.includes("\\") || decoded.includes("//")) {
+    return null;
+  }
+  if (!/^[A-Za-z0-9._/-]+$/.test(decoded)) {
+    return null;
+  }
+  const segments = decoded.split("/");
+  if (segments.some((s) => s === "" || s === "." || s === "..")) {
+    return null;
+  }
+  return decoded;
+}
+
+function resolveStrictAppIdFromKey(key) {
+  const parts = key.split("/");
+  if (
+    (parts[0] === "apps" ||
+      parts[0] === "pdf_documents" ||
+      parts[0] === "json_packages" ||
+      parts[0] === "content" ||
+      parts[0] === "trash") &&
+    parts.length >= 2
+  ) {
+    const candidate = parts[1];
+    const app = /^[A-Za-z0-9._-]{2,80}$/.test(candidate)
+      ? officialAppRegistry.getApp(candidate)
+      : null;
+    if (app?.appId === candidate) {
+      return app.appId;
+    }
+  }
+  return null;
+}
+
+function resolveAppIdFromRequestAndKey(request, key, env) {
+  const fromKey = resolveStrictAppIdFromKey(key);
+  const headerAppId = officialAppRegistry.canonicalizeAppId(
+    request.headers.get("X-App-Id") || ""
+  );
+  if (fromKey && headerAppId && fromKey !== headerAppId) {
+    return null;
+  }
+  return fromKey || headerAppId || null;
+}
+
+function isAllowedAssetPrefix(key, appId) {
+  const allowed = [
+    `apps/${appId}/default_profile/`,
+    `apps/${appId}/media_assets/`,
+    `apps/${appId}/current_affairs/`,
+    `apps/${appId}/pdf_card_artwork/`,
+    `apps/${appId}/card_artwork/`,
+    `apps/${appId}/gateway_artwork/`,
+    `apps/${appId}/card_images/`,
+    `apps/${appId}/carousel/`,
+    `apps/${appId}/images/`,
+    `apps/${appId}/posters/`,
+    `apps/${appId}/wallpapers/`,
+    `apps/${appId}/users/`,
+  ];
+  return allowed.some((prefix) => key.startsWith(prefix));
+}
+
+function isAllowedDocumentPrefix(key, appId) {
+  const allowed = [
+    `pdf_documents/${appId}/`,
+    `apps/${appId}/current_affairs/`,
+    `apps/${appId}/current_affairs_pdfs/`,
+    `trash/${appId}/`,
+  ];
+  return allowed.some((prefix) => key.startsWith(prefix));
+}
+
+function isAllowedKeyForBucket(bucketName, key) {
+  const appId = resolveStrictAppIdFromKey(key);
+  if (!appId) return false;
+  switch (bucketName) {
+    case "assets":
+    case "learning-app-assets":
+      return isAllowedAssetPrefix(key, appId);
+    case "content":
+    case "learning-app-content":
+      return key.startsWith(`json_packages/${appId}/`) || key.startsWith(`content/${appId}/`) || key.startsWith(`trash/${appId}/`);
+    case "documents":
+    case "learning-app-documents":
+      return isAllowedDocumentPrefix(key, appId);
+    default:
+      return false;
+  }
+}
+
+function resolveBucketBinding(bucketName, env) {
+  switch (bucketName) {
+    case "assets":
+    case "learning-app-assets":
+      return env.ASSETS_BUCKET;
+    case "content":
+    case "learning-app-content":
+      return env.CONTENT_BUCKET;
+    case "documents":
+    case "learning-app-documents":
+      return env.DOCUMENTS_BUCKET;
+    default:
+      return null;
+  }
+}
+
+function hasValidImageMagicBytes(bytes) {
+  if (bytes.length < 12) return false;
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return true;
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return true;
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function hasPdfMagicBytes(bytes) {
+  if (bytes.length < 5) return false;
+  return (
+    bytes[0] === 0x25 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x44 &&
+    bytes[3] === 0x46 &&
+    bytes[4] === 0x2d
+  );
+}
+
+function decodeBase64UrlToBytes(input) {
+  const base64 = input.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function decodeBase64UrlToString(input) {
+  return new TextDecoder("utf-8").decode(decodeBase64UrlToBytes(input));
+}
+
+function applySecurityHeaders(headers) {
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "no-referrer");
+}
+
+function isAllowedCorsOrigin(origin, env) {
+  if (!origin || typeof origin !== "string") return false;
+  const trimmed = origin.trim();
+  if (trimmed === "https://learning-app-api.sobhadhanaraju1.workers.dev") return true;
+  if (/^https:\/\/([a-z0-9-]+\.)*learning-academy\.in$/i.test(trimmed)) return true;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i.test(trimmed)) return true;
+  const extra = (env?.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return extra.includes(trimmed);
+}
+
+function handlePreflight(request, env) {
+  const headers = new Headers();
+  const origin = request.headers.get("Origin");
+  if (isAllowedCorsOrigin(origin, env)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+  }
+  headers.set("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, DELETE, OPTIONS");
+  headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-App-Id, X-Tenant-Id, X-Object-Key, Range");
+  headers.set("Access-Control-Max-Age", "86400");
+  return new Response(null, { status: 204, headers });
+}
+
+function jsonResponse(payload, status, request, env) {
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
+  applySecurityHeaders(headers);
+  const origin = request?.headers?.get("Origin");
+  if (isAllowedCorsOrigin(origin, env)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+  }
+  return new Response(JSON.stringify(payload), { status, headers });
+}
+
+function httpError(status, code, message) {
+  const err = new Error(message);
+  err.status = status;
+  err.code = code;
+  return err;
+}

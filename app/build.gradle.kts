@@ -88,70 +88,18 @@ val explicitGoogleServicesPath = providers.gradleProperty("googleServicesFile")
 val strictFirebaseValidation = providers.gradleProperty("strictFirebaseValidation").orNull == "true"
 
 @Suppress("UNCHECKED_CAST")
-fun createDefaultFirebaseConfig(tenant: TenantBuildIdentity): Map<String, Any?> {
-    return mapOf(
-        "project_info" to mapOf(
-            "project_number" to tenant.firebaseProjectNumber,
-            "firebase_url" to "https://${tenant.firebaseProjectId}.firebaseio.com",
-            "project_id" to tenant.firebaseProjectId,
-            "storage_bucket" to "${tenant.firebaseProjectId}.firebasestorage.app"
-        ),
-        "client" to listOf(
-            mapOf(
-                "client_info" to mapOf(
-                    "mobilesdk_app_id" to "1:${tenant.firebaseProjectNumber}:android:${tenant.id.replace("-", "").take(27)}",
-
-
-                    "android_client_info" to mapOf("package_name" to tenant.packageName)
-                ),
-                "oauth_client" to emptyList<Any>(),
-                "api_key" to listOf(mapOf("current_key" to "AIzaSy${tenant.firebaseProjectNumber.substring(0,3)}-placeholder-for-verification")),
-                "services" to mapOf(
-                    "analytics_service" to mapOf("status" to 1),
-                    "appinvite_service" to mapOf("status" to 1),
-                    "ads_service" to mapOf("status" to 2)
-                )
-            )
-        ),
-        "configuration_version" to "1"
-    )
-}
-
-@Suppress("UNCHECKED_CAST")
-fun generateFallbackTenantFirebaseConfig(tenant: TenantBuildIdentity): File {
-    val adaptedRoot = if (baseFirebaseConfig.isFile) {
-        val parsed = groovy.json.JsonSlurper().parse(baseFirebaseConfig) as? Map<String, Any?> ?: emptyMap()
-        val clients = (parsed["client"] as? List<Map<String, Any?>>).orEmpty()
-        val templateClient = clients.firstOrNull()
-        if (templateClient != null) {
-            val templateClientInfo = (templateClient["client_info"] as? Map<String, Any?>).orEmpty()
-            val updatedClientInfo = LinkedHashMap(templateClientInfo).apply {
-                put("android_client_info", mapOf("package_name" to tenant.packageName))
-            }
-            val adaptedClient = LinkedHashMap(templateClient).apply {
-                put("client_info", updatedClientInfo)
-            }
-            LinkedHashMap(parsed).apply {
-                put("client", clients + listOf(adaptedClient))
-            }
-        } else {
-            createDefaultFirebaseConfig(tenant)
-        }
-    } else {
-        createDefaultFirebaseConfig(tenant)
-    }
-
-    val generatedFile = project.file("build/generated/google-services/${tenant.id}/google-services.json")
-    generatedFile.parentFile.mkdirs()
-    generatedFile.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(adaptedRoot)))
-    return generatedFile
-}
-
-@Suppress("UNCHECKED_CAST")
 fun resolveFirebaseConfigFile(tenant: TenantBuildIdentity): File {
     // 1. Explicit file passed via parameter or environment variable
     if (!explicitGoogleServicesPath.isNullOrBlank()) {
-        val explicitFile = file(explicitGoogleServicesPath)
+        val explicitFile = when {
+            explicitGoogleServicesPath.startsWith("/") ||
+                Regex("^[A-Za-z]:[\\\\/]").matches(explicitGoogleServicesPath) ->
+                file(explicitGoogleServicesPath)
+            rootProject.file(explicitGoogleServicesPath).isFile ->
+                rootProject.file(explicitGoogleServicesPath)
+            else ->
+                project.file(explicitGoogleServicesPath)
+        }
         if (explicitFile.isFile) return explicitFile
         if (strictFirebaseValidation) {
             throw GradleException(
@@ -160,13 +108,12 @@ fun resolveFirebaseConfigFile(tenant: TenantBuildIdentity): File {
         }
     }
 
-    // 2. App-specific configuration file
-    val appSpecific = file("firebase-configs/${tenant.id}/google-services.json")
-    if (appSpecific.isFile) return appSpecific
-
-    // 2b. Assigned Firebase project shard configuration (9 projects x 30 apps = 270 apps)
+    // 2. Assigned Firebase project configuration
     val projectSpecific = file("firebase-configs/${tenant.firebaseProjectId}/google-services.json")
     if (projectSpecific.isFile) return projectSpecific
+    // 2b. App-specific fallback for tenants without an assigned project configuration
+    val appSpecific = file("firebase-configs/${tenant.id}/google-services.json")
+    if (appSpecific.isFile) return appSpecific
     if (strictFirebaseValidation) {
         throw GradleException(
             "FATAL (Strict): Required Firebase configuration is missing for project " +
@@ -211,8 +158,13 @@ fun resolveFirebaseConfigFile(tenant: TenantBuildIdentity): File {
         } catch (_: Exception) {}
     }
 
-    // 5. Fallback generator for development/verification
-    return generateFallbackTenantFirebaseConfig(tenant)
+    // 5. Never generate or adapt a fake Firebase configuration.
+    throw GradleException(
+        "FATAL: No verified google-services.json exists for tenant '${tenant.id}' " +
+            "(package '${tenant.packageName}', project '${tenant.firebaseProjectId}'). " +
+            "Register the app in Firebase and place its official configuration under " +
+            "firebase-configs/${tenant.firebaseProjectId}/google-services.json."
+    )
 }
 
 val selectedFirebaseConfig = resolveFirebaseConfigFile(selectedTenant)
@@ -225,8 +177,304 @@ afterEvaluate {
 
 tasks.register("verifyFirebaseConfiguration") {
     group = "verification"
-    description = "Validates Firebase configuration for selected tenant app before build"
+    description = "Validates all Firebase project configurations and official app mappings"
     doLast {
+        val failures = mutableListOf<String>()
+        val expectedProjectIds = (1..9).map { "android-apps-%03d".format(it) }.toSet()
+        val retainedPackages = setOf(
+            "com.independent.examapps.bihar.bpscteacherrecruitment",
+            "com.independent.examapps.odisha.opscgroupb",
+            "com.independent.examapps.odisha.ossscamin",
+            "com.independent.examapps.odisha.ossscari"
+        )
+        val expectedAppCount = 264
+        fun value(map: Map<*, *>?, key: String): String =
+            map?.get(key)?.toString()?.trim().orEmpty()
+
+        fun readJsonObject(configFile: File): Map<*, *>? {
+            if (!configFile.isFile) {
+                failures += "Required file is missing: ${configFile.absolutePath}"
+                return null
+            }
+            return try {
+                groovy.json.JsonSlurper().parse(configFile) as? Map<*, *>
+                    ?: run {
+                        failures += "Expected a JSON object in ${configFile.absolutePath}"
+                        null
+                    }
+            } catch (e: Exception) {
+                failures += "Invalid JSON in ${configFile.absolutePath}: ${e.message}"
+                null
+            }
+        }
+
+        fun parseCsvRecord(record: String): List<String> {
+            val fields = mutableListOf<String>()
+            val field = StringBuilder()
+            var quoted = false
+            var index = 0
+            while (index < record.length) {
+                val character = record[index]
+                if (quoted) {
+                    if (character == '"' && index + 1 < record.length && record[index + 1] == '"') {
+                        field.append('"')
+                        index++
+                    } else if (character == '"') {
+                        quoted = false
+                    } else {
+                        field.append(character)
+                    }
+                } else {
+                    when (character) {
+                        '"' -> quoted = true
+                        ',' -> {
+                            fields += field.toString()
+                            field.setLength(0)
+                        }
+                        else -> field.append(character)
+                    }
+                }
+                index++
+            }
+            if (quoted) throw GradleException("Unclosed quoted field in app registry CSV")
+            fields += field.toString()
+            return fields
+        }
+
+        val projectsManifest = readJsonObject(rootProject.file("firebase-projects.json"))
+        val projectNumbers = mutableMapOf<String, String>()
+        if (projectsManifest != null) {
+            if (value(projectsManifest, "defaultProject") != "android-apps-001") {
+                failures += "firebase-projects.json must keep android-apps-001 as defaultProject"
+            }
+            val projects = projectsManifest["projects"] as? List<*>
+            if (projects == null) {
+                failures += "firebase-projects.json is missing its projects array"
+            } else {
+                if (projects.size != expectedProjectIds.size) {
+                    failures += "Expected exactly 9 Firebase projects; found ${projects.size}"
+                }
+                projects.forEach { item ->
+                    val projectEntry = item as? Map<*, *>
+                    val projectId = value(projectEntry, "projectId")
+                    val projectNumber = value(projectEntry, "projectNumber")
+                    if (projectId.isBlank() || projectNumber.isBlank()) {
+                        failures += "firebase-projects.json contains an incomplete project entry"
+                    } else if (projectNumbers.put(projectId, projectNumber) != null) {
+                        failures += "Duplicate project ID in firebase-projects.json: $projectId"
+                    }
+                }
+                if (projectNumbers.keys != expectedProjectIds) {
+                    failures += "Firebase project IDs mismatch: missing=${expectedProjectIds - projectNumbers.keys}, " +
+                        "unexpected=${projectNumbers.keys - expectedProjectIds}"
+                }
+                if (projectNumbers.values.toSet().size != projectNumbers.size) {
+                    failures += "firebase-projects.json contains duplicate project numbers"
+                }
+            }
+        }
+
+        val registryFile = rootProject.file("docs/registry-audit/final_app_registry_264.csv")
+        val registryLines = if (registryFile.isFile) {
+            registryFile.readLines(Charsets.UTF_8)
+        } else {
+            failures += "Official app registry is missing: ${registryFile.absolutePath}"
+            emptyList()
+        }
+        val registryById = linkedMapOf<String, Map<String, String>>()
+        if (registryLines.isNotEmpty()) {
+            val headers = parseCsvRecord(registryLines.first().removePrefix("\uFEFF")).map { it.trim() }
+            val headerIndexes = headers.withIndex().associate { it.value to it.index }
+            if (headers.size != headerIndexes.size) failures += "Official app registry contains duplicate CSV headers"
+            val requiredHeaders = setOf(
+                "app_id", "package_name", "firebase_project_id", "firebase_project_number"
+            )
+            if (!headerIndexes.keys.containsAll(requiredHeaders)) {
+                failures += "Official app registry is missing required columns: ${requiredHeaders - headerIndexes.keys}"
+            } else {
+                registryLines.drop(1).forEachIndexed { index, line ->
+                    if (line.isBlank()) return@forEachIndexed
+                    val fields = parseCsvRecord(line)
+                    fun column(name: String): String =
+                        fields.getOrNull(headerIndexes.getValue(name))?.trim().orEmpty()
+                    val row = mapOf(
+                        "app_id" to column("app_id"),
+                        "package_name" to column("package_name"),
+                        "firebase_project_id" to column("firebase_project_id"),
+                        "firebase_project_number" to column("firebase_project_number")
+                    )
+                    val appId = row.getValue("app_id")
+                    if (row.values.any { it.isBlank() }) {
+                        failures += "Official app registry row ${index + 2} has a blank required value"
+                    }
+                    if (registryById.put(appId, row) != null) {
+                        failures += "Duplicate canonical app ID in official registry: $appId"
+                    }
+                    val projectId = row.getValue("firebase_project_id")
+                    if (projectId !in expectedProjectIds) {
+                        failures += "$appId maps to unknown Firebase project '$projectId'"
+                    } else if (projectNumbers[projectId] != row.getValue("firebase_project_number")) {
+                        failures += "$appId has an incorrect Firebase project number for $projectId"
+                    }
+                }
+            }
+        }
+        if (registryById.size != expectedAppCount) {
+            failures += "Expected exactly $expectedAppCount official registry apps; found ${registryById.size}"
+        }
+        registryById.values
+            .groupingBy { it.getValue("package_name") }
+            .eachCount()
+            .filterValues { it > 1 }
+            .keys
+            .forEach { failures += "Duplicate official package in registry: $it" }
+
+        val appsConfigFile = project.file("src/main/assets/apps_config.json")
+        val appsConfig = if (appsConfigFile.isFile) {
+            try {
+                groovy.json.JsonSlurper().parse(appsConfigFile) as? List<*>
+            } catch (e: Exception) {
+                failures += "Invalid JSON in ${appsConfigFile.absolutePath}: ${e.message}"
+                null
+            }
+        } else {
+            failures += "App catalog is missing: ${appsConfigFile.absolutePath}"
+            null
+        }
+        val assetsById = linkedMapOf<String, Map<*, *>>()
+        appsConfig?.forEachIndexed { index, item ->
+            val app = item as? Map<*, *>
+            if (app == null) {
+                failures += "App catalog entry ${index + 1} is not a JSON object"
+            } else {
+                val appId = value(app, "id")
+                if (appId.isBlank() || assetsById.put(appId, app) != null) {
+                    failures += "App catalog contains a blank or duplicate canonical app ID: '$appId'"
+                }
+            }
+        }
+        if (appsConfig != null && appsConfig.size != expectedAppCount) {
+            failures += "Expected exactly $expectedAppCount app catalog entries; found ${appsConfig.size}"
+        }
+        if (assetsById.keys != registryById.keys) {
+            failures += "Registry/app catalog IDs mismatch: registry-only=${registryById.keys - assetsById.keys}, " +
+                "catalog-only=${assetsById.keys - registryById.keys}"
+        }
+        registryById.forEach { (appId, row) ->
+            val asset = assetsById[appId] ?: return@forEach
+            listOf(
+                "package" to row.getValue("package_name"),
+                "firebaseProjectId" to row.getValue("firebase_project_id"),
+                "firebaseProjectNumber" to row.getValue("firebase_project_number")
+            ).filter { (key, expected) -> value(asset, key) != expected }
+                .forEach { (key, expected) ->
+                    failures += "$appId differs between registry and app catalog for $key (expected '$expected')"
+                }
+        }
+
+        val officialByPackage = registryById.values.associate {
+            it.getValue("package_name") to it.getValue("firebase_project_id")
+        }
+        val registrationsByPackage = mutableMapOf<String, MutableList<String>>()
+        val registrationsByAppId = mutableMapOf<String, MutableList<String>>()
+        val packageCountsByProject = mutableMapOf<String, Int>()
+        val clientsByProject = mutableMapOf<String, List<*>>()
+        expectedProjectIds.sorted().forEach { projectId ->
+            val configFile = project.file("firebase-configs/$projectId/google-services.json")
+            val config = readJsonObject(configFile) ?: return@forEach
+            val projectInfo = config["project_info"] as? Map<*, *>
+            val actualProjectId = value(projectInfo, "project_id")
+            val projectNumber = value(projectInfo, "project_number")
+            if (actualProjectId != projectId) {
+                failures += "${configFile.relativeTo(project.projectDir)} has project_id '$actualProjectId'; expected '$projectId'"
+            }
+            if (projectNumbers[projectId] != projectNumber) {
+                failures += "${configFile.relativeTo(project.projectDir)} has project_number '$projectNumber'; expected '${projectNumbers[projectId]}'"
+            }
+            val clients = config["client"] as? List<*>
+            if (clients.isNullOrEmpty()) {
+                failures += "${configFile.relativeTo(project.projectDir)} has no client array or no Android clients"
+                return@forEach
+            }
+            clientsByProject[projectId] = clients
+            val localPackages = mutableListOf<String>()
+            clients.forEachIndexed { index, client ->
+                val clientInfo = (client as? Map<*, *>)?.get("client_info") as? Map<*, *>
+                val androidInfo = clientInfo?.get("android_client_info") as? Map<*, *>
+                val packageName = value(androidInfo, "package_name")
+                if (packageName.isBlank()) {
+                    failures += "$projectId client ${index + 1} has no android_client_info.package_name"
+                    return@forEachIndexed
+                }
+                localPackages += packageName
+                registrationsByPackage.getOrPut(packageName) { mutableListOf() } += projectId
+
+                val appId = value(clientInfo, "mobilesdk_app_id")
+                val appIdPattern = Regex("^1:${Regex.escape(projectNumber)}:android:[0-9a-fA-F]+$")
+                if (!appIdPattern.matches(appId)) {
+                    failures += "$projectId client for $packageName has an invalid mobilesdk_app_id"
+                } else {
+                    registrationsByAppId.getOrPut(appId) { mutableListOf() } += "$projectId:$packageName"
+                }
+
+                val apiKeys = (client as? Map<*, *>)?.get("api_key") as? List<*>
+                if (apiKeys.isNullOrEmpty() || apiKeys.none {
+                        !value(it as? Map<*, *>, "current_key").isBlank()
+                    }
+                ) {
+                    failures += "$projectId client for $packageName has no API-key configuration"
+                }
+            }
+            localPackages.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+                .forEach { failures += "Duplicate package registration in $projectId: $it" }
+            packageCountsByProject[projectId] = localPackages.size
+        }
+
+        officialByPackage.forEach { (packageName, expectedProjectId) ->
+            val registeredProjects = registrationsByPackage[packageName].orEmpty()
+            if (registeredProjects.size != 1) {
+                failures += "$packageName must have exactly one Firebase registration; found ${registeredProjects.size}"
+            }
+            if (registeredProjects.any { it != expectedProjectId }) {
+                failures += "$packageName is registered outside its assigned project $expectedProjectId"
+            }
+        }
+        registrationsByPackage.forEach { (packageName, registeredProjects) ->
+            if (packageName in retainedPackages) {
+                if (registeredProjects != listOf("android-apps-004")) {
+                    failures += "Retained deleted-app registration $packageName must remain only in android-apps-004"
+                }
+            } else if (packageName !in officialByPackage) {
+                failures += "Unexpected non-official Firebase package registration: $packageName"
+            }
+        }
+        retainedPackages.forEach { packageName ->
+            if (registrationsByPackage[packageName] != listOf("android-apps-004")) {
+                failures += "Expected retained deleted-app registration is missing from android-apps-004: $packageName"
+            }
+        }
+        registrationsByAppId.filterValues { it.size > 1 }.keys.forEach {
+            failures += "Duplicate mobilesdk_app_id across Firebase configurations: $it"
+        }
+
+        println("Official apps verified: ${registryById.size} (expected $expectedAppCount)")
+        expectedProjectIds.sorted().forEach { projectId ->
+            val officialCount = registryById.values.count { it.getValue("firebase_project_id") == projectId }
+            println("$projectId: $officialCount official apps; ${packageCountsByProject[projectId] ?: 0} Android clients")
+        }
+        val nestedFirebaseConfigDirectory = rootProject.file("app").resolve("app").resolve("firebase-configs")
+        if (nestedFirebaseConfigDirectory.exists()) {
+            failures += "Unexpected nested app Firebase configuration directory exists"
+        }
+        if (explicitGoogleServicesPath.isNullOrBlank()) {
+            val expectedSelectedConfig = project.file(
+                "firebase-configs/${selectedTenant.firebaseProjectId}/google-services.json"
+            )
+            if (selectedFirebaseConfig.canonicalFile != expectedSelectedConfig.canonicalFile) {
+                failures += "Selected tenant ${selectedTenant.id} does not resolve to its assigned Firebase project path"
+            }
+        }
+
         val configFile = selectedFirebaseConfig
         println("==================================================")
         println("  FIREBASE CONFIGURATION VERIFICATION")
@@ -310,13 +558,18 @@ tasks.register("verifyFirebaseConfiguration") {
                 }
             }
         }
+        if (failures.isNotEmpty()) {
+            println("Firebase configuration verification found ${failures.size} issue(s):")
+            failures.forEach { println("ERROR: $it") }
+            throw GradleException("Firebase configuration verification failed")
+        }
         println("Status:         VERIFIED SUCCESSFUL")
         println("==================================================")
     }
 }
 
 // ============================================================================
-// Central AdMob Configuration (270 Apps, Single Publisher Account)
+// Central AdMob Configuration (264 Apps, Single Publisher Account)
 // ============================================================================
 data class ResolvedAdMobConfig(
     val status: String, // "VERIFIED", "PARTIAL", "AWAITING_REGISTRATION", "INVALID"
@@ -811,14 +1064,13 @@ android {
     }
 
     sourceSets {
-        getByName("main") {
-            res.srcDir(selectedTenantIconResourceDirectory)
-        }
         getByName("debug") {
             manifest.srcFile(debugAdMobManifestOverlay)
+            res.srcDir(selectedTenantIconResourceDirectory)
         }
         getByName("release") {
             manifest.srcFile(releaseAdMobManifestOverlay)
+            res.srcDir(selectedTenantIconResourceDirectory)
         }
     }
 

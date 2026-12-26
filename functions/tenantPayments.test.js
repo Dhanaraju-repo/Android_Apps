@@ -148,7 +148,11 @@ function createHarness(initialDocuments = {}, providers = {}) {
     return query;
   };
 
-  const app = { options: { projectId: PROJECT_ID } };
+  const app = {
+    options: {
+      projectId: providers.projectId || PROJECT_ID,
+    },
+  };
   const auth = {
     tenantManager: () => ({
       authForTenant: () => ({
@@ -283,6 +287,18 @@ function callable(uid = UID) {
   };
 }
 
+function centralCallable(uid = UID) {
+  return {
+    auth: {
+      uid,
+      token: {
+        aud: "android-apps-001",
+        firebase: {},
+      },
+    },
+  };
+}
+
 function googlePlayRequest(uid = UID) {
   return {
     ...callable(uid),
@@ -342,6 +358,55 @@ function signedRazorpayWebhook(event) {
     .digest("hex");
   return { rawBody, signature };
 }
+
+test("accepts a tenant-less central identity only for Project 001 and a registered app", async (t) => {
+  const centralProject = "android-apps-001";
+  const centralDocuments = scopeDocuments({
+    [`tenant_auth_configs/${APP_ID}`]: {
+      internalAppTenantId: APP_ID,
+      packageName: "com.example.testapp",
+      firebaseProjectId: centralProject,
+      firebaseAuthTenantId: TENANT_ID,
+      isTenantAuthEnabled: true,
+      isIdentityPlatformEnabled: true,
+    },
+  });
+  const { functions } = createHarness(centralDocuments, {
+    projectId: centralProject,
+  });
+
+  let providerCalled = false;
+  setMockCashfreeFetch(t, async (url, options) => {
+    providerCalled = true;
+    const requestBody = JSON.parse(options.body);
+    return {
+      ok: true,
+      json: async () => ({
+        order_id: requestBody.order_id,
+        order_amount: AMOUNT_PAISE / 100,
+        order_currency: "INR",
+        payment_session_id: "central-session",
+      }),
+    };
+  });
+
+  const result = await functions.createCashfreeOrder({
+    ...centralCallable(),
+    data: {
+      appId: APP_ID,
+      planId: PLAN_ID,
+      customer: {
+        name: "Alex Doe",
+        email: "alex@example.com",
+        phone: "+919876543210",
+      },
+    },
+  });
+
+  assert.equal(typeof result.orderId, "string");
+  assert.equal(result.orderId.length > 0, true);
+  assert.equal(providerCalled, true);
+});
 
 test("validates tenant payment order document ownership", () => {
   const orderId = "order_nested";

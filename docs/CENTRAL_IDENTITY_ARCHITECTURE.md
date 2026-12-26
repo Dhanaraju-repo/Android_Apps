@@ -1,12 +1,12 @@
 # Central identity architecture
 
-This is an implementation record, not a claim that all 270 applications were runtime-verified.
+This is an implementation record, not a claim that all 264 applications were runtime-verified.
 
 ## Audit
 
 The previous design used Identity Platform tenants. `TenantAuthManager` set a per-app tenant and rejected a null tenant, so the same email received a different Firebase UID in each app.
 
-Nine Firebase projects already exist: `android-apps-001` through `android-apps-009`, 30 apps each. No new project was created. Firebase's 30-app registration limit means all 270 Android packages cannot be registered in one Auth project. The shared UID therefore comes from signing in to `android-apps-001` with no Auth tenant. The other eight projects remain data projects.
+Exactly 264 official apps are mapped across the nine existing projects `android-apps-001` through `android-apps-009` (30, 29, 30, 25, then 30 apps in each of projects 005–009). `android-apps-001` remains the central identity project. Each app also retains its assigned Firebase project and Auth tenant in the authoritative app registry; the Worker must not treat every app token as a project-001 token. A shared central login is represented by a project-001 token with no Auth tenant. Legacy tenant tokens must match the app's mapped project and tenant.
 
 Privileged cross-project writes stay server-side. A project-001 ID token is not authorization to write another project's Firestore directly.
 
@@ -14,19 +14,19 @@ Privileged cross-project writes stay server-side. A project-001 ID token is not 
 
 | Concern | Previous | Now |
 |---|---|---|
-| Identity | Per-app Auth tenant | One Auth project, no tenant, one UID |
-| App isolation | Tenant id | Permanent APP_ID checked server-side |
-| Subscription | Tenant-scoped records | Same records, plus additive `examApps/{appId}/users/{uid}/subscription/current` |
-| Authorization | Worker tenant check | Worker verifies token, APP_ID, and that app's entitlement |
+| Identity | Per-app Auth tenant | Central project-001 login remains available; app-mapped tenant login remains compatible |
+| App isolation | Tenant id | Canonical APP_ID, Firebase project, and tenant checked server-side |
+| Subscription | Tenant-scoped records | Entitlement bound to UID, APP_ID, mapped project, tenant, status, and expiry |
+| Authorization | Worker tenant check | Worker verifies token, app mapping, tenant/project claims, and entitlement |
 | Existing users | Tenant session required | Legacy tenant login remains as fallback |
 
 Purchasing one APP_ID does not unlock another. Client-supplied UIDs are ignored.
 
 ## What changed
 
-- `cloudflare-worker/src/app-registry.json` and `functions/app-registry.json`: 270 APP_IDs.
-- `cloudflare-worker/src/centralAuthorization.js`: token, APP_ID, entitlement, and payment guards.
-- `cloudflare-worker/src/index.js`: `POST /api/authorize`. UID comes from the verified token.
+- `cloudflare-worker/src/app-registry.json`: 264 canonical app IDs with package, Firebase project, tenant, and legacy-ID mappings, cross-checked against the official CSV and Android app registry.
+- `cloudflare-worker/src/centralAuthorization.js`: canonical/legacy app-ID resolution, app token binding, and subscription-record validation.
+- `cloudflare-worker/src/index.js`: project-aware Firebase token verification, tenant-bound admin authorization, app-scoped private PDF access, and `POST /api/authorize`.
 - `functions/centralIdentity.js` and `functions/index.js`: per-app entitlement callables.
 - `functions/tenantPayments.js`: central no-tenant tokens can create one app's order. Webhook replay still uses the existing idempotent transaction. Legacy tenant checks remain.
 - `firestore.rules`: owner read/write under `examApps/{appId}/users/{uid}` except subscription documents, which clients cannot write. The empty duplicate rules function was removed.
@@ -37,8 +37,8 @@ No service-account key, payment secret, or Cloudflare secret was added.
 
 ## Not done
 
-- Nothing was deployed. `.firebaserc` still points at `android-apps-009`; the worker default remains `android-apps-001`.
-- All 270 apps were not installed, signed in, or purchase-tested. Registry uniqueness was checked. Runtime integration was not.
+- Nothing was deployed. `.firebaserc` still points at `android-apps-009`; `android-apps-001` remains the central identity project.
+- Not all 264 apps were installed, signed in, or purchase-tested. Repository mapping consistency is tested; live runtime integration is not.
 - Google Sign-In cannot be unified for every package. `android-apps-001/google-services.json` has an Android OAuth client only for AP DSC and no web client in that file. The public site already has a web client id, but packages that are not registered in project 001 cannot exchange a Google ID token there. Email/password can share the UID. Do not invent OAuth clients.
 - `app/firebase-configs/android-apps-003/google-services.json` was already missing. It was not fabricated.
 - Existing tenant users keep their old UID until they register on the central project. Local progress stays with the UID that created it. This change does not merge UIDs and does not delete old documents.
@@ -56,7 +56,7 @@ Rollback is to stop calling `/api/authorize` and the new callables. Old document
 
 Node tests that passed in this workspace:
 
-- `cloudflare-worker`: 25 passed, 0 failed (`centralAuthorization.test.mjs`, `upload.test.mjs`).
+- `cloudflare-worker`: 19 passed, 0 failed (registry consistency, all nine project mappings, token/project/tenant validation, admin authorization, subscription binding, private PDFs, and legacy aliases).
 - `functions`: 12 passed, 0 failed (`centralIdentity.test.js`, `tenantPayments.test.js`).
 - `node scripts/migrate-central-identity.mjs` printed a 270-app dry-run and made no Firebase writes.
 

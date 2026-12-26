@@ -588,62 +588,26 @@ object FirebaseSyncManager {
             val effectiveUri = localCopy?.let { Uri.fromFile(it) } ?: pdfUri
             val effectiveSize = localCopy?.length()?.takeIf { it > 0L } ?: validation.sizeBytes
 
-            val r2Result = runCatching {
-                CloudflareR2Client.uploadPrivatePdfUri(
-                    context = appContext,
-                    objectKey = storagePath,
-                    pdfUri = effectiveUri,
-                    totalBytes = effectiveSize,
-                    appId = cleanAppId,
-                    tenantId = tenantId,
-                    onProgress = { transferred, total ->
-                        if (total > 0L) {
-                            onProgress(((transferred.toFloat() / total.toFloat()) * 100f).coerceIn(0f, 100f))
-                        }
-                    }
-                )
-            }
-            if (r2Result.isSuccess) {
-                val uploaded = r2Result.getOrThrow()
-                bumpLiveContentVersion(cleanAppId, "current_affairs_pdf", storagePath, uploaded.url)
-                onProgress(100f)
-                return@runCatching UploadedCloudMediaMetadata(
-                    downloadUrl = uploaded.url,
-                    storagePath = storagePath,
-                    verifiedSizeBytes = uploaded.sizeBytes.takeIf { it > 0L } ?: effectiveSize
-                )
-            }
-
-            // Fallback 1: Firebase Storage
-            val fbResult = runCatching {
-                val ref = storage.reference.child(storagePath)
-                val metadata = com.google.firebase.storage.StorageMetadata.Builder()
-                    .setContentType("application/pdf")
-                    .setCustomMetadata("appId", cleanAppId)
-                    .setCustomMetadata("tenantId", tenantId)
-                    .build()
-                val uploadTask = ref.putFile(effectiveUri, metadata)
-                uploadTask.addOnProgressListener { snap ->
-                    if (snap.totalByteCount > 0L) {
-                        onProgress(((snap.bytesTransferred.toFloat() / snap.totalByteCount.toFloat()) * 100f).coerceIn(0f, 100f))
+            val uploaded = CloudflareR2Client.uploadPrivatePdfUri(
+                context = appContext,
+                objectKey = storagePath,
+                pdfUri = effectiveUri,
+                totalBytes = effectiveSize,
+                appId = cleanAppId,
+                tenantId = tenantId,
+                onProgress = { transferred, total ->
+                    if (total > 0L) {
+                        onProgress(((transferred.toFloat() / total.toFloat()) * 100f).coerceIn(0f, 100f))
                     }
                 }
-                val snap = uploadTask.await()
-                val downloadUrl = ref.downloadUrl.await().toString()
-                UploadedCloudMediaMetadata(
-                    downloadUrl = downloadUrl,
-                    storagePath = storagePath,
-                    verifiedSizeBytes = snap.totalByteCount.takeIf { it > 0L } ?: effectiveSize
-                )
-            }
-            if (fbResult.isSuccess) {
-                val uploaded = fbResult.getOrThrow()
-                bumpLiveContentVersion(cleanAppId, "current_affairs_pdf", storagePath, uploaded.downloadUrl)
-                onProgress(100f)
-                return@runCatching uploaded
-            }
-
-            throw (r2Result.exceptionOrNull() ?: fbResult.exceptionOrNull() ?: Exception("PDF cloud upload failed."))
+            )
+            bumpLiveContentVersion(cleanAppId, "current_affairs_pdf", storagePath, uploaded.url)
+            onProgress(100f)
+            UploadedCloudMediaMetadata(
+                downloadUrl = uploaded.url,
+                storagePath = storagePath,
+                verifiedSizeBytes = uploaded.sizeBytes.takeIf { it > 0L } ?: effectiveSize
+            )
         }
     }
 
