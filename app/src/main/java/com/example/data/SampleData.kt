@@ -3941,9 +3941,14 @@ object SampleData {
                         firebaseProjectId = ""
                     )
                     if (activeIdentity != null) {
-                        com.example.util.CentralIdentityAuthManager.signOutIfInitialized()
-                        com.example.util.FirebaseSyncManager.auth.signOut()
-                        com.example.util.FirebaseSyncManager.auth.setTenantId(activeBinding.firebaseAuthTenantId)
+                        try {
+                            com.example.util.CentralIdentityAuthManager.signOutIfInitialized()
+                            val auth = com.example.util.FirebaseSyncManager.auth
+                            auth.signOut()
+                            if (activeBinding.firebaseAuthTenantId.isNotBlank()) {
+                                auth.setTenantId(activeBinding.firebaseAuthTenantId)
+                            }
+                        } catch (_: Exception) {}
                     }
                     sampleDataBackgroundScope.launch {
                         com.example.util.TenantLocalDataIsolation.prepareForIdentity(
@@ -4617,7 +4622,9 @@ object SampleData {
         try {
             val auth = com.example.util.FirebaseSyncManager.auth
             auth.signOut()
-            auth.setTenantId(activeBinding.firebaseAuthTenantId)
+            if (activeBinding.firebaseAuthTenantId.isNotBlank()) {
+                auth.setTenantId(activeBinding.firebaseAuthTenantId)
+            }
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -4762,7 +4769,9 @@ object SampleData {
                 }
                 try {
                     com.example.util.CentralIdentityAuthManager.signOutIfInitialized()
-                    com.example.util.FirebaseSyncManager.auth.setTenantId(activeBinding.firebaseAuthTenantId)
+                    if (activeBinding.firebaseAuthTenantId.isNotBlank()) {
+                        com.example.util.FirebaseSyncManager.auth.setTenantId(activeBinding.firebaseAuthTenantId)
+                    }
                 } catch (_: Exception) {}
 
                 // 5. Reset in-memory state to clean guest state with dynamic tenant branding

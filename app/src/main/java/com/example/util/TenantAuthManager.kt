@@ -770,7 +770,9 @@ object TenantAuthManager {
                 Log.w(TAG, "Error signing out mismatched project session: ${e.message}")
             }
             try {
-                auth.setTenantId(binding.firebaseAuthTenantId)
+                if (binding.firebaseAuthTenantId.isNotBlank()) {
+                    auth.setTenantId(binding.firebaseAuthTenantId)
+                }
             } catch (_: Exception) {}
             return@synchronized false
         }
@@ -787,7 +789,9 @@ object TenantAuthManager {
                 }
                 // Re-apply tenantId cleanly after signOut
                 try {
-                    auth.setTenantId(binding.firebaseAuthTenantId)
+                    if (binding.firebaseAuthTenantId.isNotBlank()) {
+                        auth.setTenantId(binding.firebaseAuthTenantId)
+                    }
                 } catch (_: Exception) {}
                 false
             }

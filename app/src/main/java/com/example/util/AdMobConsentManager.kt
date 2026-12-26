@@ -112,10 +112,10 @@ object AdMobConsentManager {
                 Log.i(TAG, "Google Mobile Ads SDK initialized (${AdMobConfigProvider.statusSummary()}). Adapters: ${initStatus.adapterStatusMap.keys}")
                 dispatchInitCallbacks(true)
             }
-        } catch (e: Exception) {
+        } catch (t: Throwable) {
             isInitializing.set(false)
             _isMobileAdsInitialized.value = false
-            Log.w(TAG, "Mobile Ads SDK init exception: ${e.message}")
+            Log.w(TAG, "Mobile Ads SDK init error: ${t.message}")
             dispatchInitCallbacks(false)
         }
     }
@@ -161,8 +161,8 @@ object AdMobConsentManager {
                     onConsentCompleted(false)
                 }
             )
-        } catch (e: Exception) {
-            Log.w(TAG, "UMP consent request exception: ${e.message}")
+        } catch (t: Throwable) {
+            Log.w(TAG, "UMP consent request error: ${t.message}")
             onConsentCompleted(false)
         }
     }

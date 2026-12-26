@@ -339,13 +339,13 @@ class MainActivity : ComponentActivity(), com.razorpay.PaymentResultWithDataList
 
         try {
             SampleData.initializeWithContext(this)
-        } catch (e: Exception) {
-            android.util.Log.e("MainActivity", "SampleData init error", e)
+        } catch (t: Throwable) {
+            android.util.Log.e("MainActivity", "SampleData init error", t)
         }
         try {
             com.example.util.PaymentGatewayManagementManager.init(this)
-        } catch (e: Exception) {
-            android.util.Log.e("MainActivity", "PaymentGateway init error", e)
+        } catch (t: Throwable) {
+            android.util.Log.e("MainActivity", "PaymentGateway init error", t)
         }
         val configuredAppId = if (BuildConfig.TENANT_ID != "tenant_default") {
             BuildConfig.TENANT_ID
@@ -355,16 +355,16 @@ class MainActivity : ComponentActivity(), com.razorpay.PaymentResultWithDataList
         try {
             com.example.repository.AppConfigRepository.getInstance()
                 .initializeWithContext(this, configuredAppId)
-        } catch (e: Exception) {
-            android.util.Log.e("MainActivity", "AppConfigRepository init error", e)
+        } catch (t: Throwable) {
+            android.util.Log.e("MainActivity", "AppConfigRepository init error", t)
         }
-        try { com.example.util.UnicodeFontStudioManager.init(this) } catch (_: Exception) {}
-        try { com.example.util.TypographyStudioManager.init(this) } catch (_: Exception) {}
-        try { com.example.ui.theme.LuxuryFontStudioManager.init(this) } catch (_: Exception) {}
-        try { com.example.util.AnimationConfigManager.initialize(this) } catch (_: Exception) {}
-        try { com.example.util.UserPersonalSettingsManager.initialize(this) } catch (_: Exception) {}
-        try { com.example.util.BillingPaymentManager.loadMerchantConfig(this) } catch (_: Exception) {}
-        try { com.example.util.SubscriptionAdManager.initialize(this) } catch (_: Exception) {}
+        try { com.example.util.UnicodeFontStudioManager.init(this) } catch (_: Throwable) {}
+        try { com.example.util.TypographyStudioManager.init(this) } catch (_: Throwable) {}
+        try { com.example.ui.theme.LuxuryFontStudioManager.init(this) } catch (_: Throwable) {}
+        try { com.example.util.AnimationConfigManager.initialize(this) } catch (_: Throwable) {}
+        try { com.example.util.UserPersonalSettingsManager.initialize(this) } catch (_: Throwable) {}
+        try { com.example.util.BillingPaymentManager.loadMerchantConfig(this) } catch (_: Throwable) {}
+        try { com.example.util.SubscriptionAdManager.initialize(this) } catch (_: Throwable) {}
         enableEdgeToEdge()
         setContent {
             val appConfigRepository = remember { com.example.repository.AppConfigRepository.getInstance() }
@@ -418,50 +418,71 @@ fun AppNavigationHost() {
     val context = LocalContext.current
     val appConfig = LocalAppConfig.current
     val coroutineScope = rememberCoroutineScope()
-    val firebaseAuth = remember { com.example.util.FirebaseSyncManager.auth }
-    val centralAuth = remember(context) { com.example.util.CentralIdentityAuthManager.getAuth(context) }
+    val firebaseAuth: com.google.firebase.auth.FirebaseAuth? = remember {
+        try {
+            com.example.util.FirebaseSyncManager.auth
+        } catch (t: Throwable) {
+            android.util.Log.e("MainActivity", "FirebaseAuth init error", t)
+            null
+        }
+    }
+    val centralAuth: com.google.firebase.auth.FirebaseAuth? = remember(context) {
+        try {
+            com.example.util.CentralIdentityAuthManager.getAuth(context)
+        } catch (t: Throwable) {
+            android.util.Log.e("MainActivity", "CentralIdentityAuth init error", t)
+            null
+        }
+    }
     val (initialScreen, initialHistory, needsAdminSessionRestore) = remember {
-        val appContext = context.applicationContext
-        val startupAppId = com.example.data.SampleData.currentActiveAppId.value
-        com.example.util.MultilingualExamManager.initialize(appContext, startupAppId)
-        com.example.util.ExamConsolidationMigrationEngine.loadPersistedState(appContext)
-        com.example.data.MultilingualSampleContentSeeder.seedIfNeeded(startupAppId)
+        try {
+            val appContext = context.applicationContext
+            val startupAppId = com.example.data.SampleData.currentActiveAppId.value
+            com.example.util.MultilingualExamManager.initialize(appContext, startupAppId)
+            com.example.util.ExamConsolidationMigrationEngine.loadPersistedState(appContext)
+            com.example.data.MultilingualSampleContentSeeder.seedIfNeeded(startupAppId)
 
-        val defaultUser = firebaseAuth.currentUser?.takeUnless { it.isAnonymous }
-        val centralUser = com.example.util.CentralIdentityAuthManager.currentUserOrNull()
-        val isVerifiedAdminUser = com.example.util.AdminFirebaseAuthManager
-            .isActiveVerifiedSingleAdminUser(appContext, defaultUser)
-        val hasVerifiedAdmin = defaultUser != null &&
-            com.example.util.AdminSessionManager.hasActiveVerifiedAdminSession(
-                context = appContext,
-                currentFirebaseUid = defaultUser.uid
-            )
-        val activeUser = centralUser ?: defaultUser
-        val isTenantValid = isVerifiedAdminUser ||
-            (activeUser != null && com.example.util.TenantAuthManager.isUserValidForActiveTenant(activeUser, startupAppId, appContext))
-        val hasValidAppSession = com.example.data.SampleData.hasValidSession(appContext) || hasVerifiedAdmin
-
-        if (activeUser != null && hasValidAppSession && isTenantValid) {
-            if (hasVerifiedAdmin) {
-                SampleData.sampleUserProfile = SampleData.sampleUserProfile.copy(
-                    role = com.example.model.UserRole.ADMIN,
-                    isLoggedIn = true
+            val defaultUser = firebaseAuth?.currentUser?.takeUnless { it.isAnonymous }
+            val centralUser = com.example.util.CentralIdentityAuthManager.currentUserOrNull()
+            val isVerifiedAdminUser = com.example.util.AdminFirebaseAuthManager
+                .isActiveVerifiedSingleAdminUser(appContext, defaultUser)
+            val hasVerifiedAdmin = defaultUser != null &&
+                com.example.util.AdminSessionManager.hasActiveVerifiedAdminSession(
+                    context = appContext,
+                    currentFirebaseUid = defaultUser.uid
                 )
+            val activeUser = centralUser ?: defaultUser
+            val isTenantValid = isVerifiedAdminUser ||
+                (activeUser != null && com.example.util.TenantAuthManager.isUserValidForActiveTenant(activeUser, startupAppId, appContext))
+            val hasValidAppSession = com.example.data.SampleData.hasValidSession(appContext) || hasVerifiedAdmin
+
+            if (activeUser != null && hasValidAppSession && isTenantValid) {
+                if (hasVerifiedAdmin) {
+                    SampleData.sampleUserProfile = SampleData.sampleUserProfile.copy(
+                        role = com.example.model.UserRole.ADMIN,
+                        isLoggedIn = true
+                    )
+                }
+                Triple<AppScreen, List<AppScreen>, Boolean>(AppScreen.Home, emptyList(), hasVerifiedAdmin)
+            } else {
+                if (!hasVerifiedAdmin && com.example.util.AdminSessionManager.isAdminLoggedIn(appContext)) {
+                    com.example.util.AdminSessionManager.setAdminLoggedIn(appContext, false)
+                }
+                if (firebaseAuth != null) {
+                    com.example.util.TenantAuthManager.enforceActiveTenantSessionOrSignOut(
+                        auth = firebaseAuth,
+                        context = appContext,
+                        appIdOverride = startupAppId
+                    )
+                }
+                if (centralUser != null && !com.example.util.TenantAuthManager.isUserValidForActiveTenant(centralUser, startupAppId, appContext)) {
+                    com.example.util.CentralIdentityAuthManager.signOutIfInitialized()
+                }
+                com.example.util.NavigationStateSaver.clearLastScreen(appContext)
+                Triple<AppScreen, List<AppScreen>, Boolean>(AppScreen.Login, emptyList(), false)
             }
-            Triple<AppScreen, List<AppScreen>, Boolean>(AppScreen.Home, emptyList(), hasVerifiedAdmin)
-        } else {
-            if (!hasVerifiedAdmin && com.example.util.AdminSessionManager.isAdminLoggedIn(appContext)) {
-                com.example.util.AdminSessionManager.setAdminLoggedIn(appContext, false)
-            }
-            com.example.util.TenantAuthManager.enforceActiveTenantSessionOrSignOut(
-                auth = firebaseAuth,
-                context = appContext,
-                appIdOverride = startupAppId
-            )
-            if (centralUser != null && !com.example.util.TenantAuthManager.isUserValidForActiveTenant(centralUser, startupAppId, appContext)) {
-                com.example.util.CentralIdentityAuthManager.signOutIfInitialized()
-            }
-            com.example.util.NavigationStateSaver.clearLastScreen(appContext)
+        } catch (t: Throwable) {
+            android.util.Log.e("MainActivity", "Startup session initialization error", t)
             Triple<AppScreen, List<AppScreen>, Boolean>(AppScreen.Login, emptyList(), false)
         }
     }
@@ -549,15 +570,21 @@ fun AppNavigationHost() {
     // Restore persisted Room subjects into SampleData state off main thread without overwriting newer local edits
     LaunchedEffect(persistedSubjects, activeAppId) {
         if (persistedSubjects.isNotEmpty()) {
-            withContext(Dispatchers.Default) {
-                // The merge reads persistence metadata and walks the full syllabus hierarchy.
-                // Keep that work off the UI thread; the method commits its Compose state in a
-                // mutable snapshot once the merge is complete.
-                SampleData.mergeRemoteSubjectsForApp(
-                    appId = activeAppId,
-                    remoteSubjects = persistedSubjects,
-                    preserveLocalDirty = true
-                )
+            try {
+                withContext(Dispatchers.Default) {
+                    // The merge reads persistence metadata and walks the full syllabus hierarchy.
+                    // Keep that work off the UI thread; the method commits its Compose state in a
+                    // mutable snapshot once the merge is complete.
+                    SampleData.mergeRemoteSubjectsForApp(
+                        appId = activeAppId,
+                        remoteSubjects = persistedSubjects,
+                        preserveLocalDirty = true
+                    )
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                android.util.Log.e("MainActivity", "Failed to merge persisted subjects", t)
             }
         }
     }
@@ -569,18 +596,25 @@ fun AppNavigationHost() {
     LaunchedEffect(persistedQuestions, activeAppId) {
         if (!isInitialQuestionsLoadedFromDb) {
             isInitialQuestionsLoadedFromDb = true
-            if (persistedQuestions.isNotEmpty()) {
-                withContext(Dispatchers.Default) {
-                    val (addedCount, _) = com.example.util.FirebaseSyncManager.mergeQuestionsIntoSampleDataFast(persistedQuestions)
-                    com.example.util.FirebaseSyncManager.reconcileSubjectsFromRemoteQuestions(activeAppId, persistedQuestions)
-                    withContext(Dispatchers.Main) {
-                        lastSavedQuestionCount = SampleData.questionsState.size
+            try {
+                if (persistedQuestions.isNotEmpty()) {
+                    withContext(Dispatchers.Default) {
+                        val (addedCount, _) = com.example.util.FirebaseSyncManager.mergeQuestionsIntoSampleDataFast(persistedQuestions)
+                        com.example.util.FirebaseSyncManager.reconcileSubjectsFromRemoteQuestions(activeAppId, persistedQuestions)
+                        withContext(Dispatchers.Main) {
+                            lastSavedQuestionCount = SampleData.questionsState.size
+                        }
+                        if (addedCount > 0) {
+                            com.example.util.FirebaseSyncManager.publishLocalAdminContentToGlobalFirestore(activeAppId)
+                        }
                     }
-                    if (addedCount > 0) {
-                        com.example.util.FirebaseSyncManager.publishLocalAdminContentToGlobalFirestore(activeAppId)
-                    }
+                } else {
+                    lastSavedQuestionCount = SampleData.questionsState.size
                 }
-            } else {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                android.util.Log.e("MainActivity", "Failed to restore persisted questions", t)
                 lastSavedQuestionCount = SampleData.questionsState.size
             }
         }
@@ -632,7 +666,13 @@ fun AppNavigationHost() {
     var questionFetchRetry by remember(activeAppId) { mutableIntStateOf(0) }
 
     LaunchedEffect(activeAppId) {
-        com.example.util.FirebaseSyncManager.fetchTenantAuthConfigsFromFirestore(activeAppId)
+        try {
+            com.example.util.FirebaseSyncManager.fetchTenantAuthConfigsFromFirestore(activeAppId)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            android.util.Log.w("MainActivity", "Tenant auth config fetch error for $activeAppId", t)
+        }
     }
 
     LaunchedEffect(
@@ -690,11 +730,17 @@ fun AppNavigationHost() {
         if (currentRev != lastCachedSubjectRevision || currentSize != lastCachedSubjectCount) {
             lastCachedSubjectRevision = currentRev
             lastCachedSubjectCount = currentSize
-            withContext(Dispatchers.IO) {
-                val currentSubjects = SampleData.getSubjectsForApp(activeAppId)
-                if (currentSubjects.isNotEmpty()) {
-                    appRepository.cacheSubjects(currentSubjects)
+            try {
+                withContext(Dispatchers.IO) {
+                    val currentSubjects = SampleData.getSubjectsForApp(activeAppId)
+                    if (currentSubjects.isNotEmpty()) {
+                        appRepository.cacheSubjects(currentSubjects)
+                    }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                android.util.Log.e("MainActivity", "Failed to cache subjects", t)
             }
         }
     }
@@ -704,12 +750,18 @@ fun AppNavigationHost() {
         // Persist newly created/uploaded questions to Room even if initial DB count was 0
         if (isInitialQuestionsLoadedFromDb && currentSize > 0 && currentSize > lastSavedQuestionCount) {
             lastSavedQuestionCount = currentSize
-            withContext(Dispatchers.IO) {
-                val snapshot = try { SampleData.questionsState.toList() } catch (_: Exception) { emptyList() }
-                val currentQuestions = snapshot.filter { it.appId == activeAppId || it.appId == "ALL" }
-                if (currentQuestions.isNotEmpty()) {
-                    appRepository.saveQuestionsSuspend(currentQuestions)
+            try {
+                withContext(Dispatchers.IO) {
+                    val snapshot = try { SampleData.questionsState.toList() } catch (_: Exception) { emptyList() }
+                    val currentQuestions = snapshot.filter { it.appId == activeAppId || it.appId == "ALL" }
+                    if (currentQuestions.isNotEmpty()) {
+                        appRepository.saveQuestionsSuspend(currentQuestions)
+                    }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                android.util.Log.e("MainActivity", "Failed to save questions", t)
             }
         } else if (lastSavedQuestionCount < 0) {
             lastSavedQuestionCount = currentSize
@@ -736,7 +788,7 @@ fun AppNavigationHost() {
         ) {
             return centralUser.uid
         }
-        val current = firebaseAuth.currentUser?.takeUnless { it.isAnonymous } ?: return null
+        val current = firebaseAuth?.currentUser?.takeUnless { it.isAnonymous } ?: return null
         val isVerifiedAdmin = com.example.util.AdminFirebaseAuthManager.isActiveVerifiedSingleAdminUser(context, current)
         val isValid = isVerifiedAdmin || com.example.util.TenantAuthManager.isUserValidForActiveTenant(current, activeAppId, context)
         return if (isValid) current.uid else null
@@ -760,7 +812,7 @@ fun AppNavigationHost() {
         }
     }
     LaunchedEffect(activeAppId, isAdminPortalActive) {
-        val current = firebaseAuth.currentUser?.takeUnless { it.isAnonymous }
+        val current = firebaseAuth?.currentUser?.takeUnless { it.isAnonymous }
         if (com.example.util.AdminFirebaseAuthManager.isActiveVerifiedSingleAdminUser(context, current)) {
             authenticatedFirebaseUid = current?.uid
             android.util.Log.d(
@@ -770,19 +822,19 @@ fun AppNavigationHost() {
             return@LaunchedEffect
         }
         if (!isAdminPortalActive) {
-            val centralValid = com.example.util.TenantAuthManager.enforceActiveTenantSessionOrSignOut(
+            val centralValid = centralAuth != null && com.example.util.TenantAuthManager.enforceActiveTenantSessionOrSignOut(
                 auth = centralAuth,
                 context = context,
                 appIdOverride = activeAppId
             )
-            val legacyValid = com.example.util.TenantAuthManager.enforceActiveTenantSessionOrSignOut(
+            val legacyValid = firebaseAuth != null && com.example.util.TenantAuthManager.enforceActiveTenantSessionOrSignOut(
                 auth = firebaseAuth,
                 context = context,
                 appIdOverride = activeAppId
             )
             authenticatedFirebaseUid = when {
-                centralValid -> centralAuth.currentUser?.uid
-                legacyValid -> firebaseAuth.currentUser?.uid
+                centralValid -> centralAuth?.currentUser?.uid
+                legacyValid -> firebaseAuth?.currentUser?.uid
                 else -> null
             }
         }
@@ -794,7 +846,7 @@ fun AppNavigationHost() {
                 // Allow active Admin Login handshake to complete and surface errors cleanly without hijacking navigation
                 return@AuthStateListener
             }
-            val defaultCurrent = firebaseAuth.currentUser?.takeUnless { it.isAnonymous }
+            val defaultCurrent = firebaseAuth?.currentUser?.takeUnless { it.isAnonymous }
             if (com.example.util.AdminFirebaseAuthManager.isActiveVerifiedSingleAdminUser(context, defaultCurrent)) {
                 // Verified Single-Admin session stays active across Admin Panel, Home, and multi-app views until explicit logout
                 authenticatedFirebaseUid = defaultCurrent?.uid
@@ -815,20 +867,22 @@ fun AppNavigationHost() {
                     "Signing out cross-tenant or invalid session (uid=${current.uid}, tenantId=${current.tenantId}) for activeAppId=$activeAppId"
                 )
                 try { auth.signOut() } catch (_: Exception) {}
-                com.example.util.TenantAuthManager.configureAuthForTenant(auth, activeAppId, context)
+                try {
+                    com.example.util.TenantAuthManager.configureAuthForTenant(auth, activeAppId, context)
+                } catch (_: Exception) {}
             }
             authenticatedFirebaseUid = resolveCurrentAuthenticatedUid()
         }
-        firebaseAuth.addAuthStateListener(authStateListener)
-        centralAuth.addAuthStateListener(authStateListener)
+        firebaseAuth?.addAuthStateListener(authStateListener)
+        centralAuth?.addAuthStateListener(authStateListener)
         onDispose {
-            firebaseAuth.removeAuthStateListener(authStateListener)
-            centralAuth.removeAuthStateListener(authStateListener)
+            firebaseAuth?.removeAuthStateListener(authStateListener)
+            centralAuth?.removeAuthStateListener(authStateListener)
         }
     }
     val hasLiveVerifiedAdminSession = com.example.util.AdminFirebaseAuthManager.isActiveVerifiedSingleAdminUser(
         context,
-        firebaseAuth.currentUser?.takeUnless { it.isAnonymous }
+        firebaseAuth?.currentUser?.takeUnless { it.isAnonymous }
     )
     val isAuthenticatedSession = authenticatedFirebaseUid != null || hasLiveVerifiedAdminSession
     val isPublicScreen = currentScreen is AppScreen.Login
@@ -1654,13 +1708,13 @@ fun AppNavigationHost() {
                                 }
                             },
                             onLoginSuccess = {
-                                authenticatedFirebaseUid = firebaseAuth.currentUser?.uid
+                                authenticatedFirebaseUid = firebaseAuth?.currentUser?.uid
                             }
                         )
                     } else {
                         AdminDashboardScreen(
                             onSwitchToUserPage = {
-                                val liveAdmin = firebaseAuth.currentUser?.takeUnless { it.isAnonymous }
+                                val liveAdmin = firebaseAuth?.currentUser?.takeUnless { it.isAnonymous }
                                 if (liveAdmin != null) {
                                     authenticatedFirebaseUid = liveAdmin.uid
                                 }
@@ -1680,7 +1734,7 @@ fun AppNavigationHost() {
                                 currentScreen = AppScreen.Login
                             },
                             onLogoutToHome = {
-                                authenticatedFirebaseUid = firebaseAuth.currentUser?.uid
+                                authenticatedFirebaseUid = firebaseAuth?.currentUser?.uid
                                 if (authenticatedFirebaseUid != null) {
                                     navigateToHome()
                                 } else {

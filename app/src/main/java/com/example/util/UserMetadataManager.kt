@@ -112,7 +112,7 @@ object UserMetadataManager {
                 try {
                     CentralIdentityAuthManager.signOutIfInitialized()
                     FirebaseSyncManager.auth.signOut()
-                    if (!CentralIdentityAuthManager.isCentralAuth(FirebaseSyncManager.auth)) {
+                    if (!CentralIdentityAuthManager.isCentralAuth(FirebaseSyncManager.auth) && expectedBinding.firebaseAuthTenantId.isNotBlank()) {
                         FirebaseSyncManager.auth.setTenantId(expectedBinding.firebaseAuthTenantId)
                     }
                 } catch (_: Exception) {}
@@ -131,7 +131,7 @@ object UserMetadataManager {
                 try {
                     CentralIdentityAuthManager.signOutIfInitialized()
                     FirebaseSyncManager.auth.signOut()
-                    if (!CentralIdentityAuthManager.isCentralAuth(FirebaseSyncManager.auth)) {
+                    if (!CentralIdentityAuthManager.isCentralAuth(FirebaseSyncManager.auth) && expectedBinding.firebaseAuthTenantId.isNotBlank()) {
                         FirebaseSyncManager.auth.setTenantId(expectedBinding.firebaseAuthTenantId)
                     }
                 } catch (_: Exception) {}
@@ -299,7 +299,9 @@ object UserMetadataManager {
                 try {
                     CentralIdentityAuthManager.signOutIfInitialized()
                     FirebaseSyncManager.auth.signOut()
-                    FirebaseSyncManager.auth.setTenantId(expectedBinding.firebaseAuthTenantId)
+                    if (!CentralIdentityAuthManager.isCentralAuth(FirebaseSyncManager.auth) && expectedBinding.firebaseAuthTenantId.isNotBlank()) {
+                        FirebaseSyncManager.auth.setTenantId(expectedBinding.firebaseAuthTenantId)
+                    }
                 } catch (signOutError: Exception) {
                     Log.e("UserMetadataManager", "Unable to clear failed authentication session.", signOutError)
                 }

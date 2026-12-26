@@ -15,9 +15,8 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Preserve line numbers and source file names for readable release crash stack traces
+-keepattributes SourceFile,LineNumberTable
 
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
@@ -45,11 +44,37 @@
 # Google Play Billing Rules
 -keep class com.android.billingclient.api.** { *; }
 
-# Firebase & Firestore Model Serialization Rules
+# Kotlin Metadata (required for Kotlin reflection, Gson/Moshi default values, and Room)
+-keep class kotlin.Metadata { *; }
+
+# Firebase, Firestore, App Check & App Model Serialization Rules
 -keepattributes Signature, InnerClasses, EnclosingMethod
 -keep class com.google.firebase.** { *; }
+-keep class com.google.firebase.appcheck.** { *; }
 -keep class com.example.model.** { *; }
 -keep class com.example.data.** { *; }
+-keep class com.example.db.** { *; }
+-keep class com.example.repository.** { *; }
+-keep class com.example.service.** { *; }
+-keep class com.example.voice.** { *; }
+-keep class com.example.util.** { *; }
+-keep class com.example.ui.theme.LuxuryFontConfig { *; }
+-keep class com.example.ui.screens.AdminContactSettings { *; }
+-keep class com.example.ui.screens.DocSection { *; }
+
+# AndroidX Room, Startup & Credentials / Google One Tap
+-keep class androidx.room.** { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class androidx.startup.** { *; }
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-dontwarn androidx.credentials.**
+
+# Google Mobile Ads (AdMob) & UMP Consent SDK
+-keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.android.ump.** { *; }
+-dontwarn com.google.android.gms.ads.**
+-dontwarn com.google.android.ump.**
 
 # Retrofit, OkHttp, Moshi & Gson Rules
 -dontwarn okhttp3.**
@@ -57,8 +82,9 @@
 -dontwarn retrofit2.**
 -keep class retrofit2.** { *; }
 -keep class com.google.gson.** { *; }
+-keep class com.google.gson.annotations.** { *; }
 -keep class com.google.gson.reflect.TypeToken { *; }
--keep class * extends com.google.gson.reflect.TypeToken
+-keep class * extends com.google.gson.reflect.TypeToken { *; }
 -keep class com.squareup.moshi.** { *; }
 
 # Kotlinx Serialization Rules
