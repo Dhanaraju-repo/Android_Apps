@@ -17,6 +17,31 @@ private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_S
 @Volatile
 private var lastAppliedDebugToken: String? = null
 private val configuredAppNames = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+private val skippedAppNames = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+/**
+ * Determines whether Firebase App Check should be installed on the given [FirebaseApp] name.
+ *
+ * The secondary `"central-identity"` app (`android-apps-001`) currently shares a single registered
+ * Android App ID (`central_identity_config.json`) across all 264 distinct packages, so Play
+ * Integrity attestation on that app would mismatch for 263 packages. Per-shard FirebaseApps
+ * remain properly registered (max 30 apps/project) and retain full App Check initialization.
+ */
+internal fun shouldInstallAppCheckForFirebaseApp(firebaseAppName: String): Boolean {
+    return firebaseAppName != CentralIdentityAuthManager.APP_NAME
+}
+
+internal fun isAppCheckConfiguredForTesting(firebaseAppName: String): Boolean =
+    configuredAppNames.contains(firebaseAppName)
+
+internal fun isAppCheckSkippedForTesting(firebaseAppName: String): Boolean =
+    skippedAppNames.contains(firebaseAppName)
+
+internal fun resetAppCheckStateForTesting() {
+    lastAppliedDebugToken = null
+    configuredAppNames.clear()
+    skippedAppNames.clear()
+}
 
 /**
  * Configures Firebase App Check before any Firebase Auth, Firestore, Storage, or AI request runs.
@@ -24,16 +49,28 @@ private val configuredAppNames = java.util.concurrent.ConcurrentHashMap.newKeySe
  * Must be invoked from MainActivity.onCreate() (and onNewIntent()) so that any debug token
  * supplied via launch Intent extras (`FIREBASE_APPCHECK_DEBUG_TOKEN`) is persisted synchronously
  * via `.commit()` before `DebugAppCheckProviderFactory` is installed.
+ *
+ * App Check is installed on each app's shard FirebaseApp and intentionally skipped on the
+ * secondary `"central-identity"` FirebaseApp.
  */
 fun configureAppCheck(context: Context, intent: Intent? = null) {
     try {
         val appContext = context.applicationContext
-        val firebaseApp = FirebaseApp.getApps(appContext).firstOrNull()
-            ?: FirebaseApp.initializeApp(appContext)
-            ?: return
-        installAppCheckOnFirebaseApp(appContext, firebaseApp, intent)
+        val apps = FirebaseApp.getApps(appContext)
+        val defaultShardApp = apps.firstOrNull { shouldInstallAppCheckForFirebaseApp(it.name) }
+            ?: run {
+                val initialized = FirebaseApp.initializeApp(appContext)
+                if (initialized != null && shouldInstallAppCheckForFirebaseApp(initialized.name)) {
+                    initialized
+                } else {
+                    null
+                }
+            }
+        if (defaultShardApp != null) {
+            installAppCheckOnFirebaseApp(appContext, defaultShardApp, intent)
+        }
         FirebaseApp.getApps(appContext).forEach { app ->
-            if (app.name != firebaseApp.name) {
+            if (app.name != defaultShardApp?.name) {
                 installAppCheckOnFirebaseApp(appContext, app, intent)
             }
         }
@@ -48,6 +85,15 @@ fun installAppCheckOnFirebaseApp(
     intent: Intent? = null
 ) {
     try {
+        if (!shouldInstallAppCheckForFirebaseApp(firebaseApp.name)) {
+            if (skippedAppNames.add(firebaseApp.name)) {
+                Log.i(
+                    APP_CHECK_TAG,
+                    "Skipping App Check on '${firebaseApp.name}' (${CentralIdentityAuthManager.PROJECT_ID}): single central Android App ID cannot attest all 264 packages. Auth ID-token validation, server rules, and per-shard App Check remain active."
+                )
+            }
+            return
+        }
         val appContext = context.applicationContext ?: context
         if (BuildConfig.DEBUG) {
             val intentToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)?.trim().orEmpty()

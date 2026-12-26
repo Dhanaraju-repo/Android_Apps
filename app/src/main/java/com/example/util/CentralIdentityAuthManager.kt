@@ -95,13 +95,14 @@ object CentralIdentityAuthManager {
     }
 
     private fun getOrInitApp(context: Context?): FirebaseApp {
+        // App Check is intentionally NOT installed on the "central-identity" FirebaseApp:
+        // central_identity_config.json uses a single registered Android App ID across all 264
+        // distinct package names, so Play Integrity attestation would fail for 263 packages.
+        // Per-shard FirebaseApps retain App Check initialization via configureAppCheck().
+        // Central-identity security relies on verified Firebase ID tokens, backend authorization,
+        // and strict (appId, uid) Firestore Security Rules.
         try {
-            val existing = FirebaseApp.getInstance(APP_NAME)
-            val ctx = context?.applicationContext ?: SampleData.getAppContext()
-            if (ctx != null) {
-                installAppCheckOnFirebaseApp(ctx, existing)
-            }
-            return existing
+            return FirebaseApp.getInstance(APP_NAME)
         } catch (_: IllegalStateException) {
             val ctx = context?.applicationContext ?: SampleData.getAppContext()
                 ?: throw IllegalStateException("Central identity Auth requires an application context.")
@@ -119,9 +120,7 @@ object CentralIdentityAuthManager {
                 .setGcmSenderId(config.optString("projectNumber").trim())
                 .setStorageBucket(config.optString("storageBucket").trim())
                 .build()
-            val app = FirebaseApp.initializeApp(ctx, options, APP_NAME)
-            installAppCheckOnFirebaseApp(ctx, app)
-            return app
+            return FirebaseApp.initializeApp(ctx, options, APP_NAME)
         }
     }
 

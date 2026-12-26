@@ -2541,7 +2541,7 @@ object FirebaseSyncManager {
                     }
                 }
                 withContext(Dispatchers.Main) {
-                    if (firstError == null) onSuccess() else onFailure(firstError!!)
+                    if (firstError == null) onSuccess() else onFailure(firstError)
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
@@ -2588,7 +2588,7 @@ object FirebaseSyncManager {
                     }
                 }
                 withContext(Dispatchers.Main) {
-                    if (firstError == null) onSuccess() else onFailure(firstError!!)
+                    if (firstError == null) onSuccess() else onFailure(firstError)
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
