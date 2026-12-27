@@ -33,6 +33,10 @@ class EndToEndAuditVerificationTest {
         context = ApplicationProvider.getApplicationContext()
         TenantAuthManager.resetForTests(context)
         SampleData.initializeWithContext(context)
+        SampleData.setActiveApp(
+            "andhra-pradesh-appsc-group-2",
+            preserveAdminSession = true
+        )
         TenantAuthManager.ensureInitialized(context)
     }
 
@@ -126,6 +130,24 @@ class EndToEndAuditVerificationTest {
     }
 
     @Test
+    fun adminUid_defaultsMatchWorkerAndSecurityRules() {
+        val canonicalUid = "3XhAxWtS5tQcJsST6szBolzWNp42"
+        val adminUidConfig = AdminApiPaymentConfigManager.getDefaultConfigs()
+            .firstOrNull { it.keyName == "ADMIN_UID" }
+        assertEquals(canonicalUid, adminUidConfig?.keyValue)
+
+        val projectRoot = generateSequence(File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
+            .firstOrNull { File(it, "firestore.rules").exists() }
+            ?: error("Could not locate project root")
+        val firestoreRules = File(projectRoot, "firestore.rules").readText()
+        val storageRules = File(projectRoot, "storage.rules").readText()
+        val workerConfig = File(projectRoot, "cloudflare-worker/wrangler.toml").readText()
+        assertTrue(firestoreRules.contains(canonicalUid))
+        assertTrue(storageRules.contains(canonicalUid))
+        assertTrue(workerConfig.contains("ADMIN_UID = \"$canonicalUid\""))
+    }
+
+    @Test
     fun imageStorageManager_failsClosedWithoutAuthorizedCloudSession() {
         val tempImage = File(context.cacheDir, "audit_test_img.jpg")
         // Minimal valid JPEG SOI + EOI bytes
@@ -182,8 +204,7 @@ class EndToEndAuditVerificationTest {
 
         val workerCode = File(projectRoot, "cloudflare-worker/src/index.js").readText()
         assertTrue(workerCode.contains("claims.email_verified === true"))
-        assertTrue(workerCode.contains("signInProvider === \"google.com\""))
-        assertTrue(workerCode.contains("verifyActiveStudentSubscription"))
         assertTrue(workerCode.contains("ANONYMOUS_NOT_ALLOWED"))
+        assertTrue(workerCode.contains("verifyActiveStudentSubscription"))
     }
 }

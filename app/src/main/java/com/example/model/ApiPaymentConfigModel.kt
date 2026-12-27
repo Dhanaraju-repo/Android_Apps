@@ -31,7 +31,7 @@ object AdminApiPaymentConfigManager {
         ApiPaymentConfigModel("DOCUMENTS_BUCKET", "learning-app-documents", "CLOUDFLARE_CDN", false, "Cloudflare R2 bucket for study notes and PDFs"),
         ApiPaymentConfigModel("FIREBASE_PROJECT_ID", "android-apps-001", "FIREBASE", false, "Primary Firebase project identifier"),
         ApiPaymentConfigModel("FIRESTORE_DATABASE_ID", "(default)", "FIREBASE", false, "Firestore database instance identifier"),
-        ApiPaymentConfigModel("ADMIN_UID", "l84p4obIBTTo6LbpyMZRG0x4HWe2", "FIREBASE", true, "Verified Single Super Admin Firebase UID"),
+        ApiPaymentConfigModel("ADMIN_UID", "3XhAxWtS5tQcJsST6szBolzWNp42", "FIREBASE", true, "Verified Single Super Admin Firebase UID"),
         ApiPaymentConfigModel("ADMIN_EMAILS", "sobhadhanaraju2@gmail.com", "FIREBASE", false, "Authorized Admin Email address for panel entry"),
         ApiPaymentConfigModel("ADMIN_TENANT_ID", "APPSC-Group-2-ll5o9", "FIREBASE", false, "Identity Platform Multi-Tenant identifier")
     )

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import appRegistry from "./app-registry.json" with { type: "json" };
 import worker, {
   isAuthorizedAdmin,
+  logSecurityEvent,
   requireFirebaseAuth,
   verifyFirebaseIdToken,
 } from "./index.js";
@@ -20,6 +21,108 @@ const envConfig = {
   ADMIN_UID: "configured-admin",
   ADMIN_EMAILS: "admin@example.com",
 };
+
+test("security event logging is structured and redacts sensitive values", () => {
+  const sensitiveToken = "firebase-secret-token-DO-NOT-LOG";
+  const sensitivePassword = "password-DO-NOT-LOG";
+  const sensitiveApiKey = "rzp_secret_DO-NOT-LOG";
+  const request = new Request(
+    "https://worker.test/documents/pdf_documents/app/private.pdf",
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${sensitiveToken}`,
+        "X-Request-Id": "req-security-test-123",
+        "X-App-Id": "andhra-pradesh-ap-tet",
+        "X-Tenant-Id": "tenant-secret-not-log",
+      },
+    }
+  );
+
+  const originalWarn = console.warn;
+  const captured = [];
+  console.warn = (...args) => captured.push(args.join(" "));
+  try {
+    logSecurityEvent(request, {}, {
+      status: 403,
+      code: "PROFILE_NOT_SUBSCRIBED",
+    });
+  } finally {
+    console.warn = originalWarn;
+  }
+
+  assert.equal(captured.length, 1);
+  const event = JSON.parse(captured[0]);
+  assert.equal(event.event, "security_event");
+  assert.equal(event.eventType, "subscription_authorization_failed");
+  assert.equal(event.requestId, "req-security-test-123");
+  assert.equal(event.route, "/documents/*");
+  assert.equal(event.method, "GET");
+  assert.equal(event.status, 403);
+  assert.equal(event.code, "PROFILE_NOT_SUBSCRIBED");
+  assert.equal(event.appId, "andhra-pradesh-ap-tet");
+  const serialized = JSON.stringify(event);
+  for (const sensitive of [
+    sensitiveToken,
+    sensitivePassword,
+    sensitiveApiKey,
+    "tenant-secret-not-log",
+  ]) {
+    assert.equal(serialized.includes(sensitive), false);
+  }
+});
+
+test("security event logging classifies admin, Firebase, R2 and server failures", () => {
+  const originalWarn = console.warn;
+  const originalError = console.error;
+  const capturedWarn = [];
+  const capturedError = [];
+  console.warn = (...args) => capturedWarn.push(args.join(" "));
+  console.error = (...args) => capturedError.push(args.join(" "));
+  try {
+    logSecurityEvent(
+      new Request("https://worker.test/api/upload/document", { method: "POST" }),
+      {},
+      { status: 403, code: "ADMIN_REQUIRED" }
+    );
+    logSecurityEvent(
+      new Request("https://worker.test/api/object/copy", { method: "POST" }),
+      {},
+      { status: 403, code: "FORBIDDEN" }
+    );
+    logSecurityEvent(
+      new Request("https://worker.test/api/object", { method: "DELETE" }),
+      {},
+      { status: 403, code: "FORBIDDEN" }
+    );
+    logSecurityEvent(
+      new Request("https://worker.test/api/authorize", { method: "POST" }),
+      {},
+      { status: 401, code: "TOKEN_EXPIRED" }
+    );
+    logSecurityEvent(
+      new Request("https://worker.test/api/upload/content", { method: "POST" }),
+      {},
+      { status: 500, code: "INTERNAL_ERROR" }
+    );
+  } finally {
+    console.warn = originalWarn;
+    console.error = originalError;
+  }
+
+  const warningEvents = capturedWarn.map((line) => JSON.parse(line));
+  assert.deepEqual(
+    warningEvents.map((event) => event.eventType),
+    [
+      "unauthorized_admin_operation",
+      "unauthorized_r2_copy",
+      "unauthorized_r2_delete",
+      "firebase_auth_failed",
+    ]
+  );
+  assert.equal(capturedError.length, 1);
+  assert.equal(JSON.parse(capturedError[0]).eventType, "security_server_failure");
+});
 
 let signingKeys;
 let publicJwk;

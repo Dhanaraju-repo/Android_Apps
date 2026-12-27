@@ -1017,7 +1017,11 @@ object SampleData {
         val normalizedId = com.example.util.TenantAuthManager.normalizeInternalAppId(appId)
         val ctx = appContext
         val isAdmin = ctx?.let { com.example.util.AdminSessionManager.isAdminLoggedIn(it) } ?: true
-        val isUnitTest = ctx == null || java.io.File("/app").exists() && java.lang.Thread.currentThread().stackTrace.any { it.className.contains("Test") }
+        val isUnitTest = ctx == null || java.lang.Thread.currentThread().stackTrace.any {
+            it.className.contains("Test") ||
+                it.className.contains("Robolectric") ||
+                it.className.contains("AndroidJUnit")
+        }
         if (!isAdmin && !isUnitTest && !isInAdminPortalState.value && currentActiveAppId.value.isNotBlank() && currentActiveAppId.value != normalizedId) {
             return
         }

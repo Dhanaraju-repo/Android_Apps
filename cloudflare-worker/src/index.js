@@ -33,6 +33,127 @@ const MAX_MULTIPART_TOTAL_BYTES = 3 * 1024 * 1024 * 1024;
 let cachedJwks = null;
 let cachedJwksExpiresAt = 0;
 
+function safeRequestId(request) {
+  for (const headerName of ["X-Request-Id", "CF-Ray", "X-Correlation-Id"]) {
+    const value = normalizeHeader(request?.headers?.get(headerName));
+    if (/^[A-Za-z0-9._:-]{1,128}$/.test(value)) return value;
+  }
+  return "";
+}
+
+function safeAppId(request) {
+  const value = normalizeHeader(request?.headers?.get("X-App-Id")).toLowerCase();
+  return /^[a-z0-9-]{1,80}$/.test(value) ? value : "";
+}
+
+function routeTemplate(pathname) {
+  if (pathname.startsWith("/documents/")) return "/documents/*";
+  if (pathname.startsWith("/content/")) return "/content/*";
+  if (pathname === "/api/object/copy") return "/api/object/copy";
+  if (pathname === "/api/object") return "/api/object";
+  if (pathname.startsWith("/api/upload/")) return pathname;
+  if (pathname.startsWith("/api/object/")) return pathname;
+  if (pathname === "/api/authorize") return "/api/authorize";
+  if (pathname === "/" || pathname === "/health") return pathname;
+  return "/unknown";
+}
+
+function classifySecurityEvent(request, status, code) {
+  const pathname = (() => {
+    try {
+      return new URL(request?.url || "").pathname;
+    } catch {
+      return "";
+    }
+  })();
+  const method = normalizeHeader(request?.method).toUpperCase();
+  const normalizedCode = normalizeHeader(code).toUpperCase();
+
+  if (normalizedCode === "JWK_FETCH_FAILED") return "firebase_auth_failed";
+  if (status >= 500) return "security_server_failure";
+
+  if (
+    normalizedCode === "PROFILE_NOT_SUBSCRIBED" ||
+    normalizedCode === "SUBSCRIPTION_REQUIRED" ||
+    normalizedCode === "SUBSCRIPTION_CANCELLED" ||
+    normalizedCode === "SUBSCRIPTION_EXPIRED" ||
+    normalizedCode === "SUBSCRIPTION_CHECK_UNAVAILABLE" ||
+    normalizedCode === "INVALID_SUBSCRIPTION_CONTEXT"
+  ) {
+    return "subscription_authorization_failed";
+  }
+
+  if (
+    normalizedCode === "ADMIN_REQUIRED" &&
+    (pathname.startsWith("/api/upload/") || pathname.startsWith("/api/object/"))
+  ) {
+    return "unauthorized_admin_operation";
+  }
+
+  if (
+    normalizedCode === "AUTH_REQUIRED" ||
+    normalizedCode === "INVALID_TOKEN" ||
+    normalizedCode === "MALFORMED_TOKEN" ||
+    normalizedCode === "INVALID_ALG" ||
+    normalizedCode === "INVALID_AUDIENCE" ||
+    normalizedCode === "INVALID_ISSUER" ||
+    normalizedCode === "INVALID_SUBJECT" ||
+    normalizedCode === "TOKEN_EXPIRED" ||
+    normalizedCode === "INVALID_IAT" ||
+    normalizedCode === "INVALID_AUTH_TIME" ||
+    normalizedCode === "UNKNOWN_KEY" ||
+    normalizedCode === "INVALID_SIGNATURE" ||
+    normalizedCode === "JWK_FETCH_FAILED" ||
+    normalizedCode === "PROJECT_MISMATCH" ||
+    normalizedCode === "TENANT_MISMATCH" ||
+    normalizedCode === "ANONYMOUS_NOT_ALLOWED"
+  ) {
+    return "firebase_auth_failed";
+  }
+
+  if (method === "DELETE" && pathname === "/api/object") return "unauthorized_r2_delete";
+  if (method === "POST" && pathname === "/api/object/copy") return "unauthorized_r2_copy";
+  if (pathname.startsWith("/api/upload/")) return "unauthorized_r2_upload";
+
+  if (status >= 500) return "security_server_failure";
+  if (status >= 400) return "security_request_failure";
+  return "";
+}
+
+export function logSecurityEvent(request, _env, { status, code }) {
+  const numericStatus = Number.isInteger(status) ? status : 500;
+  if (numericStatus < 400) return;
+
+  const eventType = classifySecurityEvent(request, numericStatus, code);
+  if (!eventType) return;
+
+  const route = routeTemplate((() => {
+    try {
+      return new URL(request?.url || "").pathname;
+    } catch {
+      return "";
+    }
+  })());
+  const event = {
+    event: "security_event",
+    eventType,
+    timestamp: new Date().toISOString(),
+    requestId: safeRequestId(request),
+    route,
+    method: normalizeHeader(request?.method).toUpperCase(),
+    status: numericStatus,
+    code: normalizeHeader(code).slice(0, 80),
+  };
+  const appId = safeAppId(request);
+  if (appId) event.appId = appId;
+
+  if (numericStatus >= 500) {
+    console.error(JSON.stringify(event));
+  } else {
+    console.warn(JSON.stringify(event));
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     try {
@@ -1513,6 +1634,10 @@ function handlePreflight(request, env) {
 }
 
 function jsonResponse(payload, status, request, env) {
+  logSecurityEvent(request, env, {
+    status,
+    code: payload?.error,
+  });
   const headers = new Headers({
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
