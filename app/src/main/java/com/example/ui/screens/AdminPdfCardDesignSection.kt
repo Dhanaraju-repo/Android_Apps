@@ -60,7 +60,7 @@ import java.util.Locale
  *    apps or uses a global override.
  * 3. Live preview & explicit Preview modal using [SubjectStyledPdfCard] with exact Subject Card
  *    dimensions (`150.dp` image + `56.dp` footer = `206.dp` total, `18.dp` default corner radius).
- * 4. Artwork uploads stream directly to Firebase Cloud Storage via `putFile(Uri)` using Android
+ * 4. Artwork uploads use Cloudflare R2 through the authenticated Worker using Android
  *    Storage Access Framework (`ActivityResultContracts.OpenDocument`).
  */
 @Composable
@@ -129,7 +129,7 @@ fun AdminPdfCardDesignStudio(
         isUploadingArtwork = true
         artworkUploadProgress = 0f
         designErrorMessage = null
-        designStatusMessage = "Uploading cropped artwork to Firebase Storage for $selectedAppName..."
+        designStatusMessage = "Uploading cropped artwork to Cloudflare R2 for $selectedAppName..."
 
         FirebaseSyncManager.uploadPdfCardArtworkToStorage(
             context = context,
@@ -403,7 +403,7 @@ fun AdminPdfCardDesignStudio(
             }
         }
 
-        // 3. Local Artwork Upload (Firebase Storage via SAF OpenDocument)
+        // 3. Local Artwork Upload (Cloudflare R2 via SAF OpenDocument)
         Card(
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFFE7F9F1)),
@@ -415,7 +415,7 @@ fun AdminPdfCardDesignStudio(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "1. PDF Card Artwork Image (SAF -> Firebase Storage)",
+                    text = "1. PDF Card Artwork Image (SAF -> Cloudflare R2)",
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.5.sp,
                     color = Color(0xFF0F172A)
@@ -439,7 +439,7 @@ fun AdminPdfCardDesignStudio(
                         color = Color(0xFF2563EB)
                     )
                     Text(
-                        text = String.format(Locale.US, "Streaming artwork to Firebase Storage (%.0f%%)...", artworkUploadProgress),
+                        text = String.format(Locale.US, "Streaming artwork to Cloudflare R2 (%.0f%%)...", artworkUploadProgress),
                         fontSize = 11.sp,
                         color = Color(0xFF1D4ED8)
                     )

@@ -4,7 +4,6 @@ const functions = require("firebase-functions/v1");
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
-const { getStorage } = require("firebase-admin/storage");
 const { onCall, onRequest, HttpsError } = require("firebase-functions/https");
 const { defineSecret, defineString } = require("firebase-functions/params");
 const { createContentLifecycleFunctions } = require("./contentLifecycle");
@@ -17,7 +16,6 @@ const DEFAULT_FIRESTORE_DB_ID = "(default)";
 const configuredDbId = (process.env.FIRESTORE_DATABASE_ID || DEFAULT_FIRESTORE_DB_ID).trim();
 const db = getFirestore(app, configuredDbId);
 const auth = getAuth(app);
-const storage = getStorage(app);
 const razorpayKeyId = defineSecret("RAZORPAY_KEY_ID");
 const razorpayKeySecret = defineSecret("RAZORPAY_KEY_SECRET");
 const razorpayTestKeyId = defineSecret("RAZORPAY_TEST_KEY_ID");
@@ -41,7 +39,6 @@ Object.assign(
   createContentLifecycleFunctions({
     functions,
     app,
-    storage,
     fieldValue: FieldValue,
     db
   }),

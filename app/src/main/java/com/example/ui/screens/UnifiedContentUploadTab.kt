@@ -1222,7 +1222,7 @@ fun UnifiedContentUploadTab(
             title = { Text("Delete PDF Permanently?", fontWeight = FontWeight.Bold, color = Color(0xFF9F1239)) },
             text = {
                 Text(
-                    "Permanently deletes '${doc.title}' from Cloudflare R2 / Firebase Storage, Firestore, and local cache. This cannot be undone."
+                    "Permanently deletes '${doc.title}' from Cloudflare R2, Firestore, and local cache. This cannot be undone."
                 )
             },
             confirmButton = {
@@ -1268,7 +1268,7 @@ fun UnifiedContentUploadTab(
             title = { Text("Delete JSON Package Permanently?", fontWeight = FontWeight.Bold, color = Color(0xFF9F1239)) },
             text = {
                 Text(
-                    "Permanently deletes '${jsonPackage.fileName}' and its app-scoped MCQs from Storage, Firestore, and local cache. If this package is shared across other Exam Apps, only this app's reference is detached."
+                    "Permanently deletes '${jsonPackage.fileName}' and its app-scoped MCQs from Cloudflare R2, Firestore, and local cache. If this package is shared across other Exam Apps, only this app's reference is detached."
                 )
             },
             confirmButton = {

@@ -44,7 +44,7 @@ object ImageStorageManager {
     val uploadStatusState: State<ImageUploadStatus?> get() = _uploadStatusState
 
     /**
-     * Uploads the selected image to Firebase Storage and writes its published reference to Firestore.
+     * Uploads the selected image to Cloudflare R2 and writes its published reference to Firestore.
      * The selected URI is read only for the duration of this call; it is never copied to filesDir.
      */
     @Suppress("UNUSED_PARAMETER")
@@ -103,74 +103,25 @@ object ImageStorageManager {
                 return@withContext duplicateUrl
             }
 
-            var downloadUrl = ""
-            var storageProvider = "cloudflare_r2"
-            var r2Bucket = "learning-app-assets"
-            var uploadedBytes = imageBytes.size.toLong()
-
-            val r2Attempt = try {
-                val uploadResult = CloudflareR2Client.uploadAssetBytes(
-                    objectKey = storagePath,
-                    bytes = imageBytes,
-                    contentType = "image/jpeg",
-                    appId = normalizedAppId,
-                    tenantId = tenantId,
-                    onProgress = { progress ->
-                        postUploadStatus(
-                            uploadId,
-                            (progress / 100f).coerceIn(0f, 0.99f),
-                            "Uploading image to cloud storage..."
-                        )
-                    }
-                )
-                require(uploadResult.sizeBytes <= 0L || uploadResult.sizeBytes == imageBytes.size.toLong()) {
-                    "Cloudflare R2 image size verification failed."
-                }
-                Result.success(uploadResult)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Result.failure(error)
-            }
-
-            if (r2Attempt.isSuccess) {
-                val r2 = r2Attempt.getOrThrow()
-                downloadUrl = r2.url
-                uploadedBytes = if (r2.sizeBytes > 0L) r2.sizeBytes else imageBytes.size.toLong()
-            } else {
-                val r2Error = r2Attempt.exceptionOrNull()
-                    ?: java.io.IOException("Cloudflare R2 image upload failed without an error response.")
-                Log.w(TAG, "Cloudflare R2 image upload failed (${r2Error.message}); attempting Firebase Storage fallback.")
-                try {
-                    val storageRef = FirebaseSyncManager.storage.reference.child(storagePath)
-                    val metadata = StorageMetadata.Builder()
-                        .setContentType("image/jpeg")
-                        .setCustomMetadata("appId", normalizedAppId)
-                        .setCustomMetadata("tenantId", tenantId)
-                        .setCustomMetadata("entityType", safeEntityType)
-                        .build()
-                    val uploadTask = storageRef.putBytes(imageBytes, metadata)
-                    uploadTask.addOnProgressListener { snapshot ->
-                        val progress = if (snapshot.totalByteCount > 0L) {
-                            snapshot.bytesTransferred.toFloat() / snapshot.totalByteCount.toFloat()
-                        } else {
-                            0f
-                        }
-                        postUploadStatus(uploadId, progress.coerceIn(0f, 0.99f), "Uploading image to Firebase Storage...")
-                    }
-                    uploadTask.await()
-                    downloadUrl = storageRef.downloadUrl.await().toString()
-                    storageProvider = "firebase_storage"
-                    r2Bucket = ""
-                } catch (firebaseError: Exception) {
-                    firebaseError.addSuppressed(r2Error)
-                    throw java.io.IOException(
-                        "Cloudflare R2 upload failed: ${r2Error.message ?: "storage unavailable"}. " +
-                            "Firebase Storage fallback failed: ${firebaseError.message ?: "storage unavailable"}.",
-                        firebaseError
+            val uploadResult = CloudflareR2Client.uploadAssetBytes(
+                objectKey = storagePath,
+                bytes = imageBytes,
+                contentType = "image/jpeg",
+                appId = normalizedAppId,
+                tenantId = tenantId,
+                onProgress = { progress ->
+                    postUploadStatus(
+                        uploadId,
+                        (progress / 100f).coerceIn(0f, 0.99f),
+                        "Uploading image to Cloudflare R2..."
                     )
                 }
+            )
+            require(uploadResult.sizeBytes <= 0L || uploadResult.sizeBytes == imageBytes.size.toLong()) {
+                "Cloudflare R2 image size verification failed."
             }
+            val downloadUrl = uploadResult.url
+            val uploadedBytes = uploadResult.sizeBytes.takeIf { it > 0L } ?: imageBytes.size.toLong()
 
             try {
                 FirebaseSyncManager.firestore.collection("apps")
@@ -190,8 +141,8 @@ object ImageStorageManager {
                             "contentHash" to contentHash,
                             "storagePath" to storagePath,
                             "downloadUrl" to downloadUrl,
-                            "storageProvider" to storageProvider,
-                            "r2Bucket" to r2Bucket,
+                            "storageProvider" to "cloudflare_r2",
+                            "r2Bucket" to "learning-app-assets",
                             "publicationStatus" to "PUBLISHED",
                             "uploadedAt" to System.currentTimeMillis()
                         )
@@ -199,15 +150,11 @@ object ImageStorageManager {
                     .await()
             } catch (metaErr: Exception) {
                 val cleanupError = runCatching {
-                    if (storageProvider == "cloudflare_r2") {
-                        CloudflareR2Client.deleteObject(
-                            CloudflareR2Client.BUCKET_ASSETS,
-                            storagePath,
-                            appId = normalizedAppId
-                        )
-                    } else {
-                        FirebaseSyncManager.storage.reference.child(storagePath).delete().await()
-                    }
+                    CloudflareR2Client.deleteObject(
+                        CloudflareR2Client.BUCKET_ASSETS,
+                        storagePath,
+                        appId = normalizedAppId
+                    )
                 }.exceptionOrNull()
                 val message = "Image uploaded but Firestore metadata write failed: ${metaErr.message ?: "unknown error"}"
                 if (cleanupError != null) {
@@ -232,7 +179,7 @@ object ImageStorageManager {
                     SampleData.cardImagesUpdateRevision.intValue += 1
                 }
             }
-            Log.d(TAG, "Uploaded image asset $assetId via $storageProvider for $normalizedAppId.")
+            Log.d(TAG, "Uploaded image asset $assetId to Cloudflare R2 for $normalizedAppId.")
             completeUploadStatus(uploadId, "Image uploaded and verified in cloud storage.")
             downloadUrl
         } catch (error: Exception) {

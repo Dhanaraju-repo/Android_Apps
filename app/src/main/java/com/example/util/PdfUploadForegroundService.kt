@@ -30,7 +30,7 @@ class PdfUploadForegroundService : Service() {
             ACTION_START_OR_UPDATE, null -> {
                 val fileName = intent?.getStringExtra(EXTRA_FILE_NAME) ?: "Uploading PDF"
                 val progress = intent?.getIntExtra(EXTRA_PROGRESS, 0)?.coerceIn(0, 100) ?: 0
-                val statusText = intent?.getStringExtra(EXTRA_STATUS_TEXT) ?: "Streaming to Firebase Storage..."
+                val statusText = intent?.getStringExtra(EXTRA_STATUS_TEXT) ?: "Uploading to Cloudflare R2..."
                 val notification = buildNotification(fileName, progress, statusText)
                 ensureChannel()
                 try {
@@ -68,7 +68,7 @@ class PdfUploadForegroundService : Service() {
                     "PDF Document Uploads",
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = "Shows progress for active large PDF uploads to Firebase Storage"
+                    description = "Shows progress for active large PDF uploads to Cloudflare R2"
                     setShowBadge(false)
                 }
                 nm.createNotificationChannel(channel)

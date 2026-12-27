@@ -54,7 +54,6 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageException
-import com.google.firebase.storage.StorageMetadata
 import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
@@ -471,80 +470,20 @@ object FirebaseSyncManager {
             val imageBytes = ImageStorageManager.prepareImageBytes(appContext, imageUri)
             val mimeType = "image/jpeg"
 
-            val r2Result = try {
-                Result.success(CloudflareR2Client.uploadAssetBytes(
-                    objectKey = storagePath,
-                    bytes = imageBytes,
-                    contentType = mimeType,
-                    appId = cleanAppId,
-                    tenantId = tenantId,
-                    onProgress = onProgress
-                ))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Result.failure(error)
-            }
-            if (r2Result.isSuccess) {
-                val uploaded = r2Result.getOrThrow()
-                bumpLiveContentVersion(cleanAppId, "current_affairs_image", storagePath, uploaded.url)
-                onProgress(100f)
-                return@withContext Result.success(UploadedCloudMediaMetadata(
-                    downloadUrl = uploaded.url,
-                    storagePath = storagePath,
-                    verifiedSizeBytes = uploaded.sizeBytes.coerceAtLeast(0L)
-                ))
-            }
-
-            // Fallback 1: Firebase Storage
-            val fbResult = try {
-                val ref = storage.reference.child(storagePath)
-                val metadata = com.google.firebase.storage.StorageMetadata.Builder()
-                    .setContentType(mimeType)
-                    .setCustomMetadata("appId", cleanAppId)
-                    .setCustomMetadata("tenantId", tenantId)
-                    .build()
-                val task = ref.putBytes(imageBytes, metadata)
-                task.addOnProgressListener { snapshot ->
-                    val progress = if (snapshot.totalByteCount > 0L) {
-                        snapshot.bytesTransferred.toFloat() / snapshot.totalByteCount.toFloat()
-                    } else {
-                        0f
-                    }
-                    onProgress(progress.coerceIn(0f, 0.99f) * 100f)
-                }
-                val taskSnap = task.await()
-                val downloadUrl = ref.downloadUrl.await().toString()
-                Result.success(UploadedCloudMediaMetadata(
-                    downloadUrl = downloadUrl,
-                    storagePath = storagePath,
-                    verifiedSizeBytes = taskSnap.totalByteCount.coerceAtLeast(0L)
-                ))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Result.failure(error)
-            }
-            if (fbResult.isSuccess) {
-                val uploaded = fbResult.getOrThrow()
-                bumpLiveContentVersion(cleanAppId, "current_affairs_image", storagePath, uploaded.downloadUrl)
-                onProgress(100f)
-                return@withContext Result.success(uploaded)
-            }
-
-            // Fallback 2: ImageStorageManager durable local / resilient upload
-            val resilientUrl = ImageStorageManager.persistPickedImage(
-                context = appContext,
-                sourceUri = imageUri,
-                entityType = "ca_$folderSegment",
-                awaitCloudSync = true,
-                appId = cleanAppId
+            val uploaded = CloudflareR2Client.uploadAssetBytes(
+                objectKey = storagePath,
+                bytes = imageBytes,
+                contentType = mimeType,
+                appId = cleanAppId,
+                tenantId = tenantId,
+                onProgress = onProgress
             )
+            bumpLiveContentVersion(cleanAppId, "current_affairs_image", storagePath, uploaded.url)
             onProgress(100f)
             Result.success(UploadedCloudMediaMetadata(
-                downloadUrl = resilientUrl,
+                downloadUrl = uploaded.url,
                 storagePath = storagePath,
-                verifiedSizeBytes = 0L
+                verifiedSizeBytes = uploaded.sizeBytes.coerceAtLeast(0L)
             ))
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -689,34 +628,19 @@ object FirebaseSyncManager {
                 val appId = TenantAuthManager.normalizeInternalAppId(SampleData.currentActiveAppId.value)
                 val binding = TenantAuthManager.resolveBindingForAppId(appId)
                 val tenantId = binding.firebaseAuthTenantId
-                val projectId = binding.firebaseProjectId
                 val uid = auth.currentUser?.uid
                     ?: throw SecurityException("Please sign in to upload your profile picture.")
                 val validated = AppProfilePictureManager.validatePickedImage(context, fileUri).getOrThrow()
                 val profileFileName = "profile_${System.currentTimeMillis()}.${validated.extension}"
                 val r2StoragePath = "apps/$appId/users/$uid/$profileFileName"
-                val firebaseStoragePath = "tenants/$tenantId/apps/$appId/users/$uid/$profileFileName"
-                val finalUrl = runCatching {
-                    CloudflareR2Client.uploadAssetBytes(
-                        objectKey = r2StoragePath,
-                        bytes = validated.bytes,
-                        contentType = validated.contentType,
-                        appId = appId,
-                        tenantId = tenantId,
-                        onProgress = onProgress
-                    ).url
-                }.getOrElse {
-                    val ref = storage.reference.child(firebaseStoragePath)
-                    val metadata = com.google.firebase.storage.StorageMetadata.Builder()
-                        .setContentType(validated.contentType)
-                        .setCustomMetadata("appId", appId)
-                        .setCustomMetadata("firebaseAuthTenantId", tenantId)
-                        .setCustomMetadata("firebaseUid", uid)
-                        .setCustomMetadata("firebaseProjectId", projectId)
-                        .build()
-                    ref.putBytes(validated.bytes, metadata).await()
-                    ref.downloadUrl.await().toString()
-                }
+                val finalUrl = CloudflareR2Client.uploadAssetBytes(
+                    objectKey = r2StoragePath,
+                    bytes = validated.bytes,
+                    contentType = validated.contentType,
+                    appId = appId,
+                    tenantId = tenantId,
+                    onProgress = onProgress
+                ).url
                 withContext(Dispatchers.Main) {
                     onSuccess(finalUrl)
                 }
@@ -2840,8 +2764,16 @@ object FirebaseSyncManager {
                     .await()
                 if (storagePath.isNotBlank()) {
                     try {
-                        storage.reference.child(storagePath).delete().await()
-                    } catch (_: Exception) {
+                        val deleted = CloudflareR2Client.deleteObject(
+                            CloudflareR2Client.BUCKET_DOCUMENTS,
+                            storagePath,
+                            appId = cleanAppId
+                        )
+                        if (!deleted) {
+                            Log.w(TAG, "Cloudflare R2 object '$storagePath' was already missing.")
+                        }
+                    } catch (storageError: Exception) {
+                        Log.w(TAG, "Unable to delete Cloudflare R2 PDF '$storagePath'.", storageError)
                     }
                 }
             } catch (e: Exception) {

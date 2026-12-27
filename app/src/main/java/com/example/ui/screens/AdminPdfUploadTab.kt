@@ -973,7 +973,7 @@ fun AdminPdfUploadTab(
                         value = directPdfUrlInput,
                         onValueChange = { directPdfUrlInput = it },
                         label = { Text("Direct PDF URL (Optional)") },
-                        placeholder = { Text("https://firebasestorage.googleapis.com/.../document.pdf") },
+                        placeholder = { Text("https://app-api.learning-academy.in/documents/pdf_documents/<appId>/document.pdf") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -1476,7 +1476,7 @@ fun AdminPdfUploadTab(
             },
             text = {
                 Text(
-                    text = "Permanently delete '${doc.title}' from Cloudflare R2 / Firebase Storage, Firestore, and local cache? This action cannot be undone.",
+                    text = "Permanently delete '${doc.title}' from Cloudflare R2, Firestore, and local cache? This action cannot be undone.",
                     fontSize = 12.5.sp,
                     color = Color(0xFF475569)
                 )

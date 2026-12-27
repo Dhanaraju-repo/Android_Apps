@@ -7,7 +7,6 @@ import com.example.data.SampleData
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.SetOptions
-import com.google.firebase.storage.StorageException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -64,8 +63,8 @@ data class ActiveJsonPackage(
 /**
  * Spark-native Single-Admin Content Lifecycle Service.
  *
- * Performs direct client SDK operations against Firestore (`FirebaseSyncManager.firestore`),
- * Firebase Storage (`FirebaseSyncManager.storage`), and Cloudflare R2 (`CloudflareR2Client`),
+ * Performs direct client SDK operations against Firestore (`FirebaseSyncManager.firestore`)
+ * and Cloudflare R2 (`CloudflareR2Client`), with Firebase Storage reads retained for legacy files,
  * gated by [AdminFirebaseAuthManager.requireAuthorizedCloudAdmin] and enforced server-side by
  * deployment Security Rules (`authorizedAdminUid()`).
  *
@@ -232,7 +231,7 @@ object AdminContentLifecycleService {
     }
 
     /**
-     * Permanently deletes a file from its actual storage location (Cloudflare R2 + Firebase Storage),
+     * Permanently deletes a file from its Cloudflare R2 storage location,
      * Firestore metadata and linked questions, Room local cache, and in-memory registries.
      *
      * No Trash or Recycle Bin copy is ever created.
@@ -250,7 +249,6 @@ object AdminContentLifecycleService {
         val cleanResourceId = cleanId(resourceId, "resourceId")
 
         val db = FirebaseSyncManager.firestore
-        val storage = FirebaseSyncManager.storage
         val refs = resourceRefs(cleanAppId, normalizedType, cleanResourceId)
         val snapshots = refs.map { it.get().await() }
         val allExistingRecords = snapshots.mapIndexedNotNull { index, snap ->
@@ -313,7 +311,7 @@ object AdminContentLifecycleService {
 
         // 1. Delete underlying Storage object FIRST (retryable up to 3x) unless detaching a shared ref only
         if (!isMetadataOnly && !detachSharedOnly && storagePath.isNotBlank()) {
-            deleteStorageObjectFromBothProviders(r2Bucket, storage, storagePath, cleanAppId)
+            deleteR2StorageObject(r2Bucket, storagePath, cleanAppId)
             deletedStoragePaths += storagePath
         }
 
@@ -482,7 +480,6 @@ object AdminContentLifecycleService {
     suspend fun cleanupLegacyTrashRecords(appId: String): Int = withContext(Dispatchers.IO) {
         val (cleanAppId, _) = requireAuthorizedScope(appId)
         val db = FirebaseSyncManager.firestore
-        val storage = FirebaseSyncManager.storage
         val trashCol = db.collection("apps").document(cleanAppId).collection("trash")
         var cleanedCount = 0
 
@@ -501,7 +498,7 @@ object AdminContentLifecycleService {
                 val trashPath = data.stringValue("trashStoragePath")
                 if (trashPath.startsWith("trash/$cleanAppId/")) {
                     runCatching {
-                        deleteStorageObjectFromBothProviders(bucket, storage, trashPath, cleanAppId)
+                        deleteR2StorageObject(bucket, trashPath, cleanAppId)
                     }.onFailure { err ->
                         Log.w(TAG, "Legacy trash object cleanup warning for '$trashPath': ${err.message}")
                     }
@@ -594,15 +591,11 @@ object AdminContentLifecycleService {
         }
     }
 
-    private suspend fun deleteStorageObjectFromBothProviders(
+    private suspend fun deleteR2StorageObject(
         r2Bucket: String,
-        storage: com.google.firebase.storage.FirebaseStorage,
         path: String,
         appId: String? = null
     ) {
-        val failures = mutableListOf<Exception>()
-
-        // Retry Cloudflare R2 deletion up to STORAGE_DELETE_MAX_ATTEMPTS with backoff
         var r2Deleted = false
         var lastR2Error: Exception? = null
         for (attempt in 1..STORAGE_DELETE_MAX_ATTEMPTS) {
@@ -624,60 +617,11 @@ object AdminContentLifecycleService {
             }
         }
         if (!r2Deleted && lastR2Error != null) {
-            failures += lastR2Error
-        }
-
-        // Retry Firebase Storage deletion up to STORAGE_DELETE_MAX_ATTEMPTS with backoff
-        var fbDone = false
-        var lastFbError: Exception? = null
-        for (attempt in 1..STORAGE_DELETE_MAX_ATTEMPTS) {
-            try {
-                val storageRef = storage.reference.child(path)
-                storageRef.metadata.await()
-                storageRef.delete().await()
-                try {
-                    storageRef.metadata.await()
-                    throw IllegalStateException(
-                        "Firebase Storage object '$path' still exists after deletion."
-                    )
-                } catch (verifyError: StorageException) {
-                    val isMissing = verifyError.httpResultCode == 404 ||
-                        verifyError.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND
-                    if (!isMissing) throw verifyError
-                }
-                fbDone = true
-                lastFbError = null
-                break
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val storageError = generateSequence(e as Throwable?) { it.cause }
-                    .filterIsInstance<StorageException>()
-                    .firstOrNull()
-                val isMissing = storageError?.httpResultCode == 404 ||
-                    storageError?.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND
-                if (isMissing) {
-                    fbDone = true
-                    lastFbError = null
-                    break
-                }
-                lastFbError = e
-                if (attempt < STORAGE_DELETE_MAX_ATTEMPTS) {
-                    delay(300L * attempt)
-                }
-            }
-        }
-        if (!fbDone && lastFbError != null) {
-            failures += lastFbError
-        }
-
-        if (failures.isNotEmpty()) {
-            val detail = failures.joinToString("; ") { it.message ?: it.javaClass.simpleName }
+            val detail = lastR2Error.message ?: lastR2Error.javaClass.simpleName
             val error = IllegalStateException(
-                "Permanent storage deletion failed for '$path' after $STORAGE_DELETE_MAX_ATTEMPTS attempts: $detail",
-                failures.first()
+                "Permanent Cloudflare R2 deletion failed for '$path' after $STORAGE_DELETE_MAX_ATTEMPTS attempts: $detail",
+                lastR2Error
             )
-            failures.drop(1).forEach { error.addSuppressed(it) }
             throw error
         }
     }
@@ -740,7 +684,6 @@ object AdminContentLifecycleService {
             )
 
             val db = FirebaseSyncManager.firestore
-            val storage = FirebaseSyncManager.storage
             val rootRef = db.collection("json_upload_packages").document(cleanPackageId)
             val appRef = db.collection("apps").document(cleanAppId)
                 .collection("json_upload_packages").document(cleanPackageId)
@@ -775,9 +718,8 @@ object AdminContentLifecycleService {
             // Permanently delete the superseded storage object (no Trash staging)
             if (validatedPrevPath.isNotBlank()) {
                 runCatching {
-                    deleteStorageObjectFromBothProviders(
+                    deleteR2StorageObject(
                         CloudflareR2Client.BUCKET_CONTENT,
-                        storage,
                         validatedPrevPath,
                         cleanAppId
                     )
@@ -790,10 +732,9 @@ object AdminContentLifecycleService {
 
     suspend fun discardStagedJsonPackage(appId: String, storagePath: String) {
         withContext(Dispatchers.IO) {
-            val (cleanAppId, tenantId) = requireAuthorizedScope(appId)
+            val (cleanAppId, _) = requireAuthorizedScope(appId)
             val validatedPath = validateObjectPath(storagePath, cleanAppId, "JSON")
             val db = FirebaseSyncManager.firestore
-            val storage = FirebaseSyncManager.storage
 
             val rootMatches = db.collection("json_upload_packages")
                 .whereEqualTo("storagePath", validatedPath).limit(1).get().await()
@@ -804,27 +745,11 @@ object AdminContentLifecycleService {
                 return@withContext
             }
 
-            val deletedFromR2 = runCatching {
-                CloudflareR2Client.deleteObject(
-                    CloudflareR2Client.BUCKET_CONTENT,
-                    validatedPath,
-                    appId = cleanAppId
-                )
-            }.getOrDefault(false)
-            if (deletedFromR2) return@withContext
-
-            val fileRef = storage.reference.child(validatedPath)
-            val meta = try {
-                fileRef.metadata.await()
-            } catch (_: Exception) {
-                return@withContext
-            }
-            val metaAppId = meta.getCustomMetadata("appId")
-            val metaTenantId = meta.getCustomMetadata("tenantId")
-            if (metaAppId != cleanAppId || metaTenantId != tenantId) {
-                throw SecurityException("The staged JSON file does not match the authenticated app and tenant.")
-            }
-            fileRef.delete().await()
+            CloudflareR2Client.deleteObject(
+                CloudflareR2Client.BUCKET_CONTENT,
+                validatedPath,
+                appId = cleanAppId
+            )
         }
     }
 

@@ -5,6 +5,7 @@ const path = require("path");
 
 const MAX_JSON_PACKAGE_BYTES = 50 * 1024 * 1024;
 const MAX_TRASH_PAGE_SIZE = 50;
+const R2_WORKER_BASE_URL = "https://app-api.learning-academy.in";
 
 function cleanId(value, label) {
   const id = typeof value === "string" ? value.trim() : "";
@@ -88,14 +89,107 @@ function countAndValidateJsonQuestions(value) {
 function createContentLifecycleFunctions({
   functions,
   app,
-  storage,
   fieldValue,
   db
 }) {
-  const bucket = storage.bucket();
-
   function fail(code, message) {
     throw new functions.https.HttpsError(code, message);
+  }
+
+  function getCallerIdToken(context) {
+    const authorization = context && context.rawRequest &&
+      context.rawRequest.headers &&
+      context.rawRequest.headers.authorization;
+    const match = typeof authorization === "string"
+      ? authorization.match(/^Bearer\s+(.+)$/i)
+      : null;
+    if (!match) fail("unauthenticated", "A Firebase ID token is required for Cloudflare R2 access.");
+    return match[1];
+  }
+
+  async function callR2Worker(context, route, options = {}) {
+    const headers = {
+      Authorization: `Bearer ${getCallerIdToken(context)}`
+    };
+    const request = {
+      method: options.method || "GET",
+      headers
+    };
+    if (options.body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      request.body = JSON.stringify(options.body);
+    }
+
+    let response;
+    try {
+      response = await fetch(`${R2_WORKER_BASE_URL}${route}`, request);
+    } catch (error) {
+      console.error("Cloudflare R2 Worker request failed.", error);
+      fail("unavailable", "Cloudflare R2 is temporarily unavailable.");
+    }
+
+    let payload = {};
+    const raw = await response.text();
+    if (raw) {
+      try {
+        payload = JSON.parse(raw);
+      } catch (error) {
+        console.error("Cloudflare R2 Worker returned invalid JSON.", error);
+        fail("internal", "Cloudflare R2 returned an invalid response.");
+      }
+    }
+    if (!response.ok) {
+      if (response.status === 404 && options.allowNotFound) return null;
+      const code = response.status === 401 || response.status === 403
+        ? "permission-denied"
+        : response.status === 404
+          ? "not-found"
+          : response.status >= 500
+            ? "unavailable"
+            : "failed-precondition";
+      fail(code, payload.message || "The Cloudflare R2 operation failed.");
+    }
+    return payload;
+  }
+
+  async function getR2ObjectMetadata(context, bucketName, objectPath) {
+    const query = new URLSearchParams({ bucket: bucketName, key: objectPath });
+    return callR2Worker(context, `/api/object/meta?${query}`, { allowNotFound: true });
+  }
+
+  async function copyR2Object(context, bucketName, sourcePath, destinationPath) {
+    const destination = await getR2ObjectMetadata(context, bucketName, destinationPath);
+    if (destination) fail("already-exists", "The Cloudflare R2 destination path is already occupied.");
+
+    const result = await callR2Worker(context, "/api/object/copy", {
+      method: "POST",
+      body: {
+        bucket: bucketName,
+        sourceKey: sourcePath,
+        destKey: destinationPath
+      }
+    });
+    if (!result.copied) fail("failed-precondition", "Cloudflare R2 did not confirm the object copy.");
+
+    const copied = await getR2ObjectMetadata(context, bucketName, destinationPath);
+    const source = await getR2ObjectMetadata(context, bucketName, sourcePath);
+    if (!copied || !source || copied.sizeBytes !== source.sizeBytes) {
+      fail("failed-precondition", "The Cloudflare R2 copy could not be verified.");
+    }
+    return copied;
+  }
+
+  async function deleteR2Object(context, bucketName, objectPath, options = {}) {
+    const existing = await getR2ObjectMetadata(context, bucketName, objectPath);
+    if (!existing) {
+      if (options.ignoreNotFound) return false;
+      fail("not-found", "The Cloudflare R2 object is missing.");
+    }
+
+    const query = new URLSearchParams({ bucket: bucketName, key: objectPath });
+    const result = await callR2Worker(context, `/api/object?${query}`, { method: "DELETE" });
+    if (!result.deleted) fail("failed-precondition", "Cloudflare R2 did not confirm the object deletion.");
+    return true;
   }
 
   async function requireScope(context, data) {
@@ -213,13 +307,19 @@ function createContentLifecycleFunctions({
     return names;
   }
 
-  async function inspectJsonPackage(appId, tenantId, storagePath) {
-    const fileRef = bucket.file(validateObjectPath(storagePath, appId, "JSON"));
+  async function inspectJsonPackage(appId, tenantId, storagePath, context) {
+    const validPath = validateObjectPath(storagePath, appId, "JSON");
     let storageMetadata;
     let payload;
     let questionCount;
     try {
-      [storageMetadata] = await fileRef.getMetadata();
+      const metadata = await getR2ObjectMetadata(context, "content", validPath);
+      if (!metadata) fail("not-found", "The staged JSON package is missing from Cloudflare R2.");
+      storageMetadata = {
+        size: metadata.sizeBytes,
+        contentType: metadata.contentType,
+        metadata: metadata.customMetadata || {}
+      };
       const size = Number(storageMetadata.size || 0);
       if (size <= 0 || size > MAX_JSON_PACKAGE_BYTES) {
         fail("invalid-argument", "The JSON file is empty or exceeds the 50 MB limit.");
@@ -231,8 +331,13 @@ function createContentLifecycleFunctions({
       if (storageMetadata.contentType !== "application/json") {
         fail("invalid-argument", "The staged file is not an application/json object.");
       }
-      const [contents] = await fileRef.download();
-      payload = JSON.parse(contents.toString("utf8").replace(/^\uFEFF/, ""));
+      const encodedPath = validPath.split("/").map(encodeURIComponent).join("/");
+      const response = await fetch(`${R2_WORKER_BASE_URL}/content/${encodedPath}`);
+      if (!response.ok) {
+        fail(response.status === 404 ? "not-found" : "unavailable", "The staged JSON package could not be read from Cloudflare R2.");
+      }
+      const contents = await response.text();
+      payload = JSON.parse(contents.replace(/^\uFEFF/, ""));
       questionCount = countAndValidateJsonQuestions(payload);
     } catch (error) {
       if (error instanceof functions.https.HttpsError) throw error;
@@ -271,7 +376,7 @@ function createContentLifecycleFunctions({
     return { refs, records, source, storagePath };
   }
 
-  async function copyToTrash(appId, fileType, source, storagePath) {
+  async function copyToTrash(context, appId, fileType, source, storagePath) {
     const trashRef = db.collection("apps").doc(appId).collection("trash").doc();
     const fileName = String(source.fileName || source.originalFileName || source.title || "file");
     const trashStoragePath = makeTrashStoragePath(appId, trashRef.id, fileName);
@@ -281,30 +386,13 @@ function createContentLifecycleFunctions({
       String(source.unitId || ""),
       String(source.topicId || "")
     );
-    try {
-      await bucket.file(storagePath).copy(bucket.file(trashStoragePath));
-    } catch (error) {
-      console.error("Unable to copy Storage object to Trash.", error);
-      fail("internal", "The file could not be safely moved to Trash.");
-    }
-
-    let storageMetadata = {};
-    try {
-      [storageMetadata] = await bucket.file(storagePath).getMetadata();
-    } catch (error) {
-      try {
-        await bucket.file(trashStoragePath).delete();
-      } catch (cleanupError) {
-        console.error("Failed to clean up incomplete Trash copy.", cleanupError);
-      }
-      console.error("Unable to read Storage metadata before Trash move.", error);
-      fail("internal", "The file metadata could not be verified.");
-    }
+    const bucketName = fileType === "PDF" ? "documents" : "content";
+    const storageMetadata = await copyR2Object(context, bucketName, storagePath, trashStoragePath);
 
     const fileSizeBytes = Number(
       source.fileSizeBytes ||
-      storageMetadata.size ||
-      storageMetadata.metadata && storageMetadata.metadata.expectedSizeBytes ||
+      storageMetadata.sizeBytes ||
+      storageMetadata.customMetadata && storageMetadata.customMetadata.expectedSizeBytes ||
       0
     );
     const now = Date.now();
@@ -327,7 +415,7 @@ function createContentLifecycleFunctions({
         topicName: String(source.topicName || destinationNames.topicName),
         fileSizeBytes,
         originalStoragePath: storagePath,
-        originalMd5Hash: String(storageMetadata.md5Hash || ""),
+        originalR2Etag: String(storageMetadata.etag || ""),
         trashStoragePath,
         originalRecords: [],
         deletedAt: fieldValue.serverTimestamp(),
@@ -359,11 +447,11 @@ function createContentLifecycleFunctions({
     }
 
     const { refs, records, source, storagePath } = await readSource(appId, fileType, resourceId, tenantId);
-    const fileRef = bucket.file(storagePath);
-    const [exists] = await fileRef.exists();
-    if (!exists) fail("failed-precondition", "The referenced Storage file is missing.");
+    const bucketName = fileType === "PDF" ? "documents" : "content";
+    const sourceMetadata = await getR2ObjectMetadata(context, bucketName, storagePath);
+    if (!sourceMetadata) fail("failed-precondition", "The referenced Cloudflare R2 file is missing.");
 
-    const copy = await copyToTrash(appId, fileType, source, storagePath);
+    const copy = await copyToTrash(context, appId, fileType, source, storagePath);
     copy.record.tenantId = tenantId;
     copy.record.originalRecords = records;
 
@@ -374,7 +462,7 @@ function createContentLifecycleFunctions({
       await batch.commit();
     } catch (error) {
       try {
-        await bucket.file(copy.trashStoragePath).delete();
+        await deleteR2Object(context, bucketName, copy.trashStoragePath, { ignoreNotFound: true });
       } catch (cleanupError) {
         console.error("Failed to clean up a Trash copy after Firestore failure.", cleanupError);
       }
@@ -383,14 +471,14 @@ function createContentLifecycleFunctions({
     }
 
     try {
-      await fileRef.delete();
+      await deleteR2Object(context, bucketName, storagePath);
     } catch (error) {
       const rollback = db.batch();
       records.forEach((record) => rollback.set(db.doc(record.path), record.data));
       rollback.delete(copy.trashRef);
       try {
         await rollback.commit();
-        await bucket.file(copy.trashStoragePath).delete();
+        await deleteR2Object(context, bucketName, copy.trashStoragePath, { ignoreNotFound: true });
       } catch (rollbackError) {
         console.error("Trash move rollback failed; manual repair is required.", rollbackError);
       }
@@ -462,6 +550,7 @@ function createContentLifecycleFunctions({
     }
 
     const fileType = String(trash.fileType || "").toUpperCase();
+    const bucketName = fileType === "PDF" ? "documents" : "content";
     const originalStoragePath = validateObjectPath(trash.originalStoragePath, appId, fileType);
     const trashStoragePath = cleanStoragePath(trash.trashStoragePath);
     if (!trashStoragePath.startsWith(`trash/${appId}/${trashId}/`)) {
@@ -479,22 +568,21 @@ function createContentLifecycleFunctions({
     if (currentSnapshots.some((snapshot) => snapshot.exists)) {
       fail("already-exists", "A file already occupies the original location. Move it to Trash before restoring this version.");
     }
-    const destination = bucket.file(originalStoragePath);
-    const [destinationExists] = await destination.exists();
-    if (destinationExists) {
-      const [destinationMetadata] = await destination.getMetadata();
+    const destinationMetadata = await getR2ObjectMetadata(context, bucketName, originalStoragePath);
+    if (destinationMetadata) {
+      const expectedEtag = String(trash.originalR2Etag || "");
       if (
         !trash.cleanupPending ||
-        !trash.originalMd5Hash ||
-        destinationMetadata.md5Hash !== trash.originalMd5Hash
+        !expectedEtag ||
+        destinationMetadata.etag !== expectedEtag
       ) {
-        fail("already-exists", "The original Storage path is already occupied.");
+        fail("already-exists", "The original Cloudflare R2 path is already occupied.");
       }
     } else {
       try {
-        await bucket.file(trashStoragePath).copy(destination);
+        await copyR2Object(context, bucketName, trashStoragePath, originalStoragePath);
       } catch (error) {
-        console.error("Unable to restore the file from Trash Storage.", error);
+        console.error("Unable to restore the file from Cloudflare R2 Trash.", error);
         fail("internal", "The file could not be restored.");
       }
     }
@@ -504,14 +592,14 @@ function createContentLifecycleFunctions({
     batch.delete(trashRef);
     try {
       await batch.commit();
-      await bucket.file(trashStoragePath).delete();
+      await deleteR2Object(context, bucketName, trashStoragePath);
     } catch (error) {
       const rollback = db.batch();
       originalRecords.forEach((record, index) => rollback.delete(recordRefs[index]));
       rollback.set(trashRef, trash);
       try {
         await rollback.commit();
-        await destination.delete();
+        await deleteR2Object(context, bucketName, originalStoragePath, { ignoreNotFound: true });
       } catch (rollbackError) {
         console.error("Trash restore rollback failed; manual repair is required.", rollbackError);
       }
@@ -551,6 +639,7 @@ function createContentLifecycleFunctions({
     }
     try {
       let originalStoragePath = null;
+      const bucketName = String(trash.fileType || "").toUpperCase() === "PDF" ? "documents" : "content";
       if (trash.cleanupPending === true && trash.originalStoragePath) {
         originalStoragePath = validateObjectPath(trash.originalStoragePath, appId, String(trash.fileType || "").toUpperCase());
         const refs = resourceRefs(appId, String(trash.fileType || "").toUpperCase(), trash.id || "");
@@ -559,11 +648,11 @@ function createContentLifecycleFunctions({
           refs[1].parent.where("storagePath", "==", originalStoragePath).limit(1).get()
         ]);
         if (!rootReferences.empty || !appReferences.empty) {
-          fail("failed-precondition", "The original Storage object is still referenced and cannot be purged.");
+          fail("failed-precondition", "The original Cloudflare R2 object is still referenced and cannot be purged.");
         }
-        await bucket.file(originalStoragePath).delete({ ignoreNotFound: true });
+        await deleteR2Object(context, bucketName, originalStoragePath, { ignoreNotFound: true });
       }
-      await bucket.file(trashStoragePath).delete({ ignoreNotFound: true });
+      await deleteR2Object(context, bucketName, trashStoragePath, { ignoreNotFound: true });
       await trashRef.delete();
     } catch (error) {
       console.error("Unable to permanently remove Trash item.", error);
@@ -576,7 +665,7 @@ function createContentLifecycleFunctions({
     .https.onCall(async (data, context) => {
       const { appId, tenantId } = await requireScope(context, data);
       const storagePath = validateObjectPath(data.storagePath, appId, "JSON");
-      const validated = await inspectJsonPackage(appId, tenantId, storagePath);
+      const validated = await inspectJsonPackage(appId, tenantId, storagePath, context);
       return {
         success: true,
         questionCount: validated.questionCount,
@@ -670,7 +759,7 @@ function createContentLifecycleFunctions({
     }
 
     const storagePath = validateObjectPath(data.storagePath, appId, "JSON");
-    const validated = await inspectJsonPackage(appId, tenantId, storagePath);
+    const validated = await inspectJsonPackage(appId, tenantId, storagePath, context);
     const storageMetadata = validated.storageMetadata;
 
     const packageData = {
@@ -703,11 +792,11 @@ function createContentLifecycleFunctions({
     let previousTrash = null;
     if (previous && previous.storagePath && previous.storagePath !== storagePath) {
       const previousPath = validateObjectPath(previous.storagePath, appId, "JSON");
-      const [previousExists] = await bucket.file(previousPath).exists();
-      if (!previousExists) {
+      const previousMetadata = await getR2ObjectMetadata(context, "content", previousPath);
+      if (!previousMetadata) {
         fail("failed-precondition", "The current JSON package file is missing; replacement was not published.");
       }
-      const copy = await copyToTrash(appId, "JSON", previous, previousPath);
+      const copy = await copyToTrash(context, appId, "JSON", previous, previousPath);
       copy.record.tenantId = tenantId;
       copy.record.originalStoragePath = previousPath;
       copy.record.originalRecords = [
@@ -726,7 +815,7 @@ function createContentLifecycleFunctions({
     } catch (error) {
       if (previousTrash) {
         try {
-          await bucket.file(previousTrash.trashStoragePath).delete();
+          await deleteR2Object(context, "content", previousTrash.trashStoragePath, { ignoreNotFound: true });
         } catch (cleanupError) {
           console.error("Failed to clean up an unpublished JSON Trash copy.", cleanupError);
         }
@@ -738,7 +827,7 @@ function createContentLifecycleFunctions({
     let cleanupPending = false;
     if (previousTrash) {
       try {
-        await bucket.file(previousTrash.record.originalStoragePath).delete();
+        await deleteR2Object(context, "content", previousTrash.record.originalStoragePath);
       } catch (error) {
         cleanupPending = true;
         await previousTrash.trashRef.set({ cleanupPending: true }, { merge: true });
@@ -760,18 +849,16 @@ function createContentLifecycleFunctions({
       return { success: true, alreadyPublished: true };
     }
 
-    const fileRef = bucket.file(storagePath);
-    const [exists] = await fileRef.exists();
-    if (!exists) return { success: true, alreadyRemoved: true };
-    const [metadata] = await fileRef.getMetadata();
+    const metadata = await getR2ObjectMetadata(context, "content", storagePath);
+    if (!metadata) return { success: true, alreadyRemoved: true };
     if (
-      !metadata.metadata ||
-      metadata.metadata.appId !== appId ||
-      metadata.metadata.tenantId !== tenantId
+      !metadata.customMetadata ||
+      metadata.customMetadata.appId !== appId ||
+      metadata.customMetadata.tenantId !== tenantId
     ) {
       fail("permission-denied", "The staged JSON file does not match the authenticated app and tenant.");
     }
-    await fileRef.delete();
+    await deleteR2Object(context, "content", storagePath);
     return { success: true };
   });
 

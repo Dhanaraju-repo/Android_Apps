@@ -6623,7 +6623,7 @@ object SampleData {
 
                     4. Third-Party Service Providers
                     We share minimum necessary data with trusted infrastructure providers:
-                    - Google Firebase (Multi-Tenant Authentication, Cloud Firestore, Firebase Storage)
+                    - Google Firebase (Multi-Tenant Authentication, Cloud Firestore, legacy Firebase Storage compatibility)
                     - Google Play Billing (In-App Purchases)
                     - Razorpay / Cashfree Payment Gateways
                     We do not sell, rent, or trade your personal data to any marketing brokers or third parties.

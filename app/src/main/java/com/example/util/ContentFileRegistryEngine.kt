@@ -18,7 +18,6 @@ import com.example.model.SynchronizedDeletionResult
 import com.example.model.TranslatedDerivativeRecord
 import com.example.model.TranslationWorkflowStatus
 import com.example.model.WebUrlContentModel
-import com.google.firebase.storage.StorageException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -598,7 +597,7 @@ object ContentFileRegistryEngine {
             }
         } else {
             buildString {
-                append("Permanently deletes '${record.title}' (${record.assetType.label}) from Cloudflare R2 / Firebase Storage, Firestore, and local cache")
+                append("Permanently deletes '${record.title}' (${record.assetType.label}) from Cloudflare R2, Firestore, and local cache")
                 if (translationIds.isNotEmpty()) {
                     append(", along with ${translationIds.size} linked translation record(s)")
                 }
@@ -869,7 +868,7 @@ object ContentFileRegistryEngine {
                     path.split("/").none { it == "." || it == ".." || it.isBlank() }) {
                     "Refusing to delete JSON storage object outside the package namespace."
                 }
-                deleteJsonObjectFromBothProviders(path, normApp)
+                deleteJsonObjectFromR2(path, normApp)
             }
         }
 
@@ -960,55 +959,14 @@ object ContentFileRegistryEngine {
         )
     }
 
-    private suspend fun deleteJsonObjectFromBothProviders(path: String, appId: String) {
-        val failures = mutableListOf<Exception>()
-        try {
-            val deleted = CloudflareR2Client.deleteObject(
-                CloudflareR2Client.BUCKET_CONTENT,
-                path,
-                appId = appId
-            )
-            if (!deleted) {
-                throw IllegalStateException("Cloudflare R2 deletion was not confirmed.")
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            failures += e
-        }
-
-        try {
-            val storageRef = FirebaseSyncManager.storage.reference.child(path)
-            storageRef.metadata.await()
-            storageRef.delete().await()
-            try {
-                storageRef.metadata.await()
-                throw IllegalStateException(
-                    "Firebase Storage object '$path' still exists after deletion."
-                )
-            } catch (verifyError: StorageException) {
-                val isMissing = verifyError.httpResultCode == 404 ||
-                    verifyError.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND
-                if (!isMissing) throw verifyError
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            val storageError = generateSequence(e as Throwable?) { it.cause }
-                .filterIsInstance<StorageException>()
-                .firstOrNull()
-            val isMissing = storageError?.httpResultCode == 404 ||
-                storageError?.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND
-            if (!isMissing) failures += e
-        }
-
-        if (failures.isNotEmpty()) {
-            val error = IllegalStateException(
-                "Could not delete JSON object '$path' from every configured storage provider.",
-                failures.first()
-            )
-            failures.drop(1).forEach(error::addSuppressed)
-            throw error
+    private suspend fun deleteJsonObjectFromR2(path: String, appId: String) {
+        val deleted = CloudflareR2Client.deleteObject(
+            CloudflareR2Client.BUCKET_CONTENT,
+            path,
+            appId = appId
+        )
+        if (!deleted) {
+            throw IllegalStateException("Cloudflare R2 deletion was not confirmed for '$path'.")
         }
     }
 
