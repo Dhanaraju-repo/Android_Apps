@@ -616,7 +616,46 @@ fun HomeScreen(
                                         }
                                     },
                                     onNavigateToPractice = {
-                                        Toast.makeText(context, "Practice Arena feature coming soon!", Toast.LENGTH_SHORT).show()
+                                        val firstSubject = displaySubjects.firstOrNull()
+                                        if (firstSubject == null) {
+                                            Toast.makeText(context, "No practice content is available for this app.", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            val firstUnit = firstSubject.units.firstOrNull()
+                                            val firstTopic = firstUnit?.topics?.firstOrNull()
+                                            val directQuestions = if (firstUnit != null && firstTopic != null) {
+                                                SampleData.getQuestionsForTopicDirect(
+                                                    subjectId = firstSubject.id,
+                                                    unitId = firstUnit.id,
+                                                    topicId = firstTopic.id,
+                                                    appId = currentAppId
+                                                )
+                                            } else {
+                                                emptyList()
+                                            }.ifEmpty {
+                                                SampleData.getDirectUnitQuestions(
+                                                    subjectId = firstSubject.id,
+                                                    unitId = firstUnit?.id.orEmpty(),
+                                                    appId = currentAppId
+                                                )
+                                            }.ifEmpty {
+                                                SampleData.getDirectSubjectQuestions(
+                                                    subjectId = firstSubject.id,
+                                                    appId = currentAppId
+                                                )
+                                            }
+                                            if (directQuestions.isNotEmpty() && onPracticeDirectMcqs != null) {
+                                                onPracticeDirectMcqs(
+                                                    firstSubject,
+                                                    firstUnit?.id.orEmpty(),
+                                                    "${firstSubject.name.ifBlank { "Practice Arena" }} • Practice MCQs",
+                                                    directQuestions
+                                                )
+                                            } else if (firstUnit != null) {
+                                                onNavigateToSubject(firstSubject)
+                                            } else {
+                                                Toast.makeText(context, "No practice questions are available yet.", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
                                     },
                                     onNavigateToLiveBank = {
                                         Toast.makeText(context, "Live Bank is active and synchronized.", Toast.LENGTH_SHORT).show()

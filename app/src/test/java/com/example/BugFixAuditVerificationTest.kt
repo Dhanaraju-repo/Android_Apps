@@ -30,6 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = AppApplication::class)
@@ -39,6 +40,19 @@ class BugFixAuditVerificationTest {
     private lateinit var originalSubjects: List<Subject>
     private lateinit var originalQuestions: List<Question>
     private lateinit var originalActiveAppId: String
+
+    @Test
+    fun `home Practice Arena shortcut does not contain a coming-soon placeholder`() {
+        val projectRoot = generateSequence(File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
+            .firstOrNull { File(it, "app/src/main/java/com/example/ui/screens/HomeScreen.kt").exists() }
+            ?: error("Could not locate project root")
+        val homeScreen = File(
+            projectRoot,
+            "app/src/main/java/com/example/ui/screens/HomeScreen.kt"
+        ).readText()
+        assertFalse(homeScreen.contains("Practice Arena feature coming soon"))
+        assertTrue(homeScreen.contains("onPracticeDirectMcqs"))
+    }
 
     @Before
     fun setup() {
