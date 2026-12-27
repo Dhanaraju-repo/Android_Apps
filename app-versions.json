@@ -1,0 +1,2648 @@
+{
+  "schemaVersion": 1,
+  "notes": "Independent per-app versionCode & versionName registry for all 264 registered Android apps. Each app owns a dedicated non-overlapping 10,000-code block (appSlot * 10000 + sequence). The repository previously fell back to shared versionCode=1 because version.properties was missing; 1 is recorded as used/uploaded floor for every app so it can never be reused.",
+  "blockSize": 10000,
+  "maxAllowedVersionCode": 2100000000,
+  "apps": {
+    "andhra-pradesh-ap-dsc": {
+      "package": "com.independent.examapps.andhrapradesh.apdsc",
+      "appSlot": 1,
+      "versionCode": 10001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "andhra-pradesh-ap-forest-beat-officer": {
+      "package": "com.independent.examapps.andhrapradesh.apforestbeatofficer",
+      "appSlot": 2,
+      "versionCode": 20001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "andhra-pradesh-ap-forest-section-officer": {
+      "package": "com.independent.examapps.andhrapradesh.apforestsectionofficer",
+      "appSlot": 3,
+      "versionCode": 30001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "andhra-pradesh-ap-grama-ward-sachivalayam": {
+      "package": "com.independent.examapps.andhrapradesh.apgramawardsachivalayam",
+      "appSlot": 4,
+      "versionCode": 40001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "andhra-pradesh-ap-panchayat-secretary": {
+      "package": "com.independent.examapps.andhrapradesh.appanchayatsecretary",
+      "appSlot": 5,
+      "versionCode": 50001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "andhra-pradesh-ap-police-constable": {
+      "package": "com.independent.examapps.andhrapradesh.appoliceconstable",
+      "appSlot": 6,
+      "versionCode": 60001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "andhra-pradesh-ap-police-si": {
+      "package": "com.independent.examapps.andhrapradesh.appolicesi",
+      "appSlot": 7,
+      "versionCode": 70001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "andhra-pradesh-ap-tet": {
+      "package": "com.independent.examapps.andhrapradesh.aptet",
+      "appSlot": 8,
+      "versionCode": 80001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "andhra-pradesh-appsc-group-1": {
+      "package": "com.independent.examapps.andhrapradesh.appscgroup1",
+      "appSlot": 9,
+      "versionCode": 90001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "andhra-pradesh-appsc-group-2": {
+      "package": "com.independent.examapps.andhrapradesh.appscgroup2",
+      "appSlot": 10,
+      "versionCode": 100001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "andhra-pradesh-appsc-group-3": {
+      "package": "com.independent.examapps.andhrapradesh.appscgroup3",
+      "appSlot": 11,
+      "versionCode": 110001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "andhra-pradesh-appsc-group-4": {
+      "package": "com.independent.examapps.andhrapradesh.appscgroup4",
+      "appSlot": 12,
+      "versionCode": 120001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "arunachal-pradesh-appsc-civil-services": {
+      "package": "com.independent.examapps.arunachalpradesh.appsccivilservices",
+      "appSlot": 13,
+      "versionCode": 130001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "arunachal-pradesh-arunachal-pradesh-forest-guard": {
+      "package": "com.independent.examapps.arunachalpradesh.arunachalpradeshforestguard",
+      "appSlot": 14,
+      "versionCode": 140001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "arunachal-pradesh-arunachal-pradesh-police-constable": {
+      "package": "com.independent.examapps.arunachalpradesh.arunachalpradeshpoliceconstable",
+      "appSlot": 15,
+      "versionCode": 150001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "arunachal-pradesh-arunachal-pradesh-police-si": {
+      "package": "com.independent.examapps.arunachalpradesh.arunachalpradeshpolicesi",
+      "appSlot": 16,
+      "versionCode": 160001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "arunachal-pradesh-arunachal-pradesh-teacher-recruitment": {
+      "package": "com.independent.examapps.arunachalpradesh.arunachalpradeshteacherrecruitment",
+      "appSlot": 17,
+      "versionCode": 170001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "arunachal-pradesh-arunachal-pradesh-tet": {
+      "package": "com.independent.examapps.arunachalpradesh.arunachalpradeshtet",
+      "appSlot": 18,
+      "versionCode": 180001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "assam-apsc-cce": {
+      "package": "com.independent.examapps.assam.apsccce",
+      "appSlot": 19,
+      "versionCode": 190001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "assam-assam-direct-recruitment": {
+      "package": "com.independent.examapps.assam.assamdirectrecruitment",
+      "appSlot": 20,
+      "versionCode": 200001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "assam-assam-forest-guard": {
+      "package": "com.independent.examapps.assam.assamforestguard",
+      "appSlot": 21,
+      "versionCode": 210001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "assam-assam-forest-ranger": {
+      "package": "com.independent.examapps.assam.assamforestranger",
+      "appSlot": 22,
+      "versionCode": 220001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "assam-assam-police-constable": {
+      "package": "com.independent.examapps.assam.assampoliceconstable",
+      "appSlot": 23,
+      "versionCode": 230001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "assam-assam-police-si": {
+      "package": "com.independent.examapps.assam.assampolicesi",
+      "appSlot": 24,
+      "versionCode": 240001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "assam-assam-teacher-recruitment": {
+      "package": "com.independent.examapps.assam.assamteacherrecruitment",
+      "appSlot": 25,
+      "versionCode": 250001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "assam-assam-tet": {
+      "package": "com.independent.examapps.assam.assamtet",
+      "appSlot": 26,
+      "versionCode": 260001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "bihar-bihar-forest-guard": {
+      "package": "com.independent.examapps.bihar.biharforestguard",
+      "appSlot": 27,
+      "versionCode": 270001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "bihar-bihar-police-constable": {
+      "package": "com.independent.examapps.bihar.biharpoliceconstable",
+      "appSlot": 28,
+      "versionCode": 280001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "bihar-bihar-police-si": {
+      "package": "com.independent.examapps.bihar.biharpolicesi",
+      "appSlot": 29,
+      "versionCode": 290001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "bihar-bpsc-cce": {
+      "package": "com.independent.examapps.bihar.bpsccce",
+      "appSlot": 30,
+      "versionCode": 300001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "bihar-bpsc-tre": {
+      "package": "com.independent.examapps.bihar.bpsctre",
+      "appSlot": 31,
+      "versionCode": 310001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "bihar-bssc-cgl": {
+      "package": "com.independent.examapps.bihar.bssccgl",
+      "appSlot": 32,
+      "versionCode": 320001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "bihar-bssc-inter-level": {
+      "package": "com.independent.examapps.bihar.bsscinterlevel",
+      "appSlot": 33,
+      "versionCode": 330001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "bihar-stet": {
+      "package": "com.independent.examapps.bihar.stet",
+      "appSlot": 34,
+      "versionCode": 340001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-central-teaching-kvs-teacher-recruitment": {
+      "package": "com.independent.examapps.centralcentralteaching.kvsteacherrecruitment",
+      "appSlot": 35,
+      "versionCode": 350001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-central-teaching-nvs-teacher-recruitment": {
+      "package": "com.independent.examapps.centralcentralteaching.nvsteacherrecruitment",
+      "appSlot": 36,
+      "versionCode": 360001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-other-central-cbi-sub-inspector": {
+      "package": "com.independent.examapps.centralothercentral.cbisubinspector",
+      "appSlot": 37,
+      "versionCode": 370001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-other-central-delhi-police-constable": {
+      "package": "com.independent.examapps.centralothercentral.delhipoliceconstable",
+      "appSlot": 38,
+      "versionCode": 380001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-other-central-delhi-police-head-constable": {
+      "package": "com.independent.examapps.centralothercentral.delhipoliceheadconstable",
+      "appSlot": 39,
+      "versionCode": 390001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-other-central-delhi-police-si": {
+      "package": "com.independent.examapps.centralothercentral.delhipolicesi",
+      "appSlot": 40,
+      "versionCode": 400001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-other-central-epfo": {
+      "package": "com.independent.examapps.centralothercentral.epfo",
+      "appSlot": 41,
+      "versionCode": 410001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-other-central-esic": {
+      "package": "com.independent.examapps.centralothercentral.esic",
+      "appSlot": 42,
+      "versionCode": 420001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-other-central-india-post-postal-assistant": {
+      "package": "com.independent.examapps.centralothercentral.indiapostpostalassistant",
+      "appSlot": 43,
+      "versionCode": 430001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-rrb-rpf-constable": {
+      "package": "com.independent.examapps.centralrrb.rpfconstable",
+      "appSlot": 44,
+      "versionCode": 440001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-rrb-rpf-si": {
+      "package": "com.independent.examapps.centralrrb.rpfsi",
+      "appSlot": 45,
+      "versionCode": 450001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-rrb-rrb-alp": {
+      "package": "com.independent.examapps.centralrrb.rrbalp",
+      "appSlot": 46,
+      "versionCode": 460001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-rrb-rrb-group-d": {
+      "package": "com.independent.examapps.centralrrb.rrbgroupd",
+      "appSlot": 47,
+      "versionCode": 470001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-rrb-rrb-je": {
+      "package": "com.independent.examapps.centralrrb.rrbje",
+      "appSlot": 48,
+      "versionCode": 480001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-rrb-rrb-ntpc-graduate": {
+      "package": "com.independent.examapps.centralrrb.rrbntpcgraduate",
+      "appSlot": 49,
+      "versionCode": 490001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-rrb-rrb-ntpc-undergraduate": {
+      "package": "com.independent.examapps.centralrrb.rrbntpcundergraduate",
+      "appSlot": 50,
+      "versionCode": 500001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-rrb-rrb-technician": {
+      "package": "com.independent.examapps.centralrrb.rrbtechnician",
+      "appSlot": 51,
+      "versionCode": 510001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-ssc-ssc-cgl": {
+      "package": "com.independent.examapps.centralssc.ssccgl",
+      "appSlot": 52,
+      "versionCode": 520001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-ssc-ssc-chsl": {
+      "package": "com.independent.examapps.centralssc.sscchsl",
+      "appSlot": 53,
+      "versionCode": 530001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-ssc-ssc-cpo": {
+      "package": "com.independent.examapps.centralssc.ssccpo",
+      "appSlot": 54,
+      "versionCode": 540001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-ssc-ssc-gd-constable": {
+      "package": "com.independent.examapps.centralssc.sscgdconstable",
+      "appSlot": 55,
+      "versionCode": 550001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-ssc-ssc-je": {
+      "package": "com.independent.examapps.centralssc.sscje",
+      "appSlot": 56,
+      "versionCode": 560001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-ssc-ssc-mts": {
+      "package": "com.independent.examapps.centralssc.sscmts",
+      "appSlot": 57,
+      "versionCode": 570001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "central-upsc-upsc-civil-services": {
+      "package": "com.independent.examapps.centralupsc.upsccivilservices",
+      "appSlot": 58,
+      "versionCode": 580001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "chhattisgarh-cg-tet": {
+      "package": "com.independent.examapps.chhattisgarh.cgtet",
+      "appSlot": 59,
+      "versionCode": 590001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "chhattisgarh-cg-vyapam": {
+      "package": "com.independent.examapps.chhattisgarh.cgvyapam",
+      "appSlot": 60,
+      "versionCode": 600001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "chhattisgarh-cgpsc-state-service": {
+      "package": "com.independent.examapps.chhattisgarh.cgpscstateservice",
+      "appSlot": 61,
+      "versionCode": 610001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "chhattisgarh-chhattisgarh-forest-guard": {
+      "package": "com.independent.examapps.chhattisgarh.chhattisgarhforestguard",
+      "appSlot": 62,
+      "versionCode": 620001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "chhattisgarh-chhattisgarh-patwari": {
+      "package": "com.independent.examapps.chhattisgarh.chhattisgarhpatwari",
+      "appSlot": 63,
+      "versionCode": 630001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "chhattisgarh-chhattisgarh-police-constable": {
+      "package": "com.independent.examapps.chhattisgarh.chhattisgarhpoliceconstable",
+      "appSlot": 64,
+      "versionCode": 640001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "chhattisgarh-chhattisgarh-police-si": {
+      "package": "com.independent.examapps.chhattisgarh.chhattisgarhpolicesi",
+      "appSlot": 65,
+      "versionCode": 650001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "chhattisgarh-chhattisgarh-teacher-recruitment": {
+      "package": "com.independent.examapps.chhattisgarh.chhattisgarhteacherrecruitment",
+      "appSlot": 66,
+      "versionCode": 660001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "goa-goa-forest-guard": {
+      "package": "com.independent.examapps.goa.goaforestguard",
+      "appSlot": 67,
+      "versionCode": 670001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "goa-goa-police-constable": {
+      "package": "com.independent.examapps.goa.goapoliceconstable",
+      "appSlot": 68,
+      "versionCode": 680001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "goa-goa-police-si": {
+      "package": "com.independent.examapps.goa.goapolicesi",
+      "appSlot": 69,
+      "versionCode": 690001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "goa-goa-teacher-recruitment": {
+      "package": "com.independent.examapps.goa.goateacherrecruitment",
+      "appSlot": 70,
+      "versionCode": 700001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "goa-goa-tet": {
+      "package": "com.independent.examapps.goa.goatet",
+      "appSlot": 71,
+      "versionCode": 710001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "goa-gpsc": {
+      "package": "com.independent.examapps.goa.gpsc",
+      "appSlot": 72,
+      "versionCode": 720001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "gujarat-gpsc-class-1": {
+      "package": "com.independent.examapps.gujarat.gpscclass1",
+      "appSlot": 73,
+      "versionCode": 730001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "gujarat-gpsc-class-2": {
+      "package": "com.independent.examapps.gujarat.gpscclass2",
+      "appSlot": 74,
+      "versionCode": 740001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "gujarat-gpssb": {
+      "package": "com.independent.examapps.gujarat.gpssb",
+      "appSlot": 75,
+      "versionCode": 750001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "gujarat-gsssb": {
+      "package": "com.independent.examapps.gujarat.gsssb",
+      "appSlot": 76,
+      "versionCode": 760001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "gujarat-gujarat-forest-guard": {
+      "package": "com.independent.examapps.gujarat.gujaratforestguard",
+      "appSlot": 77,
+      "versionCode": 770001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "gujarat-gujarat-police-constable": {
+      "package": "com.independent.examapps.gujarat.gujaratpoliceconstable",
+      "appSlot": 78,
+      "versionCode": 780001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "gujarat-gujarat-psi": {
+      "package": "com.independent.examapps.gujarat.gujaratpsi",
+      "appSlot": 79,
+      "versionCode": 790001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "gujarat-gujarat-revenue-talati": {
+      "package": "com.independent.examapps.gujarat.gujaratrevenuetalati",
+      "appSlot": 80,
+      "versionCode": 800001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "gujarat-gujarat-tat": {
+      "package": "com.independent.examapps.gujarat.gujarattat",
+      "appSlot": 81,
+      "versionCode": 810001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "gujarat-gujarat-tet": {
+      "package": "com.independent.examapps.gujarat.gujarattet",
+      "appSlot": 82,
+      "versionCode": 820001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "haryana-haryana-forest-guard": {
+      "package": "com.independent.examapps.haryana.haryanaforestguard",
+      "appSlot": 83,
+      "versionCode": 830001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "haryana-haryana-patwari": {
+      "package": "com.independent.examapps.haryana.haryanapatwari",
+      "appSlot": 84,
+      "versionCode": 840001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "haryana-haryana-police-constable": {
+      "package": "com.independent.examapps.haryana.haryanapoliceconstable",
+      "appSlot": 85,
+      "versionCode": 850001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "haryana-haryana-police-si": {
+      "package": "com.independent.examapps.haryana.haryanapolicesi",
+      "appSlot": 86,
+      "versionCode": 860001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "haryana-haryana-teacher-recruitment": {
+      "package": "com.independent.examapps.haryana.haryanateacherrecruitment",
+      "appSlot": 87,
+      "versionCode": 870001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "haryana-hpsc-hcs": {
+      "package": "com.independent.examapps.haryana.hpschcs",
+      "appSlot": 88,
+      "versionCode": 880001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "haryana-hssc-cet": {
+      "package": "com.independent.examapps.haryana.hssccet",
+      "appSlot": 89,
+      "versionCode": 890001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "haryana-hssc-group-c": {
+      "package": "com.independent.examapps.haryana.hsscgroupc",
+      "appSlot": 90,
+      "versionCode": 900001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "haryana-hssc-group-d": {
+      "package": "com.independent.examapps.haryana.hsscgroupd",
+      "appSlot": 91,
+      "versionCode": 910001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "haryana-htet": {
+      "package": "com.independent.examapps.haryana.htet",
+      "appSlot": 92,
+      "versionCode": 920001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "himachal-pradesh-himachal-pradesh-forest-guard": {
+      "package": "com.independent.examapps.himachalpradesh.himachalpradeshforestguard",
+      "appSlot": 93,
+      "versionCode": 930001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "himachal-pradesh-himachal-pradesh-police-constable": {
+      "package": "com.independent.examapps.himachalpradesh.himachalpradeshpoliceconstable",
+      "appSlot": 94,
+      "versionCode": 940001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "himachal-pradesh-himachal-pradesh-police-si": {
+      "package": "com.independent.examapps.himachalpradesh.himachalpradeshpolicesi",
+      "appSlot": 95,
+      "versionCode": 950001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "himachal-pradesh-himachal-pradesh-teacher-recruitment": {
+      "package": "com.independent.examapps.himachalpradesh.himachalpradeshteacherrecruitment",
+      "appSlot": 96,
+      "versionCode": 960001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "himachal-pradesh-hp-tet": {
+      "package": "com.independent.examapps.himachalpradesh.hptet",
+      "appSlot": 97,
+      "versionCode": 970001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "himachal-pradesh-hppsc-hpas": {
+      "package": "com.independent.examapps.himachalpradesh.hppschpas",
+      "appSlot": 98,
+      "versionCode": 980001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "himachal-pradesh-hpssc": {
+      "package": "com.independent.examapps.himachalpradesh.hpssc",
+      "appSlot": 99,
+      "versionCode": 990001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "jharkhand-jharkhand-forest-guard": {
+      "package": "com.independent.examapps.jharkhand.jharkhandforestguard",
+      "appSlot": 100,
+      "versionCode": 1000001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "jharkhand-jharkhand-police-constable": {
+      "package": "com.independent.examapps.jharkhand.jharkhandpoliceconstable",
+      "appSlot": 101,
+      "versionCode": 1010001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "jharkhand-jharkhand-police-si": {
+      "package": "com.independent.examapps.jharkhand.jharkhandpolicesi",
+      "appSlot": 102,
+      "versionCode": 1020001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "jharkhand-jharkhand-teacher-recruitment": {
+      "package": "com.independent.examapps.jharkhand.jharkhandteacherrecruitment",
+      "appSlot": 103,
+      "versionCode": 1030001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "jharkhand-jpsc-civil-services": {
+      "package": "com.independent.examapps.jharkhand.jpsccivilservices",
+      "appSlot": 104,
+      "versionCode": 1040001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "jharkhand-jssc-cgl": {
+      "package": "com.independent.examapps.jharkhand.jssccgl",
+      "appSlot": 105,
+      "versionCode": 1050001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "jharkhand-jssc-inter-level": {
+      "package": "com.independent.examapps.jharkhand.jsscinterlevel",
+      "appSlot": 106,
+      "versionCode": 1060001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "jharkhand-jtet": {
+      "package": "com.independent.examapps.jharkhand.jtet",
+      "appSlot": 107,
+      "versionCode": 1070001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "karnataka-karnataka-fda": {
+      "package": "com.independent.examapps.karnataka.karnatakafda",
+      "appSlot": 108,
+      "versionCode": 1080001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "karnataka-karnataka-forest-guard": {
+      "package": "com.independent.examapps.karnataka.karnatakaforestguard",
+      "appSlot": 109,
+      "versionCode": 1090001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "karnataka-karnataka-forest-officer": {
+      "package": "com.independent.examapps.karnataka.karnatakaforestofficer",
+      "appSlot": 110,
+      "versionCode": 1100001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "karnataka-karnataka-pdo": {
+      "package": "com.independent.examapps.karnataka.karnatakapdo",
+      "appSlot": 111,
+      "versionCode": 1110001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "karnataka-karnataka-police-constable": {
+      "package": "com.independent.examapps.karnataka.karnatakapoliceconstable",
+      "appSlot": 112,
+      "versionCode": 1120001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "karnataka-karnataka-police-si": {
+      "package": "com.independent.examapps.karnataka.karnatakapolicesi",
+      "appSlot": 113,
+      "versionCode": 1130001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "karnataka-karnataka-sda": {
+      "package": "com.independent.examapps.karnataka.karnatakasda",
+      "appSlot": 114,
+      "versionCode": 1140001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "karnataka-karnataka-teacher-recruitment": {
+      "package": "com.independent.examapps.karnataka.karnatakateacherrecruitment",
+      "appSlot": 115,
+      "versionCode": 1150001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "karnataka-kartet": {
+      "package": "com.independent.examapps.karnataka.kartet",
+      "appSlot": 116,
+      "versionCode": 1160001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "karnataka-kpsc-group-a": {
+      "package": "com.independent.examapps.karnataka.kpscgroupa",
+      "appSlot": 117,
+      "versionCode": 1170001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "karnataka-kpsc-group-b": {
+      "package": "com.independent.examapps.karnataka.kpscgroupb",
+      "appSlot": 118,
+      "versionCode": 1180001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "karnataka-kpsc-group-c": {
+      "package": "com.independent.examapps.karnataka.kpscgroupc",
+      "appSlot": 119,
+      "versionCode": 1190001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "kerala-kerala-excise-officer": {
+      "package": "com.independent.examapps.kerala.keralaexciseofficer",
+      "appSlot": 120,
+      "versionCode": 1200001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "kerala-kerala-forest-guard": {
+      "package": "com.independent.examapps.kerala.keralaforestguard",
+      "appSlot": 121,
+      "versionCode": 1210001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "kerala-kerala-police-constable": {
+      "package": "com.independent.examapps.kerala.keralapoliceconstable",
+      "appSlot": 122,
+      "versionCode": 1220001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "kerala-kerala-police-si": {
+      "package": "com.independent.examapps.kerala.keralapolicesi",
+      "appSlot": 123,
+      "versionCode": 1230001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "kerala-kerala-psc-10th-level": {
+      "package": "com.independent.examapps.kerala.keralapsc10thlevel",
+      "appSlot": 124,
+      "versionCode": 1240001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "kerala-kerala-psc-degree": {
+      "package": "com.independent.examapps.kerala.keralapscdegree",
+      "appSlot": 125,
+      "versionCode": 1250001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "kerala-kerala-psc-ldc": {
+      "package": "com.independent.examapps.kerala.keralapscldc",
+      "appSlot": 126,
+      "versionCode": 1260001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "kerala-kerala-psc-lgs": {
+      "package": "com.independent.examapps.kerala.keralapsclgs",
+      "appSlot": 127,
+      "versionCode": 1270001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "kerala-kerala-psc-plus-two": {
+      "package": "com.independent.examapps.kerala.keralapscplustwo",
+      "appSlot": 128,
+      "versionCode": 1280001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "kerala-ktet": {
+      "package": "com.independent.examapps.kerala.ktet",
+      "appSlot": 129,
+      "versionCode": 1290001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "madhya-pradesh-mp-forest-guard": {
+      "package": "com.independent.examapps.madhyapradesh.mpforestguard",
+      "appSlot": 130,
+      "versionCode": 1300001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "madhya-pradesh-mp-patwari": {
+      "package": "com.independent.examapps.madhyapradesh.mppatwari",
+      "appSlot": 131,
+      "versionCode": 1310001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "madhya-pradesh-mp-police-constable": {
+      "package": "com.independent.examapps.madhyapradesh.mppoliceconstable",
+      "appSlot": 132,
+      "versionCode": 1320001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "madhya-pradesh-mp-police-si": {
+      "package": "com.independent.examapps.madhyapradesh.mppolicesi",
+      "appSlot": 133,
+      "versionCode": 1330001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "madhya-pradesh-mp-teacher-recruitment": {
+      "package": "com.independent.examapps.madhyapradesh.mpteacherrecruitment",
+      "appSlot": 134,
+      "versionCode": 1340001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "madhya-pradesh-mp-tet": {
+      "package": "com.independent.examapps.madhyapradesh.mptet",
+      "appSlot": 135,
+      "versionCode": 1350001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "madhya-pradesh-mpesb-group-1": {
+      "package": "com.independent.examapps.madhyapradesh.mpesbgroup1",
+      "appSlot": 136,
+      "versionCode": 1360001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "madhya-pradesh-mpesb-group-2": {
+      "package": "com.independent.examapps.madhyapradesh.mpesbgroup2",
+      "appSlot": 137,
+      "versionCode": 1370001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "madhya-pradesh-mpesb-group-4": {
+      "package": "com.independent.examapps.madhyapradesh.mpesbgroup4",
+      "appSlot": 138,
+      "versionCode": 1380001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "madhya-pradesh-mppsc-forest-service": {
+      "package": "com.independent.examapps.madhyapradesh.mppscforestservice",
+      "appSlot": 139,
+      "versionCode": 1390001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "madhya-pradesh-mppsc-state-service": {
+      "package": "com.independent.examapps.madhyapradesh.mppscstateservice",
+      "appSlot": 140,
+      "versionCode": 1400001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "maharashtra-maha-tet": {
+      "package": "com.independent.examapps.maharashtra.mahatet",
+      "appSlot": 141,
+      "versionCode": 1410001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "maharashtra-maharashtra-forest-guard": {
+      "package": "com.independent.examapps.maharashtra.maharashtraforestguard",
+      "appSlot": 142,
+      "versionCode": 1420001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "maharashtra-maharashtra-police-constable": {
+      "package": "com.independent.examapps.maharashtra.maharashtrapoliceconstable",
+      "appSlot": 143,
+      "versionCode": 1430001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "maharashtra-maharashtra-police-si": {
+      "package": "com.independent.examapps.maharashtra.maharashtrapolicesi",
+      "appSlot": 144,
+      "versionCode": 1440001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "maharashtra-maharashtra-talathi": {
+      "package": "com.independent.examapps.maharashtra.maharashtratalathi",
+      "appSlot": 145,
+      "versionCode": 1450001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "maharashtra-maharashtra-teacher-recruitment": {
+      "package": "com.independent.examapps.maharashtra.maharashtrateacherrecruitment",
+      "appSlot": 146,
+      "versionCode": 1460001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "maharashtra-mpsc-group-b": {
+      "package": "com.independent.examapps.maharashtra.mpscgroupb",
+      "appSlot": 147,
+      "versionCode": 1470001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "maharashtra-mpsc-group-c": {
+      "package": "com.independent.examapps.maharashtra.mpscgroupc",
+      "appSlot": 148,
+      "versionCode": 1480001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "maharashtra-mpsc-rajyaseva": {
+      "package": "com.independent.examapps.maharashtra.mpscrajyaseva",
+      "appSlot": 149,
+      "versionCode": 1490001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "maharashtra-tait": {
+      "package": "com.independent.examapps.maharashtra.tait",
+      "appSlot": 150,
+      "versionCode": 1500001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "manipur-manipur-forest-guard": {
+      "package": "com.independent.examapps.manipur.manipurforestguard",
+      "appSlot": 151,
+      "versionCode": 1510001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "manipur-manipur-police-constable": {
+      "package": "com.independent.examapps.manipur.manipurpoliceconstable",
+      "appSlot": 152,
+      "versionCode": 1520001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "manipur-manipur-police-si": {
+      "package": "com.independent.examapps.manipur.manipurpolicesi",
+      "appSlot": 153,
+      "versionCode": 1530001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "manipur-manipur-psc": {
+      "package": "com.independent.examapps.manipur.manipurpsc",
+      "appSlot": 154,
+      "versionCode": 1540001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "manipur-manipur-teacher-recruitment": {
+      "package": "com.independent.examapps.manipur.manipurteacherrecruitment",
+      "appSlot": 155,
+      "versionCode": 1550001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "manipur-manipur-tet": {
+      "package": "com.independent.examapps.manipur.manipurtet",
+      "appSlot": 156,
+      "versionCode": 1560001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "meghalaya-meghalaya-forest-guard": {
+      "package": "com.independent.examapps.meghalaya.meghalayaforestguard",
+      "appSlot": 157,
+      "versionCode": 1570001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "meghalaya-meghalaya-police-constable": {
+      "package": "com.independent.examapps.meghalaya.meghalayapoliceconstable",
+      "appSlot": 158,
+      "versionCode": 1580001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "meghalaya-meghalaya-police-si": {
+      "package": "com.independent.examapps.meghalaya.meghalayapolicesi",
+      "appSlot": 159,
+      "versionCode": 1590001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "meghalaya-meghalaya-psc": {
+      "package": "com.independent.examapps.meghalaya.meghalayapsc",
+      "appSlot": 160,
+      "versionCode": 1600001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "meghalaya-meghalaya-teacher-recruitment": {
+      "package": "com.independent.examapps.meghalaya.meghalayateacherrecruitment",
+      "appSlot": 161,
+      "versionCode": 1610001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "meghalaya-meghalaya-tet": {
+      "package": "com.independent.examapps.meghalaya.meghalayatet",
+      "appSlot": 162,
+      "versionCode": 1620001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "mizoram-mizoram-forest-guard": {
+      "package": "com.independent.examapps.mizoram.mizoramforestguard",
+      "appSlot": 163,
+      "versionCode": 1630001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "mizoram-mizoram-police-constable": {
+      "package": "com.independent.examapps.mizoram.mizorampoliceconstable",
+      "appSlot": 164,
+      "versionCode": 1640001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "mizoram-mizoram-police-si": {
+      "package": "com.independent.examapps.mizoram.mizorampolicesi",
+      "appSlot": 165,
+      "versionCode": 1650001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "mizoram-mizoram-psc": {
+      "package": "com.independent.examapps.mizoram.mizorampsc",
+      "appSlot": 166,
+      "versionCode": 1660001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "mizoram-mizoram-teacher-recruitment": {
+      "package": "com.independent.examapps.mizoram.mizoramteacherrecruitment",
+      "appSlot": 167,
+      "versionCode": 1670001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "mizoram-mizoram-tet": {
+      "package": "com.independent.examapps.mizoram.mizoramtet",
+      "appSlot": 168,
+      "versionCode": 1680001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "nagaland-n-tet": {
+      "package": "com.independent.examapps.nagaland.ntet",
+      "appSlot": 169,
+      "versionCode": 1690001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "nagaland-nagaland-forest-guard": {
+      "package": "com.independent.examapps.nagaland.nagalandforestguard",
+      "appSlot": 170,
+      "versionCode": 1700001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "nagaland-nagaland-police-constable": {
+      "package": "com.independent.examapps.nagaland.nagalandpoliceconstable",
+      "appSlot": 171,
+      "versionCode": 1710001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "nagaland-nagaland-police-si": {
+      "package": "com.independent.examapps.nagaland.nagalandpolicesi",
+      "appSlot": 172,
+      "versionCode": 1720001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "nagaland-nagaland-teacher-recruitment": {
+      "package": "com.independent.examapps.nagaland.nagalandteacherrecruitment",
+      "appSlot": 173,
+      "versionCode": 1730001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "nagaland-npsc": {
+      "package": "com.independent.examapps.nagaland.npsc",
+      "appSlot": 174,
+      "versionCode": 1740001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "odisha-odisha-forest-guard": {
+      "package": "com.independent.examapps.odisha.odishaforestguard",
+      "appSlot": 175,
+      "versionCode": 1750001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "odisha-odisha-forest-ranger": {
+      "package": "com.independent.examapps.odisha.odishaforestranger",
+      "appSlot": 176,
+      "versionCode": 1760001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "odisha-odisha-police-constable": {
+      "package": "com.independent.examapps.odisha.odishapoliceconstable",
+      "appSlot": 177,
+      "versionCode": 1770001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "odisha-odisha-police-si": {
+      "package": "com.independent.examapps.odisha.odishapolicesi",
+      "appSlot": 178,
+      "versionCode": 1780001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "odisha-odisha-teacher-recruitment": {
+      "package": "com.independent.examapps.odisha.odishateacherrecruitment",
+      "appSlot": 179,
+      "versionCode": 1790001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "odisha-opsc-ocs": {
+      "package": "com.independent.examapps.odisha.opscoas",
+      "appSlot": 180,
+      "versionCode": 1800001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "odisha-os-osssc-cre-ri-ari-amin": {
+      "package": "com.independent.examapps.odisha.ossscri",
+      "appSlot": 181,
+      "versionCode": 1810001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "odisha-ossc-cgl": {
+      "package": "com.independent.examapps.odisha.ossccgl",
+      "appSlot": 182,
+      "versionCode": 1820001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "odisha-ossc-chsl": {
+      "package": "com.independent.examapps.odisha.osscchsl",
+      "appSlot": 183,
+      "versionCode": 1830001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "odisha-osstet": {
+      "package": "com.independent.examapps.odisha.osstet",
+      "appSlot": 184,
+      "versionCode": 1840001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "odisha-otet": {
+      "package": "com.independent.examapps.odisha.otet",
+      "appSlot": 185,
+      "versionCode": 1850001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "punjab-ppsc-pcs": {
+      "package": "com.independent.examapps.punjab.ppscpcs",
+      "appSlot": 186,
+      "versionCode": 1860001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "punjab-psssb": {
+      "package": "com.independent.examapps.punjab.psssb",
+      "appSlot": 187,
+      "versionCode": 1870001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "punjab-pstet": {
+      "package": "com.independent.examapps.punjab.pstet",
+      "appSlot": 188,
+      "versionCode": 1880001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "punjab-punjab-forest-guard": {
+      "package": "com.independent.examapps.punjab.punjabforestguard",
+      "appSlot": 189,
+      "versionCode": 1890001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "punjab-punjab-patwari": {
+      "package": "com.independent.examapps.punjab.punjabpatwari",
+      "appSlot": 190,
+      "versionCode": 1900001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "punjab-punjab-police-constable": {
+      "package": "com.independent.examapps.punjab.punjabpoliceconstable",
+      "appSlot": 191,
+      "versionCode": 1910001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "punjab-punjab-police-si": {
+      "package": "com.independent.examapps.punjab.punjabpolicesi",
+      "appSlot": 192,
+      "versionCode": 1920001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "punjab-punjab-teacher-recruitment": {
+      "package": "com.independent.examapps.punjab.punjabteacherrecruitment",
+      "appSlot": 193,
+      "versionCode": 1930001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "rajasthan-rajasthan-forest-guard": {
+      "package": "com.independent.examapps.rajasthan.rajasthanforestguard",
+      "appSlot": 194,
+      "versionCode": 1940001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "rajasthan-rajasthan-patwari": {
+      "package": "com.independent.examapps.rajasthan.rajasthanpatwari",
+      "appSlot": 195,
+      "versionCode": 1950001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "rajasthan-rajasthan-police-constable": {
+      "package": "com.independent.examapps.rajasthan.rajasthanpoliceconstable",
+      "appSlot": 196,
+      "versionCode": 1960001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "rajasthan-rajasthan-police-si": {
+      "package": "com.independent.examapps.rajasthan.rajasthanpolicesi",
+      "appSlot": 197,
+      "versionCode": 1970001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "rajasthan-rajasthan-teacher-recruitment": {
+      "package": "com.independent.examapps.rajasthan.rajasthanteacherrecruitment",
+      "appSlot": 198,
+      "versionCode": 1980001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "rajasthan-reet": {
+      "package": "com.independent.examapps.rajasthan.reet",
+      "appSlot": 199,
+      "versionCode": 1990001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "rajasthan-rpsc-assistant-professor": {
+      "package": "com.independent.examapps.rajasthan.rpscassistantprofessor",
+      "appSlot": 200,
+      "versionCode": 2000001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "rajasthan-rpsc-ras": {
+      "package": "com.independent.examapps.rajasthan.rpscras",
+      "appSlot": 201,
+      "versionCode": 2010001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "rajasthan-rpsc-school-lecturer": {
+      "package": "com.independent.examapps.rajasthan.rpscschoollecturer",
+      "appSlot": 202,
+      "versionCode": 2020001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "rajasthan-rpsc-senior-teacher": {
+      "package": "com.independent.examapps.rajasthan.rpscseniorteacher",
+      "appSlot": 203,
+      "versionCode": 2030001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "rajasthan-rssb-cet": {
+      "package": "com.independent.examapps.rajasthan.rssbcet",
+      "appSlot": 204,
+      "versionCode": 2040001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "sikkim-sikkim-forest-guard": {
+      "package": "com.independent.examapps.sikkim.sikkimforestguard",
+      "appSlot": 205,
+      "versionCode": 2050001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "sikkim-sikkim-police-constable": {
+      "package": "com.independent.examapps.sikkim.sikkimpoliceconstable",
+      "appSlot": 206,
+      "versionCode": 2060001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "sikkim-sikkim-police-si": {
+      "package": "com.independent.examapps.sikkim.sikkimpolicesi",
+      "appSlot": 207,
+      "versionCode": 2070001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "sikkim-sikkim-teacher-recruitment": {
+      "package": "com.independent.examapps.sikkim.sikkimteacherrecruitment",
+      "appSlot": 208,
+      "versionCode": 2080001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "sikkim-sikkim-tet": {
+      "package": "com.independent.examapps.sikkim.sikkimtet",
+      "appSlot": 209,
+      "versionCode": 2090001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "sikkim-spsc": {
+      "package": "com.independent.examapps.sikkim.spsc",
+      "appSlot": 210,
+      "versionCode": 2100001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tamil-nadu-tamil-nadu-forest-guard": {
+      "package": "com.independent.examapps.tamilnadu.tamilnaduforestguard",
+      "appSlot": 211,
+      "versionCode": 2110001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tamil-nadu-tamil-nadu-forest-watcher": {
+      "package": "com.independent.examapps.tamilnadu.tamilnaduforestwatcher",
+      "appSlot": 212,
+      "versionCode": 2120001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tamil-nadu-tn-trb": {
+      "package": "com.independent.examapps.tamilnadu.tntrb",
+      "appSlot": 213,
+      "versionCode": 2130001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tamil-nadu-tnpsc-group-1": {
+      "package": "com.independent.examapps.tamilnadu.tnpscgroup1",
+      "appSlot": 214,
+      "versionCode": 2140001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tamil-nadu-tnpsc-group-2": {
+      "package": "com.independent.examapps.tamilnadu.tnpscgroup2",
+      "appSlot": 215,
+      "versionCode": 2150001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tamil-nadu-tnpsc-group-4": {
+      "package": "com.independent.examapps.tamilnadu.tnpscgroup4",
+      "appSlot": 216,
+      "versionCode": 2160001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tamil-nadu-tntet": {
+      "package": "com.independent.examapps.tamilnadu.tntet",
+      "appSlot": 217,
+      "versionCode": 2170001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tamil-nadu-tnusrb-police-constable": {
+      "package": "com.independent.examapps.tamilnadu.tnusrbpoliceconstable",
+      "appSlot": 218,
+      "versionCode": 2180001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tamil-nadu-tnusrb-police-si": {
+      "package": "com.independent.examapps.tamilnadu.tnusrbpolicesi",
+      "appSlot": 219,
+      "versionCode": 2190001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "telangana-telangana-forest-beat-officer": {
+      "package": "com.independent.examapps.telangana.telanganaforestbeatofficer",
+      "appSlot": 220,
+      "versionCode": 2200001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "telangana-telangana-forest-section-officer": {
+      "package": "com.independent.examapps.telangana.telanganaforestsectionofficer",
+      "appSlot": 221,
+      "versionCode": 2210001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "telangana-telangana-police-constable": {
+      "package": "com.independent.examapps.telangana.telanganapoliceconstable",
+      "appSlot": 222,
+      "versionCode": 2220001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "telangana-telangana-police-si": {
+      "package": "com.independent.examapps.telangana.telanganapolicesi",
+      "appSlot": 223,
+      "versionCode": 2230001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "telangana-tg-dsc": {
+      "package": "com.independent.examapps.telangana.tgdsc",
+      "appSlot": 224,
+      "versionCode": 2240001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "telangana-tg-tet": {
+      "package": "com.independent.examapps.telangana.tgtet",
+      "appSlot": 225,
+      "versionCode": 2250001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "telangana-tgpsc-group-1": {
+      "package": "com.independent.examapps.telangana.tgpscgroup1",
+      "appSlot": 226,
+      "versionCode": 2260001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "telangana-tgpsc-group-2": {
+      "package": "com.independent.examapps.telangana.tgpscgroup2",
+      "appSlot": 227,
+      "versionCode": 2270001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "telangana-tgpsc-group-3": {
+      "package": "com.independent.examapps.telangana.tgpscgroup3",
+      "appSlot": 228,
+      "versionCode": 2280001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "telangana-tgpsc-group-4": {
+      "package": "com.independent.examapps.telangana.tgpscgroup4",
+      "appSlot": 229,
+      "versionCode": 2290001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tripura-tpsc": {
+      "package": "com.independent.examapps.tripura.tpsc",
+      "appSlot": 230,
+      "versionCode": 2300001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tripura-tripura-forest-guard": {
+      "package": "com.independent.examapps.tripura.tripuraforestguard",
+      "appSlot": 231,
+      "versionCode": 2310001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tripura-tripura-police-constable": {
+      "package": "com.independent.examapps.tripura.tripurapoliceconstable",
+      "appSlot": 232,
+      "versionCode": 2320001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tripura-tripura-police-si": {
+      "package": "com.independent.examapps.tripura.tripurapolicesi",
+      "appSlot": 233,
+      "versionCode": 2330001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tripura-tripura-teacher-recruitment": {
+      "package": "com.independent.examapps.tripura.tripurateacherrecruitment",
+      "appSlot": 234,
+      "versionCode": 2340001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "tripura-tripura-tet": {
+      "package": "com.independent.examapps.tripura.tripuratet",
+      "appSlot": 235,
+      "versionCode": 2350001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttar-pradesh-up-forest-guard": {
+      "package": "com.independent.examapps.uttarpradesh.upforestguard",
+      "appSlot": 236,
+      "versionCode": 2360001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttar-pradesh-up-police-constable": {
+      "package": "com.independent.examapps.uttarpradesh.uppoliceconstable",
+      "appSlot": 237,
+      "versionCode": 2370001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttar-pradesh-up-police-si": {
+      "package": "com.independent.examapps.uttarpradesh.uppolicesi",
+      "appSlot": 238,
+      "versionCode": 2380001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttar-pradesh-up-teacher-recruitment": {
+      "package": "com.independent.examapps.uttarpradesh.upteacherrecruitment",
+      "appSlot": 239,
+      "versionCode": 2390001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttar-pradesh-uppsc-pcs": {
+      "package": "com.independent.examapps.uttarpradesh.uppscpcs",
+      "appSlot": 240,
+      "versionCode": 2400001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttar-pradesh-uppsc-ro-aro": {
+      "package": "com.independent.examapps.uttarpradesh.uppscroaro",
+      "appSlot": 241,
+      "versionCode": 2410001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttar-pradesh-upsssc-junior-assistant": {
+      "package": "com.independent.examapps.uttarpradesh.upssscjuniorassistant",
+      "appSlot": 242,
+      "versionCode": 2420001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttar-pradesh-upsssc-lekhpal": {
+      "package": "com.independent.examapps.uttarpradesh.upsssclekhpal",
+      "appSlot": 243,
+      "versionCode": 2430001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttar-pradesh-upsssc-pet": {
+      "package": "com.independent.examapps.uttarpradesh.upssscpet",
+      "appSlot": 244,
+      "versionCode": 2440001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttar-pradesh-uptet": {
+      "package": "com.independent.examapps.uttarpradesh.uptet",
+      "appSlot": 245,
+      "versionCode": 2450001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttarakhand-ukpsc-pcs": {
+      "package": "com.independent.examapps.uttarakhand.ukpscpcs",
+      "appSlot": 246,
+      "versionCode": 2460001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttarakhand-uksssc": {
+      "package": "com.independent.examapps.uttarakhand.uksssc",
+      "appSlot": 247,
+      "versionCode": 2470001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttarakhand-utet": {
+      "package": "com.independent.examapps.uttarakhand.utet",
+      "appSlot": 248,
+      "versionCode": 2480001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttarakhand-uttarakhand-forest-guard": {
+      "package": "com.independent.examapps.uttarakhand.uttarakhandforestguard",
+      "appSlot": 249,
+      "versionCode": 2490001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttarakhand-uttarakhand-lekhpal": {
+      "package": "com.independent.examapps.uttarakhand.uttarakhandlekhpal",
+      "appSlot": 250,
+      "versionCode": 2500001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttarakhand-uttarakhand-patwari": {
+      "package": "com.independent.examapps.uttarakhand.uttarakhandpatwari",
+      "appSlot": 251,
+      "versionCode": 2510001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttarakhand-uttarakhand-police-constable": {
+      "package": "com.independent.examapps.uttarakhand.uttarakhandpoliceconstable",
+      "appSlot": 252,
+      "versionCode": 2520001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttarakhand-uttarakhand-police-si": {
+      "package": "com.independent.examapps.uttarakhand.uttarakhandpolicesi",
+      "appSlot": 253,
+      "versionCode": 2530001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "uttarakhand-uttarakhand-teacher-recruitment": {
+      "package": "com.independent.examapps.uttarakhand.uttarakhandteacherrecruitment",
+      "appSlot": 254,
+      "versionCode": 2540001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "west-bengal-wb-primary-teacher": {
+      "package": "com.independent.examapps.westbengal.wbprimaryteacher",
+      "appSlot": 255,
+      "versionCode": 2550001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "west-bengal-wb-slst": {
+      "package": "com.independent.examapps.westbengal.wbslst",
+      "appSlot": 256,
+      "versionCode": 2560001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "west-bengal-wb-tet": {
+      "package": "com.independent.examapps.westbengal.wbtet",
+      "appSlot": 257,
+      "versionCode": 2570001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "west-bengal-wbpsc-clerkship": {
+      "package": "com.independent.examapps.westbengal.wbpscclerkship",
+      "appSlot": 258,
+      "versionCode": 2580001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "west-bengal-wbpsc-miscellaneous": {
+      "package": "com.independent.examapps.westbengal.wbpscmiscellaneous",
+      "appSlot": 259,
+      "versionCode": 2590001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "west-bengal-wbpsc-wbcs": {
+      "package": "com.independent.examapps.westbengal.wbpscwbcs",
+      "appSlot": 260,
+      "versionCode": 2600001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "west-bengal-west-bengal-excise-constable": {
+      "package": "com.independent.examapps.westbengal.westbengalexciseconstable",
+      "appSlot": 261,
+      "versionCode": 2610001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "west-bengal-west-bengal-forest-guard": {
+      "package": "com.independent.examapps.westbengal.westbengalforestguard",
+      "appSlot": 262,
+      "versionCode": 2620001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "west-bengal-west-bengal-police-constable": {
+      "package": "com.independent.examapps.westbengal.westbengalpoliceconstable",
+      "appSlot": 263,
+      "versionCode": 2630001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    },
+    "west-bengal-west-bengal-police-si": {
+      "package": "com.independent.examapps.westbengal.westbengalpolicesi",
+      "appSlot": 264,
+      "versionCode": 2640001,
+      "versionName": "1.0.0",
+      "lastUploadedVersionCode": 1,
+      "usedVersionCodes": [
+        1
+      ]
+    }
+  }
+}

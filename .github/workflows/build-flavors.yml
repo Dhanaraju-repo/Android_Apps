@@ -209,6 +209,12 @@ jobs:
               continue
             fi
 
+            if ! ./gradlew :app:verifyAppVersionConfiguration "${GRADLE_ARGS[@]}" --no-daemon --max-workers=2; then
+              echo "| \`$APP_ID\` | FAILED | App version verification failed |" >> "$SUMMARY_FILE"
+              FAILED_COUNT=$((FAILED_COUNT + 1))
+              continue
+            fi
+
             if [ "$BUILD_MODE" = "RELEASE" ]; then
               MODE_TASK_SUFFIX="Release"
             else

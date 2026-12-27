@@ -865,6 +865,7 @@ tasks.register("verifyAdMobConfiguration") {
 }
 
 
+val versionRegistryFile = rootProject.file("app-versions.json")
 val versionPropsFile = rootProject.file("version.properties")
 val versionProps = Properties().apply {
     if (versionPropsFile.isFile) {
@@ -874,15 +875,244 @@ val versionProps = Properties().apply {
 val propMajor = versionProps.getProperty("VERSION_MAJOR")?.trim()?.toIntOrNull() ?: 1
 val propMinor = versionProps.getProperty("VERSION_MINOR")?.trim()?.toIntOrNull() ?: 0
 val propPatch = versionProps.getProperty("VERSION_PATCH")?.trim()?.toIntOrNull() ?: 0
-val propBuild = versionProps.getProperty("VERSION_BUILD")?.trim()?.toIntOrNull() ?: 1
 val propQualifier = versionProps.getProperty("VERSION_QUALIFIER")?.trim().orEmpty()
-val defaultVersionName = buildString {
+val fallbackVersionName = buildString {
     append("$propMajor.$propMinor")
     if (propPatch > 0) append(".$propPatch")
     if (propQualifier.isNotEmpty()) append("-$propQualifier")
 }
-val resolvedVersionCode = providers.gradleProperty("versionCode").orNull?.trim()?.toIntOrNull() ?: propBuild
-val resolvedVersionName = providers.gradleProperty("versionName").orNull?.trim()?.takeIf { it.isNotEmpty() } ?: defaultVersionName
+
+data class ResolvedAppVersion(
+    val appId: String,
+    val packageName: String,
+    val versionCode: Int,
+    val versionName: String,
+    val appSlot: Int,
+    val lastUploadedVersionCode: Int,
+    val usedVersionCodes: Set<Int>,
+    val registeredInRegistry: Boolean,
+    val issues: List<String>
+)
+
+@Suppress("UNCHECKED_CAST")
+fun loadVersionRegistryMap(): Pair<Int, Map<String, Map<String, Any?>>> {
+    if (!versionRegistryFile.isFile) return 10_000 to emptyMap()
+    val parsed = groovy.json.JsonSlurper().parse(versionRegistryFile) as? Map<String, Any?>
+        ?: throw GradleException("FATAL: Invalid JSON object in ${versionRegistryFile.absolutePath}")
+    val blockSize = (parsed["blockSize"] as? Number)?.toInt() ?: 10_000
+    val apps = (parsed["apps"] as? Map<String, Map<String, Any?>>).orEmpty()
+    return blockSize to apps
+}
+
+fun resolveSelectedTenantVersion(tenant: TenantBuildIdentity): ResolvedAppVersion {
+    val issues = mutableListOf<String>()
+    val maxPlayVersionCode = 2_100_000_000
+    val rawVersionCodeProp = providers.gradleProperty("versionCode").orNull?.trim()
+    val rawVersionNameProp = providers.gradleProperty("versionName").orNull?.trim()?.takeIf { it.isNotEmpty() }
+
+    val (_, appsMap) = try {
+        loadVersionRegistryMap()
+    } catch (e: Exception) {
+        issues += (e.message ?: "Failed to parse app-versions.json")
+        return ResolvedAppVersion(
+            appId = tenant.id,
+            packageName = tenant.packageName,
+            versionCode = rawVersionCodeProp?.toIntOrNull() ?: 1,
+            versionName = rawVersionNameProp ?: fallbackVersionName,
+            appSlot = -1,
+            lastUploadedVersionCode = 0,
+            usedVersionCodes = emptySet(),
+            registeredInRegistry = false,
+            issues = issues
+        )
+    }
+
+    val entry = appsMap[tenant.id]
+    if (entry == null) {
+        issues += "Tenant '${tenant.id}' is not registered in app-versions.json"
+        return ResolvedAppVersion(
+            appId = tenant.id,
+            packageName = tenant.packageName,
+            versionCode = rawVersionCodeProp?.toIntOrNull() ?: 1,
+            versionName = rawVersionNameProp ?: fallbackVersionName,
+            appSlot = -1,
+            lastUploadedVersionCode = 0,
+            usedVersionCodes = emptySet(),
+            registeredInRegistry = false,
+            issues = issues
+        )
+    }
+
+    val registryPkg = (entry["package"] as? String)?.trim().orEmpty()
+    if (registryPkg != tenant.packageName) {
+        issues += "Package mismatch in app-versions.json for '${tenant.id}': expected '${tenant.packageName}', found '$registryPkg'"
+    }
+
+    val appSlot = (entry["appSlot"] as? Number)?.toInt() ?: -1
+    val registryVersionCode = (entry["versionCode"] as? Number)?.toInt() ?: -1
+    val registryVersionName = (entry["versionName"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackVersionName
+    val lastUploaded = (entry["lastUploadedVersionCode"] as? Number)?.toInt() ?: 0
+    val usedCodes = (entry["usedVersionCodes"] as? List<*>)
+        .orEmpty()
+        .mapNotNull { (it as? Number)?.toInt() }
+        .toSet()
+
+    val effectiveVersionCode = if (!rawVersionCodeProp.isNullOrEmpty()) {
+        rawVersionCodeProp.toIntOrNull() ?: run {
+            issues += "Invalid -PversionCode override '$rawVersionCodeProp' (must be an integer)"
+            registryVersionCode
+        }
+    } else {
+        registryVersionCode
+    }
+
+    if (effectiveVersionCode < 1 || effectiveVersionCode > maxPlayVersionCode) {
+        issues += "versionCode $effectiveVersionCode for '${tenant.id}' is outside valid Android range 1..$maxPlayVersionCode"
+    }
+    if (effectiveVersionCode <= lastUploaded) {
+        issues += "versionCode $effectiveVersionCode for '${tenant.id}' must be strictly greater than lastUploadedVersionCode $lastUploaded"
+    }
+    if (effectiveVersionCode in usedCodes) {
+        issues += "versionCode $effectiveVersionCode for '${tenant.id}' reuses an already-used versionCode"
+    }
+
+    val effectiveVersionName = rawVersionNameProp ?: registryVersionName
+    if (!Regex("^[0-9]+\\.[0-9]+(\\.[0-9]+)?(-[A-Za-z0-9._-]+)?$").matches(effectiveVersionName)) {
+        issues += "Invalid versionName '$effectiveVersionName' for '${tenant.id}'"
+    }
+
+    return ResolvedAppVersion(
+        appId = tenant.id,
+        packageName = tenant.packageName,
+        versionCode = effectiveVersionCode,
+        versionName = effectiveVersionName,
+        appSlot = appSlot,
+        lastUploadedVersionCode = lastUploaded,
+        usedVersionCodes = usedCodes,
+        registeredInRegistry = true,
+        issues = issues
+    )
+}
+
+val selectedAppVersion = resolveSelectedTenantVersion(selectedTenant)
+val resolvedVersionCode = selectedAppVersion.versionCode
+val resolvedVersionName = selectedAppVersion.versionName
+
+tasks.register("printSelectedAppVersion") {
+    group = "verification"
+    description = "Prints resolved independent versionCode and versionName for the selected app."
+    doLast {
+        println("App ID:                  ${selectedAppVersion.appId}")
+        println("Package Name:            ${selectedAppVersion.packageName}")
+        println("App Slot:                ${selectedAppVersion.appSlot}")
+        println("Version Code:            ${selectedAppVersion.versionCode}")
+        println("Last Uploaded Floor:     ${selectedAppVersion.lastUploadedVersionCode}")
+        println("Proposed Next Code:      ${selectedAppVersion.versionCode + 1}")
+        println("Version Name:            ${selectedAppVersion.versionName}")
+        println("Registered In Registry:  ${selectedAppVersion.registeredInRegistry}")
+        if (selectedAppVersion.issues.isNotEmpty()) {
+            println("Issues:")
+            selectedAppVersion.issues.forEach { println(" - $it") }
+        }
+    }
+}
+
+val verifyAppVersionConfiguration = tasks.register("verifyAppVersionConfiguration") {
+    group = "verification"
+    description = "Validates independent per-app versionCode configuration for all 264 registered apps."
+    doLast {
+        val failures = mutableListOf<String>()
+        if (!versionRegistryFile.isFile) {
+            throw GradleException("FATAL: Missing per-app version registry: ${versionRegistryFile.absolutePath}")
+        }
+        val (blockSize, appsMap) = loadVersionRegistryMap()
+        val expectedAppCount = 264
+        val maxPlayVersionCode = 2_100_000_000
+        val semverRegex = Regex("^[0-9]+\\.[0-9]+(\\.[0-9]+)?(-[A-Za-z0-9._-]+)?$")
+
+        if (appsMap.size != expectedAppCount) {
+            failures += "Expected exactly $expectedAppCount apps in app-versions.json; found ${appsMap.size}"
+        }
+
+        val catalogFile = project.file("src/main/assets/apps_config.json")
+        @Suppress("UNCHECKED_CAST")
+        val catalogEntries = (groovy.json.JsonSlurper().parse(catalogFile) as? List<Map<String, Any?>>).orEmpty()
+        val catalogById = catalogEntries.associateBy { (it["id"] as? String)?.trim().orEmpty() }
+
+        val seenPackages = mutableMapOf<String, MutableList<String>>()
+        val seenSlots = mutableMapOf<Int, MutableList<String>>()
+        val seenCodes = mutableMapOf<Int, MutableList<String>>()
+
+        catalogById.forEach { (appId, cat) ->
+            val entry = appsMap[appId]
+            if (entry == null) {
+                failures += "Missing app-versions.json entry for '$appId'"
+                return@forEach
+            }
+            val expectedPkg = (cat["package"] as? String)?.trim().orEmpty()
+            val pkg = (entry["package"] as? String)?.trim().orEmpty()
+            if (pkg.isBlank() || pkg != expectedPkg) {
+                failures += "$appId: package mismatch (expected '$expectedPkg', found '$pkg')"
+            }
+            seenPackages.getOrPut(pkg) { mutableListOf() }.add(appId)
+
+            val slot = (entry["appSlot"] as? Number)?.toInt() ?: -1
+            if (slot <= 0) {
+                failures += "$appId: invalid appSlot $slot"
+            } else {
+                seenSlots.getOrPut(slot) { mutableListOf() }.add(appId)
+            }
+
+            val vc = (entry["versionCode"] as? Number)?.toInt() ?: -1
+            val lastUploaded = (entry["lastUploadedVersionCode"] as? Number)?.toInt() ?: -1
+            val used = (entry["usedVersionCodes"] as? List<*>)
+                .orEmpty()
+                .mapNotNull { (it as? Number)?.toInt() }
+                .toSet()
+            val vname = (entry["versionName"] as? String)?.trim().orEmpty()
+
+            if (vc < 1 || vc > maxPlayVersionCode) {
+                failures += "$appId: invalid versionCode $vc"
+            } else {
+                seenCodes.getOrPut(vc) { mutableListOf() }.add(appId)
+                if (slot > 0) {
+                    val blockMin = slot * blockSize + 1
+                    val blockMax = (slot + 1) * blockSize - 1
+                    if (vc < blockMin || vc > blockMax) {
+                        failures += "$appId: versionCode $vc outside dedicated block [$blockMin, $blockMax]"
+                    }
+                }
+            }
+            if (lastUploaded < 0 || vc <= lastUploaded) {
+                failures += "$appId: versionCode $vc must be > lastUploadedVersionCode $lastUploaded"
+            }
+            if (vc in used) {
+                failures += "$appId: versionCode $vc reuses a previously used versionCode"
+            }
+            if (!semverRegex.matches(vname)) {
+                failures += "$appId: invalid versionName '$vname'"
+            }
+        }
+
+        seenPackages.filterValues { it.size > 1 }.forEach { (k, v) -> failures += "Duplicate package '$k': $v" }
+        seenSlots.filterValues { it.size > 1 }.forEach { (k, v) -> failures += "Duplicate appSlot $k: $v" }
+        seenCodes.filterValues { it.size > 1 }.forEach { (k, v) -> failures += "Duplicate versionCode $k: $v" }
+
+        failures.addAll(selectedAppVersion.issues)
+
+        if (failures.isNotEmpty()) {
+            println("App version verification found ${failures.size} issue(s):")
+            failures.forEach { println("ERROR: $it") }
+            throw GradleException("App version verification failed (${failures.size} issue(s)).")
+        }
+        println(
+            "App version verification PASSED: ${appsMap.size} unique apps; " +
+                "selected '${selectedAppVersion.appId}' -> versionCode=${selectedAppVersion.versionCode}, " +
+                "versionName='${selectedAppVersion.versionName}' (lastUploaded=${selectedAppVersion.lastUploadedVersionCode})."
+        )
+    }
+}
+
 
 val keystorePropsFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties().apply {
@@ -1168,7 +1398,7 @@ val validateTenantReleaseSigning = tasks.register("validateTenantReleaseSigning"
 }
 
 tasks.matching { it.name == "bundleRelease" || it.name == "assembleRelease" }.configureEach {
-    dependsOn(validateTenantReleaseSigning)
+    dependsOn(verifyAppVersionConfiguration, validateTenantReleaseSigning)
 }
 
 tasks.register<Copy>("exportTenantReleaseAab") {
