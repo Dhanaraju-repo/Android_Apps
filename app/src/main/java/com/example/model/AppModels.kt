@@ -103,7 +103,8 @@ data class Subject(
     val theoryTitle: String = "",
     val theoryUrl: String = "",
     val theoryContent: String = "",
-    val theoryLocalizedContents: Map<String, String> = emptyMap()
+    val theoryLocalizedContents: Map<String, String> = emptyMap(),
+    val showNameOnHomeCard: Boolean = true
 ) {
     /**
      * Resolves all normalized categories assigned to this subject (prelims, mains, general).
@@ -242,9 +243,10 @@ data class UnitModel(
     val theoryPublished: Boolean = true,
     val pdfPublished: Boolean = true,
     val theoryTitle: String = "",
-    val theoryUrl: String = "",
     val theoryContent: String = "",
-    val theoryLocalizedContents: Map<String, String> = emptyMap()
+    val theoryUrl: String = "",
+    val theoryLocalizedContents: Map<String, String> = emptyMap(),
+    val showNameOnHomeCard: Boolean = true
 ) {
     fun resolvedTranslationStatus(languageCode: String): TranslationWorkflowStatus {
         val norm = normalizeTranslationLanguageCode(languageCode)
@@ -337,7 +339,8 @@ data class TopicModel(
     val theoryUrl: String = "",
     val theoryTitle: String = "",
     val theoryLocalizedContents: Map<String, String> = emptyMap(),
-    val pdfDocuments: List<PdfDocumentModel> = emptyList()
+    val pdfDocuments: List<PdfDocumentModel> = emptyList(),
+    val showNameOnHomeCard: Boolean = true
 ) {
     fun resolvedTranslationStatus(languageCode: String): TranslationWorkflowStatus {
         val norm = normalizeTranslationLanguageCode(languageCode)

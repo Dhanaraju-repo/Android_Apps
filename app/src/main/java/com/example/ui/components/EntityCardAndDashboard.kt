@@ -181,8 +181,60 @@ fun buildEntityAppearanceBrush(
 }
 
 /**
+ * Returns true when a Topic Card should automatically use the premium soft-gradient cycle
+ * (Peach, Mint Green, Lavender, Pastel Pink, Sky Blue) rather than a plain/white background.
+ */
+fun shouldUseTopicPastelGradient(
+    appearance: com.example.model.CardTypeAppearanceConfig?,
+    category: String
+): Boolean {
+    val normCategory = category.trim().uppercase()
+    if (normCategory != "TOPIC" && normCategory != "TOPICS") return false
+    if (appearance == null) return true
+    if (appearance.backgroundImageUrl.trim().isNotBlank()) return false
+    val bgHex = appearance.cardBackgroundColorHex.trim()
+    val isBlankOrWhiteOrDefault = bgHex.isBlank() ||
+        bgHex.equals("#FFFFFF", ignoreCase = true) ||
+        bgHex.equals("#FFF", ignoreCase = true) ||
+        bgHex.equals("#FFFFFFFF", ignoreCase = true) ||
+        bgHex.equals("#FEFEFE", ignoreCase = true) ||
+        bgHex.equals("#FDFDFD", ignoreCase = true) ||
+        (!appearance.useCustomBackground && (
+            bgHex.equals("#0F172A", ignoreCase = true) ||
+                bgHex.equals("#FFFFFF", ignoreCase = true)
+            ) && !appearance.useCardGradient)
+    return isBlankOrWhiteOrDefault
+}
+
+/**
+ * Adjusts title text styling for high-contrast legibility when a Topic Card uses a light
+ * premium soft-gradient background (Peach, Mint Green, Lavender, Pastel Pink, Sky Blue).
+ */
+fun resolveTopicCardTitleAppearance(
+    appearance: com.example.model.CardTypeAppearanceConfig,
+    entityId: String,
+    entityName: String
+): com.example.model.CardTypeAppearanceConfig {
+    if (!shouldUseTopicPastelGradient(appearance, "TOPIC")) return appearance
+    val pastel = EntityColorScheme.topicPastelGradientPalette(entityId, entityName)
+    val inkHex = String.format(
+        "#%02X%02X%02X",
+        (pastel.titleColor.red * 255).toInt().coerceIn(0, 255),
+        (pastel.titleColor.green * 255).toInt().coerceIn(0, 255),
+        (pastel.titleColor.blue * 255).toInt().coerceIn(0, 255)
+    )
+    return appearance.copy(
+        fontColorHex = inkHex,
+        titleBackgroundEnabled = false,
+        shadowEnabled = false
+    )
+}
+
+/**
  * Renders the Subject, Unit, or Topic container background when no per-entity uploaded image is present,
  * honoring Admin Design Studio custom colors, gradients, opacity, and optional category background image.
+ * Topic Cards without an uploaded image automatically receive a premium soft-gradient background
+ * (Peach, Mint Green, Lavender, Pastel Pink, Sky Blue) and never render a blank white patch.
  */
 @Composable
 fun UniqueSolidEntityContainer(
@@ -193,7 +245,11 @@ fun UniqueSolidEntityContainer(
     category: String = "SUBJECT"
 ) {
     val categoryPalette = EntityColorScheme.paletteForCategory(category)
+    val useTopicPastel = shouldUseTopicPastelGradient(appearance, category)
     val gradientBrush = remember(
+        entityId,
+        entityName,
+        useTopicPastel,
         appearance?.useCustomBackground,
         appearance?.cardBackgroundColorHex,
         appearance?.cardGradientEndHex,
@@ -201,7 +257,16 @@ fun UniqueSolidEntityContainer(
         appearance?.cardBackgroundOpacity,
         category
     ) {
-        buildEntityAppearanceBrush(appearance, categoryPalette)
+        if (useTopicPastel) {
+            val pastel = EntityColorScheme.topicPastelGradientPalette(entityId, entityName)
+            Brush.linearGradient(
+                colors = listOf(pastel.backgroundColor, pastel.secondaryBackgroundColor),
+                start = Offset(0f, 0f),
+                end = Offset(900f, 650f)
+            )
+        } else {
+            buildEntityAppearanceBrush(appearance, categoryPalette)
+        }
     }
     Box(
         modifier = modifier.background(gradientBrush)

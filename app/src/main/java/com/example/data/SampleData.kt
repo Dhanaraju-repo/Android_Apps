@@ -5603,6 +5603,69 @@ object SampleData {
         return null
     }
 
+    fun updateSubjectNameVisibility(subjectId: String, showNameOnHomeCard: Boolean): Subject? {
+        val idx = subjectsState.indexOfFirst { it.id == subjectId }
+        if (idx != -1) {
+            val updated = subjectsState[idx].copy(showNameOnHomeCard = showNameOnHomeCard)
+            subjectsState[idx] = updated
+            subjectUpdateRevision.intValue += 1
+            persistSubjectToRoomAsync(updated)
+            try {
+                com.example.util.FirebaseSyncManager.syncSubjectToFirestore(updated)
+            } catch (_: Exception) {}
+            return updated
+        }
+        return null
+    }
+
+    fun updateUnitNameVisibility(subjectId: String, unitId: String, showNameOnHomeCard: Boolean): Subject? {
+        val idx = subjectsState.indexOfFirst { it.id == subjectId }
+        if (idx != -1) {
+            val subject = subjectsState[idx]
+            val updatedUnits = subject.units.map {
+                if (it.id == unitId) it.copy(showNameOnHomeCard = showNameOnHomeCard) else it
+            }
+            val updated = subject.copy(units = updatedUnits)
+            subjectsState[idx] = updated
+            subjectUpdateRevision.intValue += 1
+            persistSubjectToRoomAsync(updated)
+            try {
+                com.example.util.FirebaseSyncManager.syncSubjectToFirestore(updated)
+            } catch (_: Exception) {}
+            return updated
+        }
+        return null
+    }
+
+    fun updateTopicNameVisibility(
+        subjectId: String,
+        unitId: String,
+        topicId: String,
+        showNameOnHomeCard: Boolean
+    ): Subject? {
+        val idx = subjectsState.indexOfFirst { it.id == subjectId }
+        if (idx != -1) {
+            val subject = subjectsState[idx]
+            val updatedUnits = subject.units.map { u ->
+                if (u.id == unitId) {
+                    val updatedTopics = u.topics.map {
+                        if (it.id == topicId) it.copy(showNameOnHomeCard = showNameOnHomeCard) else it
+                    }
+                    u.copy(topics = updatedTopics)
+                } else u
+            }
+            val updated = subject.copy(units = updatedUnits)
+            subjectsState[idx] = updated
+            subjectUpdateRevision.intValue += 1
+            persistSubjectToRoomAsync(updated)
+            try {
+                com.example.util.FirebaseSyncManager.syncSubjectToFirestore(updated)
+            } catch (_: Exception) {}
+            return updated
+        }
+        return null
+    }
+
     fun loadBundledHierarchyJson(context: android.content.Context) {
         // Bundled demo/sample JSON syllabus & MCQ assets were intentionally removed (Issue 8).
         // Production subjects and MCQs synchronize directly from Firestore and Admin uploads.

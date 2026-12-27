@@ -441,8 +441,8 @@ fun LoginScreen(
                         authLoadingPhase = AuthLoadingPhase.PREPARING_WORKSPACE
                         CandidateFirebaseAuthHelper.finalizeAuthenticatedUserSession(
                             firebaseUser = user,
-                            fallbackEmail = user?.email.orEmpty(),
-                            fallbackName = user?.displayName ?: "Candidate",
+                            fallbackEmail = user?.email?.takeIf { it.isNotBlank() } ?: resolvedGoogleEmail,
+                            fallbackName = user?.displayName ?: googleIdTokenCredential.displayName ?: "Candidate",
                             appId = config.appId,
                             appName = config.appName,
                             onComplete = {
@@ -496,8 +496,8 @@ fun LoginScreen(
                     authLoadingPhase = AuthLoadingPhase.PREPARING_WORKSPACE
                     CandidateFirebaseAuthHelper.finalizeAuthenticatedUserSession(
                         firebaseUser = firebaseUser,
-                        fallbackEmail = firebaseUser?.email.orEmpty(),
-                        fallbackName = firebaseUser?.displayName ?: "Candidate",
+                        fallbackEmail = firebaseUser?.email?.takeIf { it.isNotBlank() } ?: resolvedGoogleEmail,
+                        fallbackName = firebaseUser?.displayName ?: googleIdTokenCredential.displayName ?: "Candidate",
                         appId = config.appId,
                         appName = config.appName,
                         onComplete = {
@@ -567,8 +567,8 @@ fun LoginScreen(
                                 authLoadingPhase = AuthLoadingPhase.PREPARING_WORKSPACE
                                 CandidateFirebaseAuthHelper.finalizeAuthenticatedUserSession(
                                     firebaseUser = fUser,
-                                    fallbackEmail = fUser?.email.orEmpty(),
-                                    fallbackName = fUser?.displayName ?: "Candidate",
+                                    fallbackEmail = fUser?.email?.takeIf { it.isNotBlank() } ?: resolvedGoogleEmail,
+                                    fallbackName = fUser?.displayName ?: googleIdTokenCredential.displayName ?: "Candidate",
                                     appId = config.appId,
                                     appName = config.appName,
                                     onComplete = {

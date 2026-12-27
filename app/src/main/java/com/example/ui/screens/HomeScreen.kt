@@ -1117,7 +1117,7 @@ private fun HomeSubjectCardItem(
                             level = com.example.ui.components.HeaderLevel.SUBJECT,
                             customStats = subjectDashboardStats,
                             entityTitle = displaySubjectName.takeIf {
-                                subjectAppearance.showNameInStatisticsFooter
+                                subject.showNameOnHomeCard
                             }
                         )
                     },
@@ -1180,13 +1180,15 @@ private fun HomeSubjectCardItem(
                                 }
                             }
 
-                            com.example.ui.components.CardTitleBadge(
-                                text = displaySubjectName,
-                                appearance = subjectAppearance,
-                                maxLines = 2,
-                                typographyCategory = com.example.util.FontCustomizationCategory.SUBJECTS,
-                                allowTextShadow = true
-                            )
+                            if (subject.showNameOnHomeCard) {
+                                com.example.ui.components.CardTitleBadge(
+                                    text = displaySubjectName,
+                                    appearance = subjectAppearance,
+                                    maxLines = 2,
+                                    typographyCategory = com.example.util.FontCustomizationCategory.SUBJECTS,
+                                    allowTextShadow = true
+                                )
+                            }
                         }
                     }
 
@@ -2166,7 +2168,8 @@ fun HomeUnitPreviewCard(
                                 subtopicsCount = unitSubtopicsCount,
                                 mcqsCount = unitMcqCount,
                                 level = com.example.ui.components.HeaderLevel.UNIT,
-                                customStats = unitDashboardStats
+                                customStats = unitDashboardStats,
+                                entityTitle = localizedUnitRawName.takeIf { unit.showNameOnHomeCard }
                             )
                         },
                         modifier = Modifier.matchParentSize()
@@ -2204,13 +2207,15 @@ fun HomeUnitPreviewCard(
                                     // Units are freely browsable for all users (no lock icon)
                                 }
 
-                                com.example.ui.components.CardTitleBadge(
-                                    text = unitFormattedName,
-                                    appearance = unitAppearance,
-                                    maxLines = 2,
-                                    typographyCategory = com.example.util.FontCustomizationCategory.UNITS,
-                                    allowTextShadow = true
-                                )
+                                if (unit.showNameOnHomeCard) {
+                                    com.example.ui.components.CardTitleBadge(
+                                        text = unitFormattedName,
+                                        appearance = unitAppearance,
+                                        maxLines = 2,
+                                        typographyCategory = com.example.util.FontCustomizationCategory.UNITS,
+                                        allowTextShadow = true
+                                    )
+                                }
                             }
                         }
 
@@ -2373,7 +2378,8 @@ fun HomeUnitPreviewCard(
                                                         subtopicsCount = topicSubtopicsCount,
                                                         mcqsCount = topicMcqsCount,
                                                         level = com.example.ui.components.HeaderLevel.TOPIC,
-                                                        customStats = topicDashboardStats
+                                                        customStats = topicDashboardStats,
+                                                        entityTitle = localizedTopicName.takeIf { topic.showNameOnHomeCard }
                                                     )
                                                 },
                                                 modifier = Modifier.matchParentSize()
@@ -2415,14 +2421,23 @@ fun HomeUnitPreviewCard(
                                                             }
                                                         }
 
-                                                        com.example.ui.components.CardTitleBadge(
-                                                            text = localizedTopicName,
-                                                            subtitle = localizedTopicSubtitle,
-                                                            appearance = topicAppearance,
-                                                            maxLines = 2,
-                                                            typographyCategory = com.example.util.FontCustomizationCategory.TOPICS,
-                                                            allowTextShadow = true
-                                                        )
+                                                        if (topic.showNameOnHomeCard) {
+                                                            val effectiveTopicTitleAppearance = remember(topicAppearance, topic.id, localizedTopicName) {
+                                                                com.example.ui.components.resolveTopicCardTitleAppearance(
+                                                                    appearance = topicAppearance,
+                                                                    entityId = topic.id,
+                                                                    entityName = localizedTopicName
+                                                                )
+                                                            }
+                                                            com.example.ui.components.CardTitleBadge(
+                                                                text = localizedTopicName,
+                                                                subtitle = localizedTopicSubtitle,
+                                                                appearance = effectiveTopicTitleAppearance,
+                                                                maxLines = 2,
+                                                                typographyCategory = com.example.util.FontCustomizationCategory.TOPICS,
+                                                                allowTextShadow = !com.example.ui.components.shouldUseTopicPastelGradient(topicAppearance, "TOPIC")
+                                                            )
+                                                        }
                                                     }
                                                 }
 

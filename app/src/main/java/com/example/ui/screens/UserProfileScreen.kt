@@ -169,15 +169,39 @@ fun UserProfileScreen(
         .getActiveSubscriptionFlow(config.appId)
         .collectAsStateWithLifecycle(initialValue = null)
     val firebaseAuth = remember { com.example.util.FirebaseSyncManager.auth }
-    var authenticatedEmail by remember(firebaseAuth) {
-        mutableStateOf(firebaseAuth.currentUser?.email.orEmpty())
+    var firebaseCurrentEmail by remember(firebaseAuth) {
+        mutableStateOf(
+            firebaseAuth.currentUser?.email.orEmpty()
+                .ifBlank { com.example.util.CentralIdentityAuthManager.currentUserOrNull()?.email.orEmpty() }
+        )
     }
-    DisposableEffect(firebaseAuth) {
+    DisposableEffect(firebaseAuth, context) {
         val listener = com.google.firebase.auth.FirebaseAuth.IdTokenListener { auth ->
-            authenticatedEmail = auth.currentUser?.email.orEmpty()
+            firebaseCurrentEmail = auth.currentUser?.email.orEmpty()
+                .ifBlank { com.example.util.CentralIdentityAuthManager.currentUserOrNull()?.email.orEmpty() }
         }
         firebaseAuth.addIdTokenListener(listener)
-        onDispose { firebaseAuth.removeIdTokenListener(listener) }
+        val centralAuth = runCatching {
+            com.example.util.CentralIdentityAuthManager.getAuth(context)
+        }.getOrNull()
+        val centralListener = if (centralAuth != null && centralAuth !== firebaseAuth) {
+            com.google.firebase.auth.FirebaseAuth.IdTokenListener { auth ->
+                firebaseCurrentEmail = auth.currentUser?.email.orEmpty()
+                    .ifBlank { firebaseAuth.currentUser?.email.orEmpty() }
+            }.also { centralAuth.addIdTokenListener(it) }
+        } else null
+        onDispose {
+            firebaseAuth.removeIdTokenListener(listener)
+            if (centralAuth != null && centralListener != null) {
+                centralAuth.removeIdTokenListener(centralListener)
+            }
+        }
+    }
+    val authenticatedEmail = remember(firebaseCurrentEmail, userProfile.email, userProfile.isLoggedIn) {
+        firebaseCurrentEmail.trim()
+            .ifBlank {
+                if (userProfile.isLoggedIn) userProfile.email.trim() else ""
+            }
     }
 
     // Overlay States

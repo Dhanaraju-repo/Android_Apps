@@ -818,6 +818,15 @@ fun AdminSyllabusManagementView(
                                 topic.id,
                                 com.example.model.ContentLevel.TOPIC
                             )
+                        },
+                        onToggleNameVisibility = { topic ->
+                            val nextVisible = !topic.showNameOnHomeCard
+                            SampleData.updateTopicNameVisibility(selectedSubject.id, selectedUnit.id, topic.id, nextVisible)
+                            Toast.makeText(
+                                context,
+                                if (nextVisible) "Topic name shown on Home cards" else "Topic name hidden on Home cards (kept in Stats & Mock Tests)",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     )
                 }
@@ -871,6 +880,15 @@ fun AdminSyllabusManagementView(
                                 "",
                                 com.example.model.ContentLevel.UNIT
                             )
+                        },
+                        onToggleNameVisibility = { unit ->
+                            val nextVisible = !unit.showNameOnHomeCard
+                            SampleData.updateUnitNameVisibility(selectedSubject.id, unit.id, nextVisible)
+                            Toast.makeText(
+                                context,
+                                if (nextVisible) "Unit name shown on Home cards" else "Unit name hidden on Home cards (kept in Stats & Mock Tests)",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     )
                 }
@@ -914,6 +932,15 @@ fun AdminSyllabusManagementView(
                                 "",
                                 com.example.model.ContentLevel.SUBJECT
                             )
+                        },
+                        onToggleNameVisibility = { subject ->
+                            val nextVisible = !subject.showNameOnHomeCard
+                            SampleData.updateSubjectNameVisibility(subject.id, nextVisible)
+                            Toast.makeText(
+                                context,
+                                if (nextVisible) "Subject name shown on Home cards" else "Subject name hidden on Home cards (kept in Stats & Mock Tests)",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     )
                 }
@@ -937,7 +964,7 @@ fun AdminSyllabusManagementView(
                     if (subjectToEdit == null) pendingSubjectId = null
                 }
             },
-            onSave = { name, category, categories, imageUrl, heroQuote, displayOrder ->
+            onSave = { name, category, categories, imageUrl, heroQuote, displayOrder, showNameOnHomeCard ->
                 val subject = if (subjectToEdit != null) {
                     subjectToEdit!!.copy(
                         name = name,
@@ -945,7 +972,8 @@ fun AdminSyllabusManagementView(
                         categories = categories,
                         imageUrl = imageUrl,
                         heroQuote = heroQuote,
-                        displayOrder = displayOrder
+                        displayOrder = displayOrder,
+                        showNameOnHomeCard = showNameOnHomeCard
                     )
                 } else {
                     Subject(
@@ -958,7 +986,8 @@ fun AdminSyllabusManagementView(
                         categories = categories,
                         imageUrl = imageUrl,
                         heroQuote = heroQuote.ifBlank { "Comprehensive study sets for ${categories.joinToString(" & ") { it.uppercase() }}" },
-                        units = emptyList()
+                        units = emptyList(),
+                        showNameOnHomeCard = showNameOnHomeCard
                     )
                 }
                 saveSyllabusSubject(
@@ -990,14 +1019,15 @@ fun AdminSyllabusManagementView(
                     if (unitToEdit == null) pendingUnitId = null
                 }
             },
-            onSave = { unitNumber, name, imageUrl, subtitle, displayOrder ->
+            onSave = { unitNumber, name, imageUrl, subtitle, displayOrder, showNameOnHomeCard ->
                 val unit = if (unitToEdit != null) {
                     unitToEdit!!.copy(
                         unitNumber = unitNumber,
                         name = name,
                         imageUrl = imageUrl.ifBlank { null },
                         subtitle = subtitle.ifBlank { null },
-                        displayOrder = displayOrder
+                        displayOrder = displayOrder,
+                        showNameOnHomeCard = showNameOnHomeCard
                     )
                 } else {
                     UnitModel(
@@ -1010,7 +1040,8 @@ fun AdminSyllabusManagementView(
                         imageUrl = imageUrl.ifBlank { null },
                         subtitle = subtitle.ifBlank { null },
                         topics = emptyList(),
-                        displayOrder = displayOrder
+                        displayOrder = displayOrder,
+                        showNameOnHomeCard = showNameOnHomeCard
                     )
                 }
                 val updatedSubject = selectedSubject.copy(
@@ -1049,7 +1080,7 @@ fun AdminSyllabusManagementView(
                     if (topicToEdit == null) pendingTopicId = null
                 }
             },
-            onSave = { name, imageUrl, estimatedMcqs, difficulty, subtitle, displayOrder, showMcq, showTheory, showPdf, theoryTitle, theoryUrl, theoryContent ->
+            onSave = { name, imageUrl, estimatedMcqs, difficulty, subtitle, displayOrder, showMcq, showTheory, showPdf, theoryTitle, theoryUrl, theoryContent, showNameOnHomeCard ->
                 val topic = if (topicToEdit != null) {
                     topicToEdit!!.copy(
                         name = name,
@@ -1063,7 +1094,8 @@ fun AdminSyllabusManagementView(
                         showPdf = showPdf,
                         theoryTitle = theoryTitle,
                         theoryUrl = theoryUrl,
-                        theoryContent = theoryContent
+                        theoryContent = theoryContent,
+                        showNameOnHomeCard = showNameOnHomeCard
                     )
                 } else {
                     TopicModel(
@@ -1083,7 +1115,8 @@ fun AdminSyllabusManagementView(
                         showPdf = showPdf,
                         theoryTitle = theoryTitle,
                         theoryUrl = theoryUrl,
-                        theoryContent = theoryContent
+                        theoryContent = theoryContent,
+                        showNameOnHomeCard = showNameOnHomeCard
                     )
                 }
                 val updatedSubject = selectedSubject.copy(
@@ -1315,7 +1348,8 @@ private fun AdminSubjectsLevelView(
     onEditSubject: (Subject) -> Unit,
     onDeleteSubject: (Subject) -> Unit,
     onQuickUpdateImage: (Subject) -> Unit,
-    onUploadSubjectContent: (Subject) -> Unit = {}
+    onUploadSubjectContent: (Subject) -> Unit = {},
+    onToggleNameVisibility: (Subject) -> Unit = {}
 ) {
     val subjectsSize = SampleData.subjectsState.size
     val subjectRev = SampleData.subjectUpdateRevision.intValue
@@ -1558,7 +1592,8 @@ private fun AdminSubjectsLevelView(
                     onEdit = { onEditSubject(subject) },
                     onDelete = { onDeleteSubject(subject) },
                     onQuickUpdateImage = { onQuickUpdateImage(subject) },
-                    onUploadContent = { onUploadSubjectContent(subject) }
+                    onUploadContent = { onUploadSubjectContent(subject) },
+                    onToggleNameVisibility = { onToggleNameVisibility(subject) }
                 )
             }
         }
@@ -1576,7 +1611,8 @@ private fun AdminSubjectCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onQuickUpdateImage: () -> Unit,
-    onUploadContent: () -> Unit = {}
+    onUploadContent: () -> Unit = {},
+    onToggleNameVisibility: () -> Unit = {}
 ) {
     Surface(
         color = Color.White,
@@ -1701,6 +1737,24 @@ private fun AdminSubjectCard(
                         overflow = TextOverflow.Ellipsis
                     )
 
+                    if (!subject.showNameOnHomeCard) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Surface(
+                            shape = RoundedCornerShape(5.dp),
+                            color = Color(0xFFFEF2F2),
+                            border = BorderStroke(0.8.dp, Color(0xFFFECACA))
+                        ) {
+                            Text(
+                                text = "NAME HIDDEN ON HOME",
+                                color = Color(0xFFB91C1C),
+                                fontWeight = FontWeight.Black,
+                                fontSize = 8.5.sp,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
+                            )
+                        }
+                    }
+
                     val totalTopics = subject.units.sumOf { it.topics.size }
                     Text(
                         text = if (totalTopics > 0) "$totalTopics topics • ${subject.units.size} units" else "No topics added yet",
@@ -1711,8 +1765,21 @@ private fun AdminSubjectCard(
                     )
                 }
 
-                // Edit & Delete Icon Buttons
-                Row {
+                // Visibility, Edit & Delete Icon Buttons
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onToggleNameVisibility,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("toggle_subject_name_visibility_${subject.id}")
+                    ) {
+                        Icon(
+                            imageVector = if (subject.showNameOnHomeCard) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = if (subject.showNameOnHomeCard) "Hide subject name on Home cards" else "Show subject name on Home cards",
+                            tint = if (subject.showNameOnHomeCard) Color(0xFF059669) else Color(0xFFDC2626),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     IconButton(
                         onClick = onEdit,
                         modifier = Modifier.size(30.dp)
@@ -1827,7 +1894,8 @@ private fun AdminUnitsLevelView(
     onQuickUpdateImage: (UnitModel) -> Unit,
     onEditSubject: () -> Unit,
     onUploadSubjectContent: () -> Unit = {},
-    onUploadUnitContent: (UnitModel) -> Unit = {}
+    onUploadUnitContent: (UnitModel) -> Unit = {},
+    onToggleNameVisibility: (UnitModel) -> Unit = {}
 ) {
     val sortedUnits = remember(subject.units) {
         subject.units.sortedBy { it.displayOrder }
@@ -2012,7 +2080,8 @@ private fun AdminUnitsLevelView(
                     onEdit = { onEditUnit(unit) },
                     onDelete = { onDeleteUnit(unit) },
                     onQuickUpdateImage = { onQuickUpdateImage(unit) },
-                    onUploadContent = { onUploadUnitContent(unit) }
+                    onUploadContent = { onUploadUnitContent(unit) },
+                    onToggleNameVisibility = { onToggleNameVisibility(unit) }
                 )
             }
         }
@@ -2030,7 +2099,8 @@ private fun AdminUnitCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onQuickUpdateImage: () -> Unit,
-    onUploadContent: () -> Unit = {}
+    onUploadContent: () -> Unit = {},
+    onToggleNameVisibility: () -> Unit = {}
 ) {
     Surface(
         color = Color.White,
@@ -2111,6 +2181,24 @@ private fun AdminUnitCard(
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
+
+                        if (!unit.showNameOnHomeCard) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = Color(0xFFFEF2F2),
+                                border = BorderStroke(0.8.dp, Color(0xFFFECACA))
+                            ) {
+                                Text(
+                                    text = "NAME HIDDEN",
+                                    color = Color(0xFFB91C1C),
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 8.5.sp,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(3.dp))
@@ -2135,8 +2223,21 @@ private fun AdminUnitCard(
                     }
                 }
 
-                // Edit & Delete Icon Buttons
-                Row {
+                // Visibility, Edit & Delete Icon Buttons
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onToggleNameVisibility,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("toggle_unit_name_visibility_${unit.id}")
+                    ) {
+                        Icon(
+                            imageVector = if (unit.showNameOnHomeCard) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = if (unit.showNameOnHomeCard) "Hide unit name on Home cards" else "Show unit name on Home cards",
+                            tint = if (unit.showNameOnHomeCard) Color(0xFF059669) else Color(0xFFDC2626),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
                         Icon(Icons.Default.Edit, contentDescription = "Edit", tint = Color(0xFF2563EB), modifier = Modifier.size(16.dp))
                     }
@@ -2235,7 +2336,8 @@ private fun AdminTopicsLevelView(
     onDeleteTopic: (TopicModel) -> Unit,
     onQuickUpdateImage: (TopicModel) -> Unit,
     onUploadUnitContent: () -> Unit = {},
-    onUploadTopicContent: (TopicModel) -> Unit = {}
+    onUploadTopicContent: (TopicModel) -> Unit = {},
+    onToggleNameVisibility: (TopicModel) -> Unit = {}
 ) {
     val sortedTopics = remember(unit.topics) {
         unit.topics.sortedBy { it.displayOrder }
@@ -2431,7 +2533,8 @@ private fun AdminTopicsLevelView(
                     onEdit = { onEditTopic(topic) },
                     onDelete = { onDeleteTopic(topic) },
                     onQuickUpdateImage = { onQuickUpdateImage(topic) },
-                    onUploadContent = { onUploadTopicContent(topic) }
+                    onUploadContent = { onUploadTopicContent(topic) },
+                    onToggleNameVisibility = { onToggleNameVisibility(topic) }
                 )
             }
         }
@@ -2451,7 +2554,8 @@ private fun AdminTopicCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onQuickUpdateImage: () -> Unit,
-    onUploadContent: () -> Unit = {}
+    onUploadContent: () -> Unit = {},
+    onToggleNameVisibility: () -> Unit = {}
 ) {
     Surface(
         color = Color.White,
@@ -2572,10 +2676,41 @@ private fun AdminTopicCard(
                             )
                         }
                     }
+
+                    if (!topic.showNameOnHomeCard) {
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = Color(0xFFFEF2F2),
+                            border = BorderStroke(0.8.dp, Color(0xFFFECACA))
+                        ) {
+                            Text(
+                                text = "NAME HIDDEN ON HOME",
+                                color = Color(0xFFB91C1C),
+                                fontWeight = FontWeight.Black,
+                                fontSize = 8.5.sp,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
+                            )
+                        }
+                    }
                 }
 
-                // Edit & Delete actions
-                Row {
+                // Visibility, Edit & Delete actions
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onToggleNameVisibility,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("toggle_topic_name_visibility_${topic.id}")
+                    ) {
+                        Icon(
+                            imageVector = if (topic.showNameOnHomeCard) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = if (topic.showNameOnHomeCard) "Hide topic name on Home cards" else "Show topic name on Home cards",
+                            tint = if (topic.showNameOnHomeCard) Color(0xFF059669) else Color(0xFFDC2626),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
                         Icon(Icons.Default.Edit, contentDescription = "Edit", tint = Color(0xFF2563EB), modifier = Modifier.size(16.dp))
                     }
@@ -3674,12 +3809,81 @@ private fun AdminImageThumbnailSelector(
 // SUBJECT EDIT / CREATE DIALOG
 // =============================================================================
 @Composable
+private fun HomeNameVisibilityToggleCard(
+    entityLabel: String,
+    showNameOnHomeCard: Boolean,
+    accentColor: Color,
+    testTag: String,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (showNameOnHomeCard) Color(0xFFF0FDF4) else Color(0xFFFEF2F2),
+        border = BorderStroke(
+            1.dp,
+            if (showNameOnHomeCard) Color(0xFFBBF7D0) else Color(0xFFFECACA)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = if (showNameOnHomeCard) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                    contentDescription = null,
+                    tint = if (showNameOnHomeCard) Color(0xFF059669) else Color(0xFFDC2626),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = "Show $entityLabel Name on Home Screen Card",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                    Text(
+                        text = if (showNameOnHomeCard) {
+                            "Visible on Home cards. Also always available in Statistics & Mock Tests."
+                        } else {
+                            "Hidden on Home cards only. Still available in Statistics, Mock Test Creation & Attempts."
+                        },
+                        fontSize = 10.5.sp,
+                        color = Color(0xFF475569),
+                        lineHeight = 14.sp
+                    )
+                }
+            }
+            Switch(
+                checked = showNameOnHomeCard,
+                onCheckedChange = onCheckedChange,
+                modifier = Modifier.testTag(testTag),
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = accentColor
+                )
+            )
+        }
+    }
+}
+
+@Composable
 private fun SubjectEditDialog(
     appId: String,
     initialSubject: Subject?,
     saving: Boolean,
     onDismiss: () -> Unit,
-    onSave: (name: String, category: String, categories: List<String>, imageUrl: String, heroQuote: String, displayOrder: Int) -> Unit
+    onSave: (name: String, category: String, categories: List<String>, imageUrl: String, heroQuote: String, displayOrder: Int, showNameOnHomeCard: Boolean) -> Unit
 ) {
     var name by remember { mutableStateOf(initialSubject?.name ?: "") }
     var selectedCategories by remember {
@@ -3689,6 +3893,7 @@ private fun SubjectEditDialog(
     var imageUrl by remember { mutableStateOf(initialSubject?.imageUrl ?: "") }
     var heroQuote by remember { mutableStateOf(initialSubject?.heroQuote ?: "") }
     var displayOrder by remember { mutableStateOf((initialSubject?.displayOrder ?: 0).toString()) }
+    var showNameOnHomeCard by remember { mutableStateOf(initialSubject?.showNameOnHomeCard ?: true) }
     var showPreview by remember { mutableStateOf(false) }
 
     if (showPreview) {
@@ -3927,6 +4132,14 @@ private fun SubjectEditDialog(
                             shape = RoundedCornerShape(10.dp)
                         )
                     }
+
+                    HomeNameVisibilityToggleCard(
+                        entityLabel = "Subject",
+                        showNameOnHomeCard = showNameOnHomeCard,
+                        accentColor = Color(0xFF2563EB),
+                        testTag = "subject_home_name_visibility_switch",
+                        onCheckedChange = { showNameOnHomeCard = it }
+                    )
                 }
 
                 HorizontalDivider(color = Color(0xFFE2E8F0))
@@ -3962,7 +4175,7 @@ private fun SubjectEditDialog(
                                 if (canSaveSubject) {
                                     val catList = selectedCategories.toList()
                                     val primaryCategory = catList.joinToString(",")
-                                    onSave(name.trim(), primaryCategory, catList, imageUrl.trim(), heroQuote.trim(), displayOrder.toIntOrNull() ?: 0)
+                                    onSave(name.trim(), primaryCategory, catList, imageUrl.trim(), heroQuote.trim(), displayOrder.toIntOrNull() ?: 0, showNameOnHomeCard)
                                 }
                             },
                             enabled = canSaveSubject && !saving,
@@ -3992,13 +4205,14 @@ private fun UnitEditDialog(
     suggestedUnitNumber: Int,
     saving: Boolean,
     onDismiss: () -> Unit,
-    onSave: (unitNumber: Int, name: String, imageUrl: String, subtitle: String, displayOrder: Int) -> Unit
+    onSave: (unitNumber: Int, name: String, imageUrl: String, subtitle: String, displayOrder: Int, showNameOnHomeCard: Boolean) -> Unit
 ) {
     var unitNumberText by remember { mutableStateOf((initialUnit?.unitNumber ?: suggestedUnitNumber).toString()) }
     var name by remember { mutableStateOf(initialUnit?.name ?: "") }
     var imageUrl by remember { mutableStateOf(initialUnit?.imageUrl ?: "") }
     var subtitle by remember { mutableStateOf(initialUnit?.subtitle ?: "") }
     var displayOrder by remember { mutableStateOf((initialUnit?.displayOrder ?: 0).toString()) }
+    var showNameOnHomeCard by remember { mutableStateOf(initialUnit?.showNameOnHomeCard ?: true) }
     var showPreview by remember { mutableStateOf(false) }
 
     if (showPreview) {
@@ -4153,6 +4367,14 @@ private fun UnitEditDialog(
                             shape = RoundedCornerShape(10.dp)
                         )
                     }
+
+                    HomeNameVisibilityToggleCard(
+                        entityLabel = "Unit",
+                        showNameOnHomeCard = showNameOnHomeCard,
+                        accentColor = Color(0xFFD97706),
+                        testTag = "unit_home_name_visibility_switch",
+                        onCheckedChange = { showNameOnHomeCard = it }
+                    )
                 }
 
                 HorizontalDivider(color = Color(0xFFE2E8F0))
@@ -4187,7 +4409,7 @@ private fun UnitEditDialog(
                             onClick = {
                                 val unitNumber = unitNumberText.toIntOrNull()
                                 if (canSaveUnit && unitNumber != null) {
-                                    onSave(unitNumber, name.trim(), imageUrl.trim(), subtitle.trim(), displayOrder.toIntOrNull() ?: 0)
+                                    onSave(unitNumber, name.trim(), imageUrl.trim(), subtitle.trim(), displayOrder.toIntOrNull() ?: 0, showNameOnHomeCard)
                                 }
                             },
                             enabled = canSaveUnit && !saving,
@@ -4230,7 +4452,8 @@ private fun TopicEditDialog(
         showPdf: Boolean,
         theoryTitle: String,
         theoryUrl: String,
-        theoryContent: String
+        theoryContent: String,
+        showNameOnHomeCard: Boolean
     ) -> Unit
 ) {
     var name by remember { mutableStateOf(initialTopic?.name ?: "") }
@@ -4239,6 +4462,7 @@ private fun TopicEditDialog(
     var difficulty by remember { mutableStateOf(initialTopic?.difficulty ?: "Medium") }
     var subtitle by remember { mutableStateOf(initialTopic?.subtitle ?: "") }
     var displayOrder by remember { mutableStateOf((initialTopic?.displayOrder ?: 0).toString()) }
+    var showNameOnHomeCard by remember { mutableStateOf(initialTopic?.showNameOnHomeCard ?: true) }
 
     // Three Independent Content Formats & Visibility Toggles
     var showMcq by remember { mutableStateOf(initialTopic?.showMcq ?: true) }
@@ -4430,6 +4654,14 @@ private fun TopicEditDialog(
                         )
                     }
 
+                    HomeNameVisibilityToggleCard(
+                        entityLabel = "Topic",
+                        showNameOnHomeCard = showNameOnHomeCard,
+                        accentColor = Color(0xFF059669),
+                        testTag = "topic_home_name_visibility_switch",
+                        onCheckedChange = { showNameOnHomeCard = it }
+                    )
+
                     HorizontalDivider(color = Color(0xFFE2E8F0))
 
                     // ==========================================================
@@ -4579,7 +4811,8 @@ private fun TopicEditDialog(
                                         showPdf,
                                         theoryTitle.trim(),
                                         theoryUrl.trim(),
-                                        theoryContent.trim()
+                                        theoryContent.trim(),
+                                        showNameOnHomeCard
                                     )
                                 }
                             },

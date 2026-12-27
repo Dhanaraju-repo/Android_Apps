@@ -197,6 +197,60 @@ object EntityColorScheme {
         val idx = abs(key.hashCode()) % solidPalettes.size
         return solidPalettes[idx]
     }
+
+    /**
+     * Premium soft-gradient palette cycle for Topic Cards without uploaded images:
+     * Peach, Mint Green, Lavender, Pastel Pink, Sky Blue.
+     * Prevents any blank white patches while keeping dark high-contrast typography.
+     */
+    val pastelTopicPalettes = listOf(
+        // Peach
+        SolidCardPalette(
+            backgroundColor = Color(0xFFFFE5D0),
+            secondaryBackgroundColor = Color(0xFFFCCFA8),
+            titleColor = Color(0xFF7C2D12),
+            subtitleColor = Color(0xFF9A3412),
+            accentSurfaceColor = Color(0xFFEA9B66)
+        ),
+        // Mint Green
+        SolidCardPalette(
+            backgroundColor = Color(0xFFD6F7E7),
+            secondaryBackgroundColor = Color(0xFFA9EDD0),
+            titleColor = Color(0xFF065F46),
+            subtitleColor = Color(0xFF047857),
+            accentSurfaceColor = Color(0xFF34D399)
+        ),
+        // Lavender
+        SolidCardPalette(
+            backgroundColor = Color(0xFFEDE7FE),
+            secondaryBackgroundColor = Color(0xFFD9CCFC),
+            titleColor = Color(0xFF4C1D95),
+            subtitleColor = Color(0xFF5B21B6),
+            accentSurfaceColor = Color(0xFFA78BFA)
+        ),
+        // Pastel Pink
+        SolidCardPalette(
+            backgroundColor = Color(0xFFFDE4F0),
+            secondaryBackgroundColor = Color(0xFFF9C8E1),
+            titleColor = Color(0xFF831843),
+            subtitleColor = Color(0xFF9D174D),
+            accentSurfaceColor = Color(0xFFF472B6)
+        ),
+        // Sky Blue
+        SolidCardPalette(
+            backgroundColor = Color(0xFFDDF1FE),
+            secondaryBackgroundColor = Color(0xFFB7E1FC),
+            titleColor = Color(0xFF0C4A6E),
+            subtitleColor = Color(0xFF0369A1),
+            accentSurfaceColor = Color(0xFF38BDF8)
+        )
+    )
+
+    fun topicPastelGradientPalette(entityId: String, name: String = ""): SolidCardPalette {
+        val key = "${entityId.trim()}|${name.trim().lowercase()}"
+        val idx = abs(key.hashCode()) % pastelTopicPalettes.size
+        return pastelTopicPalettes[idx]
+    }
 }
 
 /**

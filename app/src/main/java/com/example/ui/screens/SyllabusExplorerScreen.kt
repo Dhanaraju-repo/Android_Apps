@@ -1265,7 +1265,7 @@ private fun SyllabusUnitCardItem(
                             level = HeaderLevel.UNIT,
                             customStats = unitDashboardStats,
                             entityTitle = localizedUnitName.takeIf {
-                                unitAppearance.showNameInStatisticsFooter
+                                unit.showNameOnHomeCard
                             }
                         )
                     },
@@ -1304,13 +1304,15 @@ private fun SyllabusUnitCardItem(
                                 // Units are freely browsable for all users (no lock icon)
                             }
 
-                            CardTitleBadge(
-                                text = unitFormattedTitle,
-                                appearance = unitAppearance,
-                                maxLines = 2,
-                                typographyCategory = com.example.util.FontCustomizationCategory.UNITS,
-                                allowTextShadow = true
-                            )
+                            if (unit.showNameOnHomeCard) {
+                                CardTitleBadge(
+                                    text = unitFormattedTitle,
+                                    appearance = unitAppearance,
+                                    maxLines = 2,
+                                    typographyCategory = com.example.util.FontCustomizationCategory.UNITS,
+                                    allowTextShadow = true
+                                )
+                            }
                         }
                     }
 
@@ -1476,7 +1478,7 @@ private fun UnitTopicCardItem(
                             level = HeaderLevel.TOPIC,
                             customStats = topicDashboardStats,
                             entityTitle = localizedTopicName.takeIf {
-                                topicAppearance.showNameInStatisticsFooter
+                                topic.showNameOnHomeCard
                             }
                         )
                     },
@@ -1521,14 +1523,23 @@ private fun UnitTopicCardItem(
                                 }
                             }
 
-                            CardTitleBadge(
-                                text = localizedTopicName,
-                                subtitle = localizedTopicSubtitle,
-                                appearance = topicAppearance,
-                                maxLines = 2,
-                                typographyCategory = com.example.util.FontCustomizationCategory.TOPICS,
-                                allowTextShadow = true
-                            )
+                            if (topic.showNameOnHomeCard) {
+                                val effectiveTopicTitleAppearance = remember(topicAppearance, topic.id, localizedTopicName) {
+                                    resolveTopicCardTitleAppearance(
+                                        appearance = topicAppearance,
+                                        entityId = topic.id,
+                                        entityName = localizedTopicName
+                                    )
+                                }
+                                CardTitleBadge(
+                                    text = localizedTopicName,
+                                    subtitle = localizedTopicSubtitle,
+                                    appearance = effectiveTopicTitleAppearance,
+                                    maxLines = 2,
+                                    typographyCategory = com.example.util.FontCustomizationCategory.TOPICS,
+                                    allowTextShadow = !shouldUseTopicPastelGradient(topicAppearance, "TOPIC")
+                                )
+                            }
                         }
                     }
 
