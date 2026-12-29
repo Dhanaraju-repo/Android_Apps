@@ -55,4 +55,13 @@ admob-token.json
 __pycache__/
 *.pyc
 
+# Local deploy caches, test reports, logs, and review archives
+.firebase/
+.test-report/
+build-log.txt
+kotlin-build-log.txt
+test-failure-details.txt
+test-source-review.zip
+testDebugUnitTest-report.zip
+
 
