@@ -1,7 +1,6 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const crypto = require("node:crypto");
 const test = require("node:test");
 const {
   resolvePaymentOrderScope,
@@ -15,7 +14,6 @@ const TENANT_ID = "test-tenant";
 const UID = "test-user";
 const PLAN_ID = "monthly";
 const AMOUNT_PAISE = 12900;
-const CASHFREE_SECRET = "local-test-secret";
 
 class TestHttpsError extends Error {
   constructor(code, message) {
@@ -170,72 +168,6 @@ function createHarness(initialDocuments = {}, providers = {}) {
     onCall: (options, handler) => handler || options,
     onRequest: (options, handler) => handler || options,
     HttpsError: TestHttpsError,
-    razorpayKeyId: secret(
-      providers.razorpayKeyId !== undefined
-        ? providers.razorpayKeyId
-        : "rzp_live_test_key",
-    ),
-    razorpayKeySecret: secret(
-      providers.razorpayKeySecret !== undefined
-        ? providers.razorpayKeySecret
-        : "live-test-secret",
-    ),
-    razorpayTestKeyId: secret(
-      providers.razorpayTestKeyId !== undefined
-        ? providers.razorpayTestKeyId
-        : "rzp_test_test_key",
-    ),
-    razorpayTestKeySecret: secret(
-      providers.razorpayTestKeySecret !== undefined
-        ? providers.razorpayTestKeySecret
-        : "test-secret",
-    ),
-    razorpayWebhookSecret: secret("test-razorpay-webhook-secret"),
-    razorpayTestWebhookSecret: secret(
-      providers.razorpayTestWebhookSecret !== undefined
-        ? providers.razorpayTestWebhookSecret
-        : "test-razorpay-test-webhook-secret",
-    ),
-    razorpayMode: secret(
-      providers.razorpayMode !== undefined
-        ? providers.razorpayMode
-        : "LIVE",
-    ),
-    cashfreeAppId: secret(
-      providers.cashfreeAppId !== undefined
-        ? providers.cashfreeAppId
-        : "production-cashfree-app-id",
-    ),
-    cashfreeSecretKey: secret(
-      providers.cashfreeSecretKey !== undefined
-        ? providers.cashfreeSecretKey
-        : "production-cashfree-secret",
-    ),
-    cashfreeEnv: secret(
-      providers.cashfreeEnv !== undefined
-        ? providers.cashfreeEnv
-        : "production",
-    ),
-    cashfreeSandboxAppId: secret(
-      providers.cashfreeSandboxAppId !== undefined
-        ? providers.cashfreeSandboxAppId
-        : "test-cashfree-app-id",
-    ),
-    cashfreeSandboxSecretKey: secret(
-      providers.cashfreeSandboxSecretKey !== undefined
-        ? providers.cashfreeSandboxSecretKey
-        : CASHFREE_SECRET,
-    ),
-    cashfreeSandboxEnv: secret(
-      providers.cashfreeSandboxEnv !== undefined
-        ? providers.cashfreeSandboxEnv
-        : "sandbox",
-    ),
-    cashfreeMode: secret(
-      providers.cashfreeMode !== undefined
-        ? providers.cashfreeMode
-        : "SANDBOX",
-    ),
     googlePlayServiceAccountJson: secret(
       providers.googlePlayServiceAccountJson ||
       "test-google-play-service-account"
@@ -244,16 +176,32 @@ function createHarness(initialDocuments = {}, providers = {}) {
       providers.googlePlayRtdnAudience ||
       "test-google-play-rtdn-audience"
     ),
+    authorizedAdminUid: providers.authorizedAdminUid === undefined
+      ? "verified-super-admin"
+      : providers.authorizedAdminUid,
+    authorizedAdminTenantId: providers.authorizedAdminTenantId === undefined
+      ? "admin-tenant"
+      : providers.authorizedAdminTenantId,
     googlePlayApiClientFactory:
       providers.googlePlayApiClientFactory || (() => ({
         getSubscription: async () => ({ subscriptionState: "SUBSCRIPTION_STATE_PENDING" }),
+        getSubscriptionProduct: async (packageName, productId) => ({
+          packageName,
+          productId,
+        }),
+        getSubscriptionBasePlan: async (_packageName, _productId, basePlanId) => ({
+          basePlanId,
+          state: "ACTIVE",
+        }),
+        getSubscriptionOffer: async (_packageName, _productId, _basePlanId, offerId) => ({
+          offerId,
+          state: "ACTIVE",
+        }),
         acknowledgeSubscription: async () => {},
       })),
     googlePlayRtdnVerifierFactory:
       providers.googlePlayRtdnVerifierFactory ||
       (() => async () => ({ email_verified: true })),
-    razorpayClientFactory:
-      providers.razorpayClientFactory || (() => ({ orders: {}, payments: {} })),
   });
 
   return { db, documents, functions };
@@ -273,6 +221,22 @@ function scopeDocuments(extra = {}) {
       durationDays: 30,
       currency: "INR",
       name: "Monthly",
+    },
+    [`global_admin_configs/google_play_billing__${APP_ID}`]: {
+      configType: "google_play_billing",
+      appId: APP_ID,
+      packageName: "com.example.testapp",
+      isPublished: true,
+      publishedPlans: {
+        "1_month": {
+          productId: "test_app_sub_1month",
+          basePlanId: "monthly",
+          offerId: "",
+          productIdVerified: true,
+          basePlanIdVerified: true,
+          offerIdVerified: true,
+        },
+      },
     },
     ...extra,
   };
@@ -299,6 +263,24 @@ function centralCallable(uid = UID) {
   };
 }
 
+function superAdminCallable(data = {}, uid = "verified-super-admin", tenantId = "admin-tenant") {
+  return {
+    auth: {
+      uid,
+      token: {
+        sub: uid,
+        aud: PROJECT_ID,
+        admin: true,
+        superAdmin: true,
+        email: "sobhadhanaraju2@gmail.com",
+        email_verified: true,
+        firebase: { tenant: tenantId },
+      },
+    },
+    data,
+  };
+}
+
 function googlePlayRequest(uid = UID) {
   return {
     ...callable(uid),
@@ -312,51 +294,45 @@ function googlePlayRequest(uid = UID) {
   };
 }
 
-function setMockCashfreeFetch(t, callback) {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = callback;
-  t.after(() => {
-    globalThis.fetch = originalFetch;
-  });
-}
-
-function paidOrder(orderId) {
+function completeGooglePlayPlans() {
   return {
-    order_id: orderId,
-    order_amount: AMOUNT_PAISE / 100,
-    order_currency: "INR",
-    order_status: "PAID",
+    "1_month": {
+      productId: "test-product-monthly",
+      basePlanId: "test-base-monthly",
+      offerId: "test-offer-monthly",
+    },
+    "3_months": {
+      productId: "test-product-quarterly",
+      basePlanId: "test-base-quarterly",
+      offerId: "",
+    },
+    "6_months": {
+      productId: "test-product-half-year",
+      basePlanId: "test-base-half-year",
+      offerId: "",
+    },
+    "12_months": {
+      productId: "test-product-annual",
+      basePlanId: "test-base-annual",
+      offerId: "",
+    },
   };
 }
 
-function successfulPayment(orderId) {
+function fakeGooglePlayApiClient() {
   return {
-    cf_payment_id: "cf-payment-123",
-    payment_status: "SUCCESS",
-    payment_amount: AMOUNT_PAISE / 100,
-    payment_currency: "INR",
-    order_id: orderId,
+    getSubscription: async () => ({ subscriptionState: "SUBSCRIPTION_STATE_PENDING" }),
+    getSubscriptionProduct: async (packageName, productId) => ({ packageName, productId }),
+    getSubscriptionBasePlan: async (_packageName, _productId, basePlanId) => ({
+      basePlanId,
+      state: "ACTIVE",
+    }),
+    getSubscriptionOffer: async (_packageName, _productId, _basePlanId, offerId) => ({
+      offerId,
+      state: "ACTIVE",
+    }),
+    acknowledgeSubscription: async () => {},
   };
-}
-
-function signedWebhook(event) {
-  const timestamp = "1746427759733";
-  const rawBody = Buffer.from(JSON.stringify(event));
-  const signature = crypto
-    .createHmac("sha256", CASHFREE_SECRET)
-    .update(timestamp)
-    .update(rawBody)
-    .digest("base64");
-  return { timestamp, rawBody, signature };
-}
-
-function signedRazorpayWebhook(event) {
-  const rawBody = Buffer.from(JSON.stringify(event));
-  const signature = crypto
-    .createHmac("sha256", "test-razorpay-webhook-secret")
-    .update(rawBody)
-    .digest("hex");
-  return { rawBody, signature };
 }
 
 test("accepts a tenant-less central identity only for Project 001 and a registered app", async (t) => {
@@ -375,37 +351,14 @@ test("accepts a tenant-less central identity only for Project 001 and a register
     projectId: centralProject,
   });
 
-  let providerCalled = false;
-  setMockCashfreeFetch(t, async (url, options) => {
-    providerCalled = true;
-    const requestBody = JSON.parse(options.body);
-    return {
-      ok: true,
-      json: async () => ({
-        order_id: requestBody.order_id,
-        order_amount: AMOUNT_PAISE / 100,
-        order_currency: "INR",
-        payment_session_id: "central-session",
-      }),
-    };
-  });
-
-  const result = await functions.createCashfreeOrder({
+  const result = await functions.getCurrentTenantEntitlement({
     ...centralCallable(),
     data: {
       appId: APP_ID,
-      planId: PLAN_ID,
-      customer: {
-        name: "Alex Doe",
-        email: "alex@example.com",
-        phone: "+919876543210",
-      },
     },
   });
 
-  assert.equal(typeof result.orderId, "string");
-  assert.equal(result.orderId.length > 0, true);
-  assert.equal(providerCalled, true);
+  assert.deepEqual(result, { isActive: false });
 });
 
 test("validates tenant payment order document ownership", () => {
@@ -451,788 +404,173 @@ test("validates tenant payment order document ownership", () => {
   );
 });
 
-function webhookResponse() {
-  return {
-    statusCode: undefined,
-    body: undefined,
-    status(code) {
-      this.statusCode = code;
-      return this;
-    },
-    json(body) {
-      this.body = body;
-      return this;
-    },
-    send(body) {
-      this.body = body;
-      return this;
-    },
-  };
-}
-
-test("creates a scoped Cashfree sandbox order and returns only checkout data", async (t) => {
-  const { documents, functions } = createHarness(scopeDocuments());
-  let endpoint;
-  setMockCashfreeFetch(t, async (url, options) => {
-    endpoint = { url, options };
-    const requestBody = JSON.parse(options.body);
-    return {
-      ok: true,
-      json: async () => ({
-        order_id: requestBody.order_id,
-        order_amount: AMOUNT_PAISE / 100,
-        order_currency: "INR",
-        payment_session_id: "local-session-token",
-      }),
-    };
-  });
-
-  const result = await functions.createCashfreeOrder({
-    ...callable(),
-    data: {
-      appId: APP_ID,
-      planId: PLAN_ID,
-      customer: {
-        name: "Alex Doe",
-        email: "alex@example.com",
-        phone: "+919876543210",
-      },
-    },
-  });
-
-  assert.equal(endpoint.url, "https://sandbox.cashfree.com/pg/orders");
-  assert.equal(endpoint.options.headers["x-client-id"], "test-cashfree-app-id");
-  assert.equal(result.environment, "SANDBOX");
-  assert.equal(result.paymentSessionId, "local-session-token");
-  assert.equal("secret" in result, false);
-  const storedOrder = documents.get(`apps/${APP_ID}/payment_orders/${result.orderId}`);
-  assert.equal(storedOrder.provider, "CASHFREE");
-  assert.equal(storedOrder.userId, UID);
-  assert.equal(storedOrder.status, "INITIATED");
-});
-
-test("uses only Production Cashfree credentials in Production mode", async (t) => {
-  const { functions } = createHarness(scopeDocuments(), {
-    cashfreeMode: "PRODUCTION",
-    cashfreeAppId: "production-app-id",
-    cashfreeSecretKey: "production-secret",
-    cashfreeEnv: "production",
-    cashfreeSandboxAppId: "sandbox-app-id",
-    cashfreeSandboxSecretKey: "sandbox-secret",
-    cashfreeSandboxEnv: "sandbox",
-  });
-  let endpoint;
-  setMockCashfreeFetch(t, async (url, options) => {
-    endpoint = { url, options };
-    const requestBody = JSON.parse(options.body);
-    return {
-      ok: true,
-      json: async () => ({
-        order_id: requestBody.order_id,
-        order_amount: AMOUNT_PAISE / 100,
-        order_currency: "INR",
-        payment_session_id: "production-session-token",
-      }),
-    };
-  });
-
-  const result = await functions.createCashfreeOrder({
-    ...callable(),
-    data: {
-      appId: APP_ID,
-      planId: PLAN_ID,
-      customer: {
-        name: "Alex Doe",
-        email: "alex@example.com",
-        phone: "+919876543210",
-      },
-    },
-  });
-
-  assert.equal(endpoint.url, "https://api.cashfree.com/pg/orders");
-  assert.equal(endpoint.options.headers["x-client-id"], "production-app-id");
-  assert.equal(endpoint.options.headers["x-client-secret"], "production-secret");
-  assert.equal(result.environment, "PRODUCTION");
-});
-
-test("Sandbox mode does not fall back to Production Cashfree credentials", async (t) => {
-  let providerCalled = false;
-  const { functions } = createHarness(scopeDocuments(), {
-    cashfreeMode: "SANDBOX",
-    cashfreeSandboxSecretKey: "",
-  });
-  setMockCashfreeFetch(t, async () => {
-    providerCalled = true;
-    return { ok: true, json: async () => ({}) };
-  });
-
-  await assert.rejects(
-    functions.createCashfreeOrder({
-      ...callable(),
-      data: {
-        appId: APP_ID,
-        planId: PLAN_ID,
-        customer: {
-          name: "Alex Doe",
-          email: "alex@example.com",
-          phone: "+919876543210",
-        },
-      },
-    }),
-    (error) => error.code === "failed-precondition",
-  );
-  assert.equal(providerCalled, false);
-});
-
-test("Production mode does not fall back to Sandbox Cashfree credentials", async (t) => {
-  let providerCalled = false;
-  const { functions } = createHarness(scopeDocuments(), {
-    cashfreeMode: "PRODUCTION",
-    cashfreeSecretKey: "",
-  });
-  setMockCashfreeFetch(t, async () => {
-    providerCalled = true;
-    return { ok: true, json: async () => ({}) };
-  });
-
-  await assert.rejects(
-    functions.createCashfreeOrder({
-      ...callable(),
-      data: {
-        appId: APP_ID,
-        planId: PLAN_ID,
-        customer: {
-          name: "Alex Doe",
-          email: "alex@example.com",
-          phone: "+919876543210",
-        },
-      },
-    }),
-    (error) => error.code === "failed-precondition",
-  );
-  assert.equal(providerCalled, false);
-});
-
-test("creates a Razorpay order and returns the public key ID, never the key secret", async () => {
-  let orderRequest;
+test("Google Play billing drafts require a verified Super Admin and valid app-scoped IDs", async () => {
   const { documents, functions } = createHarness(scopeDocuments(), {
-    razorpayClientFactory: () => ({
-      orders: {
-        create: async (data) => {
-          orderRequest = data;
-          return {
-            id: "order_razorpay123",
-            amount: data.amount,
-            currency: data.currency,
-          };
-        },
-      },
-      payments: {},
-    }),
+    googlePlayApiClientFactory: fakeGooglePlayApiClient,
   });
-
-  const result = await functions.createRazorpayOrder({
-    ...callable(),
-    data: { appId: APP_ID, planId: PLAN_ID },
-  });
-
-  assert.equal(orderRequest.amount, AMOUNT_PAISE);
-  assert.equal(result.keyId, "rzp_live_test_key");
-  assert.equal("keySecret" in result, false);
-  assert.equal(
-    documents.get(`apps/${APP_ID}/payment_orders/order_razorpay123`).provider,
-    "RAZORPAY",
-  );
-});
-
-test("TEST mode uses only TEST Razorpay credentials", async () => {
-  let clientOptions;
-  const { functions } = createHarness(scopeDocuments(), {
-    razorpayMode: "TEST",
-    razorpayTestKeyId: "rzp_test_test_key",
-    razorpayTestKeySecret: "test-secret",
-    razorpayClientFactory: (options) => {
-      clientOptions = options;
-      return {
-        orders: {
-          create: async (data) => ({
-            id: "order_razorpay_test",
-            amount: data.amount,
-            currency: data.currency,
-          }),
-        },
-        payments: {},
-      };
-    },
-  });
-
-  const result = await functions.createRazorpayOrder({
-    ...callable(),
-    data: { appId: APP_ID, planId: PLAN_ID },
-  });
-
-  assert.equal(result.keyId, "rzp_test_test_key");
-  assert.deepEqual(clientOptions, {
-    key_id: "rzp_test_test_key",
-    key_secret: "test-secret",
-  });
-});
-
-test("TEST mode does not fall back to LIVE Razorpay credentials", async () => {
-  let clientCreated = false;
-  const { functions } = createHarness(scopeDocuments(), {
-    razorpayMode: "TEST",
-    razorpayTestKeySecret: "",
-    razorpayClientFactory: () => {
-      clientCreated = true;
-      return { orders: {}, payments: {} };
-    },
-  });
-
-  await assert.rejects(
-    functions.createRazorpayOrder({
-      ...callable(),
-      data: { appId: APP_ID, planId: PLAN_ID },
-    }),
-    (error) => error.code === "failed-precondition",
-  );
-  assert.equal(clientCreated, false);
-});
-
-test("TEST mode does not fall back to the LIVE Razorpay webhook secret", async () => {
-  const { functions } = createHarness(scopeDocuments(), {
-    razorpayMode: "TEST",
-    razorpayTestWebhookSecret: "",
-  });
-  const response = webhookResponse();
-
-  await functions.razorpayWebhook(
-    {
-      method: "POST",
-      rawBody: Buffer.from("{}"),
-      body: {},
-      get: () => "",
-    },
-    response,
-  );
-
-  assert.equal(response.statusCode, 503);
-});
-
-test("rejects an invalid Razorpay signature before querying the provider", async () => {
-  let paymentLookups = 0;
-  const orderId = "order_razorpay_invalid";
-  const { functions } = createHarness(scopeDocuments({
-    [`apps/${APP_ID}/payment_orders/${orderId}`]: {
-      orderId,
-      appId: APP_ID,
-      firebaseProjectId: PROJECT_ID,
-      firebaseAuthTenantId: TENANT_ID,
-      userId: UID,
-      amountPaise: AMOUNT_PAISE,
-      currency: "INR",
-    },
-  }), {
-    razorpayClientFactory: () => ({
-      orders: {},
-      payments: {
-        fetch: async () => {
-          paymentLookups++;
-          return {};
-        },
-      },
-    }),
-  });
-
-  await assert.rejects(
-    functions.verifyRazorpayPayment({
-      ...callable(),
-      data: {
-        appId: APP_ID,
-        orderId,
-        paymentId: "pay_razorpay123",
-        signature: "invalid",
-      },
-    }),
-    (error) => error.code === "permission-denied",
-  );
-  assert.equal(paymentLookups, 0);
-});
-
-test("Razorpay duplicate webhook replay does not repeat provider lookup or fulfillment", async () => {
-  const orderId = "order_razorpay_webhook";
-  const paymentId = "pay_razorpay123";
-  let paymentLookups = 0;
-  const { documents, functions } = createHarness(scopeDocuments({
-    [`apps/${APP_ID}/payment_orders/${orderId}`]: {
-      orderId,
-      appId: APP_ID,
-      firebaseProjectId: PROJECT_ID,
-      firebaseAuthTenantId: TENANT_ID,
-      userId: UID,
-      planId: PLAN_ID,
-      planTitle: "Monthly",
-      amountPaise: AMOUNT_PAISE,
-      durationDays: 30,
-      currency: "INR",
-      provider: "RAZORPAY",
-      status: "INITIATED",
-    },
-  }), {
-    razorpayClientFactory: () => ({
-      orders: {},
-      payments: {
-        fetch: async () => {
-          paymentLookups++;
-          return {
-            id: paymentId,
-            order_id: orderId,
-            amount: AMOUNT_PAISE,
-            currency: "INR",
-            status: "captured",
-          };
-        },
-      },
-    }),
-  });
-
-  const event = {
-    event: "payment.captured",
-    payload: {
-      payment: { entity: { id: paymentId, order_id: orderId } },
-    },
-  };
-  const signed = signedRazorpayWebhook(event);
-  const request = {
-    method: "POST",
-    rawBody: signed.rawBody,
-    body: event,
-    get: (name) =>
-      name === "x-razorpay-signature" ? signed.signature : "",
-  };
-  const firstResponse = webhookResponse();
-  const secondResponse = webhookResponse();
-
-  await functions.razorpayWebhook(request, firstResponse);
-  await functions.razorpayWebhook(request, secondResponse);
-
-  assert.equal(firstResponse.statusCode, 200);
-  assert.equal(secondResponse.body.status, "duplicate");
-  assert.equal(paymentLookups, 1);
-  assert.equal(
-    documents.get(`apps/${APP_ID}/payment_orders/${orderId}`).status,
-    "PAID",
-  );
-});
-
-test("Razorpay webhook rejects a root-level payment order without provider lookup", async () => {
-  const orderId = "order_razorpay_root";
-  const paymentId = "pay_razorpay_root";
-  let paymentLookups = 0;
-  const { documents, functions } = createHarness(scopeDocuments({
-    [`payment_orders/${orderId}`]: {
-      orderId,
-      appId: APP_ID,
-      firebaseProjectId: PROJECT_ID,
-      firebaseAuthTenantId: TENANT_ID,
-      userId: UID,
-      provider: "RAZORPAY",
-      status: "INITIATED",
-    },
-  }), {
-    razorpayClientFactory: () => ({
-      orders: {},
-      payments: {
-        fetch: async () => {
-          paymentLookups++;
-          return {};
-        },
-      },
-    }),
-  });
-  const event = {
-    event: "payment.captured",
-    payload: {
-      payment: { entity: { id: paymentId, order_id: orderId } },
-    },
-  };
-  const signed = signedRazorpayWebhook(event);
-  const response = webhookResponse();
-
-  await functions.razorpayWebhook(
-    {
-      method: "POST",
-      rawBody: signed.rawBody,
-      body: event,
-      get: (name) =>
-        name === "x-razorpay-signature" ? signed.signature : "",
-    },
-    response,
-  );
-
-  assert.equal(response.statusCode, 200);
-  assert.equal(response.body.status, "unmatched_order");
-  assert.equal(paymentLookups, 0);
-  assert.equal(
-    [...documents.keys()].some((path) => path.includes("/entitlements/")),
-    false,
-  );
-});
-
-test("verifies Cashfree payment status, amount, and currency before entitlement activation", async (t) => {
-  const orderId = "cf_order_test";
-  const order = {
-    orderId,
+  const plans = completeGooglePlayPlans();
+  const saved = await functions.saveGooglePlayBillingDraft(superAdminCallable({
     appId: APP_ID,
-    firebaseProjectId: PROJECT_ID,
-    firebaseAuthTenantId: TENANT_ID,
-    userId: UID,
-    planId: PLAN_ID,
-    planTitle: "Monthly",
-    amountPaise: AMOUNT_PAISE,
-    durationDays: 30,
-    currency: "INR",
-    provider: "CASHFREE",
-    status: "INITIATED",
-  };
-  const existingExpiry = Date.now() + 2 * 24 * 60 * 60 * 1000;
-  const subscriptionId = `${APP_ID}__${TENANT_ID}__${UID}`;
-  const { documents, functions } = createHarness({
-    ...scopeDocuments({
-      [`apps/${APP_ID}/payment_orders/${orderId}`]: order,
-      [`subscriptions/${subscriptionId}`]: { expiryTimestamp: existingExpiry },
-    }),
-  });
-  let apiCalls = 0;
-  setMockCashfreeFetch(t, async (url) => {
-    apiCalls++;
-    return {
-      ok: true,
-      json: async () => url.endsWith("/payments")
-        ? [successfulPayment(orderId)]
-        : paidOrder(orderId),
-    };
-  });
-
-  const result = await functions.verifyCashfreePayment({
-    ...callable(),
-    data: { appId: APP_ID, orderId },
-  });
-  assert.equal(apiCalls, 2);
-  assert.equal(result.success, true);
-  assert.equal(result.expiryTimestamp, existingExpiry + 30 * 24 * 60 * 60 * 1000);
+    packageName: "com.example.testapp",
+    plans,
+  }));
+  assert.equal(saved.success, true);
+  assert.equal(saved.isPublished, true);
   assert.equal(
-    documents.get(`apps/${APP_ID}/payment_transactions/cf-payment-123`).provider,
-    "CASHFREE",
-  );
-  assert.equal(
-    documents.get(`entitlements/${subscriptionId}`).isVerified,
+    documents.get(`global_admin_configs/google_play_billing__${APP_ID}`).isPublished,
     true,
-  );
-});
-
-test("does not grant entitlements for Cashfree orders that are not paid", async (t) => {
-  const orderId = "cf_order_pending";
-  const { documents, functions } = createHarness(scopeDocuments({
-    [`apps/${APP_ID}/payment_orders/${orderId}`]: {
-      orderId,
-      appId: APP_ID,
-      firebaseProjectId: PROJECT_ID,
-      firebaseAuthTenantId: TENANT_ID,
-      userId: UID,
-      amountPaise: AMOUNT_PAISE,
-      currency: "INR",
-      provider: "CASHFREE",
-      status: "INITIATED",
-    },
-  }));
-  setMockCashfreeFetch(t, async () => ({
-    ok: true,
-    json: async () => ({
-      order_id: orderId,
-      order_amount: AMOUNT_PAISE / 100,
-      order_currency: "INR",
-      order_status: "ACTIVE",
-    }),
-  }));
-
-  const result = await functions.verifyCashfreePayment({
-    ...callable(),
-    data: { appId: APP_ID, orderId },
-  });
-  assert.deepEqual(result, { success: false, status: "ACTIVE" });
-  assert.equal(
-    [...documents.keys()].some((path) => path.includes("/entitlements/")),
-    false,
-  );
-});
-
-test("rejects a Cashfree payment whose amount differs from the stored plan", async (t) => {
-  const orderId = "cf_order_wrong_amount";
-  const { documents, functions } = createHarness(scopeDocuments({
-    [`apps/${APP_ID}/payment_orders/${orderId}`]: {
-      orderId,
-      appId: APP_ID,
-      firebaseProjectId: PROJECT_ID,
-      firebaseAuthTenantId: TENANT_ID,
-      userId: UID,
-      amountPaise: AMOUNT_PAISE,
-      currency: "INR",
-      provider: "CASHFREE",
-      status: "INITIATED",
-    },
-  }));
-  setMockCashfreeFetch(t, async (url) => ({
-    ok: true,
-    json: async () => url.endsWith("/payments")
-      ? [{
-          ...successfulPayment(orderId),
-          payment_amount: AMOUNT_PAISE / 100 - 1,
-        }]
-      : paidOrder(orderId),
-  }));
-
-  await assert.rejects(
-    functions.verifyCashfreePayment({
-      ...callable(),
-      data: { appId: APP_ID, orderId },
-    }),
-    (error) => error.code === "failed-precondition",
+    "saving a draft must not disable or replace the published mapping",
   );
   assert.equal(
-    [...documents.keys()].some((path) => path.includes("/entitlements/")),
-    false,
+    documents.get(`global_admin_configs/google_play_billing__${APP_ID}`).draftPlans["1_month"].offerId,
+    "test-offer-monthly",
   );
-});
-
-test("duplicate Cashfree verification is idempotent and cannot extend the renewal twice", async (t) => {
-  const orderId = "cf_order_duplicate";
-  const subscriptionId = `${APP_ID}__${TENANT_ID}__${UID}`;
-  const order = {
-    orderId,
-    appId: APP_ID,
-    firebaseProjectId: PROJECT_ID,
-    firebaseAuthTenantId: TENANT_ID,
-    userId: UID,
-    planId: PLAN_ID,
-    planTitle: "Monthly",
-    amountPaise: AMOUNT_PAISE,
-    durationDays: 30,
-    currency: "INR",
-    provider: "CASHFREE",
-    status: "INITIATED",
-  };
-  const { documents, functions } = createHarness(scopeDocuments({
-    [`apps/${APP_ID}/payment_orders/${orderId}`]: order,
-  }));
-  setMockCashfreeFetch(t, async (url) => ({
-    ok: true,
-    json: async () => url.endsWith("/payments")
-      ? [successfulPayment(orderId)]
-      : paidOrder(orderId),
-  }));
-
-  const request = {
-    ...callable(),
-    data: { appId: APP_ID, orderId },
-  };
-  const first = await functions.verifyCashfreePayment(request);
-  const second = await functions.verifyCashfreePayment(request);
-  assert.equal(first.expiryTimestamp, second.expiryTimestamp);
   assert.equal(
-    [...documents.keys()].filter((path) =>
-      path.endsWith("/payment_transactions/cf-payment-123")
-    ).length,
+    [...documents.keys()].filter((path) => path.includes("content_audit_logs/google-play-billing-")).length,
     1,
   );
-});
-
-test("rejects cross-user Cashfree order verification before provider access", async (t) => {
-  const orderId = "cf_order_other_user";
-  const { functions } = createHarness(scopeDocuments({
-    [`apps/${APP_ID}/payment_orders/${orderId}`]: {
-      orderId,
-      appId: APP_ID,
-      firebaseProjectId: PROJECT_ID,
-      firebaseAuthTenantId: TENANT_ID,
-      userId: UID,
-      provider: "CASHFREE",
-    },
-  }));
-  let apiCalls = 0;
-  setMockCashfreeFetch(t, async () => {
-    apiCalls++;
-    throw new Error("provider must not be called");
-  });
 
   await assert.rejects(
-    functions.verifyCashfreePayment({
-      ...callable("other-user"),
-      data: { appId: APP_ID, orderId },
+    functions.saveGooglePlayBillingDraft({
+      ...superAdminCallable({ appId: APP_ID, plans }),
+      auth: { ...superAdminCallable().auth, token: { ...superAdminCallable().auth.token, superAdmin: false } },
     }),
     (error) => error.code === "permission-denied",
   );
-  assert.equal(apiCalls, 0);
-});
-
-test("rejects invalid Cashfree webhook signatures before processing", async (t) => {
-  const { functions } = createHarness(scopeDocuments());
-  let apiCalls = 0;
-  setMockCashfreeFetch(t, async () => {
-    apiCalls++;
-    throw new Error("provider must not be called");
-  });
-  const response = webhookResponse();
-  await functions.cashfreeWebhook(
-    {
-      method: "POST",
-      rawBody: Buffer.from("{}"),
-      body: {},
-      get: (name) => name === "x-webhook-timestamp" ? "1746427759733" : "bad",
-    },
-    response,
+  await assert.rejects(
+    functions.saveGooglePlayBillingDraft(superAdminCallable({
+      appId: APP_ID,
+      plans: { ...plans, "1_month": { ...plans["1_month"], productId: "<VERIFY_FROM_PLAY_CONSOLE>" } },
+    })),
+    (error) => error.code === "invalid-argument",
   );
-  assert.equal(response.statusCode, 400);
-  assert.equal(apiCalls, 0);
-});
-
-test("acknowledges failed and user-dropped Cashfree payments without fulfillment", async () => {
-  const { documents, functions } = createHarness(scopeDocuments());
-  const event = {
-    type: "PAYMENT_USER_DROPPED_WEBHOOK",
-    data: {
-      order: { order_id: "cf_order_cancelled" },
-      payment: { cf_payment_id: "cf-payment-failed", payment_status: "USER_DROPPED" },
-    },
-  };
-  const signed = signedWebhook(event);
-  const response = webhookResponse();
-  await functions.cashfreeWebhook(
-    {
-      method: "POST",
-      rawBody: signed.rawBody,
-      body: event,
-      get: (name) => ({
-        "x-webhook-timestamp": signed.timestamp,
-        "x-webhook-signature": signed.signature,
-      })[name],
-    },
-    response,
-  );
-
-  assert.equal(response.statusCode, 200);
-  assert.equal(response.body.status, "payment_not_successful");
   assert.equal(
-    [...documents.keys()].some((path) => path.includes("/entitlements/")),
-    false,
-  );
-});
-
-test("Cashfree success webhook replay does not duplicate subscription activation", async (t) => {
-  const orderId = "cf_order_webhook";
-  const order = {
-    orderId,
-    appId: APP_ID,
-    firebaseProjectId: PROJECT_ID,
-    firebaseAuthTenantId: TENANT_ID,
-    userId: UID,
-    planId: PLAN_ID,
-    planTitle: "Monthly",
-    amountPaise: AMOUNT_PAISE,
-    durationDays: 30,
-    currency: "INR",
-    provider: "CASHFREE",
-    status: "INITIATED",
-  };
-  const { documents, functions } = createHarness(scopeDocuments({
-    [`apps/${APP_ID}/payment_orders/${orderId}`]: order,
-  }));
-  setMockCashfreeFetch(t, async (url) => ({
-    ok: true,
-    json: async () => url.endsWith("/payments")
-      ? [successfulPayment(orderId)]
-      : paidOrder(orderId),
-  }));
-  const event = {
-    type: "PAYMENT_SUCCESS_WEBHOOK",
-    data: {
-      order: { order_id: orderId },
-      payment: successfulPayment(orderId),
-    },
-  };
-  const signed = signedWebhook(event);
-  const request = {
-    method: "POST",
-    rawBody: signed.rawBody,
-    body: event,
-    get: (name) => ({
-      "x-webhook-timestamp": signed.timestamp,
-      "x-webhook-signature": signed.signature,
-    })[name],
-  };
-  const firstResponse = webhookResponse();
-  const secondResponse = webhookResponse();
-  await functions.cashfreeWebhook(request, firstResponse);
-  await functions.cashfreeWebhook(request, secondResponse);
-
-  assert.equal(firstResponse.statusCode, 200);
-  assert.equal(secondResponse.statusCode, 200);
-  assert.equal(
-    [...documents.keys()].filter((path) =>
-      path.endsWith("/payment_transactions/cf-payment-123")
-    ).length,
+    documents.get(`global_admin_configs/google_play_billing__${APP_ID}`).draftVersion,
     1,
   );
 });
 
-test("Cashfree webhook rejects a root-level payment order without provider lookup", async (t) => {
-  const orderId = "cf_order_root";
-  const { documents, functions } = createHarness(scopeDocuments({
-    [`payment_orders/${orderId}`]: {
-      orderId,
-      appId: APP_ID,
-      firebaseProjectId: PROJECT_ID,
-      firebaseAuthTenantId: TENANT_ID,
-      userId: UID,
-      provider: "CASHFREE",
-      status: "INITIATED",
+test("Google Play billing Admin scope is exact-UID and supports registered apps in other Firebase projects", async () => {
+  const { functions } = createHarness(scopeDocuments({
+    [`tenant_auth_configs/${APP_ID}`]: {
+      internalAppTenantId: APP_ID,
+      packageName: "com.example.testapp",
+      firebaseProjectId: "another-registered-project",
+      firebaseAuthTenantId: "another-registered-tenant",
     },
   }));
-  let apiCalls = 0;
-  setMockCashfreeFetch(t, async () => {
-    apiCalls++;
-    throw new Error("provider must not be called");
+  const result = await functions.saveGooglePlayBillingDraft(superAdminCallable({
+    appId: APP_ID,
+    plans: completeGooglePlayPlans(),
+  }));
+  assert.equal(result.success, true);
+
+  await assert.rejects(
+    functions.saveGooglePlayBillingDraft(superAdminCallable({
+      appId: APP_ID,
+      plans: completeGooglePlayPlans(),
+    }, "unauthorized-admin")),
+    (error) => error.code === "permission-denied",
+  );
+});
+
+test("Google Play billing Admin operations fail closed when ADMIN_UID is not configured", async () => {
+  const { functions } = createHarness(scopeDocuments(), {
+    authorizedAdminUid: "",
   });
-  const event = {
-    type: "PAYMENT_SUCCESS_WEBHOOK",
-    data: {
-      order: { order_id: orderId },
-      payment: successfulPayment(orderId),
-    },
-  };
-  const signed = signedWebhook(event);
-  const response = webhookResponse();
-
-  await functions.cashfreeWebhook(
-    {
-      method: "POST",
-      rawBody: signed.rawBody,
-      body: event,
-      get: (name) => ({
-        "x-webhook-timestamp": signed.timestamp,
-        "x-webhook-signature": signed.signature,
-      })[name],
-    },
-    response,
+  await assert.rejects(
+    functions.saveGooglePlayBillingDraft(superAdminCallable({
+      appId: APP_ID,
+      plans: completeGooglePlayPlans(),
+    })),
+    (error) => error.code === "failed-precondition" &&
+      error.message.includes("ADMIN_UID"),
   );
+});
 
-  assert.equal(response.statusCode, 200);
-  assert.equal(response.body.status, "unmatched_order");
-  assert.equal(apiCalls, 0);
+test("Google Play billing publication requires Play Console product, base plan, and offer verification", async () => {
+  const plans = completeGooglePlayPlans();
+  let apiCalls = 0;
+  const { documents, functions } = createHarness(scopeDocuments(), {
+    googlePlayApiClientFactory: () => {
+      const api = fakeGooglePlayApiClient();
+      for (const method of [
+        "getSubscriptionProduct",
+        "getSubscriptionBasePlan",
+        "getSubscriptionOffer",
+      ]) {
+        const original = api[method];
+        api[method] = async (...args) => {
+          apiCalls++;
+          return original(...args);
+        };
+      }
+      return api;
+    },
+  });
+  const published = await functions.publishGooglePlayBillingConfig(superAdminCallable({
+    appId: APP_ID,
+    packageName: "com.example.testapp",
+    plans,
+  }));
+  assert.equal(published.isPublished, true);
+  assert.equal(published.plans["1_month"].productIdVerified, true);
+  assert.equal(published.plans["1_month"].basePlanIdVerified, true);
+  assert.equal(published.plans["1_month"].offerIdVerified, true);
+  assert.equal(apiCalls, 9);
+  const config = documents.get(`global_admin_configs/google_play_billing__${APP_ID}`);
+  assert.equal(config.publishedPlans["1_month"].offerId, "test-offer-monthly");
+  assert.equal(config.verificationSource, "androidpublisher_api");
   assert.equal(
-    [...documents.keys()].some((path) => path.includes("/entitlements/")),
-    false,
+    [...documents.keys()].filter((path) => path.includes("content_audit_logs/google-play-billing-")).length,
+    1,
   );
+
+  const incompletePlans = completeGooglePlayPlans();
+  incompletePlans["3_months"] = { productId: "", basePlanId: "", offerId: "" };
+  await assert.rejects(
+    functions.publishGooglePlayBillingConfig(superAdminCallable({
+      appId: APP_ID,
+      plans: incompletePlans,
+    })),
+    (error) => error.code === "failed-precondition",
+  );
+});
+
+test("Google Play billing publication rejects malformed Publisher API responses", async () => {
+  const { documents, functions } = createHarness(scopeDocuments(), {
+    googlePlayApiClientFactory: () => ({
+      getSubscriptionProduct: async () => null,
+      getSubscriptionBasePlan: async () => ({ basePlanId: "test-base-plan", state: "ACTIVE" }),
+      getSubscriptionOffer: async () => ({ offerId: "test-offer-monthly", state: "ACTIVE" }),
+    }),
+  });
+  const configPath = `global_admin_configs/google_play_billing__${APP_ID}`;
+  const originalPublishedPlans = structuredClone(documents.get(configPath).publishedPlans);
+  await assert.rejects(
+    functions.publishGooglePlayBillingConfig(superAdminCallable({
+      appId: APP_ID,
+      packageName: "com.example.testapp",
+      plans: completeGooglePlayPlans(),
+    })),
+    (error) => error.code === "failed-precondition" &&
+      error.message.includes("invalid Product ID/Base Plan ID response"),
+  );
+  assert.equal(documents.get(configPath).isPublished, true);
+  assert.deepEqual(documents.get(configPath).publishedPlans, originalPublishedPlans);
+  assert.equal(documents.get(configPath).verificationCompletedAt, undefined);
+});
+
+test("Google Play billing can be unpublished without changing the saved IDs", async () => {
+  const { documents, functions } = createHarness(scopeDocuments());
+  const path = `global_admin_configs/google_play_billing__${APP_ID}`;
+  const before = documents.get(path).publishedPlans;
+  const result = await functions.unpublishGooglePlayBillingConfig(superAdminCallable({
+    appId: APP_ID,
+  }));
+  assert.equal(result.isPublished, false);
+  assert.equal(documents.get(path).isPublished, false);
+  assert.deepEqual(documents.get(path).publishedPlans, before);
 });
 
 test("Google Play verification activates once and rejects duplicate scope claims", async () => {
@@ -1267,6 +605,7 @@ test("Google Play verification activates once and rejects duplicate scope claims
   const first = await functions.verifyGooglePlayPurchase(googlePlayRequest());
   const second = await functions.verifyGooglePlayPurchase(googlePlayRequest());
   assert.equal(first.success, true);
+  assert.equal(first.autoRenew, false);
   assert.equal(second.success, true);
   assert.equal(first.transactionId, second.transactionId);
   assert.equal(acknowledgements, 2);
@@ -1402,6 +741,13 @@ test("Google Play cross-tenant rejection and renewal expiration synchronization"
 });
 
 test("Google Play RTDN synchronizes an existing purchase", async () => {
+  const webhookResponse = () => ({
+    statusCode: undefined,
+    body: undefined,
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return this; },
+    send(body) { this.body = body; return this; },
+  });
   const token = "google-play-rtdn-token";
   const hash = purchaseTokenHash(token);
   const existingExpiry = Date.now() + 86400000;
@@ -1464,5 +810,26 @@ test("Google Play RTDN synchronizes an existing purchase", async () => {
   assert.equal(
     documents.get(`apps/${APP_ID}/payment_transactions/${hash}`).expiryTimestamp,
     renewedExpiry,
+  );
+});
+
+test("Google Play billing rejects legacy 1_day_pass plan ID", async () => {
+  const { functions } = createHarness(scopeDocuments(), {
+    googlePlayApiClientFactory: fakeGooglePlayApiClient,
+  });
+  await assert.rejects(
+    functions.saveGooglePlayBillingDraft(superAdminCallable({
+      appId: APP_ID,
+      packageName: "com.example.testapp",
+      plans: {
+        ...completeGooglePlayPlans(),
+        "1_day_pass": {
+          productId: "legacy_day_pass",
+          basePlanId: "day-pass",
+          offerId: "",
+        },
+      },
+    })),
+    (error) => error.code === "invalid-argument" && error.message.includes("1_day_pass"),
   );
 });

@@ -290,40 +290,12 @@ object PaymentGatewayResolver {
 
     fun resolveAvailableGateways(
         globalMaintenance: Boolean,
-        razorpayConfig: GatewayConfig,
-        cashfreeConfig: GatewayConfig,
+        razorpayConfig: GatewayConfig? = null,
+        cashfreeConfig: GatewayConfig? = null,
         playBillingConfig: GatewayConfig
     ): List<ResolvedGatewayItem> {
         if (globalMaintenance) return emptyList()
         val items = mutableListOf<ResolvedGatewayItem>()
-        if (razorpayConfig.isEnabled && !razorpayConfig.maintenanceMode) {
-            items.add(
-                ResolvedGatewayItem(
-                    gatewayId = "razorpay",
-                    selectionKey = "razorpay",
-                    config = razorpayConfig,
-                    subtitleText = "Cards • UPI • NetBanking • Wallets & More",
-                    trustTagline = "Trusted by\nLakhs of Users",
-                    badgeText = razorpayConfig.badgeText
-                        .replace("★", "")
-                        .trim()
-                        .ifBlank { "Recommended" }
-                        .let { if (it.equals("RECOMMENDED", ignoreCase = true)) "Recommended" else it }
-                )
-            )
-        }
-        if (cashfreeConfig.isEnabled && !cashfreeConfig.maintenanceMode) {
-            items.add(
-                ResolvedGatewayItem(
-                    gatewayId = "cashfree",
-                    selectionKey = "cashfree",
-                    config = cashfreeConfig,
-                    subtitleText = "UPI • Cards • NetBanking • Wallets & More",
-                    trustTagline = "RBI Compliant\n& Secure",
-                    badgeText = cashfreeConfig.badgeText.replace("★", "").trim().takeIf { it.isNotBlank() }
-                )
-            )
-        }
         if (playBillingConfig.isEnabled && !playBillingConfig.maintenanceMode) {
             items.add(
                 ResolvedGatewayItem(
@@ -932,7 +904,7 @@ private fun PlanBenefitCell(
  */
 @Composable
 fun SelectGatewaySectionDivider(
-    title: String = "Select Payment Gateway",
+    title: String = "Google Play Billing",
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -1058,8 +1030,6 @@ fun PaymentGatewayOptionCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     when (item.gatewayId) {
-                        "razorpay" -> RazorpayBrandMark()
-                        "cashfree" -> CashfreeBrandMark()
                         "google_play" -> GooglePlayBrandMark()
                         else -> Text(
                             text = item.config.displayName,
@@ -1141,125 +1111,6 @@ fun PaymentGatewayOptionCard(
                 )
             }
         }
-    }
-}
-
-/**
- * Authentic Razorpay brand mark + italicized wordmark.
- */
-@Composable
-private fun RazorpayBrandMark() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Canvas(modifier = Modifier.size(width = 16.dp, height = 20.dp)) {
-            val w = size.width
-            val h = size.height
-            // Light blue upper lightning blade
-            val topBlade = Path().apply {
-                moveTo(w * 0.45f, h * 0.34f)
-                lineTo(w * 0.96f, h * 0.04f)
-                lineTo(w * 0.60f, h * 0.96f)
-                lineTo(w * 0.32f, h * 0.96f)
-                close()
-            }
-            drawPath(topBlade, color = Color(0xFF3395FF))
-            // Deep navy lower triangle
-            val bottomBlade = Path().apply {
-                moveTo(w * 0.14f, h * 0.56f)
-                lineTo(w * 0.46f, h * 0.40f)
-                lineTo(w * 0.28f, h * 0.96f)
-                lineTo(w * 0.02f, h * 0.96f)
-                close()
-            }
-            drawPath(bottomBlade, color = Color(0xFF072654))
-        }
-        Spacer(modifier = Modifier.width(2.dp))
-        Text(
-            text = buildAnnotatedString {
-                withStyle(
-                    SpanStyle(
-                        color = Color(0xFF072654),
-                        fontSize = 16.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontStyle = FontStyle.Italic
-                    )
-                ) {
-                    append("Razorpay")
-                }
-                withStyle(
-                    SpanStyle(
-                        color = Color(0xFF072654),
-                        fontSize = 8.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        baselineShift = BaselineShift.Superscript
-                    )
-                ) {
-                    append("®")
-                }
-            },
-            maxLines = 1,
-            softWrap = false
-        )
-    }
-}
-
-/**
- * Authentic Cashfree Payments geometric mark + wordmark.
- */
-@Composable
-private fun CashfreeBrandMark() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Canvas(modifier = Modifier.size(21.dp)) {
-            val w = size.width
-            val h = size.height
-            // Yellow-gold left vertical accent
-            drawRoundRect(
-                color = Color(0xFFFACC15),
-                topLeft = Offset(w * 0.06f, h * 0.24f),
-                size = Size(w * 0.22f, h * 0.68f),
-                cornerRadius = CornerRadius(w * 0.10f, w * 0.10f)
-            )
-            // Teal-emerald upper bar & stem ("F" ribbon)
-            val greenPath = Path().apply {
-                moveTo(w * 0.34f, h * 0.12f)
-                lineTo(w * 0.94f, h * 0.12f)
-                lineTo(w * 0.94f, h * 0.32f)
-                lineTo(w * 0.54f, h * 0.32f)
-                lineTo(w * 0.54f, h * 0.44f)
-                lineTo(w * 0.80f, h * 0.44f)
-                lineTo(w * 0.80f, h * 0.62f)
-                lineTo(w * 0.54f, h * 0.62f)
-                lineTo(w * 0.54f, h * 0.90f)
-                lineTo(w * 0.34f, h * 0.90f)
-                close()
-            }
-            drawPath(greenPath, color = Color(0xFF00B894))
-        }
-        Spacer(modifier = Modifier.width(5.dp))
-        Text(
-            text = buildAnnotatedString {
-                withStyle(
-                    SpanStyle(
-                        color = Color(0xFF0F172A),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                ) {
-                    append("Cashfree Payments")
-                }
-                withStyle(
-                    SpanStyle(
-                        color = Color(0xFF0F172A),
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.Bold,
-                        baselineShift = BaselineShift.Superscript
-                    )
-                ) {
-                    append("®")
-                }
-            },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 

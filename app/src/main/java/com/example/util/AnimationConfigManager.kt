@@ -778,6 +778,43 @@ object AnimationConfigManager {
     }
 
     /**
+     * Resets a single app's animation configuration to default without wiping other apps.
+     */
+    fun resetAppToDefault(context: Context?, appId: String): AnimationEngineConfig {
+        val targetAppId = normalizeAppId(appId)
+        val currentVersion = appConfigsState[targetAppId]?.versionNumber ?: globalConfigState.value.versionNumber
+        val defaultConfig = AnimationEngineConfig(
+            masterConfig = AnimationPresets.buildMasterConfigForPreset(AnimationPresetId.CASCADE_ACCORDION_PRO),
+            componentSpecs = AnimationPresets.buildPresetSpecs(AnimationPresetId.CASCADE_ACCORDION_PRO),
+            targetScope = "CURRENT",
+            versionNumber = currentVersion + 1,
+            updatedAt = System.currentTimeMillis(),
+            notes = "Reset $targetAppId to Default Cascade Accordion Pro"
+        )
+        appConfigsState[targetAppId] = defaultConfig
+        draftConfigState.value = defaultConfig
+        appPublishStates[targetAppId] = AnimationPublishState(
+            appId = targetAppId,
+            syncStatus = AnimationSyncStatus.ACTIVE,
+            isActiveInApp = true,
+            statusMessage = "Reset $targetAppId to default v${defaultConfig.versionNumber}",
+            lastPublishedAt = defaultConfig.updatedAt,
+            versionNumber = defaultConfig.versionNumber,
+            targetScope = "CURRENT"
+        )
+        if (context != null) {
+            saveToLocalPreferences(context, defaultConfig, "CURRENT", listOf(targetAppId))
+        }
+        FirebaseSyncManager.syncAnimationEngineConfigToFirestore(
+            appId = targetAppId,
+            config = defaultConfig
+        )
+        configRevisionCounter.intValue++
+        replayTriggerCounter.intValue++
+        return defaultConfig
+    }
+
+    /**
      * Resets the entire animation configuration to the default Cascade Accordion Pro preset.
      */
     fun resetAllToDefault(context: Context?): AnimationEngineConfig {

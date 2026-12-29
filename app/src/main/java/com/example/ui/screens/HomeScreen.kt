@@ -1044,10 +1044,11 @@ private fun HomeSubjectCardItem(
         category = "subject",
         adminDefault = resolvedCardBorderConfig.subjectAppearance
     )
-    val subjectCardShape = RoundedCornerShape(subjectAppearance.cardCornerRadiusDp.dp)
+    val subjectStudioTheme = com.example.util.ContentDesignStudioManager.resolvePublishedModuleThemeOrNull(currentAppId, "SUBJECTS")
+    val subjectCardShape = RoundedCornerShape((subjectStudioTheme?.borderRadiusDp ?: subjectAppearance.cardCornerRadiusDp.toFloat()).dp)
     val subjectBorderColor = com.example.ui.theme.EntityColorScheme.resolveEntityBorderColor(
         category = "SUBJECT",
-        configuredHex = subjectAppearance.borderColorHex
+        configuredHex = subjectStudioTheme?.borderHex?.takeIf { it.isNotBlank() } ?: subjectAppearance.borderColorHex
     )
     val hasUploadedSubjectImage = com.example.ui.theme.hasUploadedImageUrl(subject.imageUrl)
     val isPremiumForApp = SampleData.hasPremiumEntitlementForApp(currentAppId)

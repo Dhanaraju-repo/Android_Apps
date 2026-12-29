@@ -64,9 +64,47 @@ fun AdminUsersListScreen(onUserSelect: (AdminUserModel) -> Unit) {
     var selectedAppId by remember { mutableStateOf(SampleData.currentActiveAppId.value) }
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
+    var isBackendLoading by remember(selectedAppId) { mutableStateOf(false) }
+    var backendError by remember(selectedAppId) { mutableStateOf<String?>(null) }
+    var backendSummary by remember(selectedAppId) { mutableStateOf<com.example.repository.PlatformAnalyticsSummary?>(null) }
+    var backendUsers by remember(selectedAppId) { mutableStateOf<List<AdminUserModel>>(emptyList()) }
+    var reloadNonce by remember { mutableIntStateOf(0) }
     val tabs = listOf("All Users", "Active", "Premium", "Blocked")
 
-    val allAdminUsers = SampleData.adminUsersState
+    LaunchedEffect(selectedAppId, reloadNonce) {
+        isBackendLoading = true
+        backendError = null
+        val summaryRes = com.example.repository.AdminAnalyticsRepository.fetchSummary(selectedAppId)
+        summaryRes.onSuccess { summary ->
+            backendSummary = summary
+            if (!summary.available && !summary.error.isNullOrBlank()) {
+                backendError = summary.error
+            }
+        }.onFailure { err ->
+            backendError = err.message ?: "Unable to load server analytics."
+        }
+        val usersRes = com.example.repository.AdminAnalyticsRepository.fetchUsersPage(
+            appId = selectedAppId,
+            pageSize = 50
+        )
+        usersRes.onSuccess { page ->
+            if (page.available) {
+                backendUsers = page.users
+                page.users.forEach { remoteUser ->
+                    if (SampleData.adminUsersState.none { it.id == remoteUser.id && it.appId == remoteUser.appId }) {
+                        SampleData.adminUsersState.add(remoteUser)
+                    }
+                }
+            } else if (!page.error.isNullOrBlank()) {
+                backendError = backendError ?: page.error
+            }
+        }.onFailure { err ->
+            backendError = backendError ?: (err.message ?: "Unable to load user directory.")
+        }
+        isBackendLoading = false
+    }
+
+    val allAdminUsers = if (backendUsers.isNotEmpty()) backendUsers else SampleData.adminUsersState
     // Strict App Isolation: Filter users strictly by the active appId.
     val appUsers = allAdminUsers.filter { it.appId == selectedAppId }
 
@@ -113,14 +151,39 @@ fun AdminUsersListScreen(onUserSelect: (AdminUserModel) -> Unit) {
             )
         }
 
-        // Stats Header for the Selected App
+        // Stats Header for the Selected App (prefers real server-side counts; never fabricates)
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            UserStatCard("Total", "${appUsers.size}", Color(0xFF0369A1), Modifier.weight(1f))
-            UserStatCard("Active", "${appUsers.count { it.status == UserAccountStatus.ACTIVE }}", Color(0xFF047857), Modifier.weight(1f))
-            UserStatCard("Premium", "${appUsers.count { it.isPremium }}", Color(0xFFC2410C), Modifier.weight(1f))
+            val summary = backendSummary?.takeIf { it.available }
+            val totalLabel = summary?.totalRegisteredUsers?.toString() ?: if (isBackendLoading) "…" else "${appUsers.size}"
+            val activeLabel = summary?.activeUsers30d?.toString() ?: if (isBackendLoading) "…" else "${appUsers.count { it.status == UserAccountStatus.ACTIVE }}"
+            val proLabel = summary?.activeSubscriptions?.toString() ?: if (isBackendLoading) "…" else "${appUsers.count { it.isPremium }}"
+            UserStatCard("Total", totalLabel, Color(0xFF0369A1), Modifier.weight(1f))
+            UserStatCard("Active (30d)", activeLabel, Color(0xFF047857), Modifier.weight(1f))
+            UserStatCard("Premium", proLabel, Color(0xFFC2410C), Modifier.weight(1f))
+        }
+        backendError?.let { err ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                    .background(Color(0xFFFFF7ED), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Backend analytics unavailable: $err",
+                    fontSize = 11.sp,
+                    color = Color(0xFF9A3412),
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { reloadNonce++ }) {
+                    Text("Retry", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
 
         // Search Bar by Registered Gmail ID, Name or Firebase UID

@@ -63,6 +63,7 @@ import com.example.util.AdminRole
 import com.example.util.FirestoreAuthStateResult
 import com.example.util.ImageStorageManager
 import com.example.util.TenantAuthManager
+import com.example.ui.screens.voice.VoiceLearningScreen
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -1171,6 +1172,7 @@ fun AdminDashboardScreen(
     val context = LocalContext.current
     var activeTab by remember { mutableIntStateOf(0) }
     var activeSubTabArg by remember { mutableStateOf<Int?>(null) }
+    var activeLegalDocType by remember { mutableStateOf<String?>(null) }
     var activeCategoryId by remember { mutableStateOf(AdminCategoryId.OVERVIEW) }
     var settingsSearchQuery by remember { mutableStateOf("") }
     var unifiedUploadPreselect by remember { mutableStateOf<UnifiedUploadPreselect?>(null) }
@@ -1199,7 +1201,9 @@ fun AdminDashboardScreen(
         // 27: Subjects, Units & Topics Content Design Studio
         "Content Design Studio",
         // 28: Independent Multi-Format Content Visibility Settings
-        "Content Visibility"
+        "Content Visibility",
+        // 29: Verified app-scoped Google Play Billing configuration
+        "Google Play Billing"
     )
 
     val tabIcons = listOf(
@@ -1231,7 +1235,8 @@ fun AdminDashboardScreen(
         Icons.Default.SettingsApplications, // 25: Firebase Multi-Project Management
         Icons.Default.AppShortcut,         // 26: App Icon Management
         Icons.Default.AutoAwesome,         // 27: Content Design Studio
-        Icons.Default.Visibility           // 28: Content Visibility Settings
+        Icons.Default.Visibility,           // 28: Content Visibility Settings
+        Icons.Default.Shop                  // 29: Google Play Billing
     )
 
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -1370,8 +1375,8 @@ fun AdminDashboardScreen(
     val isCloudSyncing by com.example.util.FirebaseSyncManager.isSyncingState
     val lastCloudSyncStatus by com.example.util.FirebaseSyncManager.lastSyncStatusState
 
-    val tabHistory = remember { mutableStateListOf<Int>() }
-    var lastRecordedTab by remember { mutableIntStateOf(activeTab) }
+    val tabHistory = remember { mutableStateListOf<Pair<Int, Int?>>() }
+    var lastRecordedEntry by remember { mutableStateOf(activeTab to activeSubTabArg) }
     var isPoppingTab by remember { mutableStateOf(false) }
     var pendingTabChange by remember { mutableStateOf<Int?>(null) }
     var pendingSubTabArg by remember { mutableStateOf<Int?>(null) }
@@ -1382,7 +1387,8 @@ fun AdminDashboardScreen(
         targetTab: Int,
         isBackNavigation: Boolean = false,
         subTabArg: Int? = null,
-        categoryId: AdminCategoryId? = null
+        categoryId: AdminCategoryId? = null,
+        legalDocType: String? = null
     ) {
         if (!AdminSessionManager.canAccessAdminTab(context, targetTab)) {
             Toast.makeText(
@@ -1403,16 +1409,18 @@ fun AdminDashboardScreen(
             } else {
                 if (isBackNavigation) {
                     isPoppingTab = true
-                    if (tabHistory.lastOrNull() == targetTab) {
+                    if (tabHistory.lastOrNull()?.first == targetTab) {
                         tabHistory.removeAt(tabHistory.lastIndex)
                     }
                 }
                 activeTab = targetTab
                 activeSubTabArg = subTabArg
+                activeLegalDocType = legalDocType
                 activeCategoryId = resolvedCategory
             }
-        } else if (subTabArg != activeSubTabArg || resolvedCategory != activeCategoryId) {
+        } else if (subTabArg != activeSubTabArg || resolvedCategory != activeCategoryId || legalDocType != activeLegalDocType) {
             activeSubTabArg = subTabArg
+            activeLegalDocType = legalDocType
             activeCategoryId = resolvedCategory
         }
     }
@@ -1424,7 +1432,8 @@ fun AdminDashboardScreen(
             requestTabChange(
                 targetTab = dest.tabIndex,
                 subTabArg = dest.subTabArg,
-                categoryId = dest.categoryId
+                categoryId = dest.categoryId,
+                legalDocType = dest.legalDocType
             )
         }
     }
@@ -1438,22 +1447,26 @@ fun AdminDashboardScreen(
         }
     }
 
-    LaunchedEffect(activeTab) {
+    LaunchedEffect(activeTab, activeSubTabArg) {
+        val currentEntry = activeTab to activeSubTabArg
         if (isPoppingTab) {
             isPoppingTab = false
-            lastRecordedTab = activeTab
-        } else if (activeTab != lastRecordedTab) {
-            tabHistory.removeAll { it == activeTab }
-            if (tabHistory.lastOrNull() != lastRecordedTab) {
-                tabHistory.add(lastRecordedTab)
+            lastRecordedEntry = currentEntry
+        } else if (currentEntry != lastRecordedEntry) {
+            if (currentEntry.first != lastRecordedEntry.first) {
+                tabHistory.removeAll { it.first == activeTab }
+                if (tabHistory.lastOrNull()?.first != lastRecordedEntry.first) {
+                    tabHistory.add(lastRecordedEntry)
+                }
             }
-            lastRecordedTab = activeTab
+            lastRecordedEntry = currentEntry
         }
     }
 
     val handleAdminBack: () -> Unit = {
         if (tabHistory.isNotEmpty()) {
-            requestTabChange(tabHistory.last(), isBackNavigation = true)
+            val prev = tabHistory.last()
+            requestTabChange(prev.first, isBackNavigation = true, subTabArg = prev.second)
         } else if (activeTab != 0) {
             requestTabChange(0)
         } else if (com.example.util.AdminUnsavedChangesRegistry.isDirty(activeTab)) {
@@ -1491,7 +1504,7 @@ fun AdminDashboardScreen(
                         } else {
                             if (pendingBackNavigation) {
                                 isPoppingTab = true
-                                if (tabHistory.lastOrNull() == destination) {
+                                if (tabHistory.lastOrNull()?.first == destination) {
                                     tabHistory.removeAt(tabHistory.lastIndex)
                                 }
                             }
@@ -1943,7 +1956,9 @@ fun AdminDashboardScreen(
                             val isSelected = !dest.opensAnimationStudio &&
                                 activeTab == dest.tabIndex &&
                                 (dest.subTabArg == null || activeSubTabArg == dest.subTabArg ||
-                                    (activeSubTabArg == null && dest == activeCategoryGroup.destinations.firstOrNull { it.tabIndex == dest.tabIndex }))
+                                    (activeSubTabArg == null && dest == activeCategoryGroup.destinations.firstOrNull { it.tabIndex == dest.tabIndex })) &&
+                                (if (dest.legalDocType != null) activeLegalDocType == dest.legalDocType
+                                 else (dest.id != "legal_docs" || activeLegalDocType == null))
                             val locked = dest.requiresSuperAdmin && !isSingleAdminAuthorized
                             Surface(
                                 onClick = { openDestination(dest) },
@@ -2138,15 +2153,21 @@ fun AdminDashboardScreen(
                         18 -> AdminNotificationsTab()
                         19 -> AdminLiveDashboardTab()
                         20 -> AdminLegalSupportTab(
-                            initialSubTab = activeSubTabArg ?: 1
+                            initialSubTab = activeSubTabArg ?: 1,
+                            initialLegalDocType = activeLegalDocType
                         )
                         21 -> AdminCdnSettingsTab()
                         22 -> AdminMultilingualStudioTab()
                         23 -> AdminCentralizedConfigTab()
-                        24 -> AdminFirebaseProjectManagerTab()
-                        25 -> AdminAppIconManagementTab()
-                        26 -> AdminContentDesignStudioTab()
-                        27 -> AdminContentVisibilityTab()
+                        24 -> AdminVoiceStudioTab(
+                            onBack = { requestTabChange(0) },
+                            onNavigateToSubscription = onNavigateToSubscription
+                        )
+                        25 -> AdminFirebaseProjectManagerTab()
+                        26 -> AdminAppIconManagementTab()
+                        27 -> AdminContentDesignStudioTab()
+                        28 -> AdminContentVisibilityTab()
+                        29 -> AdminGooglePlayBillingTab()
                         else -> AdminDashboardTab(
                             onSwitchToUser = onSwitchToUserPage,
                             onLogoutClick = { showLogoutDialog = true },
@@ -2670,7 +2691,7 @@ private fun AdminDashboardTab(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             MetricCard("Units", "$totalUnits", "${dashboardMetrics.unitsWithImages} with Image", Icons.Default.LibraryBooks, com.example.ui.theme.EntityColorScheme.Units.border, Modifier.weight(1f), com.example.ui.theme.EntityColorScheme.Units.softBg, com.example.ui.theme.EntityColorScheme.Units.border, onClick = onGoToSyllabus)
                             MetricCard("Topic Cards", "$totalTopics", "$topicsWithImages with Image", Icons.Default.Topic, com.example.ui.theme.EntityColorScheme.Topics.border, Modifier.weight(1f), com.example.ui.theme.EntityColorScheme.Topics.softBg, com.example.ui.theme.EntityColorScheme.Topics.border, onClick = onGoToSyllabus)
-                            MetricCard("Image Cards", "$totalImageCards", "${dashboardMetrics.imageCards} Promo + Media", Icons.Default.Image, Color(0xFF2563EB), Modifier.weight(1f), Color(0xFFEFF6FF), Color(0xFFBFDBFE)) { onOpenTab(16) }
+                            MetricCard("Image Cards", "$totalImageCards", "${dashboardMetrics.imageCards} Promo + Media", Icons.Default.Image, Color(0xFF2563EB), Modifier.weight(1f), Color(0xFFEFF6FF), Color(0xFFBFDBFE)) { onOpenTab(7) }
                             MetricCard("MCQs / Sets", "$totalQuestions", "$totalSets Sets", Icons.Default.Quiz, com.example.ui.theme.EntityColorScheme.Mcqs.border, Modifier.weight(1f), com.example.ui.theme.EntityColorScheme.Mcqs.softBg, com.example.ui.theme.EntityColorScheme.Mcqs.border, customIconContent = {
                                 com.example.ui.components.PremiumMcqSheetIcon(tint = Color.White, modifier = Modifier.size(15.dp))
                             }, onClick = onGoToSyllabus)
@@ -2691,7 +2712,7 @@ private fun AdminDashboardTab(
                             MetricCard("Topic Cards", "$totalTopics", "$topicsWithImages with Image", Icons.Default.Topic, com.example.ui.theme.EntityColorScheme.Topics.border, Modifier.weight(1f), com.example.ui.theme.EntityColorScheme.Topics.softBg, com.example.ui.theme.EntityColorScheme.Topics.border, onClick = onGoToSyllabus)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MetricCard("Image Cards", "$totalImageCards", "${dashboardMetrics.imageCards} Promo + Media", Icons.Default.Image, Color(0xFF2563EB), Modifier.weight(1f), Color(0xFFEFF6FF), Color(0xFFBFDBFE)) { onOpenTab(16) }
+                            MetricCard("Image Cards", "$totalImageCards", "${dashboardMetrics.imageCards} Promo + Media", Icons.Default.Image, Color(0xFF2563EB), Modifier.weight(1f), Color(0xFFEFF6FF), Color(0xFFBFDBFE)) { onOpenTab(7) }
                             MetricCard("MCQs / Sets", "$totalQuestions", "$totalSets Sets", Icons.Default.Quiz, com.example.ui.theme.EntityColorScheme.Mcqs.border, Modifier.weight(1f), com.example.ui.theme.EntityColorScheme.Mcqs.softBg, com.example.ui.theme.EntityColorScheme.Mcqs.border, customIconContent = {
                                 com.example.ui.components.PremiumMcqSheetIcon(tint = Color.White, modifier = Modifier.size(15.dp))
                             }, onClick = onGoToSyllabus)

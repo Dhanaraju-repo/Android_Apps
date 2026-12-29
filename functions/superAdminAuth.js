@@ -4,8 +4,6 @@ const FUNCTIONS_REGION = "us-central1";
 const AUTHORIZED_ADMIN_TENANT_ID = (process.env.ADMIN_TENANT_ID || "").trim();
 
 const SUPER_ADMIN_EMAILS = new Set([
-  "sobhadhanaraju0@gmail.com",
-  "sobhadhanaraju1@gmail.com",
   "sobhadhanaraju2@gmail.com"
 ]);
 
@@ -30,6 +28,14 @@ function normalizeEmail(value) {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
 }
 
+function normalizeTenantId(token) {
+  return token &&
+    token.firebase &&
+    typeof token.firebase.tenant === "string"
+    ? token.firebase.tenant.trim()
+    : "";
+}
+
 function cleanOptionalAppId(value) {
   if (value === undefined || value === null || value === "") return "";
   const id = typeof value === "string" ? value.trim() : "";
@@ -37,6 +43,39 @@ function cleanOptionalAppId(value) {
     return null;
   }
   return id;
+}
+
+function isAuthorizedSuperAdminToken(token, options = {}) {
+  if (!token || typeof token !== "object") return false;
+  const normalizedEmail = normalizeEmail(token.email);
+  const expectedUid = String(
+    options.expectedUid ||
+    process.env.ADMIN_UID ||
+    ""
+  ).trim();
+  const expectedTenantId = String(
+    options.expectedTenantId ||
+    process.env.ADMIN_TENANT_ID ||
+    ""
+  ).trim();
+  const expectedProjectId = String(
+    options.expectedProjectId ||
+    process.env.GCLOUD_PROJECT ||
+    process.env.GOOGLE_CLOUD_PROJECT ||
+    ""
+  ).trim();
+  const tokenTenantId = normalizeTenantId(token);
+  const tokenProjectId = String(token.aud || "").trim();
+  if (
+    token.admin !== true ||
+    token.superAdmin !== true ||
+    token.email_verified !== true ||
+    !SUPER_ADMIN_EMAILS.has(normalizedEmail)
+  ) return false;
+  if (expectedUid && token.sub !== expectedUid) return false;
+  if (expectedTenantId && tokenTenantId !== expectedTenantId) return false;
+  if (expectedProjectId && tokenProjectId && tokenProjectId !== expectedProjectId) return false;
+  return true;
 }
 
 function resolveProjectId(app, token) {
@@ -47,6 +86,7 @@ function resolveProjectId(app, token) {
   if (typeof fromApp === "string" && fromApp.trim()) {
     return fromApp.trim();
   }
+
   const fromEnv = process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT;
   if (typeof fromEnv === "string" && fromEnv.trim()) {
     return fromEnv.trim();
@@ -136,6 +176,10 @@ function createSuperAdminAuthFunctions({
           "This account is not authorized for Super Admin custom claims."
         );
       }
+      const authorizedUid = String(process.env.ADMIN_UID || "").trim();
+      if (authorizedUid && auth.uid !== authorizedUid) {
+        fail("permission-denied", "This Firebase UID is not authorized for Super Admin access.");
+      }
 
       const appId = cleanOptionalAppId(data.appId);
       if (appId === null) {
@@ -147,10 +191,11 @@ function createSuperAdminAuthFunctions({
         try {
           configSnapshot = await db.collection("tenant_auth_configs").doc(appId).get();
         } catch (lookupError) {
-          console.warn(
-            "Skipping tenant_auth_configs lookup in syncSuperAdminClaims:",
+          console.error(
+            "tenant_auth_configs lookup failed in syncSuperAdminClaims:",
             lookupError && lookupError.message
           );
+          fail("unavailable", "Unable to verify app tenant configuration.");
         }
         if (configSnapshot && configSnapshot.exists) {
           const config = configSnapshot.data() || {};
@@ -240,6 +285,8 @@ module.exports = {
   SUPER_ADMIN_EMAILS,
   FORBIDDEN_CLIENT_KEYS,
   normalizeEmail,
+  normalizeTenantId,
+  isAuthorizedSuperAdminToken,
   resolveProjectId,
   createSuperAdminAuthFunctions
 };

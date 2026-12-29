@@ -43,7 +43,7 @@ import java.util.Locale
 @Composable
 fun GatewayFullScreenPreviewDialog(
     gateways: List<GatewayConfig>,
-    initialGatewayId: String = "razorpay",
+    initialGatewayId: String = "google_play",
     globalMaintenance: Boolean = false,
     onDismiss: () -> Unit,
     onEditGateway: (GatewayConfig) -> Unit

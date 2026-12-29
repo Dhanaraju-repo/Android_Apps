@@ -1702,15 +1702,22 @@ object FirebaseSyncManager {
                             null
                         }
                     }
-                    if (docs.isNotEmpty()) {
+                    if (docs.isNotEmpty() || !snapshot.metadata.isFromCache) {
                         SampleData.syncPdfDocumentsFromRemote(docs)
                     }
                     if (!snapshot.metadata.isFromCache) {
+                        val serverIds = docs.map { it.id }.toSet()
                         snapshot.documentChanges
                             .filter { it.type == DocumentChange.Type.REMOVED }
                             .forEach { change ->
                                 SampleData.removePdfDocumentFromLocalState(change.document.id)
                             }
+                        SampleData.pdfDocumentsState.toList()
+                            .filter {
+                                TenantAuthManager.normalizeInternalAppId(it.appId) == cleanAppId &&
+                                    it.id !in serverIds
+                            }
+                            .forEach { SampleData.removePdfDocumentFromLocalState(it.id) }
                     }
                 }
             registerAdminListener("admin_pdfs_$cleanAppId", pdfReg)
@@ -3518,6 +3525,18 @@ object FirebaseSyncManager {
                         TenantAuthManager.normalizeInternalAppId(appIdOverride).ifBlank { appIdOverride }
                     )
                     explicitTargets.isNotEmpty() -> explicitTargets.distinct()
+                    plan.targetAppIds.any { it.trim().equals("ALL", ignoreCase = true) } -> {
+                        SampleData.appsListState
+                            .map { TenantAuthManager.normalizeInternalAppId(it.id).ifBlank { it.id } }
+                            .filter { it.isNotBlank() }
+                            .distinct()
+                            .ifEmpty {
+                                listOf(
+                                    TenantAuthManager.normalizeInternalAppId(SampleData.currentActiveAppId.value)
+                                        .ifBlank { SampleData.currentActiveAppId.value }
+                                )
+                            }
+                    }
                     else -> listOf(
                         TenantAuthManager.normalizeInternalAppId(SampleData.currentActiveAppId.value)
                             .ifBlank { SampleData.currentActiveAppId.value }

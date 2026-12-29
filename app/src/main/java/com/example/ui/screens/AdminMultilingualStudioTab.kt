@@ -36,11 +36,13 @@ import java.util.*
 /**
  * Compact, mobile-first Unified Translation Studio shell (2-Language Policy):
  * 0 -> Translate & Verify (Paginated 25/page workspace for EN + State Mother Tongue / Central Hindi)
- * 1 -> URL Articles (2-language URL article fetch, preview, verify, approve & visibility controls)
- * 2 -> MCQs & JSON (Question catalog creation, validation & JSON import/export)
- * 3 -> Unified Exams (Exam config, 2-language binding & visibility)
- * 4 -> Visibility (App-level language visibility controls for Individual, Selected, or All apps)
- * 5 -> Localized Alerts (EN + Official 2nd Language exam notifications)
+ * 1 -> Syllabus Nodes (Subject/Unit/Topic 2-language translation)
+ * 2 -> URL Articles (2-language URL article fetch, preview, verify, approve & visibility controls)
+ * 3 -> MCQs & JSON (Paginated 25/page question catalog creation, validation & JSON import/export)
+ * 4 -> Unified Exams (Exam config, 2-language binding & visibility)
+ * 5 -> Visibility (App-level language visibility controls for Individual, Selected, or All apps)
+ * 6 -> Localized Alerts (EN + Official 2nd Language exam notifications)
+ * 7 -> Additional Studio tools / history
  */
 @Composable
 fun AdminMultilingualStudioTab() {

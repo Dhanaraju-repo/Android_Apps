@@ -111,6 +111,18 @@ object ContentDesignStudioManager {
         return state.published[key] ?: defaultContentDesignTheme()
     }
 
+    /**
+     * Resolves published Content Design Studio overrides for Subject, Unit, or Topic cards.
+     * Returns null if no custom published theme is active for this app + module so defaults remain intact.
+     */
+    fun resolvePublishedModuleThemeOrNull(appId: String, module: String): ContentDesignTheme? {
+        val normalized = TenantAuthManager.normalizeInternalAppId(appId)
+        val state = configs[normalized] ?: configs["global"] ?: return null
+        val key = normalizeModule(module)
+        if (state.active[key] == false) return null
+        return state.published[key]
+    }
+
     fun defaultForModule(module: String): ContentDesignTheme = defaultContentDesignTheme()
 
     fun preset(name: String): ContentDesignTheme {

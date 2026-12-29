@@ -61,7 +61,6 @@ fun rememberSafeDrawablePainter(resId: Int): androidx.compose.ui.graphics.painte
             when {
                 drawable == null -> 0
                 drawable is android.graphics.drawable.VectorDrawable ||
-                    drawable is androidx.vectordrawable.graphics.drawable.VectorDrawableCompat ||
                     drawable is android.graphics.drawable.BitmapDrawable -> 1
                 else -> 2
             }

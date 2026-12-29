@@ -92,6 +92,13 @@ fun AdminMultilingualMcqPanel() {
                 item.languages.values.any { it.question.lowercase(Locale.ROOT).contains(q) }
         }
     }
+    var currentPage by remember(selectedExamId, searchQuery) { mutableIntStateOf(0) }
+    val pageSize = 25
+    val totalPages = ((filteredQuestions.size + pageSize - 1) / pageSize).coerceAtLeast(1)
+    val safePage = currentPage.coerceIn(0, totalPages - 1)
+    val pagedQuestions = remember(filteredQuestions, safePage) {
+        filteredQuestions.drop(safePage * pageSize).take(pageSize)
+    }
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -247,7 +254,7 @@ fun AdminMultilingualMcqPanel() {
                     }
                 }
             } else {
-                items(filteredQuestions, key = { it.id }) { question ->
+                items(pagedQuestions, key = { it.id }) { question ->
                     val validation = remember(question, selectedExam, examQuestions) {
                         MultilingualExamManager.validateQuestion(question, selectedExam, examQuestions)
                     }
@@ -331,6 +338,39 @@ fun AdminMultilingualMcqPanel() {
                             }
                         }
                     }
+                }
+            }
+        }
+        if (filteredQuestions.isNotEmpty()) {
+            val startIdx = safePage * pageSize + 1
+            val endIdx = minOf((safePage + 1) * pageSize, filteredQuestions.size)
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = Color(0xFFF8FAFC),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = { if (safePage > 0) currentPage = safePage - 1 },
+                        enabled = safePage > 0
+                    ) { Text("← Prev") }
+                    Text(
+                        text = "$startIdx–$endIdx of ${filteredQuestions.size} (Page ${safePage + 1}/$totalPages)",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF334155)
+                    )
+                    TextButton(
+                        onClick = { if (safePage < totalPages - 1) currentPage = safePage + 1 },
+                        enabled = safePage < totalPages - 1
+                    ) { Text("Next →") }
                 }
             }
         }

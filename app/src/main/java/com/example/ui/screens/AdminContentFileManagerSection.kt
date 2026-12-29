@@ -753,7 +753,9 @@ fun AdminContentFileManagerSection(
                     val (fileType, resourceId) = when (plan.targetFile.assetType) {
                         ManagedContentAssetType.JSON_PACKAGE -> "JSON" to
                             plan.targetFile.importBatchId.ifBlank {
-                                plan.targetFile.fileId.substringAfterLast('_')
+                                throw IllegalStateException(
+                                    "Missing importBatchId for '${plan.targetFile.title}'. Refresh active files and retry."
+                                )
                             }
                         ManagedContentAssetType.PDF_DOCUMENT -> "PDF" to
                             plan.targetFile.linkedPdfId.ifBlank {

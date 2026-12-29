@@ -601,7 +601,7 @@ fun ContactUsScreen(
                             Triple("Login & Account Help", "Gmail sign-in, account sync & access", Icons.Default.LockOpen),
                             Triple("Account & Profile Help", "Profile update, exam medium", Icons.Default.ManageAccounts),
                             Triple("Subscription & Plan Activation", "VIP/PRO plan unlock & validity", Icons.Default.WorkspacePremium),
-                            Triple("Payments & Billing Support", "UPI/Razorpay status & receipts", Icons.Default.ReceiptLong),
+                            Triple("Payments & Billing Support", "Google Play purchase status & receipts", Icons.Default.ReceiptLong),
                             Triple("MCQs & Content Correction", "Question doubt or key error", Icons.Default.FactCheck),
                             Triple("Mock Tests & Results Help", "Scoring, rank & timer help", Icons.Default.Assessment),
                             Triple("Technical Bug / App Not Working", "Loading, sync or crash issue", Icons.Default.BugReport),

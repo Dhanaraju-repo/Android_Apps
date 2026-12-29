@@ -89,17 +89,13 @@ fun PaymentGatewayScreen(
             ?: gatewayConfigs.find { it.gatewayId == gatewayId }
             ?: PaymentGatewayManagementManager.getDefaultGatewayConfig(gatewayId)
 
-    val razorpayConfig = effectiveGatewayConfig("razorpay")
-    val cashfreeConfig = effectiveGatewayConfig("cashfree")
     val playBillingConfig = effectiveGatewayConfig("google_play")
 
-    val availableGateways = remember(globalMaintenance, razorpayConfig, cashfreeConfig, playBillingConfig) {
+    val availableGateways = remember(globalMaintenance, playBillingConfig) {
         PaymentGatewayResolver.resolveAvailableGateways(
             globalMaintenance = globalMaintenance,
-            razorpayConfig = razorpayConfig,
-            cashfreeConfig = cashfreeConfig,
             playBillingConfig = playBillingConfig
-        )
+        ).filter { it.selectionKey == "play_billing" }
     }
 
     var selectedGatewayKey by remember {
@@ -144,7 +140,7 @@ fun PaymentGatewayScreen(
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             }
             chosenGateway == null -> {
-                val msg = "No payment gateway is currently available. Please try again later."
+                val msg = "Google Play Billing is currently unavailable. Please try again later."
                 checkoutStatus = PaymentCheckoutStatus.Failed(msg)
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             }
@@ -177,43 +173,10 @@ fun PaymentGatewayScreen(
                             }
                         )
                     }
-                    "cashfree" -> {
-                        BillingPaymentManager.launchCashfreeCheckout(
-                            context = context,
-                            planTitle = planSummary.displayName,
-                            amountRupees = planSummary.payableAmount,
-                            durationHours = planSummary.durationHours,
-                            appId = activeAppId,
-                            planId = effectivePlanId,
-                            onStatusChange = onStatusUpdate,
-                            onSuccess = {
-                                checkoutStatus = PaymentCheckoutStatus.Success(
-                                    transactionId = "cashfree_verified",
-                                    message = "Payment verified! Your ${planSummary.displayName} is now active."
-                                )
-                                onSuccess()
-                            }
-                        )
-                    }
                     else -> {
-                        BillingPaymentManager.launchRazorpayCheckout(
-                            context = context,
-                            planTitle = planSummary.displayName,
-                            amountRupees = planSummary.payableAmount,
-                            paymentMode = "all",
-                            upiId = "",
-                            durationHours = planSummary.durationHours,
-                            appId = activeAppId,
-                            planId = effectivePlanId,
-                            onStatusChange = onStatusUpdate,
-                            onSuccess = {
-                                checkoutStatus = PaymentCheckoutStatus.Success(
-                                    transactionId = "razorpay_verified",
-                                    message = "Payment verified! Your ${planSummary.displayName} is now active."
-                                )
-                                onSuccess()
-                            }
-                        )
+                        val msg = "Only Google Play Billing is supported for Android subscriptions."
+                        checkoutStatus = PaymentCheckoutStatus.Failed(msg)
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -250,6 +213,9 @@ fun PaymentGatewayScreenContent(
     onBack: () -> Unit,
     onProceedClick: () -> Unit
 ) {
+    val subscriptionGateways = remember(availableGateways) {
+        availableGateways.filter { it.selectionKey == "play_billing" }
+    }
     val isProcessing = checkoutStatus is PaymentCheckoutStatus.CreatingOrder ||
         checkoutStatus is PaymentCheckoutStatus.Verifying
     val processingLabel = when (checkoutStatus) {
@@ -259,7 +225,7 @@ fun PaymentGatewayScreenContent(
     val canProceed = planSummary.isValid &&
         planSummary.payableAmount > 0 &&
         selectedGatewayKey != null &&
-        availableGateways.any { it.selectionKey == selectedGatewayKey } &&
+        subscriptionGateways.any { it.selectionKey == selectedGatewayKey } &&
         !isProcessing
 
     val showStatusBanner = checkoutStatus != PaymentCheckoutStatus.Idle &&
@@ -327,15 +293,15 @@ fun PaymentGatewayScreenContent(
                     // 5. "Select Payment Gateway" Section Heading with Fading Lines
                     item(key = "gateway_section_heading") {
                         SelectGatewaySectionDivider(
-                            title = "Select Payment Gateway",
+                            title = "Google Play Billing",
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
 
                     // 6. Enabled Payment Gateway Option Cards (Single Selection)
-                    if (availableGateways.isNotEmpty()) {
+                    if (subscriptionGateways.isNotEmpty()) {
                         items(
-                            items = availableGateways,
+                            items = subscriptionGateways,
                             key = { it.gatewayId }
                         ) { gateway ->
                             PaymentGatewayOptionCard(
@@ -418,7 +384,7 @@ private fun PaymentGatewayHeader(
             Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Choose Payment Gateway",
+                    text = "Google Play Billing",
                     fontSize = 20.sp,
                     lineHeight = 24.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -429,7 +395,7 @@ private fun PaymentGatewayHeader(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Select your trusted & secure payment method",
+                    text = "Your Android subscription is purchased through Google Play",
                     fontSize = 12.sp,
                     lineHeight = 15.sp,
                     fontWeight = FontWeight.Medium,
@@ -468,7 +434,7 @@ private fun GatewaysUnavailableCard(modifier: Modifier = Modifier) {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Payment Gateways Temporarily Unavailable",
+                text = "Google Play Billing Temporarily Unavailable",
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.5.sp,
                 color = Color(0xFF991B1B),
@@ -476,7 +442,7 @@ private fun GatewaysUnavailableCard(modifier: Modifier = Modifier) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "All payment gateways are currently disabled or under maintenance for this app. Please check back shortly.",
+                text = "Google Play Billing is currently unavailable for this app. Please try again later.",
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 color = Color(0xFF7F1D1D),

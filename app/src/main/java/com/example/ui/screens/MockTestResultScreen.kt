@@ -218,7 +218,7 @@ fun MockTestResultScreen(
                     }
 
                     Button(
-                        onClick = onBack,
+                        onClick = onNavigateToHome,
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.White,

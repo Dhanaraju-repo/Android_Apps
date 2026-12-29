@@ -42,6 +42,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: android-manual-${{ github.ref }}
@@ -121,14 +122,32 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --version
 
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Fetch Release Signing Secrets from Secret Manager
+        id: gsm_signing
+        if: inputs.BUILD_MODE == 'RELEASE'
+        uses: google-github-actions/get-secretmanager-secrets@v3
+        with:
+          export_to_environment: false
+          secrets: |-
+            ANDROID_KEYSTORE_BASE64:${{ vars.GCP_PROJECT_ID }}/ANDROID_KEYSTORE_BASE64
+            KEYSTORE_PASSWORD:${{ vars.GCP_PROJECT_ID }}/KEYSTORE_PASSWORD
+            KEY_PASSWORD:${{ vars.GCP_PROJECT_ID }}/KEY_PASSWORD
+            KEY_ALIAS:${{ vars.GCP_PROJECT_ID }}/KEY_ALIAS
+
       - name: Prepare Existing Release Signing
         id: signing
         if: inputs.BUILD_MODE == 'RELEASE'
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_B64: ${{ steps.gsm_signing.outputs.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ steps.gsm_signing.outputs.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ steps.gsm_signing.outputs.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ steps.gsm_signing.outputs.KEY_ALIAS }}
         shell: bash
         run: |
           set -euo pipefail
@@ -174,7 +193,6 @@ jobs:
           APPS_JSON: ${{ matrix.apps }}
           BUILD_TYPE: ${{ inputs.BUILD_TYPE }}
           BUILD_MODE: ${{ inputs.BUILD_MODE }}
-          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
         run: |
           set -uo pipefail
 

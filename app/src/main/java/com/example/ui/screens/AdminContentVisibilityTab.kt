@@ -52,6 +52,25 @@ fun AdminContentVisibilityTab() {
     val context = LocalContext.current
     val apps = SampleData.appsListState
     var selectedAppId by remember { mutableStateOf(SampleData.currentActiveAppId.value) }
+    var appSearchQuery by remember { mutableStateOf("") }
+    var appPage by remember { mutableIntStateOf(0) }
+    var appPageSize by remember { mutableIntStateOf(20) }
+    val filteredApps = remember(apps.size, appSearchQuery) {
+        val q = appSearchQuery.trim()
+        if (q.isEmpty()) apps.toList()
+        else apps.filter {
+            it.name.contains(q, ignoreCase = true) ||
+                it.shortName.contains(q, ignoreCase = true) ||
+                it.packageName.contains(q, ignoreCase = true) ||
+                it.id.contains(q, ignoreCase = true) ||
+                it.region.contains(q, ignoreCase = true)
+        }
+    }
+    val totalAppPages = ((filteredApps.size + appPageSize - 1) / appPageSize).coerceAtLeast(1)
+    val safeAppPage = appPage.coerceIn(0, totalAppPages - 1)
+    val pagedApps = remember(filteredApps, safeAppPage, appPageSize) {
+        filteredApps.drop(safeAppPage * appPageSize).take(appPageSize)
+    }
     val revision = SampleData.subjectUpdateRevision.intValue
     val questionSig = SampleData.activeQuestionSignature()
     val pdfSize = SampleData.pdfDocumentsState.size
@@ -128,16 +147,75 @@ fun AdminContentVisibilityTab() {
                         }
                     }
 
-                    // Exam App Selector Pills
+                    // Exam App Selector (all 264 apps with search & pagination)
                     if (apps.size > 1) {
+                        OutlinedTextField(
+                            value = appSearchQuery,
+                            onValueChange = {
+                                appSearchQuery = it
+                                appPage = 0
+                            },
+                            placeholder = { Text("Search all ${apps.size} apps by name, package, or state...", fontSize = 12.sp) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        val startIdx = if (filteredApps.isEmpty()) 0 else safeAppPage * appPageSize + 1
+                        val endIdx = minOf((safeAppPage + 1) * appPageSize, filteredApps.size)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Showing $startIdx–$endIdx of ${filteredApps.size} matching apps (Total: ${apps.size})",
+                                fontSize = 11.sp,
+                                color = Color(0xFF1E40AF),
+                                fontWeight = FontWeight.Medium
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                listOf(20, 25, 50, 100).forEach { sizeOption ->
+                                    FilterChip(
+                                        selected = appPageSize == sizeOption,
+                                        onClick = {
+                                            appPageSize = sizeOption
+                                            appPage = 0
+                                        },
+                                        label = { Text("$sizeOption", fontSize = 10.sp) }
+                                    )
+                                }
+                            }
+                        }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items(apps.take(15), key = { it.id }) { app ->
+                            items(pagedApps, key = { it.id }) { app ->
                                 FilterChip(
                                     selected = selectedAppId.equals(app.id, ignoreCase = true),
                                     onClick = { selectedAppId = app.id },
                                     label = { Text(app.shortName.ifBlank { app.name }, fontSize = 11.sp, maxLines = 1) },
                                     modifier = Modifier.heightIn(min = 48.dp)
                                 )
+                            }
+                        }
+                        if (totalAppPages > 1) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(
+                                    onClick = { if (safeAppPage > 0) appPage = safeAppPage - 1 },
+                                    enabled = safeAppPage > 0
+                                ) { Text("← Prev") }
+                                Text(
+                                    text = "Page ${safeAppPage + 1} / $totalAppPages",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF1E3A8A)
+                                )
+                                TextButton(
+                                    onClick = { if (safeAppPage < totalAppPages - 1) appPage = safeAppPage + 1 },
+                                    enabled = safeAppPage < totalAppPages - 1
+                                ) { Text("Next →") }
                             }
                         }
                     }

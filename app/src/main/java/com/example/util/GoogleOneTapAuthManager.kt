@@ -155,8 +155,8 @@ object GoogleOneTapAuthManager {
         }
 
         val enrichedConfig = newConfig.copy(
-            targetScope = GoogleOneTapConfig.SCOPE_ALL,
-            appOverrides = emptyMap(),
+            targetScope = newConfig.targetScope.ifBlank { GoogleOneTapConfig.SCOPE_ALL },
+            appOverrides = newConfig.appOverrides,
             lastUpdatedTimestamp = System.currentTimeMillis(),
             lastUpdatedByEmail = AdminSessionManager.getAdminEmail(appContext),
             lastUpdatedRole = AdminRole.ADMIN.name
@@ -213,7 +213,8 @@ object GoogleOneTapAuthManager {
                             "updated_by" to config.lastUpdatedByEmail,
                             "updated_role" to config.lastUpdatedRole,
                             "parameter_name" to config.parameterName
-                        )
+                        ),
+                        com.google.firebase.firestore.SetOptions.merge()
                     )
                     .awaitTask()
                 Log.d(TAG, "Synced Google One Tap config to Firestore successfully.")

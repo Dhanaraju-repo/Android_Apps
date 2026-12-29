@@ -216,6 +216,75 @@ object ContactSupportManager {
             putInt("card_corner_radius_dp", config.cardCornerRadiusDp)
             apply()
         }
+        syncConfigToFirestore(config)
+    }
+
+    /**
+     * Syncs Contact & Support configuration to Firestore (app_configurations/contact_support_config).
+     * Never blocks local saves if offline or unauthenticated.
+     */
+    fun syncConfigToFirestore(
+        config: ContactUsConfig,
+        onComplete: ((Result<Unit>) -> Unit)? = null
+    ) {
+        try {
+            val payload = hashMapOf<String, Any>(
+                "supportEmail" to config.supportEmail,
+                "whatsappNumber" to config.whatsappNumber,
+                "whatsappLink" to config.whatsappLink,
+                "telegramLink" to config.telegramLink,
+                "phoneNumber" to config.phoneNumber,
+                "isEmailSupportEnabled" to config.isEmailSupportEnabled,
+                "isWhatsAppEnabled" to config.isWhatsAppEnabled,
+                "isTelegramEnabled" to config.isTelegramEnabled,
+                "headerTitle" to config.headerTitle,
+                "headerSubtitle" to config.headerSubtitle,
+                "updatedAt" to System.currentTimeMillis()
+            )
+            FirebaseSyncManager.firestore
+                .collection("app_configurations")
+                .document("contact_support_config")
+                .set(payload, com.google.firebase.firestore.SetOptions.merge())
+                .addOnSuccessListener { onComplete?.invoke(Result.success(Unit)) }
+                .addOnFailureListener { err -> onComplete?.invoke(Result.failure(err)) }
+        } catch (err: Exception) {
+            onComplete?.invoke(Result.failure(err))
+        }
+    }
+
+    /**
+     * Creates a support ticket scoped to the active app and signed-in user in Firestore.
+     */
+    fun createSupportTicket(
+        appId: String,
+        category: String,
+        message: String,
+        onComplete: ((Result<String>) -> Unit)? = null
+    ) {
+        try {
+            val user = FirebaseSyncManager.auth.currentUser
+            val uid = user?.uid ?: "anonymous"
+            val ticketId = "TKT_${System.currentTimeMillis()}_${java.util.UUID.randomUUID().toString().take(6).uppercase()}"
+            val payload = hashMapOf<String, Any>(
+                "ticketId" to ticketId,
+                "appId" to appId.trim(),
+                "userId" to uid,
+                "userEmail" to (user?.email ?: ""),
+                "category" to category.trim(),
+                "message" to message.trim(),
+                "status" to "OPEN",
+                "createdAt" to System.currentTimeMillis(),
+                "updatedAt" to System.currentTimeMillis()
+            )
+            FirebaseSyncManager.firestore
+                .collection("apps").document(appId.trim())
+                .collection("support_tickets").document(ticketId)
+                .set(payload)
+                .addOnSuccessListener { onComplete?.invoke(Result.success(ticketId)) }
+                .addOnFailureListener { err -> onComplete?.invoke(Result.failure(err)) }
+        } catch (err: Exception) {
+            onComplete?.invoke(Result.failure(err))
+        }
     }
 
     fun resetToDefaults(context: Context) {

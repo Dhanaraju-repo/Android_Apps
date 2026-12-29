@@ -36,7 +36,7 @@ import com.example.data.SampleData
 import com.example.model.AppTenantModel
 
 /**
- * High-Level Summary Dashboard & Category Analytics Visualizer for 632 Exam Apps
+ * High-Level Summary Dashboard & Category Analytics Visualizer for 264 Exam Apps
  */
 data class CategorySummaryData(
     val categoryName: String,
@@ -92,9 +92,9 @@ fun AdminSummaryDashboardCharts(
         grouped.entries.mapIndexed { index, entry ->
             val count = entry.value.size
             val pct = (count.toFloat() / total.toFloat()) * 100f
-            // Base user formula for realistic visualization based on app active users
+            // Use actual registered active user counts (never fabricated random estimates)
             val totalUsers = entry.value.sumOf { app ->
-                if (app.activeUsers > 0) app.activeUsers.toLong() else (1200..45000).random().toLong()
+                app.activeUsers.coerceAtLeast(0).toLong()
             }
             val color = categoryColors.getOrElse(index % categoryColors.size) { Color(0xFF2563EB) }
             val icon = when {

@@ -31,8 +31,6 @@ object AlternativeBillingConfigRepository {
                 enabledProviders = providers.mapNotNull { p ->
                     when (p.lowercase()) {
                         "google_play" -> PaymentProvider.GOOGLE_PLAY
-                        "razorpay" -> PaymentProvider.RAZORPAY
-                        "cashfree" -> PaymentProvider.CASHFREE
                         else -> null
                     }
                 }
@@ -45,20 +43,7 @@ object AlternativeBillingConfigRepository {
     }
 
     fun isProviderEnabled(provider: String, countryCode: String = "IN"): Boolean {
-        val current = _config.value
-        if (provider == "google_play") return true
-        if (provider == "razorpay") {
-            return current.isAlternativeBillingEnabled &&
-                    current.isEligibleForCountry(countryCode) &&
-                    (current.paymentProviders.contains("razorpay") || current.enabledPaymentMethods.contains("razorpay"))
-        }
-        if (provider == "cashfree") {
-            return current.isAlternativeBillingEnabled &&
-                    current.isEligibleForCountry(countryCode) &&
-                    (current.paymentProviders.contains("cashfree") ||
-                            current.enabledPaymentMethods.contains("cashfree"))
-        }
-        return false
+        return provider == "google_play"
     }
 
     fun resetToDefault() {

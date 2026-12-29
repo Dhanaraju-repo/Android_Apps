@@ -10,7 +10,6 @@ import com.example.model.PaymentVerificationRequest
 import com.example.model.PaymentVerificationResult
 import com.example.util.FirebaseSyncManager
 import com.example.util.TenantAuthManager
-import com.example.util.BillingPaymentManager
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
@@ -24,34 +23,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-data class RazorpayOrderDetails(
-    val orderId: String,
-    val keyId: String,
-    val amountRupees: Int,
-    val amountPaise: Int,
-    val currency: String,
-    val planId: String,
-    val planTitle: String
-)
-
-data class CashfreeOrderDetails(
-    val orderId: String,
-    val paymentSessionId: String,
-    val environment: String,
-    val amountPaise: Int,
-    val currency: String,
-    val planId: String,
-    val planTitle: String
-)
-
 /**
- * Spark-compatible Subscription & Payment Verification Service.
+ * Subscription & Payment Verification Service.
  *
  * Security Invariants:
+ * - Google Play Billing is the exclusive subscription payment method for Android apps.
  * - Reads verified user entitlements directly from tenant-scoped Firestore `/entitlements`.
- * - Server-authoritative payment operations (Razorpay order creation, HMAC signature verification,
- *   and Admin subscription grant/revoke writes) require a trusted backend outside Firebase Spark
- *   Plan and fail closed instead of forging client-side entitlements.
+ * - Server-authoritative payment verification and Admin subscription grant/revoke writes
+ *   execute through Firebase Cloud Functions and fail closed instead of forging client-side entitlements.
  */
 class SubscriptionPaymentVerificationService private constructor(
     private val context: Context,
@@ -94,243 +73,18 @@ class SubscriptionPaymentVerificationService private constructor(
         }
     }
 
-    suspend fun createRazorpayOrderDetails(
-        planId: String,
-        amountRupees: Int,
-        userId: String,
-        appId: String,
-        planTitle: String
-    ): RazorpayOrderDetails = withContext(ioDispatcher) {
-        val identity = requireIdentity(appId)
-        if (identity.uid != userId) {
-            throw SecurityException("The payment account no longer matches the signed-in user.")
-        }
-        val response = try {
-            invokePaymentCallable(
-                "createRazorpayOrder",
-                mapOf("appId" to identity.appId, "planId" to planId)
-            )
-        } catch (error: Exception) {
-            throw IllegalStateException(
-                "Razorpay order creation failed. No payment order was created.",
-                error
-            )
-        }
-        val orderId = response.string("orderId")
-        val keyId = response.string("keyId")
-        val amountPaise = response.int("amountPaise")
-        val currency = response.string("currency")
-        val resolvedPlanId = response.string("planId")
-        val resolvedPlanTitle = response.string("planTitle")
-        if (
-            response["success"] == false ||
-            orderId.isBlank() ||
-            keyId.isBlank() ||
-            amountPaise <= 0 ||
-            amountPaise % 100 != 0 ||
-            currency != "INR" ||
-            resolvedPlanId != planId ||
-            resolvedPlanTitle.isBlank()
-        ) {
-            throw IllegalStateException("The payment service returned an invalid order response.")
-        }
-        RazorpayOrderDetails(
-            orderId = orderId,
-            keyId = keyId,
-            amountRupees = amountPaise / 100,
-            amountPaise = amountPaise,
-            currency = currency,
-            planId = resolvedPlanId,
-            planTitle = resolvedPlanTitle
-        )
-    }
-
-    suspend fun createRazorpayOrder(
-        planId: String,
-        amountRupees: Int,
-        userId: String,
-        appId: String = TenantAuthManager.resolveActiveTenantBinding(context = context).internalAppTenantId
-    ): String = createRazorpayOrderDetails(
-        planId = planId,
-        amountRupees = amountRupees,
-        userId = userId,
-        appId = appId,
-        planTitle = ""
-    ).orderId
-
-    suspend fun createCashfreeOrderDetails(
-        planId: String,
-        userId: String,
-        appId: String,
-        customerName: String,
-        customerEmail: String,
-        customerPhone: String
-    ): CashfreeOrderDetails = withContext(ioDispatcher) {
-        val identity = requireIdentity(appId)
-        if (identity.uid != userId) {
-            throw SecurityException("The payment account no longer matches the signed-in user.")
-        }
-        val response = invokePaymentCallable(
-            "createCashfreeOrder",
-            mapOf(
-                "appId" to identity.appId,
-                "planId" to planId,
-                "customer" to mapOf(
-                    "name" to customerName,
-                    "email" to customerEmail,
-                    "phone" to customerPhone
-                )
-            )
-        )
-        val orderId = response.string("orderId")
-        val paymentSessionId = response.string("paymentSessionId")
-        val environment = response.string("environment")
-        val amountPaise = response.int("amountPaise")
-        val currency = response.string("currency")
-        val resolvedPlanId = response.string("planId")
-        val resolvedPlanTitle = response.string("planTitle")
-        if (
-            orderId.isBlank() ||
-            paymentSessionId.isBlank() ||
-            environment !in setOf("SANDBOX", "PRODUCTION") ||
-            amountPaise <= 0 ||
-            amountPaise % 100 != 0 ||
-            currency != "INR" ||
-            resolvedPlanId != planId ||
-            resolvedPlanTitle.isBlank()
-        ) {
-            throw IllegalStateException("The payment service returned an invalid Cashfree order response.")
-        }
-        CashfreeOrderDetails(
-            orderId = orderId,
-            paymentSessionId = paymentSessionId,
-            environment = environment,
-            amountPaise = amountPaise,
-            currency = currency,
-            planId = resolvedPlanId,
-            planTitle = resolvedPlanTitle
-        )
-    }
-
     suspend fun verifyAndActivateSubscription(
         req: PaymentVerificationRequest
     ): PaymentVerificationResult = withContext(ioDispatcher) {
         try {
-            if (req.provider == PaymentProvider.GOOGLE_PLAY) {
-                return@withContext verifyGooglePlayPayment(req)
-            }
-            if (req.provider == PaymentProvider.CASHFREE) {
-                return@withContext verifyCashfreePayment(req)
-            }
-            if (req.provider != PaymentProvider.RAZORPAY) {
+            if (req.provider != PaymentProvider.GOOGLE_PLAY) {
                 return@withContext PaymentVerificationResult.Failed(
                     errorCode = "UNSUPPORTED_PROVIDER",
-                    technicalReason = "Only server-verified Razorpay transactions are accepted here."
+                    userMessage = "Only Google Play Billing subscriptions are supported on Android.",
+                    technicalReason = "Only server-verified Google Play Billing transactions are accepted."
                 )
             }
-
-            val identity = requireIdentity(req.appId)
-            if (req.userId != identity.uid) {
-                return@withContext PaymentVerificationResult.Failed(
-                    errorCode = "ACCOUNT_SCOPE_MISMATCH",
-                    technicalReason = "The payment request does not match the authenticated Firebase UID."
-                )
-            }
-            val paymentId = req.providerPaymentId.trim()
-            val orderId = req.providerOrderId.trim()
-            val signature = req.providerSignature?.trim().orEmpty()
-            if (paymentId.isBlank() || orderId.isBlank() || signature.isBlank()) {
-                return@withContext PaymentVerificationResult.Failed(
-                    errorCode = "INVALID_PAYMENT_DATA",
-                    technicalReason = "The Razorpay callback is incomplete."
-                )
-            }
-
-            val existing = entitlementDao.getScopedEntitlementByPaymentId(
-                identity.firebaseProjectId,
-                identity.firebaseAuthTenantId,
-                identity.appId,
-                identity.uid,
-                paymentId
-            )
-            if (
-                existing != null &&
-                existing.isVerified &&
-                existing.status == "ACTIVE" &&
-                existing.providerOrderId == orderId &&
-                existing.expiryTimestamp > System.currentTimeMillis()
-            ) {
-                return@withContext PaymentVerificationResult.Duplicate(existing.transactionId)
-            }
-
-            val response = invokePaymentCallable(
-                "verifyRazorpayPayment",
-                mapOf(
-                    "appId" to identity.appId,
-                    "orderId" to orderId,
-                    "paymentId" to paymentId,
-                    "signature" to signature
-                )
-            )
-            if (response["success"] != true) {
-                return@withContext PaymentVerificationResult.Failed(
-                    errorCode = "PAYMENT_NOT_VERIFIED",
-                    technicalReason = "The payment backend did not confirm the transaction."
-                )
-            }
-            if (
-                response.string("appId") != identity.appId ||
-                response.string("firebaseProjectId") != identity.firebaseProjectId ||
-                response.string("firebaseAuthTenantId") != identity.firebaseAuthTenantId ||
-                response.string("userId") != identity.uid ||
-                response.string("transactionId") != paymentId
-            ) {
-                return@withContext PaymentVerificationResult.Failed(
-                    errorCode = "ACCOUNT_SCOPE_MISMATCH",
-                    technicalReason = "The payment response does not match the authenticated account."
-                )
-            }
-            val expiryTimestamp = response.long("expiryTimestamp")
-            val amountRupees = response.int("amountRupees")
-            val planTitle = response.string("planTitle")
-            if (expiryTimestamp <= System.currentTimeMillis() || amountRupees <= 0 || planTitle.isBlank()) {
-                return@withContext PaymentVerificationResult.Failed(
-                    errorCode = "INVALID_PAYMENT_RESPONSE",
-                    technicalReason = "The payment backend returned incomplete entitlement data."
-                )
-            }
-            val entitlement = UserEntitlementEntity(
-                transactionId = paymentId,
-                appId = identity.appId,
-                userId = identity.uid,
-                firebaseProjectId = identity.firebaseProjectId,
-                firebaseAuthTenantId = identity.firebaseAuthTenantId,
-                planId = response.string("planId"),
-                planTitle = planTitle,
-                provider = PaymentProvider.RAZORPAY.name,
-                gateway = "RAZORPAY",
-                providerPaymentId = paymentId,
-                providerOrderId = orderId,
-                amountRupees = amountRupees,
-                amount = amountRupees.toDouble(),
-                currency = response.string("currency").ifBlank { "INR" },
-                isVerified = true,
-                purchaseTimestamp = response.long("startDate").takeIf { it > 0L }
-                    ?: System.currentTimeMillis(),
-                startDate = response.long("startDate").takeIf { it > 0L }
-                    ?: System.currentTimeMillis(),
-                expiryTimestamp = expiryTimestamp,
-                expiryDate = expiryTimestamp,
-                status = "ACTIVE"
-            )
-            entitlementDao.insertEntitlement(entitlement)
-            PaymentVerificationResult.Success(
-                transactionId = paymentId,
-                provider = PaymentProvider.RAZORPAY,
-                planTitle = planTitle,
-                amountRupees = amountRupees,
-                expiryTimestamp = expiryTimestamp
-            )
+            verifyGooglePlayPayment(req)
         } catch (error: CancellationException) {
             throw error
         } catch (error: FirebaseFunctionsException) {
@@ -480,91 +234,6 @@ class SubscriptionPaymentVerificationService private constructor(
             amountRupees = amountRupees,
             expiryTimestamp = expiryTimestamp,
             reportingToken = purchaseToken
-        )
-    }
-
-    private suspend fun verifyCashfreePayment(
-        req: PaymentVerificationRequest
-    ): PaymentVerificationResult {
-        val identity = requireIdentity(req.appId)
-        if (req.userId != identity.uid) {
-            return PaymentVerificationResult.Failed(
-                errorCode = "ACCOUNT_SCOPE_MISMATCH",
-                technicalReason = "The payment request does not match the authenticated Firebase UID."
-            )
-        }
-        val orderId = req.providerOrderId.trim()
-        if (orderId.isBlank()) {
-            return PaymentVerificationResult.Failed(
-                errorCode = "INVALID_PAYMENT_DATA",
-                technicalReason = "The Cashfree callback is incomplete."
-            )
-        }
-        val response = invokePaymentCallable(
-            "verifyCashfreePayment",
-            mapOf(
-                "appId" to identity.appId,
-                "orderId" to orderId
-            )
-        )
-        if (response["success"] != true) {
-            return PaymentVerificationResult.Failed(
-                errorCode = "PAYMENT_NOT_VERIFIED",
-                technicalReason = "The Cashfree backend did not confirm the transaction."
-            )
-        }
-        val transactionId = response.string("transactionId")
-        val expiryTimestamp = response.long("expiryTimestamp")
-        val amountRupees = response.int("amountRupees")
-        val planId = response.string("planId")
-        val planTitle = response.string("planTitle")
-        if (
-            response.string("appId") != identity.appId ||
-            response.string("firebaseProjectId") != identity.firebaseProjectId ||
-            response.string("firebaseAuthTenantId") != identity.firebaseAuthTenantId ||
-            response.string("userId") != identity.uid ||
-            transactionId.isBlank() ||
-            planId != req.planId ||
-            planTitle != req.planTitle ||
-            amountRupees != req.amountRupees ||
-            response.string("currency") != "INR" ||
-            expiryTimestamp <= System.currentTimeMillis()
-        ) {
-            return PaymentVerificationResult.Failed(
-                errorCode = "ACCOUNT_SCOPE_MISMATCH",
-                technicalReason = "The Cashfree response does not match the authorized order."
-            )
-        }
-        val now = System.currentTimeMillis()
-        val entitlement = UserEntitlementEntity(
-            transactionId = transactionId,
-            appId = identity.appId,
-            userId = identity.uid,
-            firebaseProjectId = identity.firebaseProjectId,
-            firebaseAuthTenantId = identity.firebaseAuthTenantId,
-            planId = planId,
-            planTitle = planTitle,
-            provider = PaymentProvider.CASHFREE.name,
-            gateway = "CASHFREE",
-            providerPaymentId = transactionId,
-            providerOrderId = orderId,
-            amountRupees = amountRupees,
-            amount = amountRupees.toDouble(),
-            currency = "INR",
-            isVerified = true,
-            purchaseTimestamp = now,
-            startDate = now,
-            expiryTimestamp = expiryTimestamp,
-            expiryDate = expiryTimestamp,
-            status = "ACTIVE"
-        )
-        entitlementDao.insertEntitlement(entitlement)
-        return PaymentVerificationResult.Success(
-            transactionId = transactionId,
-            provider = PaymentProvider.CASHFREE,
-            planTitle = planTitle,
-            amountRupees = amountRupees,
-            expiryTimestamp = expiryTimestamp
         )
     }
 

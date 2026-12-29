@@ -1,5 +1,6 @@
 import com.google.gms.googleservices.GoogleServicesTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.gradle.api.tasks.Copy
 import java.util.Properties
 
 plugins {
@@ -75,6 +76,241 @@ fun resolveTenantIdentity(tenantId: String): TenantBuildIdentity {
 }
 
 val selectedTenant = resolveTenantIdentity(requestedTenantId)
+val googlePlayPlanIds = listOf("1_month", "3_months", "6_months", "12_months")
+val googlePlayBillingManifestFile = rootProject.file("config/google-play-billing.json")
+if (!googlePlayBillingManifestFile.isFile) {
+    throw GradleException(
+        "Google Play billing manifest is missing: ${googlePlayBillingManifestFile.absolutePath}"
+    )
+}
+
+val googlePlayBillingManifest = try {
+    groovy.json.JsonSlurper().parse(googlePlayBillingManifestFile) as? Map<*, *>
+        ?: throw GradleException("Google Play billing manifest must be a JSON object.")
+} catch (exception: Exception) {
+    throw GradleException("Unable to parse Google Play billing manifest.", exception)
+}
+if (googlePlayBillingManifest["schemaVersion"] != 1) {
+    throw GradleException("Unsupported Google Play billing manifest schemaVersion.")
+}
+
+val appCatalogFile = file("src/main/assets/apps_config.json")
+val appCatalog = try {
+    groovy.json.JsonSlurper().parse(appCatalogFile) as? List<*>
+        ?: throw GradleException("App catalog must be a JSON array.")
+} catch (exception: Exception) {
+    throw GradleException("Unable to parse the app catalog for billing validation.", exception)
+}
+val expectedBillingPackages = linkedMapOf<String, String>()
+appCatalog.forEachIndexed { index, value ->
+    val app = value as? Map<*, *>
+        ?: throw GradleException("App catalog entry $index is not a JSON object.")
+    val appId = app["id"] as? String
+        ?: throw GradleException("App catalog entry $index is missing its app ID.")
+    val packageName = app["package"] as? String
+        ?: throw GradleException("App catalog entry '$appId' is missing its package name.")
+    if (expectedBillingPackages.put(appId, packageName) != null) {
+        throw GradleException("App catalog contains duplicate app ID '$appId'.")
+    }
+}
+
+val rawGooglePlayBillingApps = googlePlayBillingManifest["apps"] as? Map<*, *>
+    ?: throw GradleException("Google Play billing manifest is missing its 'apps' object.")
+val googlePlayBillingApps = linkedMapOf<String, Map<*, *>>()
+rawGooglePlayBillingApps.forEach { (rawAppId, rawAppConfig) ->
+    val appId = rawAppId as? String
+        ?: throw GradleException("Google Play billing manifest contains a non-string app ID.")
+    val appConfig = rawAppConfig as? Map<*, *>
+        ?: throw GradleException("Billing configuration for '$appId' must be a JSON object.")
+    val packageName = appConfig["packageName"] as? String
+        ?: throw GradleException("Billing configuration for '$appId' is missing packageName.")
+    val expectedPackage = expectedBillingPackages[appId]
+        ?: throw GradleException("Billing manifest contains unregistered app '$appId'.")
+    if (packageName != expectedPackage) {
+        throw GradleException(
+            "Billing package mismatch for '$appId': expected '$expectedPackage', found '$packageName'."
+        )
+    }
+
+    val plans = appConfig["plans"] as? Map<*, *>
+        ?: throw GradleException("Billing configuration for '$appId' is missing its plans object.")
+    plans.forEach { (rawPlanId, rawPlanConfig) ->
+        val planId = rawPlanId as? String
+            ?: throw GradleException("Billing configuration for '$appId' contains a non-string plan ID.")
+        if (planId.isBlank()) {
+            throw GradleException("Billing configuration for '$appId' contains an empty plan ID.")
+        }
+        val planConfig = rawPlanConfig as? Map<*, *>
+            ?: throw GradleException("Billing configuration for '$appId' plan '$planId' must be an object.")
+        listOf("productId", "basePlanId").forEach { field ->
+            if (planConfig[field] !is String) {
+                throw GradleException(
+                    "Billing configuration for '$appId' plan '$planId' is missing string field '$field'."
+                )
+            }
+        }
+    }
+    googlePlayPlanIds.forEach { planId ->
+        if (planId !in plans) {
+            throw GradleException("Billing configuration for '$appId' is missing plan '$planId'.")
+        }
+    }
+    googlePlayBillingApps[appId] = appConfig
+}
+if (googlePlayBillingApps.keys != expectedBillingPackages.keys) {
+    val missing = expectedBillingPackages.keys - googlePlayBillingApps.keys
+    throw GradleException(
+        "Google Play billing manifest must contain every registered app. Missing: ${missing.joinToString()}."
+    )
+}
+
+val selectedGooglePlayBillingApp = googlePlayBillingApps[selectedTenant.id]
+    ?: throw GradleException("No Google Play billing configuration exists for '${selectedTenant.id}'.")
+val selectedGooglePlayBillingPackage = selectedGooglePlayBillingApp["packageName"] as String
+if (selectedGooglePlayBillingPackage != selectedTenant.packageName) {
+    throw GradleException(
+        "Google Play billing package for '${selectedTenant.id}' does not match the selected app package."
+    )
+}
+val configuredGooglePlayBuildOverride = providers.gradleProperty("GOOGLE_PLAY_BILLING_CONFIG_JSON")
+    .orElse(providers.environmentVariable("GOOGLE_PLAY_BILLING_CONFIG_JSON"))
+    .orNull
+    ?.trim()
+    .orEmpty()
+val effectiveGooglePlayBillingApp = if (configuredGooglePlayBuildOverride.isBlank()) {
+    selectedGooglePlayBillingApp
+} else {
+    val override = try {
+        groovy.json.JsonSlurper().parseText(configuredGooglePlayBuildOverride) as? Map<*, *>
+            ?: throw GradleException("GOOGLE_PLAY_BILLING_CONFIG_JSON must be a JSON object.")
+    } catch (exception: Exception) {
+        throw GradleException("Unable to parse GOOGLE_PLAY_BILLING_CONFIG_JSON.", exception)
+    }
+    if (override["appId"] != selectedTenant.id) {
+        throw GradleException(
+            "GOOGLE_PLAY_BILLING_CONFIG_JSON appId must exactly match selected app '${selectedTenant.id}'."
+        )
+    }
+    if (override["packageName"] != selectedTenant.packageName) {
+        throw GradleException(
+            "GOOGLE_PLAY_BILLING_CONFIG_JSON packageName must exactly match '${selectedTenant.packageName}'."
+        )
+    }
+    val plans = override["plans"] as? Map<*, *>
+        ?: throw GradleException("GOOGLE_PLAY_BILLING_CONFIG_JSON is missing its plans object.")
+    val missingPlans = googlePlayPlanIds.filter { it !in plans }
+    val extraPlans = plans.keys.filter { it !in googlePlayPlanIds }
+    if (missingPlans.isNotEmpty() || extraPlans.isNotEmpty()) {
+        throw GradleException(
+            "GOOGLE_PLAY_BILLING_CONFIG_JSON must contain exactly the supported plans. " +
+                "Missing: ${missingPlans.joinToString().ifBlank { "none" }}; " +
+                "unsupported: ${extraPlans.joinToString().ifBlank { "none" }}."
+        )
+    }
+    plans.forEach { (rawPlanId, rawPlan) ->
+        val planId = rawPlanId as String
+        val plan = rawPlan as? Map<*, *>
+            ?: throw GradleException("GOOGLE_PLAY_BILLING_CONFIG_JSON plan '$planId' must be an object.")
+        listOf("productId", "basePlanId").forEach { field ->
+            val value = plan[field] as? String
+            if (value.isNullOrBlank() ||
+                !value.matches(Regex("[A-Za-z0-9._-]+")) ||
+                (value.trim().startsWith("<") && value.trim().endsWith(">"))
+            ) {
+                throw GradleException(
+                    "GOOGLE_PLAY_BILLING_CONFIG_JSON for '${selectedTenant.id}:$planId' " +
+                        "requires a valid configured $field; verify it in Play Console before use."
+                )
+            }
+        }
+        val offerId = plan["offerId"]
+        if (offerId != null && (offerId !is String || (offerId.isNotBlank() &&
+                !offerId.matches(Regex("[A-Za-z0-9._-]+"))))
+        ) {
+            throw GradleException(
+                "GOOGLE_PLAY_BILLING_CONFIG_JSON offerId for '${selectedTenant.id}:$planId' must be a string."
+            )
+        }
+    }
+    mapOf("packageName" to selectedTenant.packageName, "plans" to plans)
+}
+val selectedGooglePlayBillingConfig = groovy.json.JsonOutput.toJson(
+    mapOf(
+        "appId" to selectedTenant.id,
+        "packageName" to selectedTenant.packageName,
+        "plans" to effectiveGooglePlayBillingApp["plans"]
+    )
+)
+
+fun unresolvedGooglePlayBillingValues(appId: String, appConfig: Map<*, *>): List<String> {
+    val plans = appConfig["plans"] as Map<*, *>
+    return plans.flatMap { (rawPlanId, rawPlanConfig) ->
+        val planId = rawPlanId as String
+        val planConfig = rawPlanConfig as Map<*, *>
+        listOf("productId", "basePlanId").mapNotNull { field ->
+            val value = (planConfig[field] as? String)?.trim().orEmpty()
+            if (value.isBlank() || (value.startsWith("<") && value.endsWith(">"))) {
+                "$appId:$planId is missing a verified $field"
+            } else {
+                null
+            }
+        }
+    }
+}
+
+tasks.register("verifyGooglePlayBillingConfiguration") {
+    group = "verification"
+    description = "Validates verified Product IDs and Base Plan IDs for every registered app."
+    doLast {
+        val unresolved = googlePlayBillingApps.flatMap { (appId, appConfig) ->
+            unresolvedGooglePlayBillingValues(appId, appConfig)
+        }
+        if (unresolved.isNotEmpty()) {
+            val reported = unresolved.take(60)
+            val remainingCount = unresolved.size - reported.size
+            throw GradleException(
+                "Google Play billing configuration has ${unresolved.size} unverified values:\n" +
+                    reported.joinToString("\n") { " - $it" } +
+                    if (remainingCount > 0) "\n - ... and $remainingCount more." else ""
+            )
+        }
+        logger.lifecycle("Google Play billing configuration is complete for ${googlePlayBillingApps.size} apps.")
+    }
+}
+
+tasks.register("verifySelectedGooglePlayBillingConfiguration") {
+    group = "verification"
+    description = "Validates verified Product IDs and Base Plan IDs for the selected app."
+    doLast {
+        val unresolved = unresolvedGooglePlayBillingValues(selectedTenant.id, effectiveGooglePlayBillingApp)
+        if (unresolved.isNotEmpty()) {
+            throw GradleException(
+                "Google Play billing configuration for '${selectedTenant.id}' is incomplete:\n" +
+                    unresolved.joinToString("\n") { " - $it" }
+            )
+        }
+        logger.lifecycle("Google Play billing configuration is complete for '${selectedTenant.id}'.")
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn("verifySelectedGooglePlayBillingConfiguration")
+}
+
+val googlePlayBillingAdminManifestDirectory =
+    layout.buildDirectory.dir("generated/googlePlayBillingAdminAssets")
+val generateGooglePlayBillingAdminManifest = if (
+    selectedTenant.id == "andhra-pradesh-appsc-group-2"
+) {
+    tasks.register<Copy>("generateGooglePlayBillingAdminManifest") {
+        from(googlePlayBillingManifestFile)
+        into(googlePlayBillingAdminManifestDirectory)
+        rename { "google-play-billing.json" }
+    }
+} else {
+    null
+}
+
 val tenantIconResourceDirectory = file("tenant-icons/${selectedTenant.id}/res")
 val defaultTenantIconResourceDirectory = file("tenant-icons/default/res")
 val selectedTenantIconResourceDirectory =
@@ -1204,16 +1440,20 @@ android {
                 .replace("\r", "")
         }
 
-        fun resolveRawConfigValue(name: String): String {
-            return (project.findProperty(name) as? String)?.takeIf { it.isNotBlank() }
-                ?: System.getenv(name)?.takeIf { it.isNotBlank() }
-                ?: dotEnvProps.getProperty(name)?.takeIf { it.isNotBlank() }
-                ?: ""
-        }
-
-        val razorpayKeyId = resolveConfigValue("RAZORPAY_KEY_ID")
         val appCheckDebugToken = resolveConfigValue("FIREBASE_APPCHECK_DEBUG_TOKEN")
-        val googlePlayBasePlanIdsJson = resolveRawConfigValue("GOOGLE_PLAY_BASE_PLAN_IDS_JSON")
+        val legacyGooglePlayBasePlanIdsJson =
+            (project.findProperty("GOOGLE_PLAY_BASE_PLAN_IDS_JSON") as? String)
+                ?: System.getenv("GOOGLE_PLAY_BASE_PLAN_IDS_JSON")
+                ?: dotEnvProps.getProperty("GOOGLE_PLAY_BASE_PLAN_IDS_JSON")
+                ?: ""
+        if (legacyGooglePlayBasePlanIdsJson.isNotBlank()) {
+            throw GradleException(
+                "GOOGLE_PLAY_BASE_PLAN_IDS_JSON is no longer supported. " +
+                    "Configure the selected app in config/google-play-billing.json or its " +
+                    "app-scoped GOOGLE_PLAY_BILLING_CONFIG_JSON override."
+            )
+        }
+        val googlePlayBillingConfigJson = selectedGooglePlayBillingConfig
             .trim()
             .replace("\\", "\\\\")
             .replace("\"", "\\\"")
@@ -1226,9 +1466,8 @@ android {
         buildConfigField("String", "FIREBASE_AUTH_TENANT_ID", "\"${selectedTenant.firebaseAuthTenantId}\"")
         buildConfigField("int", "APP_VERSION_CODE", "$resolvedVersionCode")
         buildConfigField("String", "APP_VERSION_NAME", "\"$resolvedVersionName\"")
-        buildConfigField("String", "RAZORPAY_KEY_ID", "\"$razorpayKeyId\"")
         buildConfigField("String", "FIREBASE_APPCHECK_DEBUG_TOKEN", "\"$appCheckDebugToken\"")
-        buildConfigField("String", "GOOGLE_PLAY_BASE_PLAN_IDS_JSON", "\"$googlePlayBasePlanIdsJson\"")
+        buildConfigField("String", "GOOGLE_PLAY_BILLING_CONFIG_JSON", "\"$googlePlayBillingConfigJson\"")
     }
 
     signingConfigs {
@@ -1294,6 +1533,13 @@ android {
     }
 
     sourceSets {
+        if (generateGooglePlayBillingAdminManifest != null) {
+            getByName("main").assets.srcDir(googlePlayBillingAdminManifestDirectory)
+            tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
+                .configureEach {
+                    dependsOn(generateGooglePlayBillingAdminManifest)
+                }
+        }
         getByName("debug") {
             manifest.srcFile(debugAdMobManifestOverlay)
             res.srcDir(selectedTenantIconResourceDirectory)
@@ -1445,10 +1691,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.work.runtime.ktx)
 
-    // Play Billing & Payments
+    // Play Billing
     implementation(libs.billing.ktx)
-    implementation(libs.razorpay.checkout)
-    implementation("com.cashfree.pg:api:2.6.1")
 
     // Retrofit, OkHttp, Moshi, Gson
     implementation(libs.retrofit)

@@ -1,6 +1,6 @@
 {
   "name": "functions",
-  "description": "Firebase Cloud Functions for Razorpay Payments & Subscription Verification",
+  "description": "Firebase Cloud Functions for Google Play Billing, Analytics, Auth & Content Lifecycle",
   "scripts": {
     "serve": "firebase serve --only functions",
     "shell": "firebase functions:shell",
@@ -18,8 +18,7 @@
     "android-apps-integration-tests": "file:..",
     "firebase-admin": "14.7.0",
     "firebase-functions": "7.4.1",
-    "google-auth-library": "^11.1.0",
-    "razorpay": "^2.9.2"
+    "google-auth-library": "^11.1.0"
   },
   "private": true
 }

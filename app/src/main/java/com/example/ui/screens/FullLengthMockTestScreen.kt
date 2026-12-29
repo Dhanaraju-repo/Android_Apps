@@ -77,14 +77,20 @@ import java.util.Locale
 @Composable
 fun FullLengthMockTestScreen(
     test: GeneratedMockTest,
+    isFree: Boolean = false,
     onAnswerSelected: (Map<String, String>) -> Unit = {},
     onSubmitTest: (Int, Int, Double, Map<String, String>, Int) -> Unit,
     onPauseTest: (Int, Int, Int, Set<String>, Set<String>, Map<String, String>) -> Unit,
+    onBack: () -> Unit = { onPauseTest(0, 0, 0, emptySet(), emptySet(), emptyMap()) },
     initialBookmarkedIds: Set<String> = emptySet(),
     onToggleBookmark: (Question) -> Unit = {},
     onNavigateToSubscription: () -> Unit = {}
 ) {
-    if (!SampleData.isUserPremium()) {
+    val mockTestContext = LocalContext.current
+    val canAccessMockTest = isFree ||
+        com.example.util.AdminSessionManager.isAdminLoggedIn(mockTestContext) ||
+        SampleData.hasPremiumEntitlementForApp(test.appId)
+    if (!canAccessMockTest) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = Color(0xFF0F172A)
@@ -136,7 +142,7 @@ fun FullLengthMockTestScreen(
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedButton(
-                        onClick = { onPauseTest(0, 0, 0, emptySet(), emptySet(), emptyMap()) },
+                        onClick = onBack,
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, Color(0xFF475569)),
                         modifier = Modifier.fillMaxWidth().height(44.dp)

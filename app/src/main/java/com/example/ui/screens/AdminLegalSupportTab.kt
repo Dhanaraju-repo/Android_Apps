@@ -46,7 +46,8 @@ import java.util.UUID
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AdminLegalSupportTab(
-    initialSubTab: Int = 0
+    initialSubTab: Int = 0,
+    initialLegalDocType: String? = null
 ) {
     val context = LocalContext.current
     val database = remember { AppDatabase.getDatabase(context) }
@@ -87,10 +88,35 @@ fun AdminLegalSupportTab(
         }
     }
 
-    var subTab by remember(initialSubTab) { mutableIntStateOf(initialSubTab.coerceIn(0, 2)) } // 0: Contact & Channels, 1: Legal Documents, 2: Support FAQs
+    var subTab by remember(initialSubTab, initialLegalDocType) {
+        mutableIntStateOf(if (initialLegalDocType != null) 1 else initialSubTab.coerceIn(0, 2))
+    } // 0: Contact & Channels, 1: Legal Documents, 2: Support FAQs
     var showEditDocDialog by remember { mutableStateOf<LegalDocument?>(null) }
+    var docPendingDelete by remember { mutableStateOf<LegalDocument?>(null) }
     var showEditFaqDialog by remember { mutableStateOf<SupportFaq?>(null) }
     var previewDoc by remember { mutableStateOf<LegalDocument?>(null) }
+
+    LaunchedEffect(initialLegalDocType, isSyncingLegalContent) {
+        if (!initialLegalDocType.isNullOrBlank() && !isSyncingLegalContent) {
+            val targetType = LegalDocType.entries.firstOrNull {
+                it.name.equals(initialLegalDocType, ignoreCase = true) ||
+                    it.id.equals(initialLegalDocType, ignoreCase = true)
+            }
+            if (targetType != null) {
+                val existing = editableDocs.firstOrNull { it.type == targetType }
+                    ?: LegalDocument(
+                        id = "default_${targetType.id}",
+                        type = targetType,
+                        title = targetType.title,
+                        content = "",
+                        order = LegalDocType.entries.indexOf(targetType).coerceAtLeast(0),
+                        isPublished = false,
+                        isEnabled = true
+                    )
+                showEditDocDialog = existing
+            }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (previewDoc != null) {
@@ -132,10 +158,7 @@ fun AdminLegalSupportTab(
                         syncNotice = legalSyncNotice,
                         onEdit = { showEditDocDialog = it },
                         onPreview = { previewDoc = it },
-                        onDelete = {
-                            repository.deleteLegalDocument(it.id)
-                            com.example.util.FirebaseSyncManager.deleteLegalDocumentFromFirestore(it.id)
-                        },
+                        onDelete = { docPendingDelete = it },
                         onAddNew = {
                             showEditDocDialog = LegalDocument(
                                 id = UUID.randomUUID().toString(),
@@ -159,6 +182,26 @@ fun AdminLegalSupportTab(
                 }
             }
         }
+    }
+
+    docPendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { docPendingDelete = null },
+            title = { Text("Delete Legal Document?", fontWeight = FontWeight.Bold) },
+            text = { Text("Are you sure you want to delete \"${target.title.ifBlank { target.type.title }}\"? This removes it from local storage and Firestore.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        repository.deleteLegalDocument(target.id)
+                        com.example.util.FirebaseSyncManager.deleteLegalDocumentFromFirestore(target.id)
+                        docPendingDelete = null
+                    }
+                ) { Text("Delete", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { docPendingDelete = null }) { Text("Cancel") }
+            }
+        )
     }
 
     showEditDocDialog?.let { doc ->
@@ -207,21 +250,59 @@ private fun LegalDocsList(
     onDelete: (LegalDocument) -> Unit,
     onAddNew: () -> Unit
 ) {
+    var searchQuery by remember { mutableStateOf("") }
+    var statusFilter by remember { mutableStateOf("ALL") }
+    val filteredDocs = remember(docs, searchQuery, statusFilter) {
+        val q = searchQuery.trim()
+        docs.filter { doc ->
+            val matchesQuery = q.isEmpty() ||
+                doc.title.contains(q, ignoreCase = true) ||
+                doc.type.title.contains(q, ignoreCase = true) ||
+                doc.type.category.contains(q, ignoreCase = true) ||
+                doc.id.contains(q, ignoreCase = true)
+            val matchesStatus = when (statusFilter) {
+                "PUBLISHED" -> doc.isPublished
+                "DRAFT" -> !doc.isPublished
+                else -> true
+            }
+            matchesQuery && matchesStatus
+        }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Button(
-                onClick = onAddNew,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Create New Legal Document")
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onAddNew,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Create New Legal Document")
+                }
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Search ${docs.size} legal pages by title or category...", fontSize = 12.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("ALL" to "All (${docs.size})", "PUBLISHED" to "Published", "DRAFT" to "Draft").forEach { (key, label) ->
+                        FilterChip(
+                            selected = statusFilter == key,
+                            onClick = { statusFilter = key },
+                            label = { Text(label, fontSize = 11.sp) }
+                        )
+                    }
+                }
             }
         }
 
@@ -261,11 +342,11 @@ private fun LegalDocsList(
             }
         }
 
-        items(docs) { doc ->
+        items(filteredDocs, key = { it.id }) { doc ->
             LegalDocItem(doc, onEdit, onPreview, onDelete)
         }
 
-        if (docs.isEmpty()) {
+        if (filteredDocs.isEmpty()) {
             item {
                 EmptyStateView(
                     icon = Icons.Default.Gavel,
@@ -546,7 +627,7 @@ private fun EditLegalDocDialog(
     var bgGradientEnd by remember { mutableStateOf(doc.bgGradientEnd ?: "") }
     var accentColorHex by remember { mutableStateOf(doc.accentColorHex ?: "") }
     var iconName by remember { mutableStateOf(doc.iconName ?: "Shield") }
-    var typographyStyle by remember { mutableStateOf(doc.draftTitle ?: "Normal") }
+    var typographyStyle by remember { mutableStateOf("Normal") }
 
     // Sections Editor
     val initialSections: List<DocSection> = remember(doc.draftSectionsJson, doc.sectionsJson) {

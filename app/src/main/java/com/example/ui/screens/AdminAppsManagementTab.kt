@@ -47,6 +47,7 @@ import com.example.R
 import com.example.data.SampleData
 import com.example.model.AppStatus
 import com.example.model.AppTenantModel
+import com.example.repository.CentralizedAppManagementRepository
 import com.example.ui.components.PremiumVisualColorPicker
 import com.example.util.AdminSessionManager
 import com.example.util.AppProfilePictureManager
@@ -68,18 +69,41 @@ fun AdminAppsManagementTab(
     val languageFilters = listOf("All") + com.example.util.MediumStandardizer.STANDARDIZED_LANGUAGES
 
     var selectedAppForDetails by remember { mutableStateOf<AppTenantModel?>(null) }
+    var pendingDeleteApp by remember { mutableStateOf<AppTenantModel?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var currentPage by remember { mutableIntStateOf(0) }
     var pageSize by remember { mutableIntStateOf(25) }
+    var selectedAppIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var pendingBulkStatus by remember { mutableStateOf<AppStatus?>(null) }
+    var showBulkStatusMenu by remember { mutableStateOf(false) }
+    var isStatusSyncing by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
 
     val appsList = SampleData.appsListState
+    val registeredAppIds = remember {
+        com.example.data.ExamAppsData.allExams.mapTo(hashSetOf()) { it.id }
+    }
     val appDefaultsMap by AppProfilePictureManager.appDefaultsMap.collectAsStateWithLifecycle()
+    LaunchedEffect(appsList.map { it.id }) {
+        selectedAppIds = selectedAppIds.intersect(registeredAppIds)
+    }
     LaunchedEffect(appsList.size) {
         if (appsList.isNotEmpty()) {
             AppProfilePictureManager.refreshDefaultsForApps(appsList.map { it.id }, context)
         }
     }
-    val filteredApps = remember(selectedSubTab, selectedLanguageFilter, searchQuery, appsList.size) {
+    LaunchedEffect(appsList.size, AdminSessionManager.isSingleAdminSession(context)) {
+        if (AdminSessionManager.isSingleAdminSession(context)) {
+            CentralizedAppManagementRepository.refreshStatuses(context).onFailure { error ->
+                Toast.makeText(
+                    context,
+                    error.message ?: "Unable to load synchronized app statuses.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+    val filteredApps = remember(selectedSubTab, selectedLanguageFilter, searchQuery, appsList.toList()) {
         appsList.filter { app ->
             val matchesTab = when (selectedSubTab) {
                 "Active Apps" -> app.status == AppStatus.ACTIVE
@@ -94,6 +118,32 @@ fun AdminAppsManagementTab(
                               app.shortName.contains(searchQuery, ignoreCase = true) ||
                               cleanAppMedium.contains(searchQuery, ignoreCase = true)
             matchesTab && matchesLang && matchesSearch
+        }
+    }
+
+    fun synchronizeStatus(targetApps: List<AppTenantModel>, status: AppStatus, clearSelection: Boolean = false) {
+        if (isStatusSyncing || targetApps.isEmpty()) return
+        coroutineScope.launch {
+            isStatusSyncing = true
+            try {
+                val result = CentralizedAppManagementRepository.updateStatuses(
+                    context = context,
+                    targetApps = targetApps,
+                    status = status
+                )
+                result.onSuccess { count ->
+                    Toast.makeText(context, "Status synchronized to $count app(s).", Toast.LENGTH_LONG).show()
+                    if (clearSelection) selectedAppIds = emptySet()
+                }.onFailure { error ->
+                    Toast.makeText(
+                        context,
+                        error.message ?: "Unable to synchronize app status.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } finally {
+                isStatusSyncing = false
+            }
         }
     }
 
@@ -275,6 +325,89 @@ fun AdminAppsManagementTab(
                 }
             }
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                    .horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val allAppIds = registeredAppIds
+                val visibleAppIds = pagedApps.map { it.id }.filter { it in registeredAppIds }.toSet()
+                val allSelected = allAppIds.isNotEmpty() && selectedAppIds.containsAll(allAppIds)
+                val visibleSelected = visibleAppIds.isNotEmpty() && selectedAppIds.containsAll(visibleAppIds)
+
+                FilterChip(
+                    selected = visibleSelected,
+                    onClick = {
+                        selectedAppIds = if (visibleSelected) {
+                            selectedAppIds - visibleAppIds
+                        } else {
+                            selectedAppIds + visibleAppIds
+                        }
+                    },
+                    label = { Text("Select page (${visibleAppIds.size})", fontSize = 11.sp) },
+                    modifier = Modifier.testTag("select_visible_apps")
+                )
+                FilterChip(
+                    selected = allSelected,
+                    onClick = {
+                        selectedAppIds = if (allSelected) emptySet() else allAppIds
+                    },
+                    label = { Text("Select all (${registeredAppIds.size})", fontSize = 11.sp) },
+                    modifier = Modifier.testTag("select_all_apps")
+                )
+                TextButton(
+                    onClick = { selectedAppIds = emptySet() },
+                    enabled = selectedAppIds.isNotEmpty(),
+                    modifier = Modifier.testTag("clear_selected_apps")
+                ) {
+                    Text("Clear")
+                }
+                Text(
+                    text = "${selectedAppIds.size} selected",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF334155),
+                    modifier = Modifier.testTag("selected_app_count")
+                )
+                Box {
+                    Button(
+                        onClick = { showBulkStatusMenu = true },
+                        enabled = selectedAppIds.isNotEmpty() && !isStatusSyncing,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
+                        modifier = Modifier.testTag("bulk_app_status_button")
+                    ) {
+                        if (isStatusSyncing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = Color.White
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+                        Text(if (isStatusSyncing) "Syncing..." else "Set status")
+                    }
+                    DropdownMenu(
+                        expanded = showBulkStatusMenu,
+                        onDismissRequest = { showBulkStatusMenu = false }
+                    ) {
+                        AppStatus.entries.forEach { status ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text("Set ${status.name.lowercase().replaceFirstChar { it.uppercase() }}")
+                                },
+                                onClick = {
+                                    showBulkStatusMenu = false
+                                    pendingBulkStatus = status
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
             // Pagination Controls Bar (25-50 items per page)
             if (filteredApps.size > pageSize) {
                 Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
@@ -331,12 +464,15 @@ fun AdminAppsManagementTab(
                             AppManagementCard(
                                 app = app,
                                 defaultProfileUrl = appDefaultUrl,
+                                isSelected = app.id in selectedAppIds,
+                                onSelectionChange = { checked ->
+                                    if (app.id in registeredAppIds) {
+                                        selectedAppIds = if (checked) selectedAppIds + app.id else selectedAppIds - app.id
+                                    }
+                                },
                                 onClick = { selectedAppForDetails = app },
                                 onStatusChange = { newStatus ->
-                                    val index = SampleData.appsListState.indexOfFirst { it.id == app.id }
-                                    if (index != -1) {
-                                        SampleData.appsListState[index] = app.copy(status = newStatus)
-                                    }
+                                    synchronizeStatus(listOf(app), newStatus)
                                 },
                                 onDuplicate = {
                                     val newId = "copy_${app.id}_${System.currentTimeMillis() % 1000}"
@@ -351,8 +487,7 @@ fun AdminAppsManagementTab(
                                     Toast.makeText(context, "App Duplicated!", Toast.LENGTH_SHORT).show()
                                 },
                                 onDelete = {
-                                    SampleData.appsListState.removeIf { it.id == app.id }
-                                    Toast.makeText(context, "App Deleted!", Toast.LENGTH_SHORT).show()
+                                    pendingDeleteApp = app
                                 }
                             )
                         }
@@ -368,12 +503,15 @@ fun AdminAppsManagementTab(
                             AppManagementCard(
                                 app = app,
                                 defaultProfileUrl = appDefaultUrl,
+                                isSelected = app.id in selectedAppIds,
+                                onSelectionChange = { checked ->
+                                    if (app.id in registeredAppIds) {
+                                        selectedAppIds = if (checked) selectedAppIds + app.id else selectedAppIds - app.id
+                                    }
+                                },
                                 onClick = { selectedAppForDetails = app },
                                 onStatusChange = { newStatus ->
-                                    val index = SampleData.appsListState.indexOfFirst { it.id == app.id }
-                                    if (index != -1) {
-                                        SampleData.appsListState[index] = app.copy(status = newStatus)
-                                    }
+                                    synchronizeStatus(listOf(app), newStatus)
                                 },
                                 onDuplicate = {
                                     val newId = "copy_${app.id}_${System.currentTimeMillis() % 1000}"
@@ -388,8 +526,7 @@ fun AdminAppsManagementTab(
                                     Toast.makeText(context, "App Duplicated!", Toast.LENGTH_SHORT).show()
                                 },
                                 onDelete = {
-                                    SampleData.appsListState.removeIf { it.id == app.id }
-                                    Toast.makeText(context, "App Deleted!", Toast.LENGTH_SHORT).show()
+                                    pendingDeleteApp = app
                                 }
                             )
                         }
@@ -398,18 +535,100 @@ fun AdminAppsManagementTab(
             }
         }
     }
+
+    pendingBulkStatus?.let { status ->
+        val         selectedApps = appsList.filter { it.id in selectedAppIds && it.id in registeredAppIds }
+        AlertDialog(
+            onDismissRequest = { pendingBulkStatus = null },
+            title = { Text("Confirm app status update") },
+            text = {
+                Text(
+                    "Set ${status.name.lowercase().replaceFirstChar { it.uppercase() }} for " +
+                        "${selectedApps.size} selected app(s)? Each app receives an independent, audited update."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingBulkStatus = null
+                        synchronizeStatus(selectedApps, status, clearSelection = true)
+                    },
+                    enabled = selectedApps.isNotEmpty() && !isStatusSyncing
+                ) {
+                    Text("Confirm")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingBulkStatus = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    pendingDeleteApp?.let { app ->
+        val isOfficialApp = com.example.data.ExamAppsData.allExams.any { it.id == app.id }
+        AlertDialog(
+            onDismissRequest = { pendingDeleteApp = null },
+            title = { Text(if (isOfficialApp) "Registered app protected" else "Remove app") },
+            text = {
+                Text(
+                    if (isOfficialApp) {
+                        "This app is part of the registered 264-app catalog and cannot be permanently removed. Archive it to preserve its identity and data."
+                    } else {
+                        "Remove '${app.name}' from this admin catalog? This does not delete Firebase users, content, or subscriptions."
+                    }
+                )
+            },
+            confirmButton = {
+                if (!isOfficialApp) {
+                    TextButton(
+                        onClick = {
+                            SampleData.appsListState.removeIf { it.id == app.id }
+                            SampleData.logAction(
+                                adminId = AdminSessionManager.ADMIN_ID,
+                                adminName = AdminSessionManager.getAdminName(context),
+                                action = "DELETED",
+                                appId = app.id,
+                                appName = app.name,
+                                details = "Removed non-registered app entry from this admin catalog."
+                            )
+                            selectedAppIds = selectedAppIds - app.id
+                            pendingDeleteApp = null
+                        }
+                    ) {
+                        Text("Remove")
+                    }
+                } else {
+                    TextButton(onClick = { pendingDeleteApp = null }) {
+                        Text("Understood")
+                    }
+                }
+            },
+            dismissButton = {
+                if (!isOfficialApp) {
+                    TextButton(onClick = { pendingDeleteApp = null }) {
+                        Text("Cancel")
+                    }
+                }
+            }
+        )
+    }
 }
 
 @Composable
 fun AppManagementCard(
     app: AppTenantModel,
     defaultProfileUrl: String = app.defaultProfileImageUrl,
+    isSelected: Boolean,
+    onSelectionChange: (Boolean) -> Unit,
     onClick: () -> Unit,
     onStatusChange: (AppStatus) -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit
 ) {
     val isActive = app.id == SampleData.currentActiveAppId.value
+    val isRegisteredApp = com.example.data.ExamAppsData.allExams.any { it.id == app.id }
     
     Card(
         modifier = Modifier
@@ -418,8 +637,12 @@ fun AppManagementCard(
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         border = BorderStroke(
-            width = if (isActive) 1.5.dp else 1.dp,
-            color = if (isActive) Color(0xFF2563EB) else Color(0xFFE2E8F0)
+            width = if (isActive || isSelected) 1.5.dp else 1.dp,
+            color = when {
+                isSelected -> Color(0xFF0F766E)
+                isActive -> Color(0xFF2563EB)
+                else -> Color(0xFFE2E8F0)
+            }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -433,6 +656,12 @@ fun AppManagementCard(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Checkbox(
+                        checked = isSelected,
+                        onCheckedChange = onSelectionChange,
+                        enabled = isRegisteredApp,
+                        modifier = Modifier.size(40.dp)
+                    )
                     Box(modifier = Modifier.size(40.dp)) {
                         Box(
                             modifier = Modifier
@@ -566,11 +795,13 @@ fun AppManagementCard(
                         }
                         
                         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                        DropdownMenuItem(
-                            text = { Text("Delete App", color = Color.Red) },
-                            onClick = { showMenu = false; onDelete() },
-                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = Color.Red, modifier = Modifier.size(18.dp)) }
-                        )
+                        if (!isRegisteredApp) {
+                            DropdownMenuItem(
+                                text = { Text("Remove App", color = Color.Red) },
+                                onClick = { showMenu = false; onDelete() },
+                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = Color.Red, modifier = Modifier.size(18.dp)) }
+                            )
+                        }
                     }
                 }
             }
@@ -664,8 +895,9 @@ fun AppDetailsView(
 
                     Spacer(modifier = Modifier.width(8.dp))
 
+                    val saveContext = androidx.compose.ui.platform.LocalContext.current
                     Button(
-                        onClick = { onUpdate(editingApp); Toast.makeText(AdminSessionManager.context, "Changes Saved!", Toast.LENGTH_SHORT).show() },
+                        onClick = { onUpdate(editingApp); Toast.makeText(saveContext, "Changes Saved!", Toast.LENGTH_SHORT).show() },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),

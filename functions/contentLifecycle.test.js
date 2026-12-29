@@ -134,3 +134,100 @@ test("fails explicitly when the callable has no Firebase ID token for Worker acc
   );
   assert.equal(workerCalled, false);
 });
+
+test("publishMultiAppContent routes registered shard apps 001-009 on central project without skipping", async () => {
+  const prevAdminUid = process.env.ADMIN_UID;
+  process.env.ADMIN_UID = "verified-super-admin";
+  try {
+    const writes = [];
+    const tenantConfigs = {
+      "app-001": {
+        internalAppTenantId: "app-001",
+        firebaseProjectId: "android-apps-001",
+        firebaseAuthTenantId: "tn-001"
+      },
+      "app-002": {
+        internalAppTenantId: "app-002",
+        firebaseProjectId: "android-apps-002",
+        firebaseAuthTenantId: "tn-002"
+      },
+      "app-009": {
+        internalAppTenantId: "app-009",
+        firebaseProjectId: "android-apps-009",
+        firebaseAuthTenantId: "tn-009"
+      },
+      "app-bad": {
+        internalAppTenantId: "app-bad",
+        firebaseProjectId: "android-apps-999",
+        firebaseAuthTenantId: "tn-bad"
+      }
+    };
+    const makeDocRef = (path) => ({
+      path,
+      collection: (sub) => makeCol(`${path}/${sub}`),
+      async get() {
+        const id = path.split("/").at(-1);
+        const data = path.startsWith("tenant_auth_configs/") ? tenantConfigs[id] : undefined;
+        return { exists: Boolean(data), data: () => data };
+      }
+    });
+    const makeCol = (prefix) => ({
+      doc: (id) => makeDocRef(`${prefix}/${id}`)
+    });
+    const db = {
+      collection: makeCol,
+      batch() {
+        const pending = [];
+        return {
+          set(ref, data, opts) { pending.push({ op: "set", path: ref.path, data, opts }); },
+          delete(ref) { pending.push({ op: "delete", path: ref.path }); },
+          async commit() { writes.push(...pending); }
+        };
+      }
+    };
+    const onCall = (handler) => handler;
+    const lifecycle = createContentLifecycleFunctions({
+      functions: {
+        https: { onCall, HttpsError: class extends Error { constructor(c, m) { super(m); this.code = c; } } },
+        runWith: () => ({ https: { onCall } })
+      },
+      app: { options: { projectId: "android-apps-001" } },
+      fieldValue: {},
+      db
+    });
+    const result = await lifecycle.publishMultiAppContent(
+      {
+        action: "UPSERT",
+        contentType: "POSTER",
+        resourceId: "poster_central_test",
+        targetAppIds: ["app-001", "app-002", "app-009", "app-bad"],
+        payload: { title: "Central Test Poster" }
+      },
+      {
+        auth: {
+          uid: "verified-super-admin",
+          token: {
+            sub: "verified-super-admin",
+            admin: true,
+            superAdmin: true,
+            email: "sobhadhanaraju2@gmail.com",
+            email_verified: true,
+            aud: "android-apps-001",
+            firebase: { tenant: "APPSC-Group-2-ll5o9" }
+          }
+        }
+      }
+    );
+    assert.deepEqual(result.skippedApps.map((s) => s.appId), ["app-bad"]);
+    assert.equal(result.failedApps.length, 0);
+    const app002Write = writes.find((w) => w.path === "apps/app-002/posters/poster_central_test");
+    const app009Write = writes.find((w) => w.path === "apps/app-009/posters/poster_central_test");
+    assert.ok(app002Write, "app-002 must be published via central plane");
+    assert.ok(app009Write, "app-009 must be published via central plane");
+    assert.equal(app002Write.data.firebaseProjectId, "android-apps-002");
+    assert.equal(app009Write.data.firebaseProjectId, "android-apps-009");
+  } finally {
+    if (prevAdminUid === undefined) delete process.env.ADMIN_UID;
+    else process.env.ADMIN_UID = prevAdminUid;
+  }
+});

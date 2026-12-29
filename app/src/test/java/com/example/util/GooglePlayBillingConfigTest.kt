@@ -1,0 +1,195 @@
+package com.example.util
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GooglePlayBillingConfigTest {
+    private val appId = "andhra-pradesh-appsc-group-2"
+    private val packageName = "com.independent.examapps.andhrapradesh.appscgroup2"
+    private val config = """
+        {
+          "appId": "$appId",
+          "packageName": "$packageName",
+          "plans": {
+            "1_month": {
+              "productId": "andhra_pradesh_appsc_group_2_sub_1month",
+              "basePlanId": "test-only-monthly"
+            },
+            "3_months": {
+              "productId": "andhra_pradesh_appsc_group_2_sub_3months",
+              "basePlanId": "test-only-quarterly"
+            },
+            "6_months": {
+              "productId": "andhra_pradesh_appsc_group_2_sub_6months",
+              "basePlanId": "test-only-half-year"
+            },
+            "12_months": {
+              "productId": "andhra_pradesh_appsc_group_2_sub_12months",
+              "basePlanId": "test-only-annual"
+            }
+          }
+        }
+    """.trimIndent()
+
+    @Test
+    fun `product and base plan mappings resolve only for the selected app`() {
+        val result = GooglePlayBillingConfig.resolvePlanConfiguration(
+            rawConfig = config,
+            requestedAppId = appId,
+            expectedAppId = appId,
+            expectedPackageName = packageName,
+            requestedPlanId = "1_month"
+        )
+
+        assertTrue(result.isSuccess)
+        assertEquals(
+            "andhra_pradesh_appsc_group_2_sub_1month",
+            result.getOrThrow().productId
+        )
+        assertEquals("test-only-monthly", result.getOrThrow().basePlanId)
+        assertEquals(
+            "1_month",
+            GooglePlayBillingConfig.resolvePlanIdForProductId(
+                rawConfig = config,
+                requestedAppId = appId,
+                expectedAppId = appId,
+                expectedPackageName = packageName,
+                productId = "andhra_pradesh_appsc_group_2_sub_1month"
+            ).getOrThrow()
+        )
+    }
+
+    @Test
+    fun `configuration cannot be requested by another app`() {
+        val result = GooglePlayBillingConfig.resolvePlanConfiguration(
+            rawConfig = config,
+            requestedAppId = "another-learning-academy-app",
+            expectedAppId = appId,
+            expectedPackageName = packageName,
+            requestedPlanId = "1_month"
+        )
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("not requested app"))
+    }
+
+    @Test
+    fun `configuration rejects a package mismatch`() {
+        val result = GooglePlayBillingConfig.resolvePlanConfiguration(
+            rawConfig = config.replace(packageName, "com.example.other"),
+            requestedAppId = appId,
+            expectedAppId = appId,
+            expectedPackageName = packageName,
+            requestedPlanId = "1_month"
+        )
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("does not match APK package"))
+    }
+
+    @Test
+    fun `unverified product and base plan placeholders fail with field-specific errors`() {
+        val placeholderConfig = config
+            .replace("andhra_pradesh_appsc_group_2_sub_1month", "<VERIFY_FROM_PLAY_CONSOLE>")
+            .replace("test-only-monthly", "<VERIFY_FROM_PLAY_CONSOLE>")
+        val productResult = GooglePlayBillingConfig.resolvePlanConfiguration(
+            rawConfig = placeholderConfig,
+            requestedAppId = appId,
+            expectedAppId = appId,
+            expectedPackageName = packageName,
+            requestedPlanId = "1_month"
+        )
+        val basePlanResult = GooglePlayBillingConfig.resolvePlanConfiguration(
+            rawConfig = config.replace("test-only-monthly", "<VERIFY_FROM_PLAY_CONSOLE>"),
+            requestedAppId = appId,
+            expectedAppId = appId,
+            expectedPackageName = packageName,
+            requestedPlanId = "1_month"
+        )
+
+        assertTrue(productResult.isFailure)
+        assertTrue(productResult.exceptionOrNull()?.message.orEmpty().contains("Product ID"))
+        assertTrue(basePlanResult.isFailure)
+        assertTrue(basePlanResult.exceptionOrNull()?.message.orEmpty().contains("Base Plan ID"))
+
+        val missingBasePlanResult = GooglePlayBillingConfig.resolvePlanConfiguration(
+            rawConfig = config.replace("test-only-monthly", ""),
+            requestedAppId = appId,
+            expectedAppId = appId,
+            expectedPackageName = packageName,
+            requestedPlanId = "1_month"
+        )
+        assertTrue(missingBasePlanResult.isFailure)
+        assertTrue(missingBasePlanResult.exceptionOrNull()?.message.orEmpty().contains("Base Plan ID"))
+    }
+
+    @Test
+    fun `unknown plans do not fall back to a synthetic custom product`() {
+        val result = GooglePlayBillingConfig.resolvePlanConfiguration(
+            rawConfig = config,
+            requestedAppId = appId,
+            expectedAppId = appId,
+            expectedPackageName = packageName,
+            requestedPlanId = "custom_plan"
+        )
+
+        assertFalse(result.isSuccess)
+        assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("not configured"))
+    }
+
+    @Test
+    fun `published configuration requires matching app package and server verification`() {
+        val plan = mapOf(
+            "productId" to "test_product_monthly",
+            "basePlanId" to "test_base_monthly",
+            "offerId" to "test_offer",
+            "productIdVerified" to true,
+            "basePlanIdVerified" to true,
+            "offerIdVerified" to true
+        )
+        val publishedPlans = mapOf(
+            "1_month" to plan,
+            "3_months" to plan,
+            "6_months" to plan,
+            "12_months" to plan
+        )
+        val document = mapOf(
+            "configType" to "google_play_billing",
+            "appId" to appId,
+            "packageName" to packageName,
+            "isPublished" to true,
+            "publishedPlans" to publishedPlans
+        )
+
+        val valid = GooglePlayBillingConfig.resolvePublishedPlanConfiguration(
+            document,
+            appId,
+            packageName,
+            "1_month"
+        )
+        val crossApp = GooglePlayBillingConfig.resolvePublishedPlanConfiguration(
+            document,
+            "another-app",
+            packageName,
+            "1_month"
+        )
+        val unverified = GooglePlayBillingConfig.resolvePublishedPlanConfiguration(
+            document + (
+                "publishedPlans" to (publishedPlans +
+                    ("1_month" to (plan - "basePlanIdVerified")))
+            ),
+            appId,
+            packageName,
+            "1_month"
+        )
+
+        assertTrue(valid.isSuccess)
+        assertEquals("test_base_monthly", valid.getOrThrow().basePlanId)
+        assertEquals("test_offer", valid.getOrThrow().offerId)
+        assertTrue(crossApp.isFailure)
+        assertTrue(unverified.isFailure)
+        assertTrue(unverified.exceptionOrNull()?.message.orEmpty().contains("not server-verified"))
+    }
+}

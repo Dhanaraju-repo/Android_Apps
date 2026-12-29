@@ -264,38 +264,53 @@ export default {
 
 async function handleGetContent(request, env, ctx, key) {
   if (!key.startsWith("json_packages/") && !key.startsWith("content/")) {
-    return jsonResponse({ error: "FORBIDDEN_PATH", message: "Path not permitted." }, 403, request);
+    return jsonResponse({ error: "FORBIDDEN_PATH", message: "Path not permitted." }, 403, request, env);
   }
+  const url = new URL(request.url);
+  const canonicalCacheUrl = `${url.origin}/content/${key}`;
   const cache = caches.default;
-  const cacheKey = new Request(request.url, { method: "GET" });
+  const cacheKey = new Request(canonicalCacheUrl, { method: "GET" });
+  const origin = request.headers.get("Origin");
+  const attachCors = (hdrs) => {
+    if (isAllowedCorsOrigin(origin, env)) {
+      hdrs.set("Access-Control-Allow-Origin", origin);
+      hdrs.set("Vary", "Origin");
+    }
+    return hdrs;
+  };
   if (request.method === "GET") {
     const cached = await cache.match(cacheKey);
     if (cached) {
-      return cached;
+      const cachedHeaders = new Headers(cached.headers);
+      attachCors(cachedHeaders);
+      return new Response(cached.body, { status: cached.status, headers: cachedHeaders });
     }
   }
 
   const object = await env.CONTENT_BUCKET.get(key);
   if (!object) {
-    return jsonResponse({ error: "NOT_FOUND", message: "MCQ JSON file not found." }, 404, request);
+    return jsonResponse({ error: "NOT_FOUND", message: "MCQ JSON file not found." }, 404, request, env);
   }
 
   const headers = new Headers();
   object.writeHttpMetadata(headers);
   headers.set("Content-Type", "application/json; charset=utf-8");
   headers.set("ETag", object.httpEtag);
-  headers.set("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
+  // Short TTL avoids deleted/replaced JSON serving stale data across PoPs.
+  headers.set("Cache-Control", "public, max-age=30, s-maxage=60");
   applySecurityHeaders(headers);
 
-  const response = new Response(request.method === "HEAD" ? null : object.body, {
+  const responseForCache = new Response(request.method === "HEAD" ? null : object.body, {
     status: 200,
     headers,
   });
 
   if (request.method === "GET" && ctx && typeof ctx.waitUntil === "function") {
-    ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    ctx.waitUntil(cache.put(cacheKey, responseForCache.clone()));
   }
-  return response;
+  const responseHeaders = new Headers(headers);
+  attachCors(responseHeaders);
+  return new Response(responseForCache.body, { status: 200, headers: responseHeaders });
 }
 
 // ============================================================================
@@ -303,9 +318,9 @@ async function handleGetContent(request, env, ctx, key) {
 // ============================================================================
 
 async function handleGetPrivateDocument(request, env, key) {
-  const appId = resolveStrictAppIdFromKey(key);
+  const keyAppId = resolveStrictAppIdFromKey(key);
 
-  if (!appId || !isAllowedDocumentPrefix(key, appId)) {
+  if (!keyAppId || !isAllowedDocumentPrefix(key, keyAppId)) {
     return jsonResponse(
       { error: "FORBIDDEN_PATH", message: "Document path is outside allowed app prefix." },
       403,
@@ -313,7 +328,39 @@ async function handleGetPrivateDocument(request, env, key) {
       env
     );
   }
-  const auth = await requireFirebaseAuth(request, env, appId);
+  const requestedAppId = officialAppRegistry.canonicalizeAppId(
+    request.headers.get("X-App-Id") || ""
+  );
+  let effectiveAppId = keyAppId;
+  let preVerifiedAuth = null;
+  if (
+    requestedAppId &&
+    requestedAppId !== keyAppId &&
+    key.includes("/current_affairs/universal_monthly/")
+  ) {
+    // Authenticate caller before inspecting R2 metadata to prevent existence oracle.
+    preVerifiedAuth = await requireFirebaseAuth(request, env, requestedAppId);
+    const meta = await env.DOCUMENTS_BUCKET.head(key);
+    if (!meta) {
+      return jsonResponse({ error: "NOT_FOUND", message: "PDF document not found." }, 404, request, env);
+    }
+    const rawTargets = String(meta.customMetadata?.targetAppIds || "");
+    const allowedTargets = rawTargets
+      .split(",")
+      .map((item) => officialAppRegistry.canonicalizeAppId(item.trim()))
+      .filter(Boolean);
+    if (!allowedTargets.includes(requestedAppId) && !preVerifiedAuth.isAdmin) {
+      return jsonResponse(
+        { error: "APP_MISMATCH", message: "This shared Current Affairs PDF is not enabled for your app." },
+        403,
+        request,
+        env
+      );
+    }
+    effectiveAppId = requestedAppId;
+  }
+  const appId = effectiveAppId;
+  const auth = preVerifiedAuth || await requireFirebaseAuth(request, env, appId);
   const isAdmin = auth.isAdmin;
 
   if (key.startsWith("trash/") && !isAdmin) {
@@ -363,6 +410,11 @@ async function handleGetPrivateDocument(request, env, key) {
   headers.set("Pragma", "no-cache");
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Content-Disposition", "inline");
+  const origin = request.headers.get("Origin");
+  if (isAllowedCorsOrigin(origin, env)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+  }
   applySecurityHeaders(headers);
 
   let status = 200;
@@ -644,6 +696,9 @@ async function handleUploadContent(request, env) {
   });
 
   const cdnUrl = `${url.origin}/content/${key}`;
+  if (typeof caches !== "undefined" && caches.default) {
+    await caches.default.delete(new Request(cdnUrl, { method: "GET" })).catch(() => {});
+  }
   return jsonResponse(
     {
       bucket: "learning-app-content",
@@ -704,17 +759,27 @@ async function handleUploadDocument(request, env) {
     );
   }
 
+  const rawTargetAppIds = request.headers.get("X-Target-App-Ids") || "";
+  const validatedTargetAppIds = rawTargetAppIds
+    .split(",")
+    .map((id) => officialAppRegistry.canonicalizeAppId(id.trim()))
+    .filter(Boolean);
+  const customMetadata = {
+    appId,
+    tenantId: auth.app.firebaseAuthTenantId,
+    uploadedBy: auth.claims.sub,
+    uploadedAt: String(Date.now()),
+  };
+  if (validatedTargetAppIds.length > 0) {
+    customMetadata.targetAppIds = [...new Set([appId, ...validatedTargetAppIds])].join(",");
+  }
+
   await env.DOCUMENTS_BUCKET.put(key, buffer, {
     httpMetadata: {
       contentType: "application/pdf",
       cacheControl: "private, no-store",
     },
-    customMetadata: {
-      appId,
-      tenantId: auth.app.firebaseAuthTenantId,
-      uploadedBy: auth.claims.sub,
-      uploadedAt: String(Date.now()),
-    },
+    customMetadata,
   });
 
   const protectedUrl = `${url.origin}/documents/${key}`;
@@ -785,18 +850,33 @@ async function handleMultipartStart(request, env) {
     );
   }
 
+  const rawTargetAppIds = String(request.headers.get("X-Target-App-Ids") || "").trim();
+  const validatedTargetAppIds = rawTargetAppIds
+    ? Array.from(
+        new Set(
+          rawTargetAppIds
+            .split(",")
+            .map((item) => officialAppRegistry.canonicalizeAppId(item.trim()))
+            .filter(Boolean)
+        )
+      ).join(",")
+    : "";
+  const customMetadata = {
+    appId,
+    tenantId: auth.app.firebaseAuthTenantId,
+    uploadedBy: auth.claims.sub,
+    uploadedAt: String(Date.now()),
+    expectedSizeBytes: String(expectedSizeBytes),
+  };
+  if (validatedTargetAppIds && key.includes("/current_affairs/universal_monthly/")) {
+    customMetadata.targetAppIds = validatedTargetAppIds;
+  }
   const multipart = await env.DOCUMENTS_BUCKET.createMultipartUpload(key, {
     httpMetadata: {
       contentType: "application/pdf",
       cacheControl: "private, no-store",
     },
-    customMetadata: {
-      appId,
-      tenantId: auth.app.firebaseAuthTenantId,
-      uploadedBy: auth.claims.sub,
-      uploadedAt: String(Date.now()),
-      expectedSizeBytes: String(expectedSizeBytes),
-    },
+    customMetadata,
   });
 
   return jsonResponse(
@@ -1139,8 +1219,7 @@ async function handleDeleteObject(request, env) {
       isAssetsBucket &&
       Boolean(appId) &&
       key.startsWith(ownProfilePrefix) &&
-      remainder.length > 0 &&
-      !remainder.includes("/");
+      /^\d+\.(jpg|jpeg|png|webp)$/.test(remainder);
     if (!isOwnerProfileDelete) {
       return jsonResponse(
         { error: "FORBIDDEN", message: "Authorization required to delete this object." },
@@ -1152,6 +1231,9 @@ async function handleDeleteObject(request, env) {
   }
 
   await bucket.delete(key);
+  if ((bucketName === "content" || bucketName === "learning-app-content") && typeof caches !== "undefined" && caches.default) {
+    await caches.default.delete(new Request(`${url.origin}/content/${key}`, { method: "GET" })).catch(() => {});
+  }
   return jsonResponse({ deleted: true, bucket: bucketName, key }, 200, request);
 }
 
@@ -1508,6 +1590,7 @@ function isAllowedAssetPrefix(key, appId) {
     `apps/${appId}/images/`,
     `apps/${appId}/posters/`,
     `apps/${appId}/wallpapers/`,
+    `apps/${appId}/app-icons/`,
     `apps/${appId}/users/`,
   ];
   return allowed.some((prefix) => key.startsWith(prefix));
@@ -1610,7 +1693,10 @@ function applySecurityHeaders(headers) {
 function isAllowedCorsOrigin(origin, env) {
   if (!origin || typeof origin !== "string") return false;
   const trimmed = origin.trim();
-  if (trimmed === "https://learning-app-api.sobhadhanaraju1.workers.dev") return true;
+  if (
+    trimmed === "https://learning-app-api.sobhadhanaraju1.workers.dev" ||
+    trimmed === "https://learning-app-api.sobhadhanaraju2.workers.dev"
+  ) return true;
   if (/^https:\/\/([a-z0-9-]+\.)*learning-academy\.in$/i.test(trimmed)) return true;
   if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i.test(trimmed)) return true;
   const extra = (env?.ALLOWED_ORIGINS || "")
@@ -1628,7 +1714,7 @@ function handlePreflight(request, env) {
     headers.set("Vary", "Origin");
   }
   headers.set("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, DELETE, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-App-Id, X-Tenant-Id, X-Object-Key, Range");
+  headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-App-Id, X-Tenant-Id, X-Object-Key, X-Target-App-Ids, Range");
   headers.set("Access-Control-Max-Age", "86400");
   return new Response(null, { status: 204, headers });
 }

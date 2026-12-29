@@ -40,6 +40,7 @@ class SubscriptionConsistencyTest {
         SampleData.initializeWithContext(context)
         SampleData.loadAppsConfigJson(context)
         TenantAuthManager.ensureInitialized(context)
+        SubscriptionRepository.initialize(context)
         SubscriptionRepository.resetToAuthoritativeDefaultsForTesting()
     }
 
@@ -61,10 +62,10 @@ class SubscriptionConsistencyTest {
         )
 
         val gateway = GatewayConfig(
-            gatewayId = "razorpay",
-            displayName = "Razorpay",
+            gatewayId = "google_play",
+            displayName = "Google Play Billing",
             isEnabled = true,
-            oneDayPassEnabled = true,
+            oneDayPassEnabled = false,
             oneDayPassPriceInr = 15
         )
 
@@ -124,6 +125,20 @@ class SubscriptionConsistencyTest {
 
         assertEquals("Canonical ID must stay identical on edit", "6_months", updated.id)
 
+        // APPSC Group 2 keeps preserved 1M/3M/6M + proposed 12M (₹2,499, NOT_CONFIGURED)
+        val appscPlans = SubscriptionRepository.getAuthoritativePlansForApp("andhra-pradesh-appsc-group-2")
+        assertEquals(4, appscPlans.size)
+        assertEquals(listOf(299, 799, 1499, 2499), appscPlans.map { it.price })
+        assertEquals(
+            listOf("CONFIGURED", "CONFIGURED", "CONFIGURED", "NOT_CONFIGURED"),
+            appscPlans.map { it.configurationStatus }
+        )
+        assertEquals(listOf("P1M", "P3M", "P6M", "P1Y"), appscPlans.map { it.billingPeriod })
+        assertTrue(appscPlans.all { it.planType == "PREPAID" && !it.autoRenewal && it.countryAvailability == "IN" })
+        // AP TET uses Specialist tier from CSV catalog
+        val tetCatalogPlans = SubscriptionRepository.getAuthoritativePlansForApp("andhra-pradesh-ap-tet")
+        assertEquals(listOf(229, 649, 1199, 1999), tetCatalogPlans.map { it.price })
+
         // AP DSC sees 549 everywhere (Repository, SampleData, Checkout Resolver)
         val dscPlans = SubscriptionRepository.getAuthoritativePlansForApp(dscApp)
         assertEquals(4, dscPlans.size)
@@ -141,43 +156,38 @@ class SubscriptionConsistencyTest {
         assertEquals(549, dscSummary.payableAmount)
         assertEquals(180 * 24L, dscSummary.durationHours)
 
-        // AP TET keeps global 499 untouched
+        // AP TET keeps Specialist catalog price (1,199) untouched
         val tetPlans = SubscriptionRepository.getAuthoritativePlansForApp(tetApp)
         val tetSixMonths = tetPlans.find { it.id == "6_months" }!!
-        assertEquals(499, tetSixMonths.price)
-        assertEquals(499.0, SampleData.getSubscriptionPlansForApp(tetApp).find { it.id == "6_months" }?.price ?: 0.0, 0.001)
+        assertEquals(1199, tetSixMonths.price)
+        assertEquals(1199.0, SampleData.getSubscriptionPlansForApp(tetApp).find { it.id == "6_months" }?.price ?: 0.0, 0.001)
     }
 
     @Test
-    fun `one-day VIP pass price update stays consistent across student screen and checkout gateway`() {
+    fun `one-day VIP pass remains disabled across all apps`() {
         val dscApp = "andhra-pradesh-ap-dsc"
         val tetApp = "andhra-pradesh-ap-tet"
 
         SubscriptionRepository.setOneDayPassPrice(dscApp, 29)
         val dscGateway = GatewayConfig(
-            gatewayId = "razorpay",
-            displayName = "Razorpay",
+            gatewayId = "google_play",
+            displayName = "Google Play Billing",
             isEnabled = true,
-            oneDayPassEnabled = true,
+            oneDayPassEnabled = false,
             oneDayPassPriceInr = 29
         )
 
         val repoPass = SubscriptionRepository.getOneDayPassPlan(dscApp, dscGateway)
-        val checkoutPass = PaymentGatewayResolver.resolvePlanSummary(
-            planId = "1_day_pass",
-            isOneDayPass = true,
-            plans = SubscriptionRepository.getAuthoritativePlansForApp(dscApp, includeOneDayPass = true, gatewayConfig = dscGateway),
-            activeGatewayConfig = dscGateway
-        )
-
-        assertEquals(29, repoPass.price)
+        assertEquals(PlanStatus.INACTIVE, repoPass.status)
         assertEquals(1, repoPass.durationDays)
-        assertEquals(29, checkoutPass.payableAmount)
-        assertEquals(24L, checkoutPass.durationHours)
 
-        // Other apps retain default ₹15
-        val tetPass = SubscriptionRepository.getOneDayPassPlan(tetApp, gatewayConfig = null)
-        assertEquals(15, tetPass.price)
+        val activePlans = SubscriptionRepository.getAuthoritativePlansForApp(
+            tetApp,
+            includeInactive = false,
+            includeOneDayPass = true,
+            gatewayConfig = null
+        )
+        assertTrue(activePlans.none { it.id == "1_day_pass" })
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.example.firebase
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import com.example.model.*
 import com.example.repository.FirebaseProjectRepository
 import kotlinx.coroutines.runBlocking
@@ -11,12 +13,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE)
+@Config(sdk = [35], manifest = Config.NONE)
 class FirebaseProjectManagementTest {
 
     @Before
     fun setUp() {
-        FirebaseProjectRepository.resetForTesting()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        FirebaseProjectRepository.resetForTesting(context)
     }
 
     @Test
@@ -165,12 +168,14 @@ class FirebaseProjectManagementTest {
         // Test 7: Multi-client google-services.json synthesis
         val json = FirebaseProjectRepository.generateGoogleServicesJson("android-apps-001")
         assertNotNull(json)
-        assertTrue(json.contains("\"project_id\": \"android-apps-001\""))
-        assertTrue(json.contains("\"project_number\": \"131264500567\""))
-        assertTrue(json.contains("\"client\": ["))
-        assertTrue(json.contains("\"package_name\": \"com.independent.examapps.andhrapradesh.appscgroup2\""))
-        assertTrue(json.contains("\"mobilesdk_app_id\": \"1:123456789012:android:abcdef1234567890\""))
-        assertTrue(json.contains("\"configuration_version\": \"1\""))
+        assertTrue(json.contains("\"project_id\":\"android-apps-001\""))
+        assertTrue(json.contains("\"project_number\":\"131264500567\""))
+        assertTrue(json.contains("\"client\":["))
+        assertTrue(json.contains("\"package_name\":\"com.independent.examapps.andhrapradesh.appscgroup2\""))
+        val appscMapping = FirebaseProjectRepository.getMappingForApp("andhra-pradesh-appsc-group-2")
+        assertNotNull(appscMapping)
+        assertTrue(json.contains("\"mobilesdk_app_id\":\"${appscMapping!!.firebaseAppId}\""))
+        assertTrue(json.contains("\"configuration_version\":\"1\""))
     }
 
     @Test
@@ -187,19 +192,17 @@ class FirebaseProjectManagementTest {
         val retrievedCapped = FirebaseProjectRepository.getProject("android-apps-001")
         assertEquals(1, retrievedCapped?.maxAllowedApps)
 
-        val overflowResult = runCatching {
-            FirebaseProjectRepository.upsertAppMapping(
-                AppFirebaseMapping(
-                    appId = "overflow-app-id",
-                    appName = "Overflow Exam",
-                    packageName = "com.independent.examapps.overflow",
-                    firebaseProjectId = "android-apps-001",
-                    firebaseProjectNumber = "131264500567",
-                    firebaseAppId = "1:131264500567:android:1111222233334444",
-                    status = FirebaseMappingStatus.VALID
-                )
+        val overflowResult = FirebaseProjectRepository.upsertAppMapping(
+            AppFirebaseMapping(
+                appId = "overflow-app-id",
+                appName = "Overflow Exam",
+                packageName = "com.independent.examapps.overflow",
+                firebaseProjectId = "android-apps-001",
+                firebaseProjectNumber = "131264500567",
+                firebaseAppId = "1:131264500567:android:1111222233334444",
+                status = FirebaseMappingStatus.VALID
             )
-        }
+        )
         assertTrue("Upserting beyond project maxAllowedApps must fail", overflowResult.isFailure)
     }
 }

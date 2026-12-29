@@ -43,13 +43,14 @@ fun AdminApiPaymentConfigTab() {
 
     var showAddEditDialog by remember { mutableStateOf(false) }
     var editingConfig by remember { mutableStateOf<ApiPaymentConfigModel?>(null) }
+    var pendingDeleteConfig by remember { mutableStateOf<ApiPaymentConfigModel?>(null) }
     var formKeyName by remember { mutableStateOf("") }
     var formKeyValue by remember { mutableStateOf("") }
     var formCategory by remember { mutableStateOf("CUSTOM") }
     var formIsSecret by remember { mutableStateOf(true) }
     var formDescription by remember { mutableStateOf("") }
 
-    val categories = listOf("ALL", "CASHFREE", "DATABASE", "RAZORPAY", "CLOUDFLARE_CDN", "FIREBASE", "CUSTOM")
+    val categories = listOf("ALL", "GOOGLE_PLAY", "DATABASE", "CLOUDFLARE_CDN", "FIREBASE", "CUSTOM")
 
     val filteredConfigs = remember(configs, selectedCategory, searchQuery) {
         configs.filter { c ->
@@ -107,7 +108,7 @@ fun AdminApiPaymentConfigTab() {
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Cashfree, Razorpay, R2 CDN & Secrets",
+                            text = "Google Play Billing, R2 CDN & Secrets",
                             fontSize = 11.sp,
                             color = Color(0xFF64748B),
                             maxLines = 1,
@@ -276,8 +277,7 @@ fun AdminApiPaymentConfigTab() {
                                             Toast.makeText(context, "Super Admin access required.", Toast.LENGTH_SHORT).show()
                                             return@IconButton
                                         }
-                                        configs = configs.filter { it.keyName != config.keyName }
-                                        Toast.makeText(context, "Deleted ${config.keyName}", Toast.LENGTH_SHORT).show()
+                                        pendingDeleteConfig = config
                                     },
                                     modifier = Modifier.size(36.dp)
                                 ) {
@@ -360,7 +360,7 @@ fun AdminApiPaymentConfigTab() {
                     OutlinedTextField(
                         value = formKeyName,
                         onValueChange = { formKeyName = it },
-                        label = { Text("Variable Name (e.g. CASHFREE_SECRET_KEY)") },
+                        label = { Text("Variable Name (e.g. GOOGLE_PLAY_PUBLIC_KEY)") },
                         enabled = editingConfig == null,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -376,7 +376,7 @@ fun AdminApiPaymentConfigTab() {
                     OutlinedTextField(
                         value = formCategory,
                         onValueChange = { formCategory = it },
-                        label = { Text("Category (CASHFREE, RAZORPAY, DATABASE, etc.)") },
+                        label = { Text("Category (GOOGLE_PLAY, DATABASE, CLOUDFLARE_CDN, etc.)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -424,6 +424,37 @@ fun AdminApiPaymentConfigTab() {
             },
             dismissButton = {
                 TextButton(onClick = { showAddEditDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    pendingDeleteConfig?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteConfig = null },
+            title = { Text("Delete Configuration Key?", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) },
+            text = {
+                Text(
+                    "Remove '${target.keyName}' from the local configuration list? This cannot be undone here.",
+                    fontSize = 13.sp,
+                    color = Color(0xFF475569)
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        configs = configs.filter { it.keyName != target.keyName }
+                        pendingDeleteConfig = null
+                        Toast.makeText(context, "Deleted ${target.keyName}", Toast.LENGTH_SHORT).show()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
+                ) {
+                    Text("Delete", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteConfig = null }) {
                     Text("Cancel")
                 }
             }

@@ -211,7 +211,7 @@ fun AdminThemeAndAppearanceTab(
             else -> TargetScopeType.SINGLE_APP
         }
         val syncTargets = when (targetScope) {
-            "ALL" -> listOf("global", activeApp.id).distinct()
+            "ALL" -> listOf("global")
             else -> targetList
         }
         // Apply locally and persist to disk immediately so Admin Preview & User App reflect changes live

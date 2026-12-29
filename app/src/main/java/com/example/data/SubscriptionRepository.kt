@@ -37,10 +37,25 @@ object SubscriptionRepository {
     private const val PREFS_NAME = "subscription_authoritative_prefs"
     private const val KEY_PLANS_JSON = "authoritative_plans_json"
     private const val KEY_ONE_DAY_PASS_PRICES_JSON = "one_day_pass_prices_json"
+    private const val PRICING_CATALOG_ASSET = "subscription_pricing_catalog.json"
     private val gson = Gson()
+
+    private data class CompactPlanPricing(
+        val priceInr: Int,
+        val billingPeriod: String,
+        val status: String
+    )
+
+    private data class CompactAppPricing(
+        val tier: String,
+        val plans: Map<String, CompactPlanPricing>
+    )
 
     @Volatile
     private var appContext: Context? = null
+
+    @Volatile
+    private var pricingCatalogByApp: Map<String, CompactAppPricing> = emptyMap()
 
     private fun defaultAuthoritativePlans(): List<SubscriptionPlan> = listOf(
         SubscriptionPlan(
@@ -140,13 +155,153 @@ object SubscriptionRepository {
             cardBgColorHex = "#FFFBEB",
             borderColorHex = "#D97706",
             targetAppIds = listOf("ALL")
+        ),
+        // Authoritative Google Play Console plans for APPSC Group 2 (preserved + proposed 12M)
+        SubscriptionPlan(
+            id = "1_month",
+            name = "1 Month",
+            subtitle = "Starter Pass",
+            price = 299,
+            originalPrice = 499,
+            effectiveMonthly = "₹299 / month",
+            discountText = "40% OFF",
+            iconEmoji = "⚡",
+            features = listOf(
+                "All Subjects Unlocked",
+                "Topic-wise MCQs",
+                "Offline Downloads & Reading",
+                "Basic Performance Analytics"
+            ),
+            durationDays = 30,
+            currency = "INR",
+            currencySymbol = "₹",
+            pricingTier = "Premium",
+            billingPeriod = "P1M",
+            planType = "PREPAID",
+            autoRenewal = false,
+            allowPrepaidExtension = false,
+            mustRepurchaseAfterExpiry = true,
+            countryAvailability = "IN",
+            configurationStatus = "CONFIGURED",
+            productIdReference = "appsc_g2_sub_1m",
+            basePlanIdReference = "monthly-plan",
+            displayOrder = 1,
+            buttonColorHex = "#7C3AED",
+            cardBgColorHex = "#F3E8FF",
+            borderColorHex = "#7C3AED",
+            targetAppIds = listOf("andhra-pradesh-appsc-group-2")
+        ),
+        SubscriptionPlan(
+            id = "3_months",
+            name = "3 Months",
+            subtitle = "Booster Plan",
+            price = 799,
+            originalPrice = 1299,
+            effectiveMonthly = "₹266 / month",
+            discountText = "38% OFF",
+            iconEmoji = "🚀",
+            features = listOf(
+                "Everything in Starter",
+                "Full Length Mock Tests",
+                "Offline Downloads & Reading",
+                "Speed & Accuracy Tracker"
+            ),
+            durationDays = 90,
+            currency = "INR",
+            currencySymbol = "₹",
+            pricingTier = "Premium",
+            billingPeriod = "P3M",
+            planType = "PREPAID",
+            autoRenewal = false,
+            allowPrepaidExtension = false,
+            mustRepurchaseAfterExpiry = true,
+            countryAvailability = "IN",
+            configurationStatus = "CONFIGURED",
+            productIdReference = "appsc_g2_sub_3m",
+            basePlanIdReference = "quarterly-plan",
+            displayOrder = 2,
+            buttonColorHex = "#EA580C",
+            cardBgColorHex = "#FFF1E6",
+            borderColorHex = "#EA580C",
+            targetAppIds = listOf("andhra-pradesh-appsc-group-2")
+        ),
+        SubscriptionPlan(
+            id = "6_months",
+            name = "6 Months",
+            subtitle = "Achiever Plan",
+            price = 1499,
+            originalPrice = 2499,
+            effectiveMonthly = "₹250 / month",
+            discountText = "40% OFF",
+            iconEmoji = "🎯",
+            features = listOf(
+                "All Subjects Unlocked",
+                "5000+ Topic MCQs",
+                "Offline Downloads & Reading",
+                "Daily Practice Sets & Rank Board"
+            ),
+            durationDays = 180,
+            currency = "INR",
+            currencySymbol = "₹",
+            pricingTier = "Premium",
+            billingPeriod = "P6M",
+            planType = "PREPAID",
+            autoRenewal = false,
+            allowPrepaidExtension = false,
+            mustRepurchaseAfterExpiry = true,
+            countryAvailability = "IN",
+            configurationStatus = "CONFIGURED",
+            productIdReference = "appsc_g2_sub_6m",
+            basePlanIdReference = "half-yearly-plan",
+            displayOrder = 3,
+            buttonColorHex = "#059669",
+            cardBgColorHex = "#ECFDF5",
+            borderColorHex = "#059669",
+            targetAppIds = listOf("andhra-pradesh-appsc-group-2")
+        ),
+        SubscriptionPlan(
+            id = "12_months",
+            name = "12 Months",
+            subtitle = "Complete Mastery",
+            price = 2499,
+            originalPrice = 2499,
+            effectiveMonthly = "₹208 / month",
+            discountText = "",
+            iconEmoji = "👑",
+            features = listOf(
+                "Everything in Achiever",
+                "Full Length Mock Tests",
+                "Offline Downloads & Reading",
+                "Monthly PDF Bundles",
+                "Unlimited Re-attempts"
+            ),
+            durationDays = 360,
+            currency = "INR",
+            currencySymbol = "₹",
+            pricingTier = "Premium",
+            billingPeriod = "P1Y",
+            planType = "PREPAID",
+            autoRenewal = false,
+            allowPrepaidExtension = false,
+            mustRepurchaseAfterExpiry = true,
+            countryAvailability = "IN",
+            configurationStatus = "NOT_CONFIGURED",
+            productIdReference = "appsc_g2_sub_12m",
+            basePlanIdReference = "annual-plan",
+            isConsoleVerified = false,
+            isBestValue = true,
+            displayOrder = 4,
+            buttonColorHex = "#D97706",
+            cardBgColorHex = "#FFFBEB",
+            borderColorHex = "#D97706",
+            targetAppIds = listOf("andhra-pradesh-appsc-group-2")
         )
     )
 
     private val _plans = MutableStateFlow(defaultAuthoritativePlans())
     val plans: StateFlow<List<SubscriptionPlan>> = _plans.asStateFlow()
 
-    private val _oneDayPassPriceByApp = MutableStateFlow<Map<String, Int>>(mapOf("ALL" to 15))
+    private val _oneDayPassPriceByApp = MutableStateFlow<Map<String, Int>>(emptyMap())
     val oneDayPassPriceByApp: StateFlow<Map<String, Int>> = _oneDayPassPriceByApp.asStateFlow()
 
     private val _backgrounds = MutableStateFlow(
@@ -183,6 +338,7 @@ object SubscriptionRepository {
     fun initialize(context: Context) {
         val appCtx = context.applicationContext
         appContext = appCtx
+        loadPricingCatalogFromAsset(appCtx)
         val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val rawPlans = prefs.getString(KEY_PLANS_JSON, null)
         if (!rawPlans.isNullOrBlank()) {
@@ -200,16 +356,55 @@ object SubscriptionRepository {
                 val type = object : TypeToken<Map<String, Int>>() {}.type
                 val decoded: Map<String, Int> = gson.fromJson(rawOneDay, type) ?: emptyMap()
                 if (decoded.isNotEmpty()) {
-                    _oneDayPassPriceByApp.value = mapOf("ALL" to 15) + decoded
+                    _oneDayPassPriceByApp.value = decoded
                 }
             }
         }
         auditAndMigrateAuthoritativeData()
     }
 
+    private fun loadPricingCatalogFromAsset(context: Context) {
+        runCatching {
+            val raw = context.assets.open(PRICING_CATALOG_ASSET).bufferedReader().use { it.readText() }
+            val root = org.json.JSONObject(raw)
+            val appsJson = root.optJSONObject("apps") ?: return
+            val parsed = linkedMapOf<String, CompactAppPricing>()
+            val appKeys = appsJson.keys()
+            while (appKeys.hasNext()) {
+                val appId = appKeys.next()
+                val appObj = appsJson.optJSONObject(appId) ?: continue
+                val tier = appObj.optString("tier").trim()
+                val plansJson = appObj.optJSONObject("plans") ?: continue
+                val planMap = linkedMapOf<String, CompactPlanPricing>()
+                val planKeys = plansJson.keys()
+                while (planKeys.hasNext()) {
+                    val planId = planKeys.next()
+                    val planObj = plansJson.optJSONObject(planId) ?: continue
+                    val price = planObj.optInt("p", 0)
+                    if (price > 0) {
+                        planMap[planId] = CompactPlanPricing(
+                            priceInr = price,
+                            billingPeriod = planObj.optString("bp").trim(),
+                            status = planObj.optString("st", "NOT_CONFIGURED").trim()
+                        )
+                    }
+                }
+                if (planMap.isNotEmpty()) {
+                    parsed[appId] = CompactAppPricing(tier = tier, plans = planMap)
+                }
+            }
+            if (parsed.isNotEmpty()) {
+                pricingCatalogByApp = parsed
+            }
+        }
+    }
+
+    fun getPricingTierForApp(appId: String): String =
+        pricingCatalogByApp[normalizeAppIdOrAll(appId)]?.tier.orEmpty()
+
     fun resetToAuthoritativeDefaultsForTesting() {
         _plans.value = defaultAuthoritativePlans()
-        _oneDayPassPriceByApp.value = mapOf("ALL" to 15)
+        _oneDayPassPriceByApp.value = emptyMap()
         SampleData.syncAuthoritativePlansSnapshot(_plans.value)
     }
 
@@ -283,6 +478,7 @@ object SubscriptionRepository {
         }
 
         val resolvedList = resolvedById.values
+            .map { plan -> applyCatalogPricingIfNeeded(plan, cleanAppId) }
             .map { plan -> applyGatewayEffectivePriceIfNeeded(plan, cleanAppId, gatewayConfig) }
             .sortedBy { it.displayOrder }
 
@@ -332,7 +528,7 @@ object SubscriptionRepository {
             ?: _oneDayPassPriceByApp.value[cleanAppId]
             ?: _oneDayPassPriceByApp.value["ALL"]
             ?: 15
-        val enabled = activeGateway?.oneDayPassEnabled ?: true
+        val enabled = false // ₹15 1-Day VIP Pass removed from all apps; historical records preserved
         return SubscriptionPlan(
             id = "1_day_pass",
             name = explicit?.name?.ifBlank { "1-Day VIP Pass" } ?: "1-Day VIP Pass",
@@ -741,7 +937,7 @@ object SubscriptionRepository {
     }
 
     private fun isStandardCanonicalPlanId(planId: String): Boolean =
-        planId in setOf("1_month", "3_months", "6_months", "12_months", "1_day_pass")
+        planId in setOf("1_month", "3_months", "6_months", "12_months")
 
     private fun normalizeAppIdOrAll(appId: String): String {
         val trimmed = appId.trim()
@@ -809,9 +1005,48 @@ object SubscriptionRepository {
     private fun resolveEffectiveGatewayConfig(cleanAppId: String): GatewayConfig? {
         return runCatching {
             val overrides = PaymentGatewayManagementManager.appOverrides.value[cleanAppId].orEmpty()
-            overrides["razorpay"]
-                ?: PaymentGatewayManagementManager.gateways.value.find { it.gatewayId == "razorpay" }
+            overrides["google_play"]
+                ?: PaymentGatewayManagementManager.gateways.value.find { it.gatewayId == "google_play" }
         }.getOrNull()
+    }
+
+    private fun applyCatalogPricingIfNeeded(
+        plan: SubscriptionPlan,
+        cleanAppId: String
+    ): SubscriptionPlan {
+        if (cleanAppId == "ALL") return plan
+        val appPricing = pricingCatalogByApp[cleanAppId] ?: return plan
+        val entry = appPricing.plans[plan.id] ?: return plan
+        // Preserve explicit admin app-specific overrides (price/status already scoped to this app).
+        if (isSpecificToApp(plan.targetAppIds, cleanAppId)) {
+            return plan.copy(
+                pricingTier = plan.pricingTier.ifBlank { appPricing.tier },
+                billingPeriod = plan.billingPeriod.ifBlank { entry.billingPeriod },
+                planType = "PREPAID",
+                autoRenewal = false,
+                allowPrepaidExtension = false,
+                mustRepurchaseAfterExpiry = true,
+                countryAvailability = "IN",
+                currency = "INR"
+            )
+        }
+        val orig = plan.originalPrice.coerceAtLeast(entry.priceInr)
+        return plan.copy(
+            price = entry.priceInr,
+            originalPrice = orig,
+            discountText = computeDiscountText(entry.priceInr, orig),
+            effectiveMonthly = computeEffectiveMonthly(entry.priceInr, plan.durationDays, "₹"),
+            pricingTier = appPricing.tier,
+            billingPeriod = entry.billingPeriod,
+            planType = "PREPAID",
+            autoRenewal = false,
+            allowPrepaidExtension = false,
+            mustRepurchaseAfterExpiry = true,
+            countryAvailability = "IN",
+            currency = "INR",
+            configurationStatus = entry.status,
+            isConsoleVerified = entry.status == "VERIFIED AGAINST PLAY CONSOLE"
+        )
     }
 
     private fun applyGatewayEffectivePriceIfNeeded(

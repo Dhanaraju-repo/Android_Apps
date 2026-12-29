@@ -41,8 +41,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContactSupport
+import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -60,9 +62,11 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Shop
 import androidx.compose.material.icons.filled.SettingsApplications
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ViewAgenda
@@ -92,8 +96,8 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Authoritative single-source-of-truth category IDs for the consolidated Admin Panel.
- * Preserves all underlying tab indices (0..27) so AdminSessionManager permissions,
- * unsaved-changes tracking, and all 270+ tenant app configurations remain intact.
+ * Preserves all underlying tab indices (0..29) so AdminSessionManager permissions,
+ * unsaved-changes tracking, and all 264 tenant app configurations remain intact.
  */
 enum class AdminCategoryId {
     OVERVIEW,
@@ -121,6 +125,7 @@ data class AdminNavDestination(
     val icon: ImageVector,
     val description: String,
     val subTabArg: Int? = null,
+    val legalDocType: String? = null,
     val opensAnimationStudio: Boolean = false,
     val requiresSuperAdmin: Boolean = false,
     val keywords: List<String> = emptyList()
@@ -415,7 +420,8 @@ object AdminSettingsRegistry {
                     tabIndex = 27,
                     icon = Icons.Default.AutoAwesome,
                     description = "Subject, Unit, Topic & PDF card layout styling across exam apps",
-                    keywords = listOf("content design", "design studio", "subject card", "unit card", "topic card", "pdf card")
+                    keywords = listOf("content design", "design studio", "subject card", "unit card", "topic card", "pdf card"),
+                    requiresSuperAdmin = true
                 ),
                 AdminNavDestination(
                     id = "content_visibility",
@@ -424,7 +430,8 @@ object AdminSettingsRegistry {
                     tabIndex = 28,
                     icon = Icons.Default.Visibility,
                     description = "Independent MCQ, Theory & PDF visibility, publishing & 8-mode preview for Subjects, Units & Topics",
-                    keywords = listOf("visibility", "content visibility", "show mcq", "show theory", "show pdf", "publish", "draft", "hide")
+                    keywords = listOf("visibility", "content visibility", "show mcq", "show theory", "show pdf", "publish", "draft", "hide"),
+                    requiresSuperAdmin = true
                 )
             )
         ),
@@ -484,8 +491,18 @@ object AdminSettingsRegistry {
                     categoryId = AdminCategoryId.SUBS_PAYMENTS,
                     tabIndex = 14,
                     icon = Icons.Default.AccountBalanceWallet,
-                    description = "Razorpay, Cashfree, Google Play Billing, keys & checkout links",
-                    keywords = listOf("payment", "payments", "gateway", "gateways", "razorpay", "cashfree", "play billing", "upi", "webhook", "checkout")
+                    description = "Google Play Billing configuration, product mappings & status",
+                    keywords = listOf("payment", "payments", "gateway", "play billing", "google play", "billing", "subscription")
+                ),
+                AdminNavDestination(
+                    id = "google_play_billing",
+                    label = "Google Play Billing",
+                    categoryId = AdminCategoryId.SUBS_PAYMENTS,
+                    tabIndex = 29,
+                    icon = Icons.Default.Shop,
+                    description = "Audit and manage app-scoped Play Product IDs, Base Plan IDs and Offers",
+                    requiresSuperAdmin = true,
+                    keywords = listOf("google play", "play billing", "product id", "base plan", "offer id", "billing audit", "subscription product")
                 )
             )
         ),
@@ -501,13 +518,46 @@ object AdminSettingsRegistry {
             destinations = listOf(
                 AdminNavDestination(
                     id = "legal_docs",
-                    label = "Legal & Policies",
+                    label = "Main Legal Policies",
                     categoryId = AdminCategoryId.LEGAL_COMMS,
                     tabIndex = 20,
                     subTabArg = 1,
                     icon = Icons.Default.Gavel,
-                    description = "Privacy Policy, Terms, Refund, Data Deletion & visibility publishing",
+                    description = "All policies, publishing status, versions & visibility",
                     keywords = listOf("legal", "policy", "policies", "privacy", "terms", "refund", "grievance", "data deletion", "disclaimer", "publish")
+                ),
+                AdminNavDestination(
+                    id = "legal_main_privacy",
+                    label = "Privacy Policy",
+                    categoryId = AdminCategoryId.LEGAL_COMMS,
+                    tabIndex = 20,
+                    subTabArg = 1,
+                    legalDocType = "PRIVACY_POLICY",
+                    icon = Icons.Default.PrivacyTip,
+                    description = "Main Privacy Policy editor & publishing",
+                    keywords = listOf("privacy policy", "privacy", "data")
+                ),
+                AdminNavDestination(
+                    id = "legal_main_terms",
+                    label = "Terms & Conditions",
+                    categoryId = AdminCategoryId.LEGAL_COMMS,
+                    tabIndex = 20,
+                    subTabArg = 1,
+                    legalDocType = "TERMS_CONDITIONS",
+                    icon = Icons.Default.Description,
+                    description = "Main Terms & Conditions editor & publishing",
+                    keywords = listOf("terms", "conditions", "tos")
+                ),
+                AdminNavDestination(
+                    id = "legal_main_refund",
+                    label = "Refund & Cancellation Policy",
+                    categoryId = AdminCategoryId.LEGAL_COMMS,
+                    tabIndex = 20,
+                    subTabArg = 1,
+                    legalDocType = "REFUND_CANCELLATION",
+                    icon = Icons.Default.CurrencyExchange,
+                    description = "Main Refund & Cancellation Policy editor & publishing",
+                    keywords = listOf("refund", "cancellation", "billing")
                 ),
                 AdminNavDestination(
                     id = "legal_contact",
@@ -538,7 +588,19 @@ object AdminSettingsRegistry {
                     description = "Push broadcasts, exam alerts & announcement delivery",
                     keywords = listOf("notification", "notifications", "push", "alert", "alerts", "broadcast", "announcement")
                 )
-            )
+            ) + com.example.model.LegalDocType.entries.take(24).mapIndexed { idx, docType ->
+                AdminNavDestination(
+                    id = "legal_page_${(idx + 1).toString().padStart(2, '0')}_${docType.id}",
+                    label = "${(idx + 1).toString().padStart(2, '0')}. ${docType.title}",
+                    categoryId = AdminCategoryId.LEGAL_COMMS,
+                    tabIndex = 20,
+                    subTabArg = 1,
+                    legalDocType = docType.name,
+                    icon = Icons.Default.Gavel,
+                    description = "${docType.category} — Edit, preview & publish ${docType.title}",
+                    keywords = listOf("legal page", "page ${idx + 1}", docType.title.lowercase(), docType.id.replace('_', ' '), docType.category.lowercase())
+                )
+            }
         ),
         AdminCategoryGroup(
             id = AdminCategoryId.FIREBASE_CLOUDFLARE,
@@ -605,7 +667,7 @@ object AdminSettingsRegistry {
     )
 
     /**
-     * Maps any legacy/current underlying tab index (0..27) back to its single authoritative category.
+     * Maps any legacy/current underlying tab index (0..29) back to its single authoritative category.
      */
     fun categoryForTab(tabIndex: Int, subTabArg: Int? = null): AdminCategoryGroup {
         if (tabIndex == 10 && subTabArg == 1) {

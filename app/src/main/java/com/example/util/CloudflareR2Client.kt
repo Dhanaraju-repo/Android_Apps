@@ -800,8 +800,10 @@ object CloudflareR2Client {
                 )
             }
         } catch (err: Exception) {
-            if (err is CancellationException) {
-                throw err
+            runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                    abortMultipartUpload(cleanKey, uploadId, cleanAppId)
+                }
             }
             throw err
         }
@@ -918,19 +920,21 @@ object CloudflareR2Client {
     }
 
     suspend fun copyObject(bucket: String, sourceKey: String, destKey: String): Boolean = withContext(Dispatchers.IO) {
-        val token = getFirebaseIdToken(false)
         val payload = JSONObject().apply {
             put("bucket", bucket)
             put("sourceKey", sanitizeKey(sourceKey))
             put("destKey", sanitizeKey(destKey))
         }.toString()
-        val req = Request.Builder()
-            .url("$WORKER_BASE_URL/api/object/copy")
-            .post(ProgressByteArrayRequestBody(payload.toByteArray(StandardCharsets.UTF_8), JSON_MEDIA_TYPE) { _, _ -> })
-            .header("Authorization", "Bearer $token")
-            .build()
-        httpClient.newCall(req).execute().use { res ->
-            if (res.code == 404) return@withContext false
+        executeAuthenticatedWorkerRequest(
+            requestFactory = { token ->
+                Request.Builder()
+                    .url("$WORKER_BASE_URL/api/object/copy")
+                    .post(ProgressByteArrayRequestBody(payload.toByteArray(StandardCharsets.UTF_8), JSON_MEDIA_TYPE) { _, _ -> })
+                    .header("Authorization", "Bearer $token")
+                    .build()
+            }
+        ) { res ->
+            if (res.code == 404) return@executeAuthenticatedWorkerRequest false
             val raw = res.body?.string().orEmpty()
             if (!res.isSuccessful) throw parseWorkerErrorMessage(res.code, raw)
             true
@@ -943,23 +947,23 @@ object CloudflareR2Client {
         appId: String? = null
     ): Boolean = withContext(Dispatchers.IO) {
         val cleanKey = sanitizeKey(objectKey)
-        val token = getFirebaseIdToken(false)
         val url = "$WORKER_BASE_URL/api/object?bucket=${encodeQuery(bucket)}&key=${encodeQuery(cleanKey)}"
-        val req = Request.Builder()
-            .url(url)
-            .delete()
-            .header("Authorization", "Bearer $token")
-            .apply {
-                val normalized = appId?.let { TenantAuthManager.normalizeInternalAppId(it) }.orEmpty()
-                if (normalized.isNotBlank() && normalized != "ALL") {
-                    header("X-App-Id", normalized)
-                }
+        val normalized = appId?.let { TenantAuthManager.normalizeInternalAppId(it) }.orEmpty()
+        val deleteResponse = executeAuthenticatedWorkerRequest(
+            requestFactory = { token ->
+                Request.Builder()
+                    .url(url)
+                    .delete()
+                    .header("Authorization", "Bearer $token")
+                    .apply {
+                        if (normalized.isNotBlank() && normalized != "ALL") {
+                            header("X-App-Id", normalized)
+                        }
+                    }
+                    .build()
             }
-            .build()
-        val deleteResponse = httpClient.newCall(req).execute().use { res ->
-            if (res.code == 404) {
-                return@use true
-            }
+        ) { res ->
+            if (res.code == 404) return@executeAuthenticatedWorkerRequest true
             val raw = res.body?.string().orEmpty()
             if (!res.isSuccessful) throw parseWorkerErrorMessage(res.code, raw)
             validateDeleteResponse(raw)

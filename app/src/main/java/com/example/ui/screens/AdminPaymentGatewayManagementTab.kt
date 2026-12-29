@@ -88,7 +88,8 @@ private fun AdminPaymentGatewayWorkspaceContent(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val gateways by PaymentGatewayManagementManager.gateways.collectAsState()
+    val allGatewaysRaw by PaymentGatewayManagementManager.gateways.collectAsState()
+    val gateways = remember(allGatewaysRaw) { allGatewaysRaw.filter { it.gatewayId == "google_play" } }
     val globalMaintenance by PaymentGatewayManagementManager.globalMaintenance.collectAsState()
     val auditLogs by PaymentGatewayManagementManager.auditLogs.collectAsState()
     val appOverrides by PaymentGatewayManagementManager.appOverrides.collectAsState()
@@ -100,7 +101,7 @@ private fun AdminPaymentGatewayWorkspaceContent(
     var showDisableConfirmDialog by remember { mutableStateOf<String?>(null) }
     var selectedAppsForConfig by remember { mutableStateOf(setOf<String>()) }
     var appSearchQuery by remember { mutableStateOf("") }
-    var targetGatewayForSelection by remember { mutableStateOf("razorpay") }
+    var targetGatewayForSelection by remember { mutableStateOf("google_play") }
     var selectedTenantForDetail by remember { mutableStateOf<AppTenantModel?>(null) }
     var gatewayToCustomize by remember { mutableStateOf<GatewayConfig?>(null) }
     var gatewayInitialEditorTab by remember { mutableIntStateOf(0) }
@@ -186,7 +187,7 @@ private fun AdminPaymentGatewayWorkspaceContent(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Razorpay • Cashfree • Play Billing",
+                                text = "Google Play Billing Only",
                                 fontSize = 11.sp,
                                 color = Color(0xFF705B70),
                                 maxLines = 1,
@@ -217,7 +218,7 @@ private fun AdminPaymentGatewayWorkspaceContent(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Surface(
-                        onClick = { previewGatewayId = "razorpay" },
+                        onClick = { previewGatewayId = "google_play" },
                         shape = RoundedCornerShape(8.dp),
                         color = Color(0xFFEDE9FE),
                         border = BorderStroke(1.dp, Color(0xFF7C3AED)),
@@ -387,7 +388,7 @@ private fun AdminPaymentGatewayWorkspaceContent(
                                             gateways.forEach {
                                                 PaymentGatewayManagementManager.runGatewayHealthCheck(it.gatewayId, adminEmail)
                                             }
-                                            Toast.makeText(context, "Verified health & webhooks for all 3 gateways", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, "Verified health for Google Play Billing", Toast.LENGTH_SHORT).show()
                                         },
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                                         modifier = Modifier.height(28.dp)
@@ -404,14 +405,14 @@ private fun AdminPaymentGatewayWorkspaceContent(
                                     OutlinedButton(
                                         onClick = {
                                             PaymentGatewayManagementManager.setAllGatewaysGlobal(true, adminEmail)
-                                            Toast.makeText(context, "All Gateways Enabled Globally", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, "Google Play Billing Enabled Globally", Toast.LENGTH_SHORT).show()
                                         },
                                         modifier = Modifier.weight(1f).height(34.dp),
                                         contentPadding = PaddingValues(2.dp),
                                         border = BorderStroke(1.dp, Color(0xFF16A34A)),
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
-                                        Text("Enable All", fontSize = 11.sp, color = Color(0xFF16A34A), fontWeight = FontWeight.Bold)
+                                        Text("Enable Play Billing", fontSize = 11.sp, color = Color(0xFF16A34A), fontWeight = FontWeight.Bold)
                                     }
                                     OutlinedButton(
                                         onClick = {
@@ -724,7 +725,7 @@ private fun AdminPaymentGatewayWorkspaceContent(
 
             2 -> {
                 // Unified Billing, Tax & Compliance Settings
-                val primaryGw = gateways.firstOrNull() ?: PaymentGatewayManagementManager.getDefaultGatewayConfig("razorpay")
+                val primaryGw = gateways.firstOrNull() ?: PaymentGatewayManagementManager.getDefaultGatewayConfig("google_play")
                 var billingCurrency by remember(primaryGw.currency) { mutableStateOf(primaryGw.currency) }
                 var billingGstText by remember(primaryGw.gstPercentage) { mutableStateOf(primaryGw.gstPercentage.toString()) }
                 var taxInclusive by remember(primaryGw.taxInclusivePricing) { mutableStateOf(primaryGw.taxInclusivePricing) }
@@ -854,12 +855,12 @@ private fun AdminPaymentGatewayWorkspaceContent(
                                                         checkoutTimeoutSeconds = timeoutSec
                                                     ),
                                                     scope = "GLOBAL",
-                                                    targetTenantIds = listOf("ALL_270_APPS"),
+                                                    targetTenantIds = listOf("ALL_264_APPS"),
                                                     adminId = adminEmail
                                                 )
                                             }
                                             gatewaySaveStatus = com.example.ui.components.AdminSaveState.Success(
-                                                "Saved unified billing & tax policies across Razorpay, Cashfree & Google Play Billing."
+                                                "Saved unified billing & tax policies for Google Play Billing."
                                             )
                                             Toast.makeText(context, "Billing settings applied to all gateways", Toast.LENGTH_SHORT).show()
                                         }
@@ -950,9 +951,7 @@ private fun AdminPaymentGatewayWorkspaceContent(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     listOf(
-                                        "razorpay" to "Razorpay",
-                                        "cashfree" to "Cashfree",
-                                        "google_play" to "Play Billing"
+                                        "google_play" to "Google Play Billing"
                                     ).forEach { (gId, gName) ->
                                         val isSel = targetGatewayForSelection == gId
                                         FilterChip(
@@ -1561,11 +1560,7 @@ fun GatewayControlCard(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         val headerTitle = gateway.displayName.ifBlank {
-                            when (gateway.gatewayId) {
-                                "razorpay" -> "Razorpay (Thumbnail Only)"
-                                "cashfree" -> "Cashfree (Thumbnail Only)"
-                                else -> "Google Play Billing (Thumbnail Only)"
-                            }
+                            "Google Play Billing (Thumbnail Only)"
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -2105,11 +2100,7 @@ fun GatewayCustomizationDialog(
             merchantName = merchantName.trim(),
             merchantId = merchantId.trim(),
             accountId = accountId.trim(),
-            apiKeyId = if (gateway.gatewayId == "razorpay" && lockToBuildConfig) {
-                com.example.BuildConfig.RAZORPAY_KEY_ID
-            } else {
-                apiKeyId.trim()
-            },
+            apiKeyId = apiKeyId.trim(),
             apiSecretConfigured = apiSecretConfigured || apiSecretInput.isNotBlank(),
             webhookUrl = webhookUrl.trim(),
             lockToBuildConfigCredentials = lockToBuildConfig,
@@ -2779,34 +2770,13 @@ fun GatewayCustomizationDialog(
                                         )
                                     }
                                 }
-                                if (gateway.gatewayId == "razorpay") {
-                                    item {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text("Lock Live Key ID to BuildConfig.RAZORPAY_KEY_ID", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                                Text("Prevents accidental overwrite of verified production key", fontSize = 10.sp, color = Color(0xFF64748B))
-                                            }
-                                            Switch(checked = lockToBuildConfig, onCheckedChange = { lockToBuildConfig = it })
-                                        }
-                                    }
-                                }
                                 item {
                                     OutlinedTextField(
-                                        value = if (gateway.gatewayId == "razorpay" && lockToBuildConfig) com.example.BuildConfig.RAZORPAY_KEY_ID else apiKeyId,
-                                        onValueChange = { if (!(gateway.gatewayId == "razorpay" && lockToBuildConfig)) apiKeyId = it },
-                                        enabled = !(gateway.gatewayId == "razorpay" && lockToBuildConfig),
+                                        value = apiKeyId,
+                                        onValueChange = { apiKeyId = it },
+                                        enabled = true,
                                         label = {
-                                            Text(
-                                                when (gateway.gatewayId) {
-                                                    "cashfree" -> "Cashfree App ID / Client ID"
-                                                    "google_play" -> "Google Play Base64 Public License Key"
-                                                    else -> "Razorpay Key ID (rzp_live_... / rzp_test_...)"
-                                                }
-                                            )
+                                            Text("Google Play Base64 Public License Key")
                                         },
                                         visualTransformation = if (showRawApiKey) VisualTransformation.None else PasswordVisualTransformation(),
                                         trailingIcon = {
@@ -3597,7 +3567,7 @@ fun GatewayCustomizationDialog(
                                             Toast.makeText(context, err, Toast.LENGTH_SHORT).show()
                                             return@Button
                                         }
-                                        val tenants = if (publishScope == "GLOBAL") listOf("ALL_270_APPS") else targetTenantIds.toList()
+                                        val tenants = if (publishScope == "GLOBAL") listOf("ALL_264_APPS") else targetTenantIds.toList()
                                         onSave(buildCurrentDraft(), publishScope, tenants)
                                     },
                                     enabled = !isSaving && !isUploadingArtwork,

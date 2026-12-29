@@ -168,7 +168,7 @@ object ContentFileRegistryEngine {
             val secondaryLang = SupportedLanguageCatalog.findByCode(secondaryCode)
 
             val fileId = buildDeterministicJsonFileId(normApp, groupKey)
-            if (isTombstoned(fileId)) return@forEach
+            if (isTombstoned(fileId, ctx)) return@forEach
 
             var translatedCount = 0
             var failedCount = 0
@@ -317,14 +317,14 @@ object ContentFileRegistryEngine {
         SampleData.pdfDocumentsState.toList()
             .filter { pdf ->
                 pdf.id.isNotBlank() &&
-                    !isTombstoned(pdf.id) &&
+                    !isTombstoned(pdf.id, ctx) &&
                     matchesAppFilter(pdf.appId, normFilter)
             }
             .distinctBy { it.id }
             .forEach { pdf ->
                 val normApp = TenantAuthManager.normalizeInternalAppId(pdf.appId).ifBlank { pdf.appId }
                 val fileId = "file_pdf_${pdf.id}"
-                if (isTombstoned(fileId)) return@forEach
+                if (isTombstoned(fileId, ctx)) return@forEach
                 val secondaryCode = LanguagePolicyEngine.resolveSecondaryLanguageCode(normApp)
                 val secondaryLang = SupportedLanguageCatalog.findByCode(secondaryCode)
                 val category = FileHierarchyCategory(
@@ -364,14 +364,14 @@ object ContentFileRegistryEngine {
         SampleData.webUrlContentsState.toList()
             .filter { urlDoc ->
                 urlDoc.id.isNotBlank() &&
-                    !isTombstoned(urlDoc.id) &&
+                    !isTombstoned(urlDoc.id, ctx) &&
                     matchesAppFilter(urlDoc.appId, normFilter)
             }
             .distinctBy { it.id }
             .forEach { urlDoc ->
                 val normApp = TenantAuthManager.normalizeInternalAppId(urlDoc.appId).ifBlank { urlDoc.appId }
                 val fileId = "file_url_${urlDoc.id}"
-                if (isTombstoned(fileId)) return@forEach
+                if (isTombstoned(fileId, ctx)) return@forEach
                 val secondaryCode = LanguagePolicyEngine.resolveSecondaryLanguageCode(normApp)
                 val secondaryLang = SupportedLanguageCatalog.findByCode(secondaryCode)
                 val category = FileHierarchyCategory(
@@ -419,7 +419,7 @@ object ContentFileRegistryEngine {
         SampleData.currentAffairsState.toList()
             .filter { ca ->
                 ca.id.isNotBlank() &&
-                    !isTombstoned(ca.id) &&
+                    !isTombstoned(ca.id, ctx) &&
                     matchesAppFilter(ca.appId, normFilter)
             }
             .distinctBy { ca -> ca.id }
@@ -427,7 +427,7 @@ object ContentFileRegistryEngine {
                 val rawApp = ca.appId.ifBlank { "ALL" }
                 val normApp = if (rawApp.equals("ALL", ignoreCase = true)) "ALL" else TenantAuthManager.normalizeInternalAppId(rawApp)
                 val fileId = "file_ca_${ca.id}"
-                if (isTombstoned(fileId)) return@forEach
+                if (isTombstoned(fileId, ctx)) return@forEach
                 val secondaryCode = if (normApp == "ALL") "hi" else LanguagePolicyEngine.resolveSecondaryLanguageCode(normApp)
                 val secondaryLang = SupportedLanguageCatalog.findByCode(secondaryCode)
                 val category = FileHierarchyCategory(
@@ -472,7 +472,7 @@ object ContentFileRegistryEngine {
         UniversalCurrentAffairsManager.currentAffairsWebUrlsState.toList()
             .filter { urlDoc ->
                 urlDoc.id.isNotBlank() &&
-                    !isTombstoned(urlDoc.id) &&
+                    !isTombstoned(urlDoc.id, ctx) &&
                     matchesAppFilter(urlDoc.appId, normFilter)
             }
             .distinctBy { it.id }
@@ -480,7 +480,7 @@ object ContentFileRegistryEngine {
                 val rawApp = urlDoc.appId.ifBlank { "ALL" }
                 val normApp = if (rawApp.equals("ALL", ignoreCase = true)) "ALL" else TenantAuthManager.normalizeInternalAppId(rawApp)
                 val fileId = "file_ca_url_${urlDoc.id}"
-                if (isTombstoned(fileId)) return@forEach
+                if (isTombstoned(fileId, ctx)) return@forEach
                 val secondaryCode = if (normApp == "ALL") "hi" else LanguagePolicyEngine.resolveSecondaryLanguageCode(normApp)
                 val secondaryLang = SupportedLanguageCatalog.findByCode(secondaryCode)
                 val year = extractYearFromEpoch(urlDoc.uploadedAt)

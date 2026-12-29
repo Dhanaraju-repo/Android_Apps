@@ -47,6 +47,36 @@ function createGooglePlayApiClient(serviceAccountJson) {
       return response.data;
     },
 
+    async getSubscriptionProduct(packageName, productId) {
+      const client = await auth.getClient();
+      const url =
+        `${ANDROID_PUBLISHER_BASE}/applications/${encodeURIComponent(packageName)}` +
+        `/subscriptions/${encodeURIComponent(productId)}`;
+      const response = await client.request({ url, method: "GET" });
+      return response.data;
+    },
+
+    async getSubscriptionBasePlan(packageName, productId, basePlanId) {
+      const client = await auth.getClient();
+      const url =
+        `${ANDROID_PUBLISHER_BASE}/applications/${encodeURIComponent(packageName)}` +
+        `/subscriptions/${encodeURIComponent(productId)}` +
+        `/basePlans/${encodeURIComponent(basePlanId)}`;
+      const response = await client.request({ url, method: "GET" });
+      return response.data;
+    },
+
+    async getSubscriptionOffer(packageName, productId, basePlanId, offerId) {
+      const client = await auth.getClient();
+      const url =
+        `${ANDROID_PUBLISHER_BASE}/applications/${encodeURIComponent(packageName)}` +
+        `/subscriptions/${encodeURIComponent(productId)}` +
+        `/basePlans/${encodeURIComponent(basePlanId)}` +
+        `/offers/${encodeURIComponent(offerId)}`;
+      const response = await client.request({ url, method: "GET" });
+      return response.data;
+    },
+
     async acknowledgeSubscription(packageName, purchaseToken) {
       const client = await auth.getClient();
       const url =
@@ -75,6 +105,13 @@ function getBasePlanId(lineItem) {
     : "";
 }
 
+function getOfferId(lineItem) {
+  const offerDetails = lineItem && lineItem.offerDetails;
+  return offerDetails && typeof offerDetails.offerId === "string"
+    ? offerDetails.offerId
+    : "";
+}
+
 function parseExpiryTimestamp(value) {
   if (typeof value !== "string" || !value.trim()) return 0;
   const parsed = Date.parse(value);
@@ -90,6 +127,8 @@ function normalizeSubscriptionState(value) {
   if (state === "SUBSCRIPTION_STATE_EXPIRED") return "EXPIRED";
   if (state === "SUBSCRIPTION_STATE_PAUSED") return "PAUSED";
   if (state === "SUBSCRIPTION_STATE_PENDING") return "PENDING";
+  if (state === "SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED") return "PENDING_PURCHASE_CANCELED";
+  if (state === "SUBSCRIPTION_STATE_REVOKED") return "REVOKED";
   return "";
 }
 
@@ -114,8 +153,9 @@ function parsePubSubMessage(data) {
   }
 }
 
-function createGooglePlayRtdnVerifier(audience) {
+function createGooglePlayRtdnVerifier(audience, expectedEmail = "") {
   const client = new OAuth2Client();
+  const normalizedExpectedEmail = typeof expectedEmail === "string" ? expectedEmail.trim().toLowerCase() : "";
   return async (token) => {
     if (typeof token !== "string" || !token.trim()) {
       throw new Error("Pub/Sub authorization token is missing.");
@@ -128,6 +168,12 @@ function createGooglePlayRtdnVerifier(audience) {
     if (!payload || payload.email_verified !== true) {
       throw new Error("Pub/Sub authorization token is invalid.");
     }
+    if (
+      normalizedExpectedEmail &&
+      String(payload.email || "").trim().toLowerCase() !== normalizedExpectedEmail
+    ) {
+      throw new Error("Pub/Sub authorization token service account mismatch.");
+    }
     return payload;
   };
 }
@@ -137,6 +183,7 @@ module.exports = {
   createGooglePlayRtdnVerifier,
   getBasePlanId,
   getLineItemForProduct,
+  getOfferId,
   normalizeSubscriptionState,
   parseExpiryTimestamp,
   parsePubSubMessage,

@@ -1,42 +1,105 @@
 # Google Play Billing Configuration
 
-The code does not invent Google Play product IDs or base-plan IDs. The following
-configuration must be supplied for each published Android app before Google Play
-Billing can be enabled.
+## App-scoped manifest
 
-## Android Build Configuration
-
-Set `GOOGLE_PLAY_BASE_PLAN_IDS_JSON` as a Gradle property, environment variable,
-or `.env` value. It is compiled into `BuildConfig` and must contain the exact
-base-plan IDs from Play Console.
+`config/google-play-billing.json` is the checked-in registry and bootstrap
+configuration for Play product and base-plan IDs. It contains a separate entry for every app in
+`app/src/main/assets/apps_config.json`, keyed by canonical app ID. Each entry
+binds the app to its package name and maps each plan ID to both Console IDs:
 
 ```json
 {
-  "app-id:1_month": "<exact-base-plan-id>",
-  "app-id:3_months": "<exact-base-plan-id>",
-  "app-id:6_months": "<exact-base-plan-id>",
-  "app-id:12_months": "<exact-base-plan-id>",
-  "app-id:1_day_pass": "<exact-base-plan-id>"
+  "schemaVersion": 1,
+  "apps": {
+    "app-id": {
+      "packageName": "com.example.app",
+      "plans": {
+        "1_month": {
+          "productId": "<VERIFY_FROM_PLAY_CONSOLE>",
+          "basePlanId": "<VERIFY_FROM_PLAY_CONSOLE>"
+        }
+      }
+    }
+  }
 }
 ```
 
-An app-specific key (`appId:planId`) takes precedence. A plan-only key is also
-supported when the same base-plan ID is shared by every app.
+The checked-in manifest lists all 264 registered apps. APPSC Group 2's five
+Product IDs are populated from the existing product-ID generation convention;
+all Base Plan IDs, and Product IDs for other apps, remain explicit placeholders
+until verified in Google Play Console. Do not replace a placeholder with a
+guessed value.
 
-The Android product ID is derived from the app tenant ID:
+The Gradle build validates registry coverage, app IDs, package names and
+required plan mappings. By default, it embeds only the selected app's entry in
+`BuildConfig.GOOGLE_PLAY_BILLING_CONFIG_JSON`. Debug and Release use the same
+selected entry; Release packaging is blocked until the selected app's Product
+IDs and Base Plan IDs are configured. Debug builds can be produced with
+placeholders, but checkout fails with an app/plan/field-specific configuration
+error until a server-verified app configuration is published.
+
+## Super Admin workflow
+
+The APPSC Group 2 Admin Panel reads the local 264-app manifest for its audit
+list, and reads app-scoped published/draft records from
+`global_admin_configs/google_play_billing__{appId}`. A Super Admin can save a
+draft, then publish only after the backend checks every Product ID, Base Plan
+ID and non-empty Offer ID against the Android Publisher API for that app's
+exact package. Checkout and restore use only that app's published record;
+unpublishing disables new purchases without revoking existing subscriptions.
+No configuration is shared by plan name across apps.
+
+After publish, use **Copy verified build config** in that app's editor. Supply
+the copied JSON as the `GOOGLE_PLAY_BILLING_CONFIG_JSON` Gradle property or
+environment variable when building that same app. The JSON must include the
+exact app ID, package name and all five plan mappings. Gradle rejects another
+app's ID/package, incomplete mappings, malformed IDs and placeholders. Debug
+and Release consume the same app-scoped override; without an override, Gradle
+uses the checked-in manifest. Keep the override out of unrelated apps and
+confirm it is from the matching published configuration.
+
+Runtime purchases remain disabled unless the matching app's server-side
+configuration is published and verified. Build-time identifiers alone do not
+enable checkout.
+
+On Android, Google Play Billing is enabled by default while Razorpay and
+Cashfree are disabled by default. Their integrations and Admin Panel controls
+remain available. Existing global or app-specific gateway settings override
+these defaults; disable both gateways for the relevant scope in the Admin Panel
+to ensure only Google Play is displayed.
+
+Run these checks from the repository root:
 
 ```text
-<app-id-with-hyphens-replaced-by-underscores>_<plan-suffix>
+gradlew.bat :app:verifySelectedGooglePlayBillingConfiguration -PappId=<app-id>
+gradlew.bat :app:verifyGooglePlayBillingConfiguration
 ```
 
-The exact product IDs and base-plan IDs must be created and activated in Google
-Play Console. The code fails closed when a required base-plan ID is missing.
+The selected-app task checks the app being built, including a supplied
+app-scoped override. The all-app task reports every unverified field across the
+checked-in registry. A plan not present in the selected
+app's manifest fails closed; there is no global plan-only lookup or synthetic
+`custom` product fallback.
+
+The previous `GOOGLE_PLAY_BASE_PLAN_IDS_JSON` Gradle property, environment
+variable and `.env` setting are deprecated and rejected when non-empty. Remove
+it and configure IDs only in the app-scoped manifest or the matching
+app-scoped build override. Product/Base Plan mappings are compiled into an APK,
+so changing them requires rebuilding that app.
 
 ## Firebase Project 001 Configuration
 
 Create the Secret Manager secret `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` with the
 complete JSON credentials for a dedicated Google Cloud service account. Never
 store this secret in source control or in the Android APK.
+
+Configure the Functions runtime with the exact Super Admin `ADMIN_UID` and
+authorized `ADMIN_TENANT_ID`. Google Play billing Admin operations fail closed
+when `ADMIN_UID` is missing and verify the UID, Firebase token audience, and
+Admin tenant before accepting changes. The selected app must also exist in the
+central `tenant_auth_configs` registry with a package name, Firebase project,
+and Firebase Auth tenant mapping; those app-specific mappings may differ from
+the Super Admin's project and tenant.
 
 Set the Firebase Functions parameter `GOOGLE_PLAY_RTDN_AUDIENCE` to the HTTPS
 audience configured for the Pub/Sub push endpoint. The Pub/Sub push request must
@@ -75,10 +138,13 @@ present in the Pub/Sub message.
 The following values cannot be inferred from source and must be supplied by the
 operator:
 
-- Exact subscription product IDs for each app.
-- Exact base-plan IDs for each plan.
+- Exact Google Play Product IDs and Base Plan IDs for each app and plan.
 - Exact offer IDs, if offers are used.
 - Android package name for each app.
 - Google Play service-account identity and Secret Manager secret version.
 - Pub/Sub topic and push-subscription audience.
 - Internal-testing account list and testing track.
+
+Verify each ID against the matching app/package in Play Console before replacing
+its placeholder. The build-time app/package binding and runtime app identity
+check prevent one app from falling back to another app's billing configuration.

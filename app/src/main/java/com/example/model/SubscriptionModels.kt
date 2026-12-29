@@ -25,6 +25,19 @@ data class SubscriptionPlan(
     val currency: String = "INR",
     val currencySymbol: String = "₹",
 
+    // Centralized 264-app prepaid catalog metadata (Google Play Billing)
+    val pricingTier: String = "",
+    val billingPeriod: String = "",
+    val planType: String = "PREPAID",
+    val autoRenewal: Boolean = false,
+    val allowPrepaidExtension: Boolean = false,
+    val mustRepurchaseAfterExpiry: Boolean = true,
+    val countryAvailability: String = "IN",
+    val configurationStatus: String = "NOT_CONFIGURED",
+    val productIdReference: String = "",
+    val basePlanIdReference: String = "",
+    val isConsoleVerified: Boolean = false,
+
     // Admin management fields
     val displayOrder: Int = 0,
     val status: PlanStatus = PlanStatus.ACTIVE,

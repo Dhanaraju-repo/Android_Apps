@@ -119,6 +119,15 @@ enum class PosterDestinationType(
         icon = Icons.Default.Book,
         primaryColor = Color(0xFF059669),
         lightBg = Color(0xFFD1FAE5)
+    ),
+    NONE(
+        title = "None / No Target",
+        subtitle = "Display-only poster without click navigation or redirection",
+        destinationKey = "",
+        posterTypeTag = "Informational Banner",
+        icon = Icons.Default.Block,
+        primaryColor = Color(0xFF64748B),
+        lightBg = Color(0xFFF1F5F9)
     )
 }
 
@@ -1238,11 +1247,13 @@ private fun PosterEditorDialog(
     var selectedDestinationType by remember {
         mutableStateOf(
             when {
+                existingPoster?.destinationPage.isNullOrBlank() -> PosterDestinationType.NONE
+                existingPoster?.destinationPage.equals("none", ignoreCase = true) -> PosterDestinationType.NONE
                 existingPoster?.destinationPage?.contains("sub", ignoreCase = true) == true -> PosterDestinationType.SUBSCRIPTION
                 existingPoster?.destinationPage?.contains("daily", ignoreCase = true) == true -> PosterDestinationType.DAILY_QUIZ
                 existingPoster?.destinationPage?.contains("current", ignoreCase = true) == true -> PosterDestinationType.CURRENT_AFFAIRS
                 existingPoster?.destinationPage?.startsWith("subj-", ignoreCase = true) == true -> PosterDestinationType.SUBJECT
-                else -> PosterDestinationType.SUBSCRIPTION
+                else -> PosterDestinationType.NONE
             }
         )
     }
@@ -1675,6 +1686,7 @@ private fun PosterEditorDialog(
                                 PosterDestinationType.DAILY_QUIZ -> "1080 × 540 px (2:1 Aspect Ratio) • Daily challenge cards"
                                 PosterDestinationType.CURRENT_AFFAIRS -> "1080 × 608 px (16:9 Aspect Ratio) • News & monthly digests"
                                 PosterDestinationType.SUBJECT -> "1200 × 600 px (2:1 Aspect Ratio) • Syllabus & study materials"
+                                PosterDestinationType.NONE -> "1200 × 600 px (2:1 Aspect Ratio) • Display-only banner (no navigation)"
                             }
                             Surface(
                                 shape = RoundedCornerShape(8.dp),

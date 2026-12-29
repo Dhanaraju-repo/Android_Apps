@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Central Admin Panel - Firebase Project Management & App-wise Mapping
- * Allows managing all 241+ Android applications under one centralized dashboard:
+ * Allows managing all 264 Android applications under one centralized dashboard:
  * - Register & edit Firebase Projects (with 30-app quota tracking)
  * - Activate/deactivate projects
  * - Assign apps to projects
@@ -68,6 +68,10 @@ fun AdminFirebaseProjectManagerTab() {
     var editingMapping by remember { mutableStateOf<AppFirebaseMapping?>(null) }
 
     var previewJsonProjectId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(context) {
+        FirebaseProjectRepository.initialize(context)
+    }
 
     LaunchedEffect(lastMessage) {
         lastMessage?.let { msg ->
@@ -792,7 +796,11 @@ private fun AppMappingsSection(
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = "App ID: ${mapping.firebaseAppId.take(18)}...",
+                                text = if (mapping.firebaseAppId.isBlank()) {
+                                    "App ID: Not assigned"
+                                } else {
+                                    "App ID: ${mapping.firebaseAppId.take(18)}..."
+                                },
                                 fontSize = 11.sp,
                                 fontFamily = FontFamily.Monospace,
                                 color = AdminPastelTokens.InkMuted,
@@ -933,13 +941,14 @@ private fun ExportAndVerificationSection(
                 .fillMaxWidth()
                 .weight(1f),
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFF0F172A)
+            color = Color(0xFFF8FAFC),
+            border = BorderStroke(1.dp, Color(0xFFCBD5E1))
         ) {
             LazyColumn(modifier = Modifier.padding(14.dp)) {
                 item {
                     Text(
                         text = jsonOutput,
-                        color = Color(0xFFE2E8F0),
+                        color = Color(0xFF0F172A),
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp
                     )

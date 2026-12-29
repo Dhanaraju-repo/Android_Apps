@@ -326,12 +326,13 @@ fun AdminMotionStudioDialog(
                                     }
                                     Surface(
                                         shape = RoundedCornerShape(10.dp),
-                                        color = Color(0xFF0F172A),
+                                        color = Color(0xFFF0F9FF),
+                                        border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(
                                             text = exportedJson.take(2400) + if (exportedJson.length > 2400) "\n..." else "",
-                                            color = Color(0xFF38BDF8),
+                                            color = Color(0xFF0C4A6E),
                                             fontSize = 10.sp,
                                             fontFamily = FontFamily.Monospace,
                                             modifier = Modifier.padding(10.dp)
@@ -422,8 +423,23 @@ fun AdminMotionStudioDialog(
                     ) {
                         TextButton(
                             onClick = {
-                                workingConfig = AnimationConfigManager.resetAllToDefault(context)
-                                Toast.makeText(context, "Reset to default preset", Toast.LENGTH_SHORT).show()
+                                when (targetScope) {
+                                    "ALL" -> {
+                                        workingConfig = AnimationConfigManager.resetAllToDefault(context)
+                                        Toast.makeText(context, "Reset all apps to default preset", Toast.LENGTH_SHORT).show()
+                                    }
+                                    "SELECTED" -> {
+                                        val targets = selectedMultiApps.ifEmpty { setOf(selectedEditAppId) }
+                                        targets.forEach { targetId ->
+                                            workingConfig = AnimationConfigManager.resetAppToDefault(context, targetId)
+                                        }
+                                        Toast.makeText(context, "Reset ${targets.size} selected app(s) to default", Toast.LENGTH_SHORT).show()
+                                    }
+                                    else -> {
+                                        workingConfig = AnimationConfigManager.resetAppToDefault(context, selectedEditAppId)
+                                        Toast.makeText(context, "Reset $selectedEditAppId to default preset", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
                             },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                             modifier = Modifier.height(40.dp)
@@ -495,7 +511,11 @@ private fun MotionStudioHeader(
     publishState: AnimationPublishState,
     onDismiss: () -> Unit
 ) {
-    Surface(color = Color(0xFF0F172A), modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        color = Color(0xFFEEF2FF),
+        border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -508,23 +528,23 @@ private fun MotionStudioHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.AutoAwesomeMotion, contentDescription = null, tint = Color(0xFF38BDF8))
+                Icon(Icons.Default.AutoAwesomeMotion, contentDescription = null, tint = Color(0xFF4338CA))
                 Column {
                     Text(
                         text = "Motion Studio v$versionNumber",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 15.sp,
-                        color = Color.White
+                        color = Color(0xFF1E1B4B)
                     )
                     Text(
                         text = "$selectedAppName • ${publishState.syncStatus.displayLabel}",
                         fontSize = 11.sp,
-                        color = Color(0xFF94A3B8)
+                        color = Color(0xFF4338CA)
                     )
                 }
             }
             IconButton(onClick = onDismiss) {
-                Icon(Icons.Default.Close, contentDescription = "Close Motion Studio", tint = Color.White)
+                Icon(Icons.Default.Close, contentDescription = "Close Motion Studio", tint = Color(0xFF1E1B4B))
             }
         }
     }

@@ -321,7 +321,7 @@ sealed class AppScreen {
     }
 }
 
-class MainActivity : ComponentActivity(), com.razorpay.PaymentResultWithDataListener {
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -363,7 +363,6 @@ class MainActivity : ComponentActivity(), com.razorpay.PaymentResultWithDataList
         try { com.example.ui.theme.LuxuryFontStudioManager.init(this) } catch (_: Throwable) {}
         try { com.example.util.AnimationConfigManager.initialize(this) } catch (_: Throwable) {}
         try { com.example.util.UserPersonalSettingsManager.initialize(this) } catch (_: Throwable) {}
-        try { com.example.util.BillingPaymentManager.loadMerchantConfig(this) } catch (_: Throwable) {}
         try { com.example.util.SubscriptionAdManager.initialize(this) } catch (_: Throwable) {}
         enableEdgeToEdge()
         setContent {
@@ -398,18 +397,6 @@ class MainActivity : ComponentActivity(), com.razorpay.PaymentResultWithDataList
         super.onNewIntent(intent)
         setIntent(intent)
         com.example.util.configureAppCheck(this, intent)
-    }
-
-    override fun onPaymentSuccess(razorpayPaymentId: String?, paymentData: com.razorpay.PaymentData?) {
-        com.example.util.BillingPaymentManager.onRazorpaySuccess(
-            paymentId = razorpayPaymentId ?: paymentData?.paymentId ?: "",
-            orderId = paymentData?.orderId,
-            signature = paymentData?.signature
-        )
-    }
-
-    override fun onPaymentError(code: Int, response: String?, paymentData: com.razorpay.PaymentData?) {
-        com.example.util.BillingPaymentManager.onRazorpayError(code, response)
     }
 }
 
@@ -910,7 +897,7 @@ fun AppNavigationHost() {
     }
 
 
-    BackHandler(enabled = currentScreen != AppScreen.Home) {
+    BackHandler(enabled = currentScreen != AppScreen.Home && currentScreen != AppScreen.Login) {
         goBack()
     }
 
@@ -1628,6 +1615,8 @@ fun AppNavigationHost() {
                         wrongCount = screen.wrongCount,
                         score = screen.score,
                         timeSpentSeconds = screen.timeSpent,
+                        initialBookmarkedIds = bookmarkedQuestions.map { it.id }.toSet(),
+                        onToggleBookmark = { q -> appRepository.toggleBookmark(q) },
                         onPracticeAgain = {
                             navigateTo(
                                 AppScreen.PracticeArena(
@@ -1775,14 +1764,16 @@ fun AppNavigationHost() {
                         onNavigateToTopic = { subject, unit, topic ->
                             navigateTo(AppScreen.TopicSets(subject, unit, topic))
                         },
-                        onNavigateToMockTests = { navigateTo(AppScreen.MockTests) }
+                        onNavigateToMockTests = { navigateTo(AppScreen.AvailableMockTests) }
                     )
                 }
 
                 is AppScreen.ContactUs -> {
-                    HelpSupportScreen(
+                    ContactUsScreen(
                         onBack = { goBack() },
-                        onNavigateToHome = { navigateToHome() }
+                        onNavigateToHome = { navigateToHome() },
+                        onNavigateToFaq = { navigateTo(AppScreen.HelpSupport) },
+                        onNavigateToHelpCenter = { navigateTo(AppScreen.HelpSupport) }
                     )
                 }
 
@@ -1834,7 +1825,25 @@ fun AppNavigationHost() {
                 is AppScreen.Notifications -> {
                     NotificationsScreen(
                         onBack = { goBack() },
-                        onNavigateToHome = { navigateToHome() }
+                        onNavigateToHome = { navigateToHome() },
+                        onNavigateToDeepLink = { target ->
+                            val normalized = target.trim().lowercase()
+                            when {
+                                normalized.contains("subscri") || normalized.contains("pro") || normalized.contains("plan") ->
+                                    navigateTo(AppScreen.Subscription)
+                                normalized.contains("mock") ->
+                                    navigateTo(AppScreen.AvailableMockTests)
+                                normalized.contains("affair") || normalized.contains("ca") ->
+                                    navigateTo(AppScreen.CurrentAffairs)
+                                normalized.contains("saved") || normalized.contains("bookmark") ->
+                                    navigateTo(AppScreen.SavedQuestions)
+                                normalized.contains("leader") ->
+                                    navigateTo(AppScreen.Leaderboard)
+                                normalized.contains("perform") ->
+                                    navigateTo(AppScreen.Performance)
+                                else -> navigateToHome()
+                            }
+                        }
                     )
                 }
 
@@ -2017,10 +2026,15 @@ fun AppNavigationHost() {
                 is AppScreen.FullLengthMockTest -> {
                     val activeTest = SampleData.generatedMockTestsState.find { it.id == screen.testId }
                     if (activeTest != null) {
+                        val oldestAppTestId = SampleData.generatedMockTestsState
+                            .filter { it.appId == activeTest.appId || it.appId.isBlank() }
+                            .minByOrNull { it.createdAt }?.id
                         FullLengthMockTestScreen(
                             test = activeTest,
+                            isFree = activeTest.id == oldestAppTestId,
                             initialBookmarkedIds = bookmarkedQuestions.map { it.id }.toSet(),
                             onToggleBookmark = { q -> appRepository.toggleBookmark(q) },
+                            onBack = { goBack() },
                             onSubmitTest = { correct, wrong, score, userAnswers, timeTakenSeconds ->
                                 val totalQs = activeTest.questions.size
                                 val unanswered = (totalQs - (correct + wrong)).coerceAtLeast(0)
@@ -2197,7 +2211,7 @@ fun AppNavigationHost() {
                             navigateTo(AppScreen.TopicSets(subject, unit, topic))
                         },
                         onNavigateToMockTests = {
-                            navigateTo(AppScreen.MockTests)
+                            navigateTo(AppScreen.AvailableMockTests)
                         }
                     )
                 }

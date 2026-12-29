@@ -30,8 +30,6 @@ service firebase.storage {
         ('email_verified' in request.auth.token) &&
         request.auth.token.email_verified == true &&
         request.auth.token.email in [
-          'sobhadhanaraju0@gmail.com',
-          'sobhadhanaraju1@gmail.com',
           'sobhadhanaraju2@gmail.com'
         ] &&
         ('firebase' in request.auth.token) &&

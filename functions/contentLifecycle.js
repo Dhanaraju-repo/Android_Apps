@@ -2,6 +2,9 @@
 
 const crypto = require("crypto");
 const path = require("path");
+const {
+  isAuthorizedSuperAdminToken
+} = require("./superAdminAuth");
 
 const MAX_JSON_PACKAGE_BYTES = 50 * 1024 * 1024;
 const MAX_TRASH_PAGE_SIZE = 50;
@@ -84,6 +87,18 @@ function countAndValidateJsonQuestions(value) {
     throw new Error("The JSON package contains MCQs missing question text, options, or an answer.");
   }
   return candidates.length;
+}
+
+const CENTRAL_PROJECT_ID = "android-apps-001";
+const REGISTERED_SHARD_PROJECT_PATTERN = /^android-apps-00[1-9]$/;
+
+function isAuthorizedProjectForCentralPlane(runtimeProjectId, mappedProjectId) {
+  if (!runtimeProjectId || !mappedProjectId) return false;
+  if (mappedProjectId === runtimeProjectId) return true;
+  return (
+    runtimeProjectId === CENTRAL_PROJECT_ID &&
+    REGISTERED_SHARD_PROJECT_PATTERN.test(mappedProjectId)
+  );
 }
 
 function createContentLifecycleFunctions({
@@ -228,11 +243,11 @@ function createContentLifecycleFunctions({
       (context.auth.token && context.auth.token.aud) ||
       ""
     ).trim();
+    const mappedProjectId = String(tenantConfig.firebaseProjectId || "").trim();
     if (
       tenantConfig.internalAppTenantId !== appId ||
       configuredTenantId !== tenantId ||
-      !resolvedProjectId ||
-      tenantConfig.firebaseProjectId !== resolvedProjectId
+      !isAuthorizedProjectForCentralPlane(resolvedProjectId, mappedProjectId)
     ) {
       fail("permission-denied", "This app is not mapped to the signed-in Firebase tenant and project.");
     }
@@ -873,25 +888,71 @@ function createContentLifecycleFunctions({
 
     let validated;
     try {
-      validated = validateMultiAppPublishRequest(context.auth.token || {}, callerTenantId, data || {});
+      validated = validateMultiAppPublishRequest(
+        context.auth.token || {},
+        callerTenantId,
+        data || {},
+        context.auth.uid || ""
+      );
     } catch (error) {
       if (error.code === "permission-denied") fail("permission-denied", error.message);
       fail("invalid-argument", error.message);
     }
 
-    const { contentType, resourceId, targetAppIds, payload, action } = validated;
-    const projectId = app.options.projectId;
+    const { contentType, resourceId, payload, action } = validated;
+    let targetAppIds = validated.targetAppIds;
+    if (validated.allApps) {
+      const registrySnapshot = await db.collection("tenant_auth_configs").get();
+      const uniqueIds = Array.from(new Set(
+        registrySnapshot.docs
+          .map((doc) => {
+            const data = doc.data() || {};
+            return data.internalAppTenantId === doc.id ? doc.id : "";
+          })
+          .filter(Boolean)
+      ));
+      if (uniqueIds.length !== 264) {
+        fail(
+          "failed-precondition",
+          `Authoritative tenant registry contains ${uniqueIds.length} apps; exactly 264 are required.`
+        );
+      }
+      targetAppIds = uniqueIds;
+    }
+    if (!Array.isArray(targetAppIds) || targetAppIds.length === 0 || targetAppIds.length > 264) {
+      fail("invalid-argument", "Target app IDs must contain between 1 and 264 registered apps.");
+    }
+    const projectId = String(
+      (app.options && app.options.projectId) ||
+      process.env.GCLOUD_PROJECT ||
+      process.env.GOOGLE_CLOUD_PROJECT ||
+      ""
+    ).trim();
     const configRefs = targetAppIds.map((id) => db.collection("tenant_auth_configs").doc(id));
     const configSnapshots = await Promise.all(configRefs.map((ref) => ref.get()));
+    const authorizedAppIds = [];
+    const failedApps = [];
+    const skippedApps = [];
     configSnapshots.forEach((snap, idx) => {
       const targetId = targetAppIds[idx];
       if (!snap.exists) {
-        fail("failed-precondition", `Target app '${targetId}' is missing tenant_auth_configs registration.`);
+        failedApps.push({ appId: targetId, reason: "missing tenant_auth_configs registration" });
+        return;
       }
       const cfg = snap.data() || {};
-      if (cfg.internalAppTenantId !== targetId || cfg.firebaseProjectId !== projectId) {
-        fail("permission-denied", `Target app '${targetId}' does not match this Firebase project.`);
+      if (cfg.internalAppTenantId !== targetId) {
+        failedApps.push({ appId: targetId, reason: "internal tenant ID mismatch" });
+        return;
       }
+      const mappedProjectId = String(cfg.firebaseProjectId || "").trim();
+      if (!isAuthorizedProjectForCentralPlane(projectId, mappedProjectId)) {
+        skippedApps.push({
+          appId: targetId,
+          reason: `app Firebase project '${mappedProjectId || "unset"}' is not authorized for runtime project '${projectId || "unset"}'`
+        });
+        return;
+      }
+      authorizedAppIds.push(targetId);
     });
 
     const collectionMap = {
@@ -929,8 +990,11 @@ function createContentLifecycleFunctions({
       }
     }
 
-    targetAppIds.forEach((appId, idx) => {
-      const cfg = configSnapshots[idx].data() || {};
+    const snapshotByAppId = new Map(
+      targetAppIds.map((appId, idx) => [appId, configSnapshots[idx]])
+    );
+    authorizedAppIds.forEach((appId) => {
+      const cfg = snapshotByAppId.get(appId)?.data() || {};
       const appTenantId = String(cfg.firebaseAuthTenantId || cfg.tenantId || "").trim();
       const docId = contentType === "MONTHLY_CURRENT_AFFAIRS" ? `${resourceId}_${appId}` : resourceId;
       const appRecord = {
@@ -939,6 +1003,7 @@ function createContentLifecycleFunctions({
         appId,
         tenantId: appTenantId,
         firebaseAuthTenantId: appTenantId,
+        firebaseProjectId: String(cfg.firebaseProjectId || projectId).trim(),
         updatedAt: now
       };
       operations.push({
@@ -963,7 +1028,7 @@ function createContentLifecycleFunctions({
           data: {
             month_id: resourceId,
             app_id: appId,
-            mapped_app_ids: targetAppIds,
+            mapped_app_ids: authorizedAppIds,
             status: "PUBLISHED",
             updated_at: now
           }
@@ -972,6 +1037,7 @@ function createContentLifecycleFunctions({
     });
 
     const CHUNK_SIZE = 400;
+    const failedChunks = [];
     for (let i = 0; i < operations.length; i += CHUNK_SIZE) {
       const chunk = operations.slice(i, i + CHUNK_SIZE);
       const batch = db.batch();
@@ -979,14 +1045,25 @@ function createContentLifecycleFunctions({
         if (op.type === "delete") batch.delete(op.ref);
         else batch.set(op.ref, op.data, { merge: true });
       });
-      await batch.commit();
+      try {
+        await batch.commit();
+      } catch (error) {
+        failedChunks.push({
+          chunkStart: i,
+          reason: error && error.message ? error.message : "batch commit failed"
+        });
+      }
     }
 
     return {
       success: true,
       contentType,
       resourceId,
-      publishedAppIds: targetAppIds
+      publishedAppIds: authorizedAppIds,
+      successfulAppIds: authorizedAppIds.filter((appId) => !failedApps.some((item) => item.appId === appId)),
+      failedApps,
+      skippedApps,
+      failedChunks
     };
   });
 
@@ -1012,14 +1089,18 @@ const ALLOWED_MULTI_APP_CONTENT_TYPES = new Set([
   "MONTHLY_CURRENT_AFFAIRS"
 ]);
 
-function validateMultiAppPublishRequest(callerToken, callerTenantId, data) {
-  if (!callerToken || callerToken.admin !== true) {
-    const err = new Error("An authenticated administrator is required.");
+function validateMultiAppPublishRequest(callerToken, callerTenantId, data, callerUid) {
+  const authorizedUid = String(process.env.ADMIN_UID || "").trim();
+  if (authorizedUid && callerUid !== authorizedUid) {
+    const err = new Error("This Firebase UID is not authorized for Super Admin access.");
     err.code = "permission-denied";
     throw err;
   }
-  if (callerToken.superAdmin !== true) {
-    const err = new Error("Super Admin custom claim (superAdmin=true) is required for multi-app publishing.");
+  if (!isAuthorizedSuperAdminToken(callerToken, {
+    expectedUid: authorizedUid,
+    expectedTenantId: process.env.ADMIN_TENANT_ID || "APPSC-Group-2-ll5o9"
+  })) {
+    const err = new Error("Verified Super Admin authorization is required for multi-app publishing.");
     err.code = "permission-denied";
     throw err;
   }
@@ -1041,8 +1122,12 @@ function validateMultiAppPublishRequest(callerToken, callerTenantId, data) {
   const targetAppIds = Array.from(
     new Set(rawTargets.map((item) => cleanId(item, "targetAppId")))
   ).filter((id) => id.toUpperCase() !== "ALL");
-  if (targetAppIds.length === 0 || targetAppIds.length > 100) {
-    throw new Error("Between 1 and 100 concrete targetAppIds are required.");
+  const allApps = data && data.allApps === true;
+  if (!allApps && (targetAppIds.length === 0 || targetAppIds.length > 264)) {
+    throw new Error("Between 1 and 264 concrete targetAppIds are required.");
+  }
+  if (allApps && targetAppIds.length > 0) {
+    throw new Error("allApps cannot be combined with targetAppIds.");
   }
   const payload = data && typeof data.payload === "object" && !Array.isArray(data.payload) && data.payload !== null
     ? data.payload
@@ -1050,7 +1135,7 @@ function validateMultiAppPublishRequest(callerToken, callerTenantId, data) {
   if (!payload) {
     throw new Error("payload object is required for UPSERT.");
   }
-  return { contentType, resourceId, targetAppIds, payload, action };
+  return { contentType, resourceId, targetAppIds, allApps, payload, action };
 }
 
 module.exports = {

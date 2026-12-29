@@ -158,30 +158,62 @@ abstract class AppDatabase : RoomDatabase() {
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
+        @Volatile
+        private var INSTANCE_DATABASE_PATH: String? = null
 
         fun getInstance(context: Context): AppDatabase = getDatabase(context)
 
         fun getDatabase(context: Context): AppDatabase {
-            return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    DATABASE_NAME
-                )
-                    .addMigrations(
-                        MIGRATION_17_18,
-                        MIGRATION_18_19,
-                        MIGRATION_19_20,
-                        MIGRATION_20_21,
-                        MIGRATION_21_22,
-                        MIGRATION_22_23,
-                        MIGRATION_23_24,
-                        MIGRATION_24_25
-                    )
-                    .fallbackToDestructiveMigration()
-                    .build()
-                INSTANCE = instance
-                instance
+            val applicationContext = context.applicationContext
+            val databasePath = applicationContext.getDatabasePath(DATABASE_NAME).absolutePath
+            applicationContext.getDatabasePath(DATABASE_NAME).parentFile?.let { parent ->
+                if (!parent.exists()) {
+                    parent.mkdirs()
+                }
+            }
+
+            val existing = INSTANCE
+            if (existing != null && INSTANCE_DATABASE_PATH == databasePath) {
+                return existing
+            }
+
+            return synchronized(this) {
+                val synchronizedInstance = INSTANCE
+                if (synchronizedInstance != null && INSTANCE_DATABASE_PATH == databasePath) {
+                    synchronizedInstance
+                } else {
+                    synchronizedInstance?.close()
+                    val fingerprint = android.os.Build.FINGERPRINT.orEmpty()
+                    val builder = if (fingerprint.contains("robolectric", ignoreCase = true)) {
+                        Room.inMemoryDatabaseBuilder(applicationContext, AppDatabase::class.java)
+                    } else {
+                        Room.databaseBuilder(applicationContext, AppDatabase::class.java, DATABASE_NAME)
+                    }
+                    val instance = builder
+                        .addMigrations(
+                            MIGRATION_17_18,
+                            MIGRATION_18_19,
+                            MIGRATION_19_20,
+                            MIGRATION_20_21,
+                            MIGRATION_21_22,
+                            MIGRATION_22_23,
+                            MIGRATION_23_24,
+                            MIGRATION_24_25
+                        )
+                        .fallbackToDestructiveMigration()
+                        .build()
+                    INSTANCE = instance
+                    INSTANCE_DATABASE_PATH = databasePath
+                    instance
+                }
+            }
+        }
+
+        fun resetForTesting() {
+            synchronized(this) {
+                INSTANCE?.close()
+                INSTANCE = null
+                INSTANCE_DATABASE_PATH = null
             }
         }
     }

@@ -14,7 +14,6 @@ datastore = "1.1.7"
 room = "2.7.2"
 work = "2.10.4"
 billing = "8.0.0"
-razorpay = "1.6.40"
 retrofit = "2.11.0"
 okhttp = "4.12.0"
 moshi = "1.15.2"
@@ -51,7 +50,6 @@ androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = 
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
-razorpay-checkout = { group = "com.razorpay", name = "checkout", version.ref = "razorpay" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 retrofit-converter-moshi = { group = "com.squareup.retrofit2", name = "converter-moshi", version.ref = "retrofit" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }

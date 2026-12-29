@@ -83,23 +83,8 @@ class SubscriptionPaymentVerificationServiceTest {
                 entitlementDao = database.userEntitlementDao()
             )
 
-            // 1. Order creation fails closed when there is no verified tenant identity.
-            var orderError: Throwable? = null
-            try {
-                service.createRazorpayOrderDetails(
-                    planId = "annual_pro",
-                    amountRupees = 499,
-                    userId = "uid_user_1",
-                    appId = "andhra-pradesh-appsc-group-2-en",
-                    planTitle = "Annual Pro"
-                )
-            } catch (t: Throwable) {
-                orderError = t
-            }
-            org.junit.Assert.assertTrue(orderError is SecurityException)
-
-            // 2. Payment verification fails closed without a verified tenant identity.
-            val verifyResult = service.verifyAndActivateSubscription(
+            // 1. Non-Google-Play providers are rejected immediately.
+            val legacyResult = service.verifyAndActivateSubscription(
                 com.example.model.PaymentVerificationRequest(
                     provider = com.example.model.PaymentProvider.RAZORPAY,
                     providerPaymentId = "pay_123",
@@ -110,13 +95,37 @@ class SubscriptionPaymentVerificationServiceTest {
                     amountRupees = 499,
                     durationHours = 365 * 24,
                     userId = "uid_user_1",
-                    appId = "andhra-pradesh-appsc-group-2-en"
+                    appId = "andhra-pradesh-appsc-group-2"
                 )
             )
-            org.junit.Assert.assertTrue(verifyResult is com.example.model.PaymentVerificationResult.Failed)
+            org.junit.Assert.assertTrue(legacyResult is com.example.model.PaymentVerificationResult.Failed)
+            org.junit.Assert.assertEquals(
+                "UNSUPPORTED_PROVIDER",
+                (legacyResult as com.example.model.PaymentVerificationResult.Failed).errorCode
+            )
+
+            // 2. Google Play verification fails closed without a verified tenant identity.
+            val playResult = service.verifyAndActivateSubscription(
+                com.example.model.PaymentVerificationRequest(
+                    provider = com.example.model.PaymentProvider.GOOGLE_PLAY,
+                    providerPaymentId = "",
+                    providerOrderId = "",
+                    purchaseToken = "tok_123",
+                    productId = "appsc_g2_sub_1m",
+                    basePlanId = "monthly-plan",
+                    packageName = "com.independent.examapps.andhrapradesh.appscgroup2",
+                    planId = "1_month",
+                    planTitle = "1 Month",
+                    amountRupees = 299,
+                    durationHours = 30 * 24,
+                    userId = "uid_user_1",
+                    appId = "andhra-pradesh-appsc-group-2"
+                )
+            )
+            org.junit.Assert.assertTrue(playResult is com.example.model.PaymentVerificationResult.Failed)
             org.junit.Assert.assertEquals(
                 "PAYMENT_VERIFICATION_FAILED",
-                (verifyResult as com.example.model.PaymentVerificationResult.Failed).errorCode
+                (playResult as com.example.model.PaymentVerificationResult.Failed).errorCode
             )
 
             // 3. Admin grant/revoke fails closed with SecurityException

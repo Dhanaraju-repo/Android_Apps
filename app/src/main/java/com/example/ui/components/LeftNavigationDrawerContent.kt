@@ -163,8 +163,10 @@ fun LeftNavigationDrawerContent(
         drawerConfig.items.filter { it.sectionKey == "ACCOUNT" && it.isVisible }
             .sortedBy { it.order }
     }
-    val availableCount = SampleData.generatedMockTestsState.size
     val activeAppId by SampleData.currentActiveAppId
+    val availableCount = SampleData.generatedMockTestsState.count {
+        it.appId.isBlank() || it.appId == activeAppId
+    }
     val appDefaultsMap by AppProfilePictureManager.appDefaultsMap.collectAsStateWithLifecycle()
     val effectiveProfileAvatarUrl = remember(userProfile, appDefaultsMap, activeAppId) {
         userProfile.resolveEffectiveProfileImageUrl(appDefaultsMap[activeAppId])
@@ -198,7 +200,9 @@ fun LeftNavigationDrawerContent(
             ) { idx ->
                 val item = topCards[idx]
                 if (item.id == "my_profile") {
-                    val isSubActive = userProfile.isLoggedIn && (userProfile.isProSubscribed || userProfile.expiresAt > System.currentTimeMillis())
+                    val isSubActive = userProfile.isLoggedIn &&
+                        !userProfile.isSubscriptionCancelled &&
+                        (userProfile.isProSubscribed || userProfile.expiresAt > System.currentTimeMillis())
                     val resolvedItem = if (isSubActive) {
                         item.copy(
                             badgeText = "PRO ⭐",

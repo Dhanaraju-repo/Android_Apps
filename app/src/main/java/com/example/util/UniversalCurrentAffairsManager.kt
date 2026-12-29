@@ -2809,7 +2809,8 @@ object UniversalCurrentAffairsManager {
             return Result.failure(IllegalArgumentException(urlValidation.errorMessage ?: "Invalid Current Affairs URL"))
         }
         val now = System.currentTimeMillis()
-        val id = "ca_url_${appId}_${monthId.ifBlank { now.toString() }}".replace(Regex("[^A-Za-z0-9_-]"), "_")
+        val urlHash = Integer.toHexString(urlValidation.normalizedUrl.hashCode())
+        val id = "ca_url_${appId}_${monthId.ifBlank { "general" }}_$urlHash".replace(Regex("[^A-Za-z0-9_-]"), "_")
         val cleanTitle = title.trim().ifBlank { "Current Affairs External Link" }
         val model = com.example.model.WebUrlContentModel(
             id = id,
@@ -2911,7 +2912,8 @@ object UniversalCurrentAffairsManager {
             return Result.failure(IllegalArgumentException("PDF URL cannot be blank."))
         }
         val now = System.currentTimeMillis()
-        val id = "ca_pdf_${appId}_${monthId.ifBlank { now.toString() }}".replace(Regex("[^A-Za-z0-9_-]"), "_")
+        val pdfHash = Integer.toHexString(pdfUrl.trim().hashCode())
+        val id = "ca_pdf_${appId}_${monthId.ifBlank { "general" }}_$pdfHash".replace(Regex("[^A-Za-z0-9_-]"), "_")
         val doc = com.example.model.PdfDocumentModel(
             id = id,
             appId = appId.ifBlank { "ALL" },

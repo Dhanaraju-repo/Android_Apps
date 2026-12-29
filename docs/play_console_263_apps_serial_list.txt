@@ -1,0 +1,268 @@
+LEARNING ACADEMY — PLAY CONSOLE CREATE APP LIST (SERIAL #1 TO #263)
+Common Settings for EVERY app: Default Language = English (India) - en-IN | App Type = App | Distribution = Free | Contact Email = sobhadhanaraju1@gmail.com
+Already Done (Excluded): APPSC Group 2 | com.independent.examapps.andhrapradesh.appscgroup2 | App ID: 4976254524950649426
+================================================================================================
+
+001. [DONE (4976236957051836766)] AP TET | com.independent.examapps.andhrapradesh.aptet
+002. [DONE (4972984456768398070)] AP DSC | com.independent.examapps.andhrapradesh.apdsc
+003. [PENDING] APPSC Group 1 | com.independent.examapps.andhrapradesh.appscgroup1
+004. [PENDING] APPSC Group 3 | com.independent.examapps.andhrapradesh.appscgroup3
+005. [PENDING] APPSC Group 4 | com.independent.examapps.andhrapradesh.appscgroup4
+006. [PENDING] AP Police Constable | com.independent.examapps.andhrapradesh.appoliceconstable
+007. [PENDING] AP Police SI | com.independent.examapps.andhrapradesh.appolicesi
+008. [PENDING] AP Forest Beat Officer | com.independent.examapps.andhrapradesh.apforestbeatofficer
+009. [PENDING] AP Forest Section Officer | com.independent.examapps.andhrapradesh.apforestsectionofficer
+010. [PENDING] AP Grama/Ward Sachivalayam | com.independent.examapps.andhrapradesh.apgramawardsachivalayam
+011. [PENDING] AP Panchayat Dev Officer | com.independent.examapps.andhrapradesh.appanchayatsecretary
+012. [PENDING] TG TET | com.independent.examapps.telangana.tgtet
+013. [PENDING] TG DSC | com.independent.examapps.telangana.tgdsc
+014. [PENDING] TGPSC Group 1 | com.independent.examapps.telangana.tgpscgroup1
+015. [PENDING] TGPSC Group 2 | com.independent.examapps.telangana.tgpscgroup2
+016. [PENDING] TGPSC Group 3 | com.independent.examapps.telangana.tgpscgroup3
+017. [PENDING] TGPSC Group 4 | com.independent.examapps.telangana.tgpscgroup4
+018. [PENDING] Telangana Police Constable | com.independent.examapps.telangana.telanganapoliceconstable
+019. [PENDING] Telangana Police SI | com.independent.examapps.telangana.telanganapolicesi
+020. [PENDING] Telangana Forest Beat Officer | com.independent.examapps.telangana.telanganaforestbeatofficer
+021. [PENDING] TG Forest Section Officer | com.independent.examapps.telangana.telanganaforestsectionofficer
+022. [PENDING] KARTET | com.independent.examapps.karnataka.kartet
+023. [PENDING] Karnataka Teacher Recruitment | com.independent.examapps.karnataka.karnatakateacherrecruitment
+024. [PENDING] KPSC Group A | com.independent.examapps.karnataka.kpscgroupa
+025. [PENDING] KPSC Group B | com.independent.examapps.karnataka.kpscgroupb
+026. [PENDING] KPSC Group C | com.independent.examapps.karnataka.kpscgroupc
+027. [PENDING] Karnataka Police Constable | com.independent.examapps.karnataka.karnatakapoliceconstable
+028. [PENDING] Karnataka Police SI | com.independent.examapps.karnataka.karnatakapolicesi
+029. [PENDING] Karnataka Forest Guard | com.independent.examapps.karnataka.karnatakaforestguard
+030. [PENDING] Karnataka Forest Officer | com.independent.examapps.karnataka.karnatakaforestofficer
+031. [PENDING] Karnataka PDO | com.independent.examapps.karnataka.karnatakapdo
+032. [PENDING] Karnataka FDA | com.independent.examapps.karnataka.karnatakafda
+033. [PENDING] Karnataka SDA | com.independent.examapps.karnataka.karnatakasda
+034. [PENDING] TNTET | com.independent.examapps.tamilnadu.tntet
+035. [PENDING] TN TRB | com.independent.examapps.tamilnadu.tntrb
+036. [PENDING] TNPSC Group 1 | com.independent.examapps.tamilnadu.tnpscgroup1
+037. [PENDING] TNPSC Group II & IIA | com.independent.examapps.tamilnadu.tnpscgroup2
+038. [PENDING] TNPSC Group 4 | com.independent.examapps.tamilnadu.tnpscgroup4
+039. [PENDING] TNUSRB Police Constable | com.independent.examapps.tamilnadu.tnusrbpoliceconstable
+040. [PENDING] TNUSRB Police SI | com.independent.examapps.tamilnadu.tnusrbpolicesi
+041. [PENDING] Tamil Nadu Forest Guard | com.independent.examapps.tamilnadu.tamilnaduforestguard
+042. [PENDING] Tamil Nadu Forest Watcher | com.independent.examapps.tamilnadu.tamilnaduforestwatcher
+043. [PENDING] KTET | com.independent.examapps.kerala.ktet
+044. [PENDING] Kerala PSC Degree | com.independent.examapps.kerala.keralapscdegree
+045. [PENDING] Kerala PSC Plus Two | com.independent.examapps.kerala.keralapscplustwo
+046. [PENDING] Kerala PSC 10th Level | com.independent.examapps.kerala.keralapsc10thlevel
+047. [PENDING] Kerala PSC LDC | com.independent.examapps.kerala.keralapscldc
+048. [PENDING] Kerala PSC LGS | com.independent.examapps.kerala.keralapsclgs
+049. [PENDING] Kerala Police Constable | com.independent.examapps.kerala.keralapoliceconstable
+050. [PENDING] Kerala Police SI | com.independent.examapps.kerala.keralapolicesi
+051. [PENDING] Kerala Forest Guard | com.independent.examapps.kerala.keralaforestguard
+052. [PENDING] Kerala Excise Officer | com.independent.examapps.kerala.keralaexciseofficer
+053. [PENDING] MAHA TET | com.independent.examapps.maharashtra.mahatet
+054. [PENDING] TAIT | com.independent.examapps.maharashtra.tait
+055. [PENDING] Maharashtra Teacher Exam | com.independent.examapps.maharashtra.maharashtrateacherrecruitment
+056. [PENDING] MPSC Rajyaseva | com.independent.examapps.maharashtra.mpscrajyaseva
+057. [PENDING] MPSC Group B | com.independent.examapps.maharashtra.mpscgroupb
+058. [PENDING] MPSC Group C | com.independent.examapps.maharashtra.mpscgroupc
+059. [PENDING] Maharashtra Police Constable | com.independent.examapps.maharashtra.maharashtrapoliceconstable
+060. [PENDING] Maharashtra Police SI | com.independent.examapps.maharashtra.maharashtrapolicesi
+061. [PENDING] Maharashtra Talathi | com.independent.examapps.maharashtra.maharashtratalathi
+062. [PENDING] Maharashtra Forest Guard | com.independent.examapps.maharashtra.maharashtraforestguard
+063. [PENDING] Gujarat TET | com.independent.examapps.gujarat.gujarattet
+064. [PENDING] Gujarat TAT | com.independent.examapps.gujarat.gujarattat
+065. [PENDING] GPSC Class 1 | com.independent.examapps.gujarat.gpscclass1
+066. [PENDING] GPSC Class 2 | com.independent.examapps.gujarat.gpscclass2
+067. [PENDING] GSSSB | com.independent.examapps.gujarat.gsssb
+068. [PENDING] GPSSB | com.independent.examapps.gujarat.gpssb
+069. [PENDING] Gujarat Police Constable | com.independent.examapps.gujarat.gujaratpoliceconstable
+070. [PENDING] Gujarat PSI | com.independent.examapps.gujarat.gujaratpsi
+071. [PENDING] Gujarat Forest Guard | com.independent.examapps.gujarat.gujaratforestguard
+072. [PENDING] Gujarat Revenue Talati | com.independent.examapps.gujarat.gujaratrevenuetalati
+073. [PENDING] REET | com.independent.examapps.rajasthan.reet
+074. [PENDING] Rajasthan Teacher Recruitment | com.independent.examapps.rajasthan.rajasthanteacherrecruitment
+075. [PENDING] RPSC RAS | com.independent.examapps.rajasthan.rpscras
+076. [PENDING] RPSC School Lecturer | com.independent.examapps.rajasthan.rpscschoollecturer
+077. [PENDING] RPSC Senior Teacher | com.independent.examapps.rajasthan.rpscseniorteacher
+078. [PENDING] RPSC Assistant Professor | com.independent.examapps.rajasthan.rpscassistantprofessor
+079. [PENDING] RSSB CET | com.independent.examapps.rajasthan.rssbcet
+080. [PENDING] Rajasthan Patwari | com.independent.examapps.rajasthan.rajasthanpatwari
+081. [PENDING] Rajasthan Police Constable | com.independent.examapps.rajasthan.rajasthanpoliceconstable
+082. [PENDING] Rajasthan Police SI | com.independent.examapps.rajasthan.rajasthanpolicesi
+083. [PENDING] Rajasthan Forest Guard | com.independent.examapps.rajasthan.rajasthanforestguard
+084. [PENDING] UPTET | com.independent.examapps.uttarpradesh.uptet
+085. [PENDING] UP Teacher Recruitment | com.independent.examapps.uttarpradesh.upteacherrecruitment
+086. [PENDING] UPPSC PCS | com.independent.examapps.uttarpradesh.uppscpcs
+087. [PENDING] UPPSC RO/ARO | com.independent.examapps.uttarpradesh.uppscroaro
+088. [PENDING] UPSSSC PET | com.independent.examapps.uttarpradesh.upssscpet
+089. [PENDING] UPSSSC Junior Assistant | com.independent.examapps.uttarpradesh.upssscjuniorassistant
+090. [PENDING] UPSSSC Lekhpal | com.independent.examapps.uttarpradesh.upsssclekhpal
+091. [PENDING] UP Police Constable | com.independent.examapps.uttarpradesh.uppoliceconstable
+092. [PENDING] UP Police SI | com.independent.examapps.uttarpradesh.uppolicesi
+093. [PENDING] UP Forest Guard | com.independent.examapps.uttarpradesh.upforestguard
+094. [PENDING] STET | com.independent.examapps.bihar.stet
+095. [PENDING] BPSC TRE (Teacher Recruitment) | com.independent.examapps.bihar.bpsctre
+096. [PENDING] BPSC CCE | com.independent.examapps.bihar.bpsccce
+097. [PENDING] BSSC CGL | com.independent.examapps.bihar.bssccgl
+098. [PENDING] BSSC Inter Level | com.independent.examapps.bihar.bsscinterlevel
+099. [PENDING] Bihar Police Constable | com.independent.examapps.bihar.biharpoliceconstable
+100. [PENDING] Bihar Police SI | com.independent.examapps.bihar.biharpolicesi
+101. [PENDING] Bihar Forest Guard | com.independent.examapps.bihar.biharforestguard
+102. [PENDING] OTET | com.independent.examapps.odisha.otet
+103. [PENDING] OSSTET | com.independent.examapps.odisha.osstet
+104. [PENDING] Odisha Teacher Recruitment | com.independent.examapps.odisha.odishateacherrecruitment
+105. [PENDING] OSSC CGL | com.independent.examapps.odisha.ossccgl
+106. [PENDING] Odisha OPSC OCS | com.independent.examapps.odisha.opscoas
+107. [PENDING] OSSC CHSL | com.independent.examapps.odisha.osscchsl
+108. [PENDING] OSSSC CRE (RI, ARI & Amin) | com.independent.examapps.odisha.ossscri
+109. [PENDING] Odisha Police Constable | com.independent.examapps.odisha.odishapoliceconstable
+110. [PENDING] Odisha Police SI | com.independent.examapps.odisha.odishapolicesi
+111. [PENDING] Odisha Forest Guard | com.independent.examapps.odisha.odishaforestguard
+112. [PENDING] Odisha Forest Ranger | com.independent.examapps.odisha.odishaforestranger
+113. [PENDING] WB TET | com.independent.examapps.westbengal.wbtet
+114. [PENDING] WB Primary Teacher | com.independent.examapps.westbengal.wbprimaryteacher
+115. [PENDING] WB SLST | com.independent.examapps.westbengal.wbslst
+116. [PENDING] WBPSC WBCS | com.independent.examapps.westbengal.wbpscwbcs
+117. [PENDING] WBPSC Miscellaneous | com.independent.examapps.westbengal.wbpscmiscellaneous
+118. [PENDING] WBPSC Clerkship | com.independent.examapps.westbengal.wbpscclerkship
+119. [PENDING] West Bengal Police Constable | com.independent.examapps.westbengal.westbengalpoliceconstable
+120. [PENDING] West Bengal Police SI | com.independent.examapps.westbengal.westbengalpolicesi
+121. [PENDING] West Bengal Forest Guard | com.independent.examapps.westbengal.westbengalforestguard
+122. [PENDING] West Bengal Excise Constable | com.independent.examapps.westbengal.westbengalexciseconstable
+123. [PENDING] MP TET | com.independent.examapps.madhyapradesh.mptet
+124. [PENDING] MP Teacher Recruitment | com.independent.examapps.madhyapradesh.mpteacherrecruitment
+125. [PENDING] MPPSC State Service | com.independent.examapps.madhyapradesh.mppscstateservice
+126. [PENDING] MPPSC Forest Service | com.independent.examapps.madhyapradesh.mppscforestservice
+127. [PENDING] MPESB Group 1 | com.independent.examapps.madhyapradesh.mpesbgroup1
+128. [PENDING] MPESB Group 2 | com.independent.examapps.madhyapradesh.mpesbgroup2
+129. [PENDING] MPESB Group 4 | com.independent.examapps.madhyapradesh.mpesbgroup4
+130. [PENDING] MP Police Constable | com.independent.examapps.madhyapradesh.mppoliceconstable
+131. [PENDING] MP Police SI | com.independent.examapps.madhyapradesh.mppolicesi
+132. [PENDING] MP Patwari | com.independent.examapps.madhyapradesh.mppatwari
+133. [PENDING] MP Forest Guard | com.independent.examapps.madhyapradesh.mpforestguard
+134. [PENDING] CG TET | com.independent.examapps.chhattisgarh.cgtet
+135. [PENDING] Chhattisgarh Teacher Exam | com.independent.examapps.chhattisgarh.chhattisgarhteacherrecruitment
+136. [PENDING] CGPSC State Service | com.independent.examapps.chhattisgarh.cgpscstateservice
+137. [PENDING] CGSSB Staff Selection Board | com.independent.examapps.chhattisgarh.cgvyapam
+138. [PENDING] Chhattisgarh Police Constable | com.independent.examapps.chhattisgarh.chhattisgarhpoliceconstable
+139. [PENDING] Chhattisgarh Police SI | com.independent.examapps.chhattisgarh.chhattisgarhpolicesi
+140. [PENDING] Chhattisgarh Forest Guard | com.independent.examapps.chhattisgarh.chhattisgarhforestguard
+141. [PENDING] Chhattisgarh Patwari | com.independent.examapps.chhattisgarh.chhattisgarhpatwari
+142. [PENDING] JTET | com.independent.examapps.jharkhand.jtet
+143. [PENDING] Jharkhand Teacher Recruitment | com.independent.examapps.jharkhand.jharkhandteacherrecruitment
+144. [PENDING] JPSC Civil Services | com.independent.examapps.jharkhand.jpsccivilservices
+145. [PENDING] JSSC CGL | com.independent.examapps.jharkhand.jssccgl
+146. [PENDING] JSSC Inter Level | com.independent.examapps.jharkhand.jsscinterlevel
+147. [PENDING] Jharkhand Police Constable | com.independent.examapps.jharkhand.jharkhandpoliceconstable
+148. [PENDING] Jharkhand Police SI | com.independent.examapps.jharkhand.jharkhandpolicesi
+149. [PENDING] Jharkhand Forest Guard | com.independent.examapps.jharkhand.jharkhandforestguard
+150. [PENDING] HTET | com.independent.examapps.haryana.htet
+151. [PENDING] Haryana Teacher Recruitment | com.independent.examapps.haryana.haryanateacherrecruitment
+152. [PENDING] HPSC HCS | com.independent.examapps.haryana.hpschcs
+153. [PENDING] HSSC CET | com.independent.examapps.haryana.hssccet
+154. [PENDING] HSSC Group C | com.independent.examapps.haryana.hsscgroupc
+155. [PENDING] HSSC Group D | com.independent.examapps.haryana.hsscgroupd
+156. [PENDING] Haryana Police Constable | com.independent.examapps.haryana.haryanapoliceconstable
+157. [PENDING] Haryana Police SI | com.independent.examapps.haryana.haryanapolicesi
+158. [PENDING] Haryana Patwari | com.independent.examapps.haryana.haryanapatwari
+159. [PENDING] Haryana Forest Guard | com.independent.examapps.haryana.haryanaforestguard
+160. [PENDING] PSTET | com.independent.examapps.punjab.pstet
+161. [PENDING] Punjab Teacher Recruitment | com.independent.examapps.punjab.punjabteacherrecruitment
+162. [PENDING] PPSC PCS | com.independent.examapps.punjab.ppscpcs
+163. [PENDING] PSSSB | com.independent.examapps.punjab.psssb
+164. [PENDING] Punjab Police Constable | com.independent.examapps.punjab.punjabpoliceconstable
+165. [PENDING] Punjab Police SI | com.independent.examapps.punjab.punjabpolicesi
+166. [PENDING] Punjab Patwari | com.independent.examapps.punjab.punjabpatwari
+167. [PENDING] Punjab Forest Guard | com.independent.examapps.punjab.punjabforestguard
+168. [PENDING] HP TET | com.independent.examapps.himachalpradesh.hptet
+169. [PENDING] HP Teacher Recruitment | com.independent.examapps.himachalpradesh.himachalpradeshteacherrecruitment
+170. [PENDING] HPPSC HPAS | com.independent.examapps.himachalpradesh.hppschpas
+171. [PENDING] HPRCA Himachal Pradesh | com.independent.examapps.himachalpradesh.hpssc
+172. [PENDING] HP Police Constable | com.independent.examapps.himachalpradesh.himachalpradeshpoliceconstable
+173. [PENDING] Himachal Pradesh Police SI | com.independent.examapps.himachalpradesh.himachalpradeshpolicesi
+174. [PENDING] Himachal Pradesh Forest Guard | com.independent.examapps.himachalpradesh.himachalpradeshforestguard
+175. [PENDING] UTET | com.independent.examapps.uttarakhand.utet
+176. [PENDING] Uttarakhand Teacher Exam | com.independent.examapps.uttarakhand.uttarakhandteacherrecruitment
+177. [PENDING] UKPSC PCS | com.independent.examapps.uttarakhand.ukpscpcs
+178. [PENDING] UKSSSC | com.independent.examapps.uttarakhand.uksssc
+179. [PENDING] Uttarakhand Police Constable | com.independent.examapps.uttarakhand.uttarakhandpoliceconstable
+180. [PENDING] Uttarakhand Police SI | com.independent.examapps.uttarakhand.uttarakhandpolicesi
+181. [PENDING] Uttarakhand Patwari | com.independent.examapps.uttarakhand.uttarakhandpatwari
+182. [PENDING] Uttarakhand Lekhpal | com.independent.examapps.uttarakhand.uttarakhandlekhpal
+183. [PENDING] Uttarakhand Forest Guard | com.independent.examapps.uttarakhand.uttarakhandforestguard
+184. [PENDING] Goa TET | com.independent.examapps.goa.goatet
+185. [PENDING] Goa Teacher Recruitment | com.independent.examapps.goa.goateacherrecruitment
+186. [PENDING] GPSC | com.independent.examapps.goa.gpsc
+187. [PENDING] Goa Police Constable | com.independent.examapps.goa.goapoliceconstable
+188. [PENDING] Goa Police SI | com.independent.examapps.goa.goapolicesi
+189. [PENDING] Goa Forest Guard | com.independent.examapps.goa.goaforestguard
+190. [PENDING] Assam TET | com.independent.examapps.assam.assamtet
+191. [PENDING] Assam Teacher Recruitment | com.independent.examapps.assam.assamteacherrecruitment
+192. [PENDING] APSC CCE | com.independent.examapps.assam.apsccce
+193. [PENDING] Assam Direct Recruitment | com.independent.examapps.assam.assamdirectrecruitment
+194. [PENDING] Assam Police Constable | com.independent.examapps.assam.assampoliceconstable
+195. [PENDING] Assam Police SI | com.independent.examapps.assam.assampolicesi
+196. [PENDING] Assam Forest Guard | com.independent.examapps.assam.assamforestguard
+197. [PENDING] Assam Forest Ranger | com.independent.examapps.assam.assamforestranger
+198. [PENDING] Arunachal Pradesh TET | com.independent.examapps.arunachalpradesh.arunachalpradeshtet
+199. [PENDING] Arunachal Teacher Recruitment | com.independent.examapps.arunachalpradesh.arunachalpradeshteacherrecruitment
+200. [PENDING] APPSC Civil Services | com.independent.examapps.arunachalpradesh.appsccivilservices
+201. [PENDING] Arunachal Police Constable | com.independent.examapps.arunachalpradesh.arunachalpradeshpoliceconstable
+202. [PENDING] Arunachal Pradesh Police SI | com.independent.examapps.arunachalpradesh.arunachalpradeshpolicesi
+203. [PENDING] Arunachal Pradesh Forest Guard | com.independent.examapps.arunachalpradesh.arunachalpradeshforestguard
+204. [PENDING] Manipur TET | com.independent.examapps.manipur.manipurtet
+205. [PENDING] Manipur Teacher Recruitment | com.independent.examapps.manipur.manipurteacherrecruitment
+206. [PENDING] Manipur PSC | com.independent.examapps.manipur.manipurpsc
+207. [PENDING] Manipur Police Constable | com.independent.examapps.manipur.manipurpoliceconstable
+208. [PENDING] Manipur Police SI | com.independent.examapps.manipur.manipurpolicesi
+209. [PENDING] Manipur Forest Guard | com.independent.examapps.manipur.manipurforestguard
+210. [PENDING] Meghalaya TET | com.independent.examapps.meghalaya.meghalayatet
+211. [PENDING] Meghalaya Teacher Recruitment | com.independent.examapps.meghalaya.meghalayateacherrecruitment
+212. [PENDING] Meghalaya PSC | com.independent.examapps.meghalaya.meghalayapsc
+213. [PENDING] Meghalaya Police Constable | com.independent.examapps.meghalaya.meghalayapoliceconstable
+214. [PENDING] Meghalaya Police SI | com.independent.examapps.meghalaya.meghalayapolicesi
+215. [PENDING] Meghalaya Forest Guard | com.independent.examapps.meghalaya.meghalayaforestguard
+216. [PENDING] Mizoram TET | com.independent.examapps.mizoram.mizoramtet
+217. [PENDING] Mizoram Teacher Recruitment | com.independent.examapps.mizoram.mizoramteacherrecruitment
+218. [PENDING] Mizoram PSC | com.independent.examapps.mizoram.mizorampsc
+219. [PENDING] Mizoram Police Constable | com.independent.examapps.mizoram.mizorampoliceconstable
+220. [PENDING] Mizoram Police SI | com.independent.examapps.mizoram.mizorampolicesi
+221. [PENDING] Mizoram Forest Guard | com.independent.examapps.mizoram.mizoramforestguard
+222. [PENDING] N-TET | com.independent.examapps.nagaland.ntet
+223. [PENDING] Nagaland Teacher Recruitment | com.independent.examapps.nagaland.nagalandteacherrecruitment
+224. [PENDING] NPSC | com.independent.examapps.nagaland.npsc
+225. [PENDING] Nagaland Police Constable | com.independent.examapps.nagaland.nagalandpoliceconstable
+226. [PENDING] Nagaland Police SI | com.independent.examapps.nagaland.nagalandpolicesi
+227. [PENDING] Nagaland Forest Guard | com.independent.examapps.nagaland.nagalandforestguard
+228. [PENDING] Tripura TET | com.independent.examapps.tripura.tripuratet
+229. [PENDING] Tripura Teacher Recruitment | com.independent.examapps.tripura.tripurateacherrecruitment
+230. [PENDING] TPSC | com.independent.examapps.tripura.tpsc
+231. [PENDING] Tripura Police Constable | com.independent.examapps.tripura.tripurapoliceconstable
+232. [PENDING] Tripura Police SI | com.independent.examapps.tripura.tripurapolicesi
+233. [PENDING] Tripura Forest Guard | com.independent.examapps.tripura.tripuraforestguard
+234. [PENDING] Sikkim TET | com.independent.examapps.sikkim.sikkimtet
+235. [PENDING] Sikkim Teacher Recruitment | com.independent.examapps.sikkim.sikkimteacherrecruitment
+236. [PENDING] SPSC | com.independent.examapps.sikkim.spsc
+237. [PENDING] Sikkim Police Constable | com.independent.examapps.sikkim.sikkimpoliceconstable
+238. [PENDING] Sikkim Police SI | com.independent.examapps.sikkim.sikkimpolicesi
+239. [PENDING] Sikkim Forest Guard | com.independent.examapps.sikkim.sikkimforestguard
+240. [PENDING] SSC CGL | com.independent.examapps.centralssc.ssccgl
+241. [PENDING] SSC CHSL | com.independent.examapps.centralssc.sscchsl
+242. [PENDING] SSC MTS | com.independent.examapps.centralssc.sscmts
+243. [PENDING] SSC GD Constable | com.independent.examapps.centralssc.sscgdconstable
+244. [PENDING] SSC CPO | com.independent.examapps.centralssc.ssccpo
+245. [PENDING] SSC JE | com.independent.examapps.centralssc.sscje
+246. [PENDING] RRB NTPC Graduate | com.independent.examapps.centralrrb.rrbntpcgraduate
+247. [PENDING] RRB NTPC Undergraduate | com.independent.examapps.centralrrb.rrbntpcundergraduate
+248. [PENDING] RRB Group D | com.independent.examapps.centralrrb.rrbgroupd
+249. [PENDING] RRB ALP | com.independent.examapps.centralrrb.rrbalp
+250. [PENDING] RRB Technician | com.independent.examapps.centralrrb.rrbtechnician
+251. [PENDING] RRB JE | com.independent.examapps.centralrrb.rrbje
+252. [PENDING] RPF Constable | com.independent.examapps.centralrrb.rpfconstable
+253. [PENDING] RPF SI | com.independent.examapps.centralrrb.rpfsi
+254. [PENDING] UPSC Civil Services | com.independent.examapps.centralupsc.upsccivilservices
+255. [PENDING] KVS Teacher Recruitment | com.independent.examapps.centralcentralteaching.kvsteacherrecruitment
+256. [PENDING] NVS Teacher Recruitment | com.independent.examapps.centralcentralteaching.nvsteacherrecruitment
+257. [PENDING] EPFO | com.independent.examapps.centralothercentral.epfo
+258. [PENDING] ESIC | com.independent.examapps.centralothercentral.esic
+259. [PENDING] India Post Postal Assistant | com.independent.examapps.centralothercentral.indiapostpostalassistant
+260. [PENDING] Delhi Police Constable | com.independent.examapps.centralothercentral.delhipoliceconstable
+261. [PENDING] Delhi Police SI | com.independent.examapps.centralothercentral.delhipolicesi
+262. [PENDING] Delhi Police Head Constable | com.independent.examapps.centralothercentral.delhipoliceheadconstable
+263. [PENDING] CBI Sub Inspector | com.independent.examapps.centralothercentral.cbisubinspector

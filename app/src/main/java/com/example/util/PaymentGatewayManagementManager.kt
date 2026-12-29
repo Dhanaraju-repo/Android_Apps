@@ -47,25 +47,19 @@ data class GatewayConfig(
     val cardPaddingDp: Int = 16,
     // API Credentials & Secure Merchant Identity
     val merchantName: String = "Learning Academy",
-    val merchantId: String = "T89U1OXHFIQbHa",
-    val accountId: String = "acc_T89U1OXHFIQbHa",
-    val apiKeyId: String = com.example.BuildConfig.RAZORPAY_KEY_ID,
+    val merchantId: String = "",
+    val accountId: String = "",
+    val apiKeyId: String = "",
     val apiSecretConfigured: Boolean = true,
     val apiSecretMasked: String = "••••••••••••••••••••••••",
     val webhookUrl: String = "",
     val webhookSecretMasked: String = "whsec_••••••••••••••••",
     val lockToBuildConfigCredentials: Boolean = true,
     // Subscription Plans & Pricing Controls
-    val enabledPlanIds: List<String> = listOf("1_month", "3_months", "6_months", "12_months", "1_day_pass"),
+    val enabledPlanIds: List<String> = listOf("1_month", "3_months", "6_months", "12_months"),
     val planPriceOverrides: Map<String, Int> = emptyMap(),
-    val planProductSkus: Map<String, String> = mapOf(
-        "1_month" to "appsc_sub_1month",
-        "3_months" to "appsc_sub_3months",
-        "6_months" to "appsc_sub_6months",
-        "12_months" to "appsc_sub_12months",
-        "1_day_pass" to "appsc_pass_1day"
-    ),
-    val oneDayPassEnabled: Boolean = true,
+    val planProductSkus: Map<String, String> = emptyMap(),
+    val oneDayPassEnabled: Boolean = false,
     val oneDayPassPriceInr: Int = 15,
     // Billing & Checkout Settings
     val currency: String = "INR",
@@ -74,7 +68,7 @@ data class GatewayConfig(
     val allowCouponDiscounts: Boolean = true,
     val autoRenewalEnabled: Boolean = false,
     val refundWindowDays: Int = 7,
-    val invoicePrefix: String = "INV-APPSC-",
+    val invoicePrefix: String = "INV-LA-",
     val autoCapturePayments: Boolean = true,
     val maxRetryCount: Int = 3,
     val checkoutTimeoutSeconds: Int = 300,
@@ -163,7 +157,7 @@ object PaymentGatewayManagementManager {
             "cashfree" -> GatewayConfig(
                 gatewayId = "cashfree",
                 displayName = "Cashfree Payments",
-                isEnabled = true,
+                isEnabled = false,
                 isSandbox = true,
                 supportedMethods = listOf("PhonePe", "GPay", "Paytm", "UPI", "Cards", "NetBanking"),
                 subtitle = "Trusted UPI Apps & Secure Payments",
@@ -186,13 +180,13 @@ object PaymentGatewayManagementManager {
                 cardFontFamily = "Poppins",
                 cardPaddingDp = 16,
                 merchantName = "Learning Academy",
-                merchantId = "CF_MID_884210",
-                accountId = "cf_acc_learning_academy",
-                apiKeyId = "CF_APP_ID_88421099",
-                apiSecretConfigured = true,
-                apiSecretMasked = "cf_secret_••••••••••••••••",
+                merchantId = "",
+                accountId = "",
+                apiKeyId = "",
+                apiSecretConfigured = false,
+                apiSecretMasked = "Disabled",
                 webhookUrl = "",
-                webhookSecretMasked = "cf_whsec_••••••••••••",
+                webhookSecretMasked = "Disabled",
                 lockToBuildConfigCredentials = false,
                 checkoutThemeColorHex = "#2563EB",
                 gatewaySpecificSettings = getDefaultGatewaySpecificSettings("cashfree"),
@@ -248,7 +242,7 @@ object PaymentGatewayManagementManager {
             else -> GatewayConfig(
                 gatewayId = "razorpay",
                 displayName = "Razorpay®",
-                isEnabled = true,
+                isEnabled = false,
                 isSandbox = false,
                 supportedMethods = listOf("UPI", "PhonePe", "GPay", "Paytm", "Cards", "NetBanking"),
                 subtitle = "Trusted UPI Apps & Secure Payments",
@@ -273,11 +267,11 @@ object PaymentGatewayManagementManager {
                 merchantName = BillingPaymentManager.merchantName,
                 merchantId = BillingPaymentManager.merchantId,
                 accountId = BillingPaymentManager.accountId,
-                apiKeyId = com.example.BuildConfig.RAZORPAY_KEY_ID,
+                apiKeyId = "",
                 apiSecretConfigured = false,
                 apiSecretMasked = "Server-managed",
                 webhookUrl = "",
-                webhookSecretMasked = "rzp_whsec_••••••••••••",
+                webhookSecretMasked = "Disabled",
                 lockToBuildConfigCredentials = true,
                 checkoutThemeColorHex = "#1E3E62",
                 gatewaySpecificSettings = getDefaultGatewaySpecificSettings("razorpay"),
@@ -443,11 +437,7 @@ object PaymentGatewayManagementManager {
                 merchantName = obj.optString("merchantName", def.merchantName),
                 merchantId = obj.optString("merchantId", def.merchantId),
                 accountId = obj.optString("accountId", def.accountId),
-                apiKeyId = if (id == "razorpay" && obj.optBoolean("lockBuildConfig", true)) {
-                    com.example.BuildConfig.RAZORPAY_KEY_ID
-                } else {
-                    obj.optString("apiKeyId", def.apiKeyId)
-                },
+                apiKeyId = obj.optString("apiKeyId", def.apiKeyId),
                 apiSecretConfigured = obj.optBoolean("apiSecretConfigured", def.apiSecretConfigured),
                 apiSecretMasked = obj.optString("apiSecretMasked", def.apiSecretMasked),
                 webhookUrl = obj.optString("webhookUrl", def.webhookUrl),
@@ -719,7 +709,7 @@ object PaymentGatewayManagementManager {
             previousStatus = target.healthStatus,
             newStatus = "HEALTH_CHECK:${updated.healthStatus} (${updated.avgLatencyMs}ms)",
             targetScope = "GLOBAL",
-            affectedTenantIds = listOf("ALL_270_APPS"),
+            affectedTenantIds = listOf("ALL_264_APPS"),
             timestamp = System.currentTimeMillis(),
             configVersion = updated.configVersion
         )
@@ -763,7 +753,7 @@ object PaymentGatewayManagementManager {
                 previousStatus = "${if (old.isEnabled) "ENABLED" else "DISABLED"} (${if (old.isSandbox) "TEST" else "LIVE"})",
                 newStatus = "${if (isEnabled) "ENABLED" else "DISABLED"} (${if (updated.isSandbox) "TEST" else "LIVE"})",
                 targetScope = "GLOBAL",
-                affectedTenantIds = listOf("ALL_270_APPS"),
+                affectedTenantIds = listOf("ALL_264_APPS"),
                 timestamp = System.currentTimeMillis(),
                 configVersion = updated.configVersion
             )
@@ -775,10 +765,13 @@ object PaymentGatewayManagementManager {
     suspend fun saveFullGatewayCustomization(
         updatedConfig: GatewayConfig,
         scope: String = "GLOBAL",
-        targetTenantIds: List<String> = listOf("ALL_270_APPS"),
+        targetTenantIds: List<String> = listOf("ALL_264_APPS"),
         adminId: String = "admin@appscprep.com"
     ) {
-        val isGlobal = scope == "GLOBAL" || targetTenantIds.contains("ALL_270_APPS") || targetTenantIds.contains("ALL_662_APPS")
+        val isGlobal = scope == "GLOBAL" ||
+            targetTenantIds.contains("ALL_264_APPS") ||
+            targetTenantIds.contains("ALL_270_APPS") ||
+            targetTenantIds.contains("ALL_662_APPS")
         if (!isGlobal && targetTenantIds.isEmpty()) {
             throw IllegalArgumentException("Select at least one app before publishing an app-specific customization.")
         }
@@ -792,12 +785,7 @@ object PaymentGatewayManagementManager {
                 ?: updatedConfig
         }
 
-        // Preserve build-configured Razorpay live key ID when locked
-        val resolvedApiKeyId = if (updatedConfig.gatewayId == "razorpay" && updatedConfig.lockToBuildConfigCredentials) {
-            com.example.BuildConfig.RAZORPAY_KEY_ID
-        } else {
-            updatedConfig.apiKeyId
-        }
+        val resolvedApiKeyId = updatedConfig.apiKeyId
 
         val finalized = updatedConfig.copy(
             apiKeyId = resolvedApiKeyId,
@@ -811,18 +799,6 @@ object PaymentGatewayManagementManager {
             lastUpdated = System.currentTimeMillis(),
             configVersion = baseConfig.configVersion + 1
         )
-
-        // Sync Razorpay merchant identity to BillingPaymentManager without overwriting BuildConfig key
-        if (finalized.gatewayId == "razorpay" && isGlobal) {
-            BillingPaymentManager.updateMerchantConfig(
-                name = finalized.merchantName,
-                mid = finalized.merchantId,
-                accId = finalized.accountId,
-                keyId = com.example.BuildConfig.RAZORPAY_KEY_ID,
-                live = !finalized.isSandbox
-            )
-            BillingPaymentManager.currency = finalized.currency
-        }
 
         try {
             val batch = FirebaseSyncManager.firestore.batch()
@@ -896,7 +872,7 @@ object PaymentGatewayManagementManager {
     suspend fun resetGatewayCustomization(
         gatewayId: String,
         scope: String = "GLOBAL",
-        targetTenantIds: List<String> = listOf("ALL_270_APPS"),
+        targetTenantIds: List<String> = listOf("ALL_264_APPS"),
         adminId: String = "admin@appscprep.com"
     ) {
         val defaultCfg = getDefaultGatewayConfig(gatewayId)
@@ -922,7 +898,7 @@ object PaymentGatewayManagementManager {
         subTextColorHex: String,
         cornerRadiusDp: Int,
         scope: String = "GLOBAL",
-        targetTenantIds: List<String> = listOf("ALL_270_APPS"),
+        targetTenantIds: List<String> = listOf("ALL_264_APPS"),
         adminId: String = "admin@appscprep.com"
     ) {
         val baseConfig = _gateways.value.find { it.gatewayId == gatewayId } ?: GatewayConfig(gatewayId, displayName)
@@ -953,7 +929,7 @@ object PaymentGatewayManagementManager {
             previousStatus = (!enabled).toString(),
             newStatus = enabled.toString(),
             targetScope = "GLOBAL",
-            affectedTenantIds = listOf("ALL_270_APPS"),
+            affectedTenantIds = listOf("ALL_264_APPS"),
             timestamp = System.currentTimeMillis()
         )
         _auditLogs.update { listOf(log) + it }
@@ -961,10 +937,12 @@ object PaymentGatewayManagementManager {
     }
 
     fun setAllGatewaysGlobal(enabled: Boolean, adminId: String = "admin@appscprep.com") {
+        // Google Play Billing is the exclusive subscription payment method; Razorpay/Cashfree stay disabled.
         val currentList = _gateways.value.map {
+            val effectiveEnabled = if (it.gatewayId == "google_play") enabled else false
             it.copy(
-                isEnabled = enabled,
-                healthStatus = if (enabled) "HEALTHY" else "OFFLINE",
+                isEnabled = effectiveEnabled,
+                healthStatus = if (effectiveEnabled) "HEALTHY" else "OFFLINE",
                 lastUpdated = System.currentTimeMillis(),
                 configVersion = it.configVersion + 1
             )
@@ -977,7 +955,7 @@ object PaymentGatewayManagementManager {
             previousStatus = (!enabled).toString(),
             newStatus = enabled.toString(),
             targetScope = "GLOBAL",
-            affectedTenantIds = listOf("ALL_270_APPS"),
+            affectedTenantIds = listOf("ALL_264_APPS"),
             timestamp = System.currentTimeMillis()
         )
         _auditLogs.update { listOf(log) + it }

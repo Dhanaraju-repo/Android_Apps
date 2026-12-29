@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -73,18 +72,19 @@ class PaymentGatewayScreenTest {
     @Test
     fun dynamicPlanPricing_displays199PlanCorrectly_neverHardcoded499() {
         val gateways = defaultGateways()
+        val playBilling = gateways.first { it.selectionKey == "play_billing" }
         val summary = PaymentGatewayResolver.resolvePlanSummary(
             planId = "1_month",
             isOneDayPass = false,
             plans = testPlans(),
-            activeGatewayConfig = gateways.first().config
+            activeGatewayConfig = playBilling.config
         )
 
         composeTestRule.setContent {
             PaymentGatewayScreenContent(
                 planSummary = summary,
                 availableGateways = gateways,
-                selectedGatewayKey = "razorpay",
+                selectedGatewayKey = "play_billing",
                 checkoutStatus = PaymentCheckoutStatus.Idle,
                 onSelectGateway = {},
                 onDismissStatus = {},
@@ -94,8 +94,8 @@ class PaymentGatewayScreenTest {
         }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag("payment_gateway_heading").assertTextContains("Choose Payment Gateway")
-        composeTestRule.onNodeWithTag("payment_gateway_subtitle").assertTextContains("Select your trusted & secure payment method")
+        composeTestRule.onNodeWithTag("payment_gateway_heading").assertTextContains("Google Play Billing")
+        composeTestRule.onNodeWithTag("payment_gateway_subtitle").assertTextContains("Your Android subscription is purchased through Google Play")
         composeTestRule.onNodeWithTag("security_benefits_banner").assertIsDisplayed()
         composeTestRule.onNodeWithTag("selected_plan_price").assertTextContains("₹ 199")
         composeTestRule.onNodeWithTag("selected_plan_original_price").assertTextContains("₹399")
@@ -119,14 +119,19 @@ class PaymentGatewayScreenTest {
         )
 
         var activeSummary by mutableStateOf(
-            PaymentGatewayResolver.resolvePlanSummary("6_months", false, plans, gateways.first().config)
+            PaymentGatewayResolver.resolvePlanSummary(
+                "6_months",
+                false,
+                plans,
+                gateways.first { it.selectionKey == "play_billing" }.config
+            )
         )
 
         composeTestRule.setContent {
             PaymentGatewayScreenContent(
                 planSummary = activeSummary,
                 availableGateways = gateways,
-                selectedGatewayKey = "razorpay",
+                selectedGatewayKey = "play_billing",
                 checkoutStatus = PaymentCheckoutStatus.Idle,
                 onSelectGateway = {},
                 onDismissStatus = {},
@@ -142,7 +147,7 @@ class PaymentGatewayScreenTest {
                     planId = planId,
                     isOneDayPass = isOneDay,
                     plans = plans,
-                    activeGatewayConfig = gateways.first().config
+                    activeGatewayConfig = gateways.first { it.selectionKey == "play_billing" }.config
                 )
             }
             composeTestRule.waitForIdle()
@@ -170,7 +175,7 @@ class PaymentGatewayScreenTest {
             planId = "non_existent_plan",
             isOneDayPass = false,
             plans = testPlans(),
-            activeGatewayConfig = gateways.first().config
+            activeGatewayConfig = gateways.first { it.selectionKey == "play_billing" }.config
         )
 
         assertFalse(invalidSummary.isValid)
@@ -180,7 +185,7 @@ class PaymentGatewayScreenTest {
             PaymentGatewayScreenContent(
                 planSummary = invalidSummary,
                 availableGateways = gateways,
-                selectedGatewayKey = "razorpay",
+                selectedGatewayKey = "play_billing",
                 checkoutStatus = PaymentCheckoutStatus.Idle,
                 onSelectGateway = {},
                 onDismissStatus = {},
@@ -195,14 +200,15 @@ class PaymentGatewayScreenTest {
     }
 
     @Test
-    fun gatewayVisibilityAndSingleSelection_respectsAdminEnableDisableSettings() {
+    fun subscriptionCheckoutOnlyDisplaysGooglePlay_whenOtherGatewaysAreConfigured() {
         val allGateways = defaultGateways(
             razorpayEnabled = true,
             cashfreeEnabled = true,
             playBillingEnabled = true
         )
-        val summary = PaymentGatewayResolver.resolvePlanSummary("12_months", false, testPlans(), allGateways.first().config)
-        var selectedKey by mutableStateOf<String?>("razorpay")
+        val playBilling = allGateways.first { it.selectionKey == "play_billing" }
+        val summary = PaymentGatewayResolver.resolvePlanSummary("12_months", false, testPlans(), playBilling.config)
+        var selectedKey by mutableStateOf<String?>("play_billing")
         var currentGateways by mutableStateOf(allGateways)
         var proceedClicks = 0
 
@@ -218,43 +224,29 @@ class PaymentGatewayScreenTest {
                 onProceedClick = { proceedClicks++ }
             )
         }
+
         composeTestRule.waitForIdle()
 
-        // All 3 enabled gateways visible, only Razorpay initially selected
-        composeTestRule.onNodeWithTag("gateway_card_razorpay").assertIsDisplayed().assertIsSelected()
-        composeTestRule.onNodeWithTag("gateway_badge_razorpay", useUnmergedTree = true).assertTextContains("Recommended")
-        composeTestRule.onNodeWithTag("gateway_card_cashfree").assertIsDisplayed().assertIsNotSelected()
-        composeTestRule.onNodeWithTag("gateway_card_google_play").assertIsDisplayed().assertIsNotSelected()
-
-        // Selecting Cashfree enforces single selection
-        composeTestRule.onNodeWithTag("gateway_card_cashfree").performClick()
-        composeTestRule.waitForIdle()
-        assertEquals("cashfree", selectedKey)
-        composeTestRule.onNodeWithTag("gateway_card_cashfree").assertIsSelected()
-        composeTestRule.onNodeWithTag("gateway_card_razorpay").assertIsNotSelected()
-        composeTestRule.onNodeWithTag("gateway_card_google_play").assertIsNotSelected()
-
-        // Selecting Google Play switches selection cleanly
-        composeTestRule.onNodeWithTag("gateway_card_google_play").performClick()
-        composeTestRule.waitForIdle()
-        assertEquals("play_billing", selectedKey)
         composeTestRule.onNodeWithTag("gateway_card_google_play").assertIsSelected()
-        composeTestRule.onNodeWithTag("gateway_card_cashfree").assertIsNotSelected()
+        composeTestRule.onNodeWithTag("gateway_card_razorpay").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("gateway_card_cashfree").assertDoesNotExist()
 
         // Proceed click works with selected gateway
         composeTestRule.onNodeWithTag("proceed_to_pay_button").performClick()
         composeTestRule.waitForIdle()
         assertEquals(1, proceedClicks)
 
-        // Admin disables Cashfree & Google Play -> only Razorpay remains
+        // If Google Play Billing is unavailable, the checkout offers no alternative gateway.
         composeTestRule.runOnIdle {
-            currentGateways = defaultGateways(razorpayEnabled = true, cashfreeEnabled = false, playBillingEnabled = false)
-            selectedKey = "razorpay"
+            currentGateways = defaultGateways(razorpayEnabled = true, cashfreeEnabled = true, playBillingEnabled = false)
+            selectedKey = null
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("gateway_card_razorpay").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("gateway_card_razorpay").assertDoesNotExist()
         composeTestRule.onNodeWithTag("gateway_card_cashfree").assertDoesNotExist()
         composeTestRule.onNodeWithTag("gateway_card_google_play").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("no_gateways_available_card").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("proceed_to_pay_button").assertIsNotEnabled()
 
         // Global maintenance hides all gateways and disables Proceed
         composeTestRule.runOnIdle {
@@ -267,9 +259,44 @@ class PaymentGatewayScreenTest {
     }
 
     @Test
+    fun defaultGatewayConfiguration_exposesOnlyGooglePlayAndAdminCanEnableAlternatives() {
+        val razorpay = PaymentGatewayManagementManager.getDefaultGatewayConfig("razorpay")
+        val cashfree = PaymentGatewayManagementManager.getDefaultGatewayConfig("cashfree")
+        val playBilling = PaymentGatewayManagementManager.getDefaultGatewayConfig("google_play")
+
+        assertFalse(razorpay.isEnabled)
+        assertFalse(cashfree.isEnabled)
+        assertTrue(playBilling.isEnabled)
+        assertEquals(
+            listOf("play_billing"),
+            PaymentGatewayResolver.resolveAvailableGateways(
+                globalMaintenance = false,
+                razorpayConfig = razorpay,
+                cashfreeConfig = cashfree,
+                playBillingConfig = playBilling
+            ).map { it.selectionKey }
+        )
+
+        assertEquals(
+            listOf("play_billing"),
+            PaymentGatewayResolver.resolveAvailableGateways(
+                globalMaintenance = false,
+                razorpayConfig = razorpay.copy(isEnabled = true),
+                cashfreeConfig = cashfree.copy(isEnabled = true),
+                playBillingConfig = playBilling
+            ).map { it.selectionKey }
+        )
+    }
+
+    @Test
     fun paymentCheckoutStatuses_renderFeedbackAndRecoverProceedButton() {
         val gateways = defaultGateways()
-        val summary = PaymentGatewayResolver.resolvePlanSummary("1_month", false, testPlans(), gateways.first().config)
+        val summary = PaymentGatewayResolver.resolvePlanSummary(
+            "1_month",
+            false,
+            testPlans(),
+            gateways.first { it.selectionKey == "play_billing" }.config
+        )
         var status by mutableStateOf<PaymentCheckoutStatus>(PaymentCheckoutStatus.Idle)
         var backClicked = false
 
@@ -277,7 +304,7 @@ class PaymentGatewayScreenTest {
             PaymentGatewayScreenContent(
                 planSummary = summary,
                 availableGateways = gateways,
-                selectedGatewayKey = "razorpay",
+                selectedGatewayKey = "play_billing",
                 checkoutStatus = status,
                 onSelectGateway = {},
                 onDismissStatus = { status = PaymentCheckoutStatus.Idle },

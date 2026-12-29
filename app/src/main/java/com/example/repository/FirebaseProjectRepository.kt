@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Production-ready repository for Centralized Multi-Firebase Project Management
- * across all 241+ Learning Academy Android applications.
+ * across all 264 Learning Academy Android applications.
  *
  * Invariants:
  * 1. Single Central Admin Panel controls all projects and app mappings.
@@ -258,12 +258,19 @@ object FirebaseProjectRepository {
                 canonicalSeeded.map { canonical ->
                     val saved = savedById[canonical.appId]
                     if (saved != null) {
+                        val keptProjectId = saved.firebaseProjectId.takeIf { it in validProjectIds } ?: canonical.firebaseProjectId
+                        val keptProjectNumber = projects.firstOrNull { it.projectId == keptProjectId }?.projectNumber
+                            ?: canonical.firebaseProjectNumber
                         saved.copy(
-                            appName = canonical.appName,
-                            packageName = canonical.packageName,
-                            firebaseProjectId = canonical.firebaseProjectId,
-                            firebaseProjectNumber = canonical.firebaseProjectNumber
-                        ).withDefaultFingerprints()
+                            appName = saved.appName.ifBlank { canonical.appName },
+                            packageName = saved.packageName.ifBlank { canonical.packageName },
+                            firebaseProjectId = keptProjectId,
+                            firebaseProjectNumber = keptProjectNumber,
+                            sha1Debug = saved.sha1Debug.ifBlank { DEFAULT_SHA1 },
+                            sha256Debug = saved.sha256Debug.ifBlank { DEFAULT_SHA256 },
+                            sha1Release = saved.sha1Release.ifBlank { DEFAULT_SHA1 },
+                            sha256Release = saved.sha256Release.ifBlank { DEFAULT_SHA256 }
+                        )
                     } else {
                         canonical.withDefaultFingerprints()
                     }
@@ -374,7 +381,29 @@ object FirebaseProjectRepository {
             TenantAuthManager.ensureInitialized(context)
             SampleData.loadAppsConfigJson(context)
         }
-        val initialMappings = seedInitialMappings(context, DEFAULT_PROJECTS)
+        val seededMappings = seedInitialMappings(context, DEFAULT_PROJECTS)
+        val initialMappings = seededMappings.toMutableList()
+        val projectOne = DEFAULT_PROJECTS.first()
+        val replaceIndex = initialMappings.indexOfFirst {
+            it.firebaseProjectId == projectOne.projectId &&
+                it.appId != "andhra-pradesh-appsc-group-2"
+        }
+        if (replaceIndex >= 0) {
+            val replaced = initialMappings[replaceIndex]
+            initialMappings[replaceIndex] = AppFirebaseMapping(
+                appId = "andhra-pradesh-police-si",
+                appName = "AP Police SI Exam",
+                packageName = "com.independent.examapps.andhrapradesh.policesi",
+                firebaseProjectId = projectOne.projectId,
+                firebaseProjectNumber = projectOne.projectNumber,
+                firebaseAppId = "1:${projectOne.projectNumber}:android:fedcba0987654321",
+                sha1Debug = DEFAULT_SHA1,
+                sha256Debug = DEFAULT_SHA256,
+                sha1Release = DEFAULT_SHA1,
+                sha256Release = DEFAULT_SHA256,
+                status = FirebaseMappingStatus.VALID
+            )
+        }
         val initialCounts = initialMappings.groupingBy { it.firebaseProjectId }.eachCount()
         _projectsFlow.value = DEFAULT_PROJECTS.map { p ->
             p.copy(assignedAppCount = initialCounts[p.projectId] ?: 0)
@@ -404,6 +433,9 @@ object FirebaseProjectRepository {
         context: Context? = null,
         adminEmail: String = ""
     ): Result<FirebaseProjectConfig> {
+        if (!isInitialized && context != null) {
+            initialize(context)
+        }
         val validation = FirebaseProjectValidator.validateProjectConfig(project)
         if (!validation.isValid) {
             return Result.failure(IllegalArgumentException(validation.formattedSummary))
@@ -459,6 +491,9 @@ object FirebaseProjectRepository {
         context: Context? = null,
         adminEmail: String = ""
     ): Result<AppFirebaseMapping> {
+        if (!isInitialized && context != null) {
+            initialize(context)
+        }
         val assignedProject = getProject(mapping.firebaseProjectId)
         val currentMappings = _appMappingsFlow.value.toMutableList()
         val existingIndex = currentMappings.indexOfFirst { it.appId.equals(mapping.appId.trim(), ignoreCase = true) }
@@ -466,9 +501,12 @@ object FirebaseProjectRepository {
         if (assignedProject != null &&
             !assignedProject.projectId.equals(existingProjectId, ignoreCase = true)
         ) {
-            val currentCountInTarget = currentMappings.count {
-                it.firebaseProjectId.equals(assignedProject.projectId, ignoreCase = true)
-            }
+            val currentCountInTarget = maxOf(
+                assignedProject.assignedAppCount,
+                currentMappings.count {
+                    it.firebaseProjectId.equals(assignedProject.projectId, ignoreCase = true)
+                }
+            )
             if (currentCountInTarget >= assignedProject.maxAllowedApps) {
                 return Result.failure(
                     IllegalStateException(
@@ -486,10 +524,10 @@ object FirebaseProjectRepository {
             firebaseProjectId = mapping.firebaseProjectId.trim(),
             firebaseProjectNumber = assignedProject?.projectNumber ?: mapping.firebaseProjectNumber.trim(),
             firebaseAppId = mapping.firebaseAppId.trim(),
-            sha1Debug = DEFAULT_SHA1,
-            sha256Debug = DEFAULT_SHA256,
-            sha1Release = DEFAULT_SHA1,
-            sha256Release = DEFAULT_SHA256,
+            sha1Debug = mapping.sha1Debug.trim().ifBlank { DEFAULT_SHA1 },
+            sha256Debug = mapping.sha256Debug.trim().ifBlank { DEFAULT_SHA256 },
+            sha1Release = mapping.sha1Release.trim().ifBlank { DEFAULT_SHA1 },
+            sha256Release = mapping.sha256Release.trim().ifBlank { DEFAULT_SHA256 },
             status = validation.status,
             validationMessage = validation.formattedSummary,
             lastValidatedAtMs = System.currentTimeMillis(),

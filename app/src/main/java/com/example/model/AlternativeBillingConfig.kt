@@ -29,21 +29,19 @@ enum class PaymentTransactionStatus {
  * Fully configurable from remote / admin settings without app republication.
  */
 data class AlternativeBillingConfig(
-    val isAlternativeBillingEnabled: Boolean = true,
-    val paymentProviders: List<String> = listOf("google_play", "razorpay", "cashfree"),
-    val enabledPaymentMethods: List<String> = listOf("google_play", "razorpay", "cashfree"),
+    val isAlternativeBillingEnabled: Boolean = false,
+    val paymentProviders: List<String> = listOf("google_play"),
+    val enabledPaymentMethods: List<String> = listOf("google_play"),
     val enabledProviders: List<PaymentProvider> = listOf(
-        PaymentProvider.GOOGLE_PLAY,
-        PaymentProvider.RAZORPAY,
-        PaymentProvider.CASHFREE
+        PaymentProvider.GOOGLE_PLAY
     ),
     val eligibleCountries: List<String> = listOf("IN"), // India compliance
     val defaultProvider: PaymentProvider = PaymentProvider.GOOGLE_PLAY,
-    val supportedRazorpayMethods: List<String> = listOf("upi", "google_pay", "phonepe", "paytm", "cards", "netbanking"),
+    val supportedRazorpayMethods: List<String> = emptyList(),
     val merchantName: String = "Learning Academy",
-    val merchantId: String = "T89U1OXHFIQbHa",
-    val accountId: String = "acc_T89U1OXHFIQbHa",
-    val razorpayKeyId: String = com.example.BuildConfig.RAZORPAY_KEY_ID,
+    val merchantId: String = "",
+    val accountId: String = "",
+    val razorpayKeyId: String = "",
     val currency: String = "INR",
     val termsUrl: String = "https://appscprep.com/terms",
     val privacyUrl: String = "https://appscprep.com/privacy",

@@ -107,22 +107,17 @@ fun AdminSubscriptionTab() {
             Tab(
                 selected = selectedTab == 2,
                 onClick = { selectedTab = 2 },
-                text = { Text("Razorpay Gateway", fontWeight = if(selectedTab == 2) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false) }
+                text = { Text("Transactions Ledger", fontWeight = if(selectedTab == 2) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false) }
             )
             Tab(
                 selected = selectedTab == 3,
                 onClick = { selectedTab = 3 },
-                text = { Text("Transactions Ledger", fontWeight = if(selectedTab == 3) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false) }
+                text = { Text("Quotes", fontWeight = if(selectedTab == 3) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false) }
             )
             Tab(
                 selected = selectedTab == 4,
                 onClick = { selectedTab = 4 },
-                text = { Text("Quotes", fontWeight = if(selectedTab == 4) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false) }
-            )
-            Tab(
-                selected = selectedTab == 5,
-                onClick = { selectedTab = 5 },
-                text = { Text("Ad Management", fontWeight = if(selectedTab == 5) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false) }
+                text = { Text("Ad Management", fontWeight = if(selectedTab == 4) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false) }
             )
         }
         
@@ -146,15 +141,12 @@ fun AdminSubscriptionTab() {
                 BackgroundsTabContent()
             }
             2 -> {
-                RazorpayGatewayTabContent()
-            }
-            3 -> {
                 AdminTransactionsLedgerTabContent()
             }
-            4 -> {
+            3 -> {
                 QuotesTabContent()
             }
-            5 -> {
+            4 -> {
                 AdminAdMonetizationTabContent()
             }
         }
@@ -1551,414 +1543,6 @@ fun AppDistributionScopeSelector(
     }
 }
 
-@Composable
-fun RazorpayGatewayTabContent() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) {
-        com.example.util.BillingPaymentManager.loadMerchantConfig(context)
-    }
-    var merchantName by remember { mutableStateOf(com.example.util.BillingPaymentManager.merchantName) }
-    var merchantId by remember { mutableStateOf(com.example.util.BillingPaymentManager.merchantId) }
-    var accountId by remember { mutableStateOf(com.example.util.BillingPaymentManager.accountId) }
-    var razorpayKeyId by remember { mutableStateOf(com.example.util.BillingPaymentManager.razorpayKeyId) }
-    var isLiveMode by remember { mutableStateOf(com.example.util.BillingPaymentManager.isLiveMode) }
-    var showSavedMessage by remember { mutableStateOf(false) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Active Connection Status Card
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            border = BorderStroke(1.5.dp, Color(0xFF2563EB).copy(alpha = 0.3f)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF2563EB).copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AccountBalance,
-                                contentDescription = null,
-                                tint = Color(0xFF2563EB),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Razorpay Payment Gateway",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.5.sp,
-                                color = Color(0xFF0F172A),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "Connected to receive payments directly",
-                                fontSize = 11.5.sp,
-                                color = Color(0xFF64748B),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    Surface(
-                        color = if (isLiveMode) Color(0xFFDCFCE7) else Color(0xFFFEF3C7),
-                        shape = RoundedCornerShape(20.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isLiveMode) Color(0xFF16A34A) else Color(0xFFD97706))
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = if (isLiveMode) "LIVE" else "TEST MODE",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isLiveMode) Color(0xFF166534) else Color(0xFF92400E)
-                            )
-                        }
-                    }
-                }
-
-                HorizontalDivider(color = Color(0xFFF1F5F9))
-
-                // Connected Account Verified Badge
-                Surface(
-                    color = Color(0xFFEFF6FF),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = Color(0xFF2563EB),
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Connected Business Account: $merchantName",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = Color(0xFF1E3A8A)
-                            )
-                        }
-                        Text(
-                            text = "• Merchant ID (MID): $merchantId",
-                            fontSize = 12.sp,
-                            color = Color(0xFF1E40AF),
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = "• Account ID: $accountId",
-                            fontSize = 12.sp,
-                            color = Color(0xFF1E40AF),
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = "• Settlements: Direct to Learning Academy linked bank account",
-                            fontSize = 11.sp,
-                            color = Color(0xFF3B82F6)
-                        )
-                    }
-                }
-            }
-        }
-
-        // Razorpay Website & KYC Policy Verification Hub
-        com.example.ui.components.RazorpayComplianceHubCard()
-
-        // Configuration Form Card
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "Merchant Gateway Credentials",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = Color(0xFF0F172A)
-                )
-
-                OutlinedTextField(
-                    value = merchantName,
-                    onValueChange = { merchantName = it },
-                    label = { Text("Account Holder / Business Name") },
-                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
-                )
-
-                OutlinedTextField(
-                    value = merchantId,
-                    onValueChange = { merchantId = it },
-                    label = { Text("Merchant ID (MID)") },
-                    leadingIcon = { Icon(Icons.Default.Storefront, contentDescription = null) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
-                )
-
-                OutlinedTextField(
-                    value = accountId,
-                    onValueChange = { accountId = it },
-                    label = { Text("Account ID") },
-                    leadingIcon = { Icon(Icons.Default.Key, contentDescription = null) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
-                )
-
-                // Locked & Verified Razorpay Live Key (Configured directly in App BuildConfig)
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.Lock,
-                                    contentDescription = "Secured Key",
-                                    tint = Color(0xFF16A34A),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Razorpay Live Key ID",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    color = Color(0xFF1E293B)
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = Color(0xFFDCFCE7)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFF16A34A))
-                                    )
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text(
-                                        text = "LIVE ACTIVE",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.5.sp,
-                                        color = Color(0xFF15803D)
-                                    )
-                                }
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color.White,
-                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = com.example.util.BillingPaymentManager.getMaskedKeyId(),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.5.sp,
-                                    color = Color(0xFF0F172A)
-                                )
-                                Text(
-                                    text = "Production",
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF64748B)
-                                )
-                            }
-                        }
-
-                        Text(
-                            text = "🔒 నేరుగా App BuildConfig & Environment లో లైవ్ కీ అమర్చబడింది. పేమెంట్ భద్రత కోసం అడ్మిన్ ప్యానెల్‌లో మాన్యువల్ ఎడిటింగ్ లాక్ చేయబడింది.",
-                            fontSize = 11.sp,
-                            lineHeight = 15.sp,
-                            color = Color(0xFF475569)
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text(
-                            text = "Live Mode Production Settlements",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = Color(0xFF0F172A)
-                        )
-                        Text(
-                            text = "Real Live Transactions with Direct Razorpay Checkout",
-                            fontSize = 11.5.sp,
-                            color = Color(0xFF16A34A),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFDCFCE7)
-                    ) {
-                        Text(
-                            text = "LIVE ON",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            color = Color(0xFF15803D),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-
-                if (showSavedMessage) {
-                    Surface(
-                        color = Color(0xFFDCFCE7),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF16A34A), modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "✅ Razorpay credentials updated & activated successfully!",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF166534)
-                            )
-                        }
-                    }
-                }
-
-                Button(
-                    onClick = {
-                        com.example.util.BillingPaymentManager.updateMerchantConfig(
-                            name = merchantName,
-                            mid = merchantId,
-                            accId = accountId,
-                            keyId = com.example.util.BillingPaymentManager.configuredLiveKeyId,
-                            live = true,
-                            context = context
-                        )
-                        showSavedMessage = true
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Save & Apply Razorpay Settings", fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-
-        // Supported Payment Methods Card
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "Enabled Payment Channels",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = Color(0xFF0F172A)
-                )
-
-                val channels = listOf(
-                    "UPI Instant (Google Pay, PhonePe, Paytm, BHIM, Cred)" to Color(0xFF10B981),
-                    "Credit & Debit Cards (Visa, Mastercard, RuPay, Maestro)" to Color(0xFF2563EB),
-                    "NetBanking (50+ Major Indian Banks)" to Color(0xFF7C3AED),
-                    "Digital Wallets (Amazon Pay, Mobikwik, Airtel Money)" to Color(0xFFF59E0B)
-                )
-
-                channels.forEach { (channel, color) ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(color)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = channel,
-                            fontSize = 12.5.sp,
-                            color = Color(0xFF334155),
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 // =============================================================================
 // TAB 4: PAYMENT TRANSACTIONS LEDGER (REQUIREMENT 12)
 // =============================================================================
@@ -1970,7 +1554,7 @@ fun AdminTransactionsLedgerTabContent() {
     val transactions by verificationService.getAllTransactionsFlow().collectAsState(initial = emptyList())
 
     var searchQuery by remember { mutableStateOf("") }
-    var providerFilter by remember { mutableStateOf<String?>(null) } // null = All, "GOOGLE_PLAY", "RAZORPAY", "ADMIN_GRANTED"
+    var providerFilter by remember { mutableStateOf<String?>(null) } // null = All, "GOOGLE_PLAY", "LEGACY", "ADMIN_GRANTED"
     var showGrantDialog by remember { mutableStateOf(false) }
 
     val filteredTransactions = transactions.filter { tx ->
@@ -2038,12 +1622,12 @@ fun AdminTransactionsLedgerTabContent() {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val playCount = transactions.count { it.provider == "GOOGLE_PLAY" }
-                    val razorpayCount = transactions.count { it.provider == "RAZORPAY" }
+                    val legacyCount = transactions.count { it.provider != "GOOGLE_PLAY" && it.provider != "ADMIN_GRANTED" && !it.isAdminGranted }
                     val adminCount = transactions.count { it.provider == "ADMIN_GRANTED" || it.isAdminGranted }
 
                     LedgerMetricCard("Total Verified", "${transactions.size}", Color(0xFF2563EB), Modifier.weight(1f))
                     LedgerMetricCard("Google Play", "$playCount", Color(0xFF10B981), Modifier.weight(1f))
-                    LedgerMetricCard("Razorpay / UPI", "$razorpayCount", Color(0xFF0284C7), Modifier.weight(1f))
+                    LedgerMetricCard("Legacy", "$legacyCount", Color(0xFF64748B), Modifier.weight(1f))
                     LedgerMetricCard("Admin Granted", "$adminCount", Color(0xFF7C3AED), Modifier.weight(1f))
                 }
 
@@ -2109,9 +1693,9 @@ fun AdminTransactionsLedgerTabContent() {
             }
             item {
                 FilterChip(
-                    selected = providerFilter == "RAZORPAY",
-                    onClick = { providerFilter = if (providerFilter == "RAZORPAY") null else "RAZORPAY" },
-                    label = { Text("Razorpay", fontSize = 11.5.sp, maxLines = 1, softWrap = false) }
+                    selected = providerFilter == "LEGACY",
+                    onClick = { providerFilter = if (providerFilter == "LEGACY") null else "LEGACY" },
+                    label = { Text("Legacy", fontSize = 11.5.sp, maxLines = 1, softWrap = false) }
                 )
             }
             item {
@@ -2261,7 +1845,7 @@ private fun TransactionItemCard(tx: com.example.db.UserEntitlementEntity) {
     val providerLabel = when {
         isAdminGranted -> "Admin Granted Subscription"
         isGooglePlay -> "Google Play Billing"
-        else -> "Razorpay Alternative Billing"
+        else -> "Legacy Transaction"
     }
 
     val statusBadgeBg = when (tx.status.uppercase()) {
@@ -2347,7 +1931,7 @@ private fun TransactionItemCard(tx: com.example.db.UserEntitlementEntity) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Surface(shape = RoundedCornerShape(6.dp), color = providerBadgeBg) {
                         Text(
-                            text = if (isAdminGranted) "Admin Grant" else if (isGooglePlay) "Google Play" else "Razorpay",
+                            text = if (isAdminGranted) "Admin Grant" else if (isGooglePlay) "Google Play" else "Legacy",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = providerBadgeText,

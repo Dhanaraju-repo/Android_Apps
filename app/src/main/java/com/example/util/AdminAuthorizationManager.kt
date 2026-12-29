@@ -401,9 +401,35 @@ object AdminAuthorizationManager {
         if (context == null) return false
         if (!AdminSessionManager.isAdminLoggedIn(context, nowMs)) return false
         if (AdminSessionManager.isReviewerSession(context)) return false
+        val verifiedUid = AdminSessionManager.getVerifiedFirebaseUid(context)
+        val adminEmail = AdminSessionManager.getAdminEmail(context).trim().lowercase()
+        val isAllowlisted = AdminSessionManager.ALLOWED_ADMIN_EMAILS.contains(adminEmail)
+        val verifiedTenant = AdminSessionManager.getVerifiedFirebaseTenantId(context)
+        val sessionApp = AdminSessionManager.getSessionAppId(context)
+        val currentUser = try {
+            FirebaseSyncManager.auth.currentUser
+        } catch (_: Exception) {
+            null
+        }
+        if (
+            currentUser == null ||
+            currentUser.isAnonymous ||
+            currentUser.uid != verifiedUid ||
+            verifiedTenant.isBlank() ||
+            sessionApp.isBlank() ||
+            !isAllowlisted
+        ) return false
+        val binding = TenantAuthManager.resolveActiveTenantBinding(
+            appIdOverride = sessionApp,
+            context = context
+        )
+        if (
+            binding.firebaseAuthTenantId.isNotBlank() &&
+            binding.firebaseAuthTenantId != verifiedTenant
+        ) return false
         return AdminSessionManager.isSingleAdminSession(context) &&
             AdminSessionManager.isFirebaseAdminVerified(context) &&
-            AdminSessionManager.getVerifiedFirebaseUid(context).isNotBlank()
+            verifiedUid.isNotBlank()
     }
 
     /**

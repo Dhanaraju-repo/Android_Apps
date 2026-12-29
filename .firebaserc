@@ -1,6 +1,15 @@
 {
   "projects": {
-    "default": "android-apps-009"
+    "default": "android-apps-001",
+    "central": "android-apps-001",
+    "android-apps-002": "android-apps-002",
+    "android-apps-003": "android-apps-003",
+    "android-apps-004": "android-apps-004",
+    "android-apps-005": "android-apps-005",
+    "android-apps-006": "android-apps-006",
+    "android-apps-007": "android-apps-007",
+    "android-apps-008": "android-apps-008",
+    "android-apps-009": "android-apps-009"
   },
   "targets": {},
   "etags": {}

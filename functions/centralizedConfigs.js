@@ -4,7 +4,8 @@ const crypto = require("crypto");
 const {
   FUNCTIONS_REGION,
   SUPER_ADMIN_EMAILS,
-  normalizeEmail
+  normalizeEmail,
+  isAuthorizedSuperAdminToken
 } = require("./superAdminAuth");
 
 const AUTHORIZED_ADMIN_TENANT_ID = (
@@ -200,15 +201,6 @@ function validateConfigEntry(entry) {
   if (category === "OAUTH_CLIENT" && keyIdentifier && !keyIdentifier.endsWith(".apps.googleusercontent.com")) {
     issues.push("OAuth Client ID typically ends with '.apps.googleusercontent.com'.");
   }
-  if (category === "PAYMENT_GATEWAY" && providerName.toLowerCase().includes("razorpay") && keyIdentifier) {
-    if (environment === "PRODUCTION" && keyIdentifier.startsWith("rzp_test_")) {
-      issues.push("Test Razorpay key ('rzp_test_') is configured under PRODUCTION environment.");
-    } else if (environment !== "PRODUCTION" && keyIdentifier.startsWith("rzp_live_")) {
-      issues.push("Live Razorpay key ('rzp_live_') should not be used in non-production environments.");
-    } else if (!keyIdentifier.startsWith("rzp_live_") && !keyIdentifier.startsWith("rzp_test_")) {
-      issues.push("Razorpay keyIdentifier must start with 'rzp_live_' or 'rzp_test_'.");
-    }
-  }
   if ((category === "CDN" || category === "CLOUDFLARE_WORKER") && !endpointUrl && !settings.workerUrl && !settings.cdnBaseUrl) {
     issues.push(`${category} requires a valid HTTPS endpointUrl / workerUrl / cdnBaseUrl.`);
   }
@@ -232,6 +224,7 @@ function validateConfigEntry(entry) {
 }
 
 function createCentralizedConfigFunctions({
+  app,
   db,
   onCall,
   HttpsError,
@@ -268,7 +261,17 @@ function createCentralizedConfigFunctions({
     const email = normalizeEmail(token.email);
     const hasAllowlistedEmail = token.email_verified === true && SUPER_ADMIN_EMAILS.has(email);
     const hasSuperClaim = token.admin === true && token.superAdmin === true;
-    if (!hasAllowlistedEmail && !hasSuperClaim) {
+    const authorizedUid = String(process.env.ADMIN_UID || "").trim();
+    if (authorizedUid && auth.uid !== authorizedUid) {
+      fail("permission-denied", "This Firebase UID is not authorized for Super Admin access.");
+    }
+    if (
+      !isAuthorizedSuperAdminToken(token, {
+        expectedUid: authorizedUid,
+        expectedTenantId: AUTHORIZED_ADMIN_TENANT_ID,
+        expectedProjectId: (app && app.options && app.options.projectId) || process.env.GCLOUD_PROJECT || ""
+      })
+    ) {
       fail("permission-denied", "Super Admin privileges are required to manage centralized configurations.");
     }
     return {

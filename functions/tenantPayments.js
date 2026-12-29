@@ -1,27 +1,31 @@
 "use strict";
 
 const crypto = require("crypto");
-const Razorpay = require("razorpay");
-const {
-  calculateSubscriptionPeriod,
-  cashfreeRequest,
-  normalizeCashfreeEnvironment,
-  readCashfreeCustomer,
-  toPaise,
-  verifyCashfreeWebhookSignature
-} = require("./paymentProviders");
 const {
   createGooglePlayApiClient,
   createGooglePlayRtdnVerifier,
   getBasePlanId,
+  getOfferId,
   getLineItemForProduct,
   normalizeSubscriptionState,
   parseExpiryTimestamp,
   parsePubSubMessage,
   purchaseTokenHash
 } = require("./googlePlayBilling");
+const {
+  SUPER_ADMIN_EMAILS,
+  normalizeEmail,
+  normalizeTenantId,
+  isAuthorizedSuperAdminToken
+} = require("./superAdminAuth");
 
 const MAX_DURATION_DAYS = 3650;
+const GOOGLE_PLAY_PLAN_IDS = [
+  "1_month",
+  "3_months",
+  "6_months",
+  "12_months"
+];
 
 function resolvePaymentOrderScope(orderSnapshot) {
   const ref = orderSnapshot && orderSnapshot.ref;
@@ -71,29 +75,13 @@ function createTenantPaymentFunctions({
   onCall,
   onRequest,
   HttpsError,
-  razorpayKeyId,
-  razorpayKeySecret,
-  razorpayTestKeyId,
-  razorpayTestKeySecret,
-  razorpayWebhookSecret,
-  razorpayTestWebhookSecret,
-  razorpayMode,
-  cashfreeAppId,
-  cashfreeSecretKey,
-  cashfreeEnv,
-  cashfreeSandboxAppId,
-  cashfreeSandboxSecretKey,
-  cashfreeSandboxEnv,
-  cashfreeMode,
   googlePlayServiceAccountJson,
   googlePlayRtdnAudience,
+  authorizedAdminUid = process.env.ADMIN_UID,
+  authorizedAdminTenantId = process.env.ADMIN_TENANT_ID || "APPSC-Group-2-ll5o9",
   googlePlayApiClientFactory = createGooglePlayApiClient,
-  googlePlayRtdnVerifierFactory = createGooglePlayRtdnVerifier,
-  razorpayClientFactory = (options) => new Razorpay(options)
+  googlePlayRtdnVerifierFactory = createGooglePlayRtdnVerifier
 }) {
-  const cashfreeRuntimeServiceAccount =
-    "fn-cashfree-payment-runtime@android-apps-001.iam.gserviceaccount.com";
-
   function fail(code, message) {
     throw new HttpsError(code, message);
   }
@@ -153,27 +141,241 @@ function createTenantPaymentFunctions({
       fail("failed-precondition", "Google Play RTDN audience is not configured.");
     }
     googlePlayRtdnVerifierCache = googlePlayRtdnVerifierFactory(
-      googlePlayRtdnAudience.value()
+      googlePlayRtdnAudience.value(),
+      String(process.env.GOOGLE_PLAY_RTDN_SERVICE_ACCOUNT_EMAIL || "").trim()
     );
     return googlePlayRtdnVerifierCache;
   }
 
-  function resolveGooglePlayPlan(appId, productId) {
-    const cleanAppId = appId.replace(/-/g, "_");
-    const suffixes = [
-      ["_sub_1month", "1_month"],
-      ["_sub_3months", "3_months"],
-      ["_sub_6months", "6_months"],
-      ["_sub_12months", "12_months"],
-      ["_pass_1day", "1_day_pass"],
-    ];
-    const matched = suffixes.find(([suffix]) =>
-      productId === `${cleanAppId}${suffix}`
-    );
+  function resolveGooglePlayPlan(billingConfig, productId) {
+    const matched = Object.entries(billingConfig.publishedPlans || {})
+      .find(([, plan]) => plan && plan.productId === productId);
     if (!matched) {
-      fail("invalid-argument", "The Google Play product is not registered for this app.");
+      fail("failed-precondition", "The Google Play product is not published for this app.");
     }
-    return matched[1];
+    const [planId, plan] = matched;
+    if (
+      !GOOGLE_PLAY_PLAN_IDS.includes(planId) ||
+      plan.productIdVerified !== true ||
+      plan.basePlanIdVerified !== true ||
+      (plan.offerId ? plan.offerIdVerified !== true : false)
+    ) {
+      fail("failed-precondition", "The Google Play product configuration has not been verified.");
+    }
+    return { planId, plan };
+  }
+
+  async function requireGooglePlayBillingAdmin(context, requestedAppId) {
+    if (!context || !context.auth || !context.auth.uid) {
+      fail("unauthenticated", "Authentication required.");
+    }
+    const token = context.auth.token || {};
+    const authorizedUid = String(authorizedAdminUid || "").trim();
+    if (!authorizedUid) {
+      fail("failed-precondition", "ADMIN_UID must be configured before managing Google Play billing.");
+    }
+    if (context.auth.uid !== authorizedUid || token.sub !== authorizedUid) {
+      fail("permission-denied", "This Firebase UID is not authorized for Super Admin access.");
+    }
+    const adminTenantId = String(authorizedAdminTenantId || "").trim();
+    if (!adminTenantId || normalizeTenantId(token) !== adminTenantId) {
+      fail("permission-denied", "The Super Admin session belongs to a different Firebase tenant.");
+    }
+    if (!isAuthorizedSuperAdminToken(token, {
+      expectedUid: authorizedUid,
+      expectedTenantId: adminTenantId
+    })) {
+      fail("permission-denied", "Verified Super Admin access is required.");
+    }
+    const projectId =
+      (app.options && app.options.projectId) ||
+      process.env.GCLOUD_PROJECT ||
+      process.env.GOOGLE_CLOUD_PROJECT ||
+      "";
+    if (token.aud !== projectId) {
+      fail("permission-denied", "The Super Admin session belongs to a different Firebase project.");
+    }
+    const appId = cleanId(requestedAppId, "appId");
+    const appSnapshot = await db.collection("tenant_auth_configs").doc(appId).get();
+    const appConfig = appSnapshot.exists ? appSnapshot.data() || {} : {};
+    if (
+      appConfig.internalAppTenantId !== appId ||
+      typeof appConfig.firebaseProjectId !== "string" ||
+      !appConfig.firebaseProjectId.trim() ||
+      typeof appConfig.firebaseAuthTenantId !== "string" ||
+      !appConfig.firebaseAuthTenantId.trim() ||
+      typeof appConfig.packageName !== "string" ||
+      !appConfig.packageName.trim()
+    ) {
+      fail("permission-denied", "The target app is not registered for centralized billing management.");
+    }
+    return {
+      appId,
+      packageName: cleanPackageName(appConfig.packageName),
+      uid: context.auth.uid,
+      email: normalizeEmail(token.email)
+    };
+  }
+
+  function normalizeGooglePlayPlanInputs(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      fail("invalid-argument", "A plan mapping is required for every billing plan.");
+    }
+    const extras = Object.keys(value).filter((planId) => !GOOGLE_PLAY_PLAN_IDS.includes(planId));
+    if (extras.length) {
+      fail("invalid-argument", `Unsupported Google Play plan ID: ${extras[0]}.`);
+    }
+    const plans = {};
+    const productOwners = new Map();
+    for (const planId of GOOGLE_PLAY_PLAN_IDS) {
+      const input = value[planId];
+      if (!input || typeof input !== "object" || Array.isArray(input)) {
+        fail("invalid-argument", `Billing mapping for '${planId}' is required.`);
+      }
+      const normalized = {};
+      for (const field of ["productId", "basePlanId", "offerId"]) {
+        const candidate = input[field] === undefined || input[field] === null
+          ? ""
+          : input[field];
+        if (typeof candidate !== "string") {
+          fail("invalid-argument", `Google Play ${field} for '${planId}' must be text.`);
+        }
+        const identifier = candidate.trim();
+        if (identifier.length > 150 || /[<>]/.test(identifier) || /[^A-Za-z0-9._-]/.test(identifier)) {
+          fail("invalid-argument", `Google Play ${field} for '${planId}' has an invalid format.`);
+        }
+        normalized[field] = identifier;
+      }
+      if (normalized.productId) {
+        const owner = productOwners.get(normalized.productId);
+        if (owner) {
+          fail("invalid-argument", `Product ID '${normalized.productId}' is also assigned to '${owner}'.`);
+        }
+        productOwners.set(normalized.productId, planId);
+      }
+      plans[planId] = normalized;
+    }
+    return plans;
+  }
+
+  async function verifyGooglePlayPlanMappings(packageName, plans) {
+    const api = getGooglePlayApiClient();
+    const verifiedPlans = {};
+    for (const planId of GOOGLE_PLAY_PLAN_IDS) {
+      const plan = plans[planId];
+      if (!plan.productId || !plan.basePlanId) {
+        fail(
+          "failed-precondition",
+          `Google Play Product ID and Base Plan ID are required for '${planId}'.`
+        );
+      }
+    }
+    for (const planId of GOOGLE_PLAY_PLAN_IDS) {
+      const plan = plans[planId];
+      let product;
+      let basePlan;
+      try {
+        product = await api.getSubscriptionProduct(packageName, plan.productId);
+        basePlan = await api.getSubscriptionBasePlan(
+          packageName,
+          plan.productId,
+          plan.basePlanId
+        );
+      } catch (error) {
+        const status = error && (
+          error.code === 404 ||
+          error.status === 404 ||
+          error.response?.status === 404
+        ) ? "not found" : "could not be verified";
+        fail(
+          "failed-precondition",
+          `Google Play Product ID/Base Plan ID for '${planId}' ${status} for package '${packageName}'.`
+        );
+      }
+      if (!product || typeof product !== "object" || !basePlan || typeof basePlan !== "object") {
+        fail(
+          "failed-precondition",
+          `Google Play returned an invalid Product ID/Base Plan ID response for '${planId}'.`
+        );
+      }
+      if (
+        product.productId !== plan.productId ||
+        basePlan.basePlanId !== plan.basePlanId ||
+        basePlan.state !== "ACTIVE"
+      ) {
+        fail(
+          "failed-precondition",
+          `Google Play returned an inactive or mismatched mapping for '${planId}'.`
+        );
+      }
+      if (plan.offerId) {
+        let offer;
+        try {
+          offer = await api.getSubscriptionOffer(
+            packageName,
+            plan.productId,
+            plan.basePlanId,
+            plan.offerId
+          );
+        } catch (error) {
+          const status = error && (
+            error.code === 404 ||
+            error.status === 404 ||
+            error.response?.status === 404
+          ) ? "not found" : "could not be verified";
+          fail("failed-precondition", `Google Play Offer ID for '${planId}' ${status}.`);
+        }
+        if (
+          offer.offerId !== plan.offerId ||
+          offer.state !== "ACTIVE"
+        ) {
+          fail("failed-precondition", `Google Play returned an inactive or mismatched offer for '${planId}'.`);
+        }
+      }
+      verifiedPlans[planId] = {
+        ...plan,
+        productIdVerified: true,
+        basePlanIdVerified: true,
+        offerIdVerified: true
+      };
+    }
+    return verifiedPlans;
+  }
+
+  function createGooglePlayBillingAudit(scope, action, version, planCount) {
+    const auditRef = db.collection("apps").doc(scope.appId)
+      .collection("content_audit_logs").doc(`google-play-billing-${crypto.randomUUID()}`);
+    return {
+      auditRef,
+      record: {
+      appId: scope.appId,
+      action,
+      version,
+      planCount,
+      adminUid: scope.uid,
+      adminEmail: scope.email,
+      timestamp: fieldValue.serverTimestamp(),
+      timestampMs: Date.now()
+      }
+    };
+  }
+
+  async function getPublishedGooglePlayBillingConfig(appId, packageName) {
+    const snapshot = await db.collection("global_admin_configs")
+      .doc(`google_play_billing__${appId}`).get();
+    const config = snapshot.exists ? snapshot.data() || {} : {};
+    if (
+      config.configType !== "google_play_billing" ||
+      config.appId !== appId ||
+      config.packageName !== packageName ||
+      config.isPublished !== true
+    ) {
+      fail(
+        "failed-precondition",
+        "Google Play billing has no verified, published configuration for this app."
+      );
+    }
+    return config;
   }
 
   function googlePlaySubscriptionState(subscription) {
@@ -186,14 +388,17 @@ function createTenantPaymentFunctions({
 
   function googlePlayStatus(state, expiryTimestamp) {
     if (state === "PENDING") return "PENDING";
+    if (state === "PENDING_PURCHASE_CANCELED") return "CANCELLED";
+    if (state === "REVOKED") return "REVOKED";
     if (state === "EXPIRED" || expiryTimestamp <= Date.now()) return "EXPIRED";
     if (state === "ON_HOLD") return "ON_HOLD";
     if (state === "PAUSED") return "PAUSED";
     return "ACTIVE";
   }
 
-  function googlePlayAutoRenew(state) {
-    return state === "ACTIVE" || state === "IN_GRACE_PERIOD";
+  // Policy: all 264 Learning Academy apps use Prepaid subscriptions with auto-renewal disabled.
+  function googlePlayAutoRenew(_state, _lineItem) {
+    return false;
   }
 
   async function requireScope(context, requestedAppId, requireAdmin) {
@@ -256,146 +461,6 @@ function createTenantPaymentFunctions({
     return { appId, tenantId, projectId, uid: context.auth.uid, config };
   }
 
-  function getRazorpayMode() {
-    const mode = String(razorpayMode.value()).trim().toUpperCase();
-    if (mode !== "TEST" && mode !== "LIVE") {
-      fail("failed-precondition", "Razorpay mode must be TEST or LIVE.");
-    }
-    return mode;
-  }
-
-  function getRazorpay() {
-    const mode = getRazorpayMode();
-    let keyId;
-    let keySecret;
-    if (mode === "TEST") {
-      keyId = razorpayTestKeyId.value();
-      keySecret = razorpayTestKeySecret.value();
-    } else if (mode === "LIVE") {
-      keyId = razorpayKeyId.value();
-      keySecret = razorpayKeySecret.value();
-    }
-    if (!keyId || !keySecret) {
-      fail("failed-precondition", "Razorpay is not configured for this Firebase project.");
-    }
-    const expectedPrefix = mode === "TEST" ? "rzp_test_" : "rzp_live_";
-    if (!keyId.startsWith(expectedPrefix)) {
-      fail("failed-precondition", `Razorpay ${mode.toLowerCase()} credentials are not configured correctly.`);
-    }
-    return {
-      keyId,
-      keySecret,
-      client: razorpayClientFactory({ key_id: keyId, key_secret: keySecret })
-    };
-  }
-
-  function getRazorpayWebhookSecret() {
-    const mode = getRazorpayMode();
-    const webhookSecret = mode === "TEST"
-      ? razorpayTestWebhookSecret.value()
-      : razorpayWebhookSecret.value();
-    if (!webhookSecret) {
-      fail("failed-precondition", `Razorpay ${mode.toLowerCase()} webhook secret is not configured.`);
-    }
-    return webhookSecret;
-  }
-
-  function getCashfreeConfig() {
-    const mode = String(cashfreeMode.value()).trim().toUpperCase();
-    let appId;
-    let secret;
-    let environmentValue;
-    if (mode === "SANDBOX") {
-      appId = cashfreeSandboxAppId.value();
-      secret = cashfreeSandboxSecretKey.value();
-      environmentValue = cashfreeSandboxEnv.value();
-    } else if (mode === "PRODUCTION") {
-      appId = cashfreeAppId.value();
-      secret = cashfreeSecretKey.value();
-      environmentValue = cashfreeEnv.value();
-    } else {
-      fail("failed-precondition", "Cashfree mode must be SANDBOX or PRODUCTION.");
-    }
-    if (!appId || !secret) {
-      fail("failed-precondition", "Cashfree is not configured.");
-    }
-    let environment;
-    try {
-      environment = normalizeCashfreeEnvironment(environmentValue);
-    } catch {
-      fail("failed-precondition", "Cashfree environment is not configured correctly.");
-    }
-    if (
-      (mode === "SANDBOX" && environment !== "sandbox") ||
-      (mode === "PRODUCTION" && environment !== "production")
-    ) {
-      fail("failed-precondition", "Cashfree environment does not match the selected mode.");
-    }
-    return { appId, secret, environment };
-  }
-
-  async function getCashfreePayment(order, expectedPaymentId) {
-    if (order.currency !== "INR") {
-      fail("failed-precondition", "Cashfree subscription payments currently require INR.");
-    }
-    const config = getCashfreeConfig();
-    const encodedOrderId = encodeURIComponent(order.orderId);
-    const remoteOrder = await cashfreeRequest({
-      ...config,
-      path: `/orders/${encodedOrderId}`
-    });
-    if (remoteOrder.order_id !== order.orderId) {
-      fail("failed-precondition", "Cashfree returned a different order.");
-    }
-    if (remoteOrder.order_status !== "PAID") {
-      return { paid: false, status: remoteOrder.order_status || "UNKNOWN" };
-    }
-    if (
-      toPaise(remoteOrder.order_amount) !== order.amountPaise ||
-      remoteOrder.order_currency !== order.currency
-    ) {
-      fail("failed-precondition", "Cashfree order amount or currency does not match.");
-    }
-
-    const payments = await cashfreeRequest({
-      ...config,
-      path: `/orders/${encodedOrderId}/payments`
-    });
-    if (!Array.isArray(payments)) {
-      fail("unavailable", "Cashfree payment status is temporarily unavailable.");
-    }
-    const payment = payments.find((item) =>
-      item &&
-      item.payment_status === "SUCCESS" &&
-      item.cf_payment_id !== undefined &&
-      (expectedPaymentId === undefined ||
-        String(item.cf_payment_id) === expectedPaymentId)
-    );
-    if (!payment) {
-      fail("unavailable", "Cashfree has not confirmed a successful payment yet.");
-    }
-
-    const paymentId = String(payment.cf_payment_id);
-    const amountPaise = toPaise(payment.payment_amount);
-    if (
-      !paymentId ||
-      amountPaise !== order.amountPaise ||
-      payment.payment_currency !== order.currency
-    ) {
-      fail("failed-precondition", "Cashfree payment amount or currency does not match.");
-    }
-    return {
-      paid: true,
-      payment: {
-        id: paymentId,
-        status: "captured",
-        order_id: order.orderId,
-        amount: amountPaise,
-        currency: payment.payment_currency
-      }
-    };
-  }
-
   async function getPlan(appId, planId) {
     const snapshot = await db.collection("apps").doc(appId)
       .collection("subscription_plans").doc(planId).get();
@@ -426,10 +491,6 @@ function createTenantPaymentFunctions({
     };
   }
 
-  function orderRef(appId, orderId) {
-    return db.collection("apps").doc(appId).collection("payment_orders").doc(orderId);
-  }
-
   function transactionRef(appId, paymentId) {
     return db.collection("apps").doc(appId).collection("payment_transactions").doc(paymentId);
   }
@@ -438,142 +499,13 @@ function createTenantPaymentFunctions({
     return `${scope.appId}__${scope.tenantId}__${scope.uid}`;
   }
 
-  async function activateVerifiedPayment(scope, order, payment) {
-    if (
-      !payment ||
-      payment.status !== "captured" ||
-      payment.order_id !== order.orderId ||
-      payment.amount !== order.amountPaise ||
-      payment.currency !== order.currency
-    ) {
-      fail("failed-precondition", "The payment does not match the authorized order.");
-    }
-
-    const transaction = transactionRef(scope.appId, payment.id);
-    const subscription = db.collection("subscriptions").doc(subscriptionDocId(scope));
-    const entitlement = db.collection("entitlements").doc(subscriptionDocId(scope));
-    const appUser = db.collection("apps").doc(scope.appId).collection("users").doc(scope.uid);
-    const scopedUser = db.collection("users").doc(`${scope.appId}__${scope.uid}`);
-    const now = Date.now();
-    const recordBase = {
-      transactionId: payment.id,
-      providerPaymentId: payment.id,
-      providerOrderId: order.orderId,
-      firebaseProjectId: scope.projectId,
-      firebaseAuthTenantId: scope.tenantId,
-      appId: scope.appId,
-      userId: scope.uid,
-      uid: scope.uid,
-      planId: order.planId,
-      planTitle: order.planTitle,
-      provider: order.provider || "RAZORPAY",
-      currency: order.currency,
-      amountRupees: order.amountPaise / 100,
-      isVerified: true,
-      status: "ACTIVE",
-      updatedAt: fieldValue.serverTimestamp()
-    };
-
-    const storedEntitlement = await db.runTransaction(async (tx) => {
-      const [existing, storedOrder, currentSubscription] = await Promise.all([
-        tx.get(transaction),
-        tx.get(orderRef(scope.appId, order.orderId)),
-        tx.get(subscription)
-      ]);
-      if (!storedOrder.exists) {
-        fail("permission-denied", "The payment order is not registered for this app.");
-      }
-      const stored = storedOrder.data() || {};
-      if (
-        stored.userId !== scope.uid ||
-        stored.firebaseAuthTenantId !== scope.tenantId ||
-        stored.firebaseProjectId !== scope.projectId ||
-        stored.appId !== scope.appId
-      ) {
-        fail("permission-denied", "The payment order belongs to a different account scope.");
-      }
-      if (existing.exists) {
-        const existingRecord = existing.data() || {};
-        if (
-          existingRecord.userId !== scope.uid ||
-          existingRecord.firebaseAuthTenantId !== scope.tenantId ||
-          existingRecord.firebaseProjectId !== scope.projectId ||
-          existingRecord.appId !== scope.appId ||
-          existingRecord.providerPaymentId !== payment.id ||
-          existingRecord.providerOrderId !== order.orderId
-        ) {
-          fail("permission-denied", "The payment is already associated with another account scope.");
-        }
-        return existingRecord;
-      }
-      if (stored.status !== "INITIATED") {
-        fail("permission-denied", "The payment order is no longer eligible for activation.");
-      }
-
-      const existingExpiry = currentSubscription.exists
-        ? Number(currentSubscription.get("expiryTimestamp")) || 0
-        : 0;
-      const { startDate, expiryTimestamp } = calculateSubscriptionPeriod(
-        now,
-        existingExpiry,
-        order.durationDays
-      );
-      const record = { ...recordBase, startDate, expiryTimestamp };
-      tx.create(transaction, record);
-      tx.set(subscription, record);
-      tx.set(entitlement, record);
-      tx.set(appUser, {
-        uid: scope.uid,
-        userId: scope.uid,
-        appId: scope.appId,
-        internalAppTenantId: scope.appId,
-        firebaseProjectId: scope.projectId,
-        firebaseAuthTenantId: scope.tenantId,
-        isProSubscribed: true,
-        proPlanName: order.planTitle,
-        expiresAt: expiryTimestamp,
-        updatedAt: fieldValue.serverTimestamp()
-      }, { merge: true });
-      tx.set(scopedUser, {
-        uid: scope.uid,
-        userId: scope.uid,
-        appId: scope.appId,
-        internalAppTenantId: scope.appId,
-        firebaseProjectId: scope.projectId,
-        firebaseAuthTenantId: scope.tenantId,
-        isProSubscribed: true,
-        proPlanName: order.planTitle,
-        expiresAt: expiryTimestamp,
-        updatedAt: fieldValue.serverTimestamp()
-      }, { merge: true });
-      tx.update(orderRef(scope.appId, order.orderId), {
-        status: "PAID",
-        providerPaymentId: payment.id,
-        updatedAt: fieldValue.serverTimestamp()
-      });
-      return record;
-    });
-
-    return {
-      transactionId: storedEntitlement.transactionId || payment.id,
-      planId: order.planId,
-      planTitle: order.planTitle,
-      amountRupees: order.amountPaise / 100,
-      currency: order.currency,
-      expiryTimestamp: storedEntitlement.expiryTimestamp,
-      firebaseProjectId: scope.projectId,
-      firebaseAuthTenantId: scope.tenantId,
-      appId: scope.appId,
-      userId: scope.uid
-    };
-  }
-
   async function activateGooglePlayPurchase(
     scope,
     purchaseToken,
     packageName,
     productId,
     basePlanId,
+    offerId,
     plan,
     subscription
   ) {
@@ -598,6 +530,9 @@ function createTenantPaymentFunctions({
     if (!returnedBasePlanId || returnedBasePlanId !== basePlanId) {
       fail("failed-precondition", "Google Play returned a different base plan.");
     }
+    if (getOfferId(lineItem) !== offerId) {
+      fail("failed-precondition", "Google Play returned a different subscription offer.");
+    }
     if (
       subscription.packageName &&
       subscription.packageName !== packageName
@@ -606,9 +541,13 @@ function createTenantPaymentFunctions({
     }
 
     const expiryTimestamp = parseExpiryTimestamp(lineItem.expiryTime);
+    const allowsPastExpiry =
+      subscriptionState === "EXPIRED" ||
+      subscriptionState === "REVOKED" ||
+      subscriptionState === "PENDING_PURCHASE_CANCELED";
     if (
       !expiryTimestamp ||
-      (subscriptionState !== "EXPIRED" && expiryTimestamp <= Date.now())
+      (!allowsPastExpiry && expiryTimestamp <= Date.now())
     ) {
       fail("failed-precondition", "Google Play returned an invalid expiry time.");
     }
@@ -626,7 +565,7 @@ function createTenantPaymentFunctions({
       .doc(`${scope.appId}__${scope.uid}`);
     const now = Date.now();
     const state = googlePlayStatus(subscriptionState, expiryTimestamp);
-    const autoRenew = googlePlayAutoRenew(subscriptionState);
+    const autoRenew = googlePlayAutoRenew(subscriptionState, lineItem);
     const recordBase = {
       transactionId,
       providerPaymentId: purchaseToken,
@@ -642,6 +581,7 @@ function createTenantPaymentFunctions({
       gateway: "GOOGLE_PLAY_BILLING",
       productId,
       basePlanId,
+      offerId,
       packageName,
       subscriptionState,
       autoRenew,
@@ -667,7 +607,8 @@ function createTenantPaymentFunctions({
           existingRecord.provider !== "GOOGLE_PLAY" ||
           existingRecord.providerPaymentId !== purchaseToken ||
           existingRecord.productId !== productId ||
-          existingRecord.basePlanId !== basePlanId
+          existingRecord.basePlanId !== basePlanId ||
+          (existingRecord.offerId || "") !== offerId
         ) {
           fail("permission-denied", "The Google Play purchase belongs to another account scope.");
         }
@@ -706,6 +647,8 @@ function createTenantPaymentFunctions({
         firebaseProjectId: scope.projectId,
         firebaseAuthTenantId: scope.tenantId,
         isProSubscribed: state === "ACTIVE",
+        isSubscriptionCancelled: state === "CANCELLED" || state === "REVOKED",
+        subscriptionStatus: state,
         proPlanName: state === "ACTIVE" ? plan.planTitle : "",
         expiresAt: expiryTimestamp,
         updatedAt: fieldValue.serverTimestamp()
@@ -718,6 +661,8 @@ function createTenantPaymentFunctions({
         firebaseProjectId: scope.projectId,
         firebaseAuthTenantId: scope.tenantId,
         isProSubscribed: state === "ACTIVE",
+        isSubscriptionCancelled: state === "CANCELLED" || state === "REVOKED",
+        subscriptionStatus: state,
         proPlanName: state === "ACTIVE" ? plan.planTitle : "",
         expiresAt: expiryTimestamp,
         updatedAt: fieldValue.serverTimestamp()
@@ -736,6 +681,7 @@ function createTenantPaymentFunctions({
       startDate: storedEntitlement.startDate || now,
       productId,
       basePlanId,
+      offerId,
       subscriptionState,
       autoRenew,
       firebaseProjectId: scope.projectId,
@@ -745,121 +691,154 @@ function createTenantPaymentFunctions({
     };
   }
 
-  const createRazorpayOrder = onCall(
-    {
-      secrets: [
-        razorpayKeyId,
-        razorpayKeySecret,
-        razorpayTestKeyId,
-        razorpayTestKeySecret
-      ]
-    },
-    async (request) => {
+  const saveGooglePlayBillingDraft = onCall(async (request) => {
     const data = request.data || {};
-    const context = { auth: request.auth };
-    const scope = await requireScope(context, data && data.appId, false);
-    const planId = cleanId(data && data.planId, "planId");
-    const plan = await getPlan(scope.appId, planId);
-    const { client, keyId } = getRazorpay();
-    let order;
-    try {
-      order = await client.orders.create({
-        amount: plan.amountPaise,
-        currency: plan.currency,
-        receipt: crypto.randomUUID(),
-        notes: {
-          appId: scope.appId,
-          firebaseAuthTenantId: scope.tenantId,
-          firebaseProjectId: scope.projectId,
-          userId: scope.uid,
-          planId: plan.planId
-        }
-      });
-    } catch {
-      console.error("Razorpay order creation failed.");
-      fail("internal", "Secure payment setup failed.");
+    const scope = await requireGooglePlayBillingAdmin(request, data.appId);
+    if (
+      typeof data.packageName === "string" &&
+      data.packageName.trim() !== scope.packageName
+    ) {
+      fail("permission-denied", "The package name does not match the registered app.");
     }
-    await orderRef(scope.appId, order.id).create({
-      orderId: order.id,
-      appId: scope.appId,
-      firebaseProjectId: scope.projectId,
-      firebaseAuthTenantId: scope.tenantId,
-      userId: scope.uid,
-      planId: plan.planId,
-      planTitle: plan.planTitle,
-      amountPaise: plan.amountPaise,
-      durationDays: plan.durationDays,
-      currency: plan.currency,
-      provider: "RAZORPAY",
-      status: "INITIATED",
-      createdAt: fieldValue.serverTimestamp()
+    const plans = normalizeGooglePlayPlanInputs(data.plans);
+    const configRef = db.collection("global_admin_configs")
+      .doc(`google_play_billing__${scope.appId}`);
+    const audit = createGooglePlayBillingAudit(
+      scope,
+      "GOOGLE_PLAY_BILLING_DRAFT_SAVED",
+      0,
+      GOOGLE_PLAY_PLAN_IDS.length
+    );
+    const saved = await db.runTransaction(async (tx) => {
+      const current = await tx.get(configRef);
+      const currentConfig = current.exists ? current.data() || {} : {};
+      if (
+        current.exists &&
+        (currentConfig.appId !== scope.appId ||
+          currentConfig.packageName !== scope.packageName)
+      ) {
+        fail("failed-precondition", "Stored billing configuration has a different app identity.");
+      }
+      const version = (Number(currentConfig.draftVersion) || 0) + 1;
+      audit.record.version = version;
+      tx.set(configRef, {
+        configType: "google_play_billing",
+        appId: scope.appId,
+        packageName: scope.packageName,
+        draftPlans: plans,
+        draftVersion: version,
+        draftUpdatedAt: fieldValue.serverTimestamp(),
+        draftUpdatedByUid: scope.uid,
+        draftUpdatedByEmail: scope.email
+      }, { merge: true });
+      tx.create(audit.auditRef, audit.record);
+      return { version, isPublished: currentConfig.isPublished === true };
     });
     return {
-      orderId: order.id,
-      keyId,
-      amountPaise: plan.amountPaise,
-      amountRupees: plan.amountPaise / 100,
-      currency: plan.currency,
-      planId: plan.planId,
-      planTitle: plan.planTitle
+      success: true,
+      appId: scope.appId,
+      packageName: scope.packageName,
+      draftVersion: saved.version,
+      isPublished: saved.isPublished
     };
   });
 
-  const verifyRazorpayPayment = onCall(
-    {
-      secrets: [
-        razorpayKeyId,
-        razorpayKeySecret,
-        razorpayTestKeyId,
-        razorpayTestKeySecret
-      ]
-    },
+  const publishGooglePlayBillingConfig = onCall(
+    { secrets: [googlePlayServiceAccountJson] },
     async (request) => {
+      const data = request.data || {};
+      const scope = await requireGooglePlayBillingAdmin(request, data.appId);
+      if (
+        typeof data.packageName === "string" &&
+        data.packageName.trim() !== scope.packageName
+      ) {
+        fail("permission-denied", "The package name does not match the registered app.");
+      }
+      const draftPlans = normalizeGooglePlayPlanInputs(data.plans);
+      const verifiedPlans = await verifyGooglePlayPlanMappings(
+        scope.packageName,
+        draftPlans
+      );
+      const configRef = db.collection("global_admin_configs")
+        .doc(`google_play_billing__${scope.appId}`);
+      const audit = createGooglePlayBillingAudit(
+        scope,
+        "GOOGLE_PLAY_BILLING_PUBLISHED",
+        0,
+        GOOGLE_PLAY_PLAN_IDS.length
+      );
+      const publishedVersion = await db.runTransaction(async (tx) => {
+        const current = await tx.get(configRef);
+        const currentConfig = current.exists ? current.data() || {} : {};
+        if (
+          current.exists &&
+          (currentConfig.appId !== scope.appId ||
+            currentConfig.packageName !== scope.packageName)
+        ) {
+          fail("failed-precondition", "Stored billing configuration has a different app identity.");
+        }
+        const version = (Number(currentConfig.publishedVersion) || 0) + 1;
+        audit.record.version = version;
+        tx.set(configRef, {
+          configType: "google_play_billing",
+          appId: scope.appId,
+          packageName: scope.packageName,
+          draftPlans,
+          publishedPlans: verifiedPlans,
+          isPublished: true,
+          publishedVersion: version,
+          publishedAt: fieldValue.serverTimestamp(),
+          publishedByUid: scope.uid,
+          publishedByEmail: scope.email,
+          verificationSource: "androidpublisher_api",
+          verificationCompletedAt: fieldValue.serverTimestamp()
+        }, { merge: true });
+        tx.create(audit.auditRef, audit.record);
+        return version;
+      });
+      return {
+        success: true,
+        appId: scope.appId,
+        packageName: scope.packageName,
+        publishedVersion,
+        isPublished: true,
+        plans: verifiedPlans
+      };
+    }
+  );
+
+  const unpublishGooglePlayBillingConfig = onCall(async (request) => {
     const data = request.data || {};
-    const context = { auth: request.auth };
-    const scope = await requireScope(context, data && data.appId, false);
-    const orderId = cleanId(data && data.orderId, "orderId");
-    const paymentId = cleanId(data && data.paymentId, "paymentId");
-    const signature = typeof (data && data.signature) === "string" ? data.signature.trim() : "";
-    if (!signature) fail("invalid-argument", "A Razorpay payment signature is required.");
-
-    const storedOrderSnapshot = await orderRef(scope.appId, orderId).get();
-    if (!storedOrderSnapshot.exists) fail("permission-denied", "The payment order is not registered.");
-    const order = storedOrderSnapshot.data() || {};
-    if (
-      order.userId !== scope.uid ||
-      order.firebaseAuthTenantId !== scope.tenantId ||
-      order.firebaseProjectId !== scope.projectId ||
-      order.appId !== scope.appId
-    ) {
-      fail("permission-denied", "The payment order belongs to a different account scope.");
-    }
-
-    const { client, keySecret } = getRazorpay();
-    if (!/^[0-9a-f]{64}$/i.test(signature)) {
-      fail("permission-denied", "Razorpay payment signature verification failed.");
-    }
-    const expected = crypto.createHmac("sha256", keySecret)
-      .update(`${orderId}|${paymentId}`)
-      .digest("hex");
-    const suppliedBuffer = Buffer.from(signature, "hex");
-    const expectedBuffer = Buffer.from(expected, "hex");
-    if (
-      suppliedBuffer.length !== expectedBuffer.length ||
-      !crypto.timingSafeEqual(suppliedBuffer, expectedBuffer)
-    ) {
-      fail("permission-denied", "Razorpay payment signature verification failed.");
-    }
-
-    let payment;
-    try {
-      payment = await client.payments.fetch(paymentId);
-    } catch {
-      console.error("Razorpay payment lookup failed.");
-      fail("unavailable", "Payment verification is temporarily unavailable.");
-    }
-    const result = await activateVerifiedPayment(scope, order, payment);
-    return { success: true, ...result };
+    const scope = await requireGooglePlayBillingAdmin(request, data.appId);
+    const configRef = db.collection("global_admin_configs")
+      .doc(`google_play_billing__${scope.appId}`);
+    const audit = createGooglePlayBillingAudit(
+      scope,
+      "GOOGLE_PLAY_BILLING_UNPUBLISHED",
+      0,
+      0
+    );
+    await db.runTransaction(async (tx) => {
+      const current = await tx.get(configRef);
+      const currentConfig = current.exists ? current.data() || {} : {};
+      if (
+        !current.exists ||
+        currentConfig.appId !== scope.appId ||
+        currentConfig.packageName !== scope.packageName ||
+        currentConfig.isPublished !== true
+      ) {
+        fail("failed-precondition", "This app has no published Google Play billing configuration.");
+      }
+      audit.record.version = Number(currentConfig.publishedVersion) || 0;
+      tx.set(configRef, {
+        isPublished: false,
+        unpublishedAt: fieldValue.serverTimestamp(),
+        unpublishedByUid: scope.uid,
+        unpublishedByEmail: scope.email
+      }, { merge: true });
+      tx.create(audit.auditRef, audit.record);
+    });
+    return { success: true, appId: scope.appId, isPublished: false };
   });
 
   const verifyGooglePlayPurchase = onCall(
@@ -880,7 +859,17 @@ function createTenantPaymentFunctions({
         fail("permission-denied", "The Android package does not match this app.");
       }
 
-      const planId = resolveGooglePlayPlan(scope.appId, productId);
+      const billingConfig = await getPublishedGooglePlayBillingConfig(
+        scope.appId,
+        packageName
+      );
+      const { planId, plan: billingPlan } = resolveGooglePlayPlan(
+        billingConfig,
+        productId
+      );
+      if (billingPlan.basePlanId !== basePlanId) {
+        fail("failed-precondition", "The requested Base Plan ID is not published for this app.");
+      }
       const plan = await getPlan(scope.appId, planId);
       let subscription;
       try {
@@ -904,180 +893,51 @@ function createTenantPaymentFunctions({
         packageName,
         productId,
         basePlanId,
+        billingPlan.offerId || "",
         plan,
         subscription
       );
       if (!result.success) return result;
 
-      try {
-        await getGooglePlayApiClient()
-          .acknowledgeSubscription(packageName, purchaseToken);
-      } catch {
-        console.error("Google Play purchase acknowledgement failed.");
-        fail("unavailable", "Google Play purchase acknowledgement failed.");
+      if (subscription.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
+        try {
+          await getGooglePlayApiClient()
+            .acknowledgeSubscription(packageName, purchaseToken);
+        } catch {
+          console.error("Google Play purchase acknowledgement failed.");
+          fail("unavailable", "Google Play purchase acknowledgement failed.");
+        }
       }
       return result;
-    }
-  );
-
-  const createCashfreeOrder = onCall(
-    {
-      serviceAccount: cashfreeRuntimeServiceAccount,
-      secrets: [
-        cashfreeAppId,
-        cashfreeSecretKey,
-        cashfreeEnv,
-        cashfreeSandboxAppId,
-        cashfreeSandboxSecretKey,
-        cashfreeSandboxEnv
-      ]
-    },
-    async (request) => {
-      const data = request.data || {};
-      const scope = await requireScope({ auth: request.auth }, data.appId, false);
-      const planId = cleanId(data.planId, "planId");
-      const plan = await getPlan(scope.appId, planId);
-      if (plan.currency !== "INR") {
-        fail("failed-precondition", "Cashfree subscription payments currently require INR.");
-      }
-      let customer;
-      try {
-        customer = readCashfreeCustomer(data.customer);
-      } catch (error) {
-        fail("invalid-argument", error.message);
-      }
-
-      const config = getCashfreeConfig();
-      const orderId = `cf_${crypto.randomUUID().replace(/-/g, "")}`;
-      const customerId = `u_${crypto.createHash("sha256")
-        .update(`${scope.appId}/${scope.tenantId}/${scope.uid}`)
-        .digest("hex")
-        .slice(0, 32)}`;
-      const reference = orderRef(scope.appId, orderId);
-      await reference.create({
-        orderId,
-        appId: scope.appId,
-        firebaseProjectId: scope.projectId,
-        firebaseAuthTenantId: scope.tenantId,
-        userId: scope.uid,
-        planId: plan.planId,
-        planTitle: plan.planTitle,
-        amountPaise: plan.amountPaise,
-        durationDays: plan.durationDays,
-        currency: plan.currency,
-        provider: "CASHFREE",
-        status: "CREATING",
-        createdAt: fieldValue.serverTimestamp()
-      });
-
-      let providerOrder;
-      try {
-        providerOrder = await cashfreeRequest({
-          ...config,
-          method: "POST",
-          path: "/orders",
-          idempotencyKey: orderId,
-          body: {
-            order_id: orderId,
-            order_amount: plan.amountPaise / 100,
-            order_currency: plan.currency,
-            customer_details: {
-              customer_id: customerId,
-              customer_name: customer.name,
-              customer_email: customer.email,
-              customer_phone: customer.phone
-            }
-          }
-        });
-      } catch {
-        await reference.update({
-          status: "FAILED",
-          updatedAt: fieldValue.serverTimestamp()
-        });
-        console.error("Cashfree order creation failed.");
-        fail("unavailable", "Unable to create a Cashfree order.");
-      }
-      if (
-        providerOrder.order_id !== orderId ||
-        typeof providerOrder.payment_session_id !== "string" ||
-        !providerOrder.payment_session_id ||
-        toPaise(providerOrder.order_amount) !== plan.amountPaise ||
-        providerOrder.order_currency !== plan.currency
-      ) {
-        await reference.update({
-          status: "FAILED",
-          updatedAt: fieldValue.serverTimestamp()
-        });
-        fail("failed-precondition", "Cashfree returned an unexpected order.");
-      }
-      await reference.update({
-        status: "INITIATED",
-        updatedAt: fieldValue.serverTimestamp()
-      });
-
-      return {
-        orderId,
-        paymentSessionId: providerOrder.payment_session_id,
-        environment: config.environment === "sandbox" ? "SANDBOX" : "PRODUCTION",
-        amountPaise: plan.amountPaise,
-        currency: plan.currency,
-        planId: plan.planId,
-        planTitle: plan.planTitle
-      };
-    }
-  );
-
-  const verifyCashfreePayment = onCall(
-    {
-      serviceAccount: cashfreeRuntimeServiceAccount,
-      secrets: [
-        cashfreeAppId,
-        cashfreeSecretKey,
-        cashfreeEnv,
-        cashfreeSandboxAppId,
-        cashfreeSandboxSecretKey,
-        cashfreeSandboxEnv
-      ]
-    },
-    async (request) => {
-      const data = request.data || {};
-      const scope = await requireScope({ auth: request.auth }, data.appId, false);
-      const orderId = cleanId(data.orderId, "orderId");
-      const storedOrder = await orderRef(scope.appId, orderId).get();
-      if (!storedOrder.exists) {
-        fail("not-found", "Cashfree order was not found.");
-      }
-      const order = storedOrder.data() || {};
-      if (
-        order.provider !== "CASHFREE" ||
-        order.userId !== scope.uid ||
-        order.firebaseAuthTenantId !== scope.tenantId ||
-        order.firebaseProjectId !== scope.projectId ||
-        order.appId !== scope.appId
-      ) {
-        fail("permission-denied", "Cashfree order belongs to a different account scope.");
-      }
-
-      let result;
-      try {
-        result = await getCashfreePayment(order);
-      } catch (error) {
-        if (error instanceof HttpsError) throw error;
-        console.error("Cashfree payment lookup failed.");
-        fail("unavailable", "Cashfree payment verification is temporarily unavailable.");
-      }
-      if (!result.paid) return { success: false, status: result.status };
-      return {
-        success: true,
-        ...(await activateVerifiedPayment(scope, order, result.payment))
-      };
     }
   );
 
   const manageTenantSubscription = onCall(async (request) => {
     const data = request.data || {};
     const context = { auth: request.auth };
-    const scope = await requireScope(context, data && data.appId, true);
+    if (!context.auth || !context.auth.uid) {
+      fail("unauthenticated", "Authentication required.");
+    }
+    let scope;
+    if (isAuthorizedSuperAdminToken(context.auth.token)) {
+      const appId = cleanId(data && data.appId, "appId");
+      const configSnapshot = await db.collection("tenant_auth_configs").doc(appId).get();
+      if (!configSnapshot.exists) {
+        fail("not-found", "Target app is not registered in tenant_auth_configs.");
+      }
+      const config = configSnapshot.data() || {};
+      const mappedProjectId = cleanId(config.firebaseProjectId, "firebaseProjectId");
+      const mappedTenantId = cleanId(config.firebaseAuthTenantId, "firebaseAuthTenantId");
+      scope = {
+        appId,
+        tenantId: mappedTenantId,
+        projectId: mappedProjectId,
+        uid: context.auth.uid,
+        config
+      };
+    } else {
+      scope = await requireScope(context, data && data.appId, true);
+    }
     const targetUid = cleanId(data && data.targetUid, "targetUid");
     const action = typeof data.action === "string" ? data.action.trim().toUpperCase() : "";
     if (!["GRANT", "EXTEND", "REVOKE"].includes(action)) {
@@ -1126,7 +986,7 @@ function createTenantPaymentFunctions({
       appId: scope.appId,
       userId: targetUid,
       uid: targetUid,
-      planId: "admin_custom",
+      planId: typeof data.planId === "string" && data.planId.trim() ? data.planId.trim().slice(0, 64) : "admin_custom",
       planTitle: action === "REVOKE" ? "" : planTitle,
       provider: "ADMIN_GRANTED",
       startDate: now,
@@ -1139,9 +999,13 @@ function createTenantPaymentFunctions({
       updatedAt: fieldValue.serverTimestamp(),
       createdAt: fieldValue.serverTimestamp()
     };
-    const subscription = db.collection("subscriptions").doc(subscriptionDocId({ ...scope, uid: targetUid }));
+    const scopedDocId = subscriptionDocId({ ...scope, uid: targetUid });
+    const subscription = db.collection("subscriptions").doc(scopedDocId);
+    const canonicalEntitlement = db.collection("entitlements").doc(scopedDocId);
     const appUser = db.collection("apps").doc(scope.appId).collection("users").doc(targetUid);
     const scopedUser = db.collection("users").doc(`${scope.appId}__${targetUid}`);
+    const auditRef = db.collection("apps").doc(scope.appId)
+      .collection("content_audit_logs").doc(`subscription-${grantId}`);
 
     await db.runTransaction(async (tx) => {
       for (const activeDoc of activeSnapshot.docs) {
@@ -1152,6 +1016,8 @@ function createTenantPaymentFunctions({
         });
       }
       tx.create(grantRef, record);
+      // Mirror onto canonical scoped doc ID so Firestore Rules hasActiveEntitlement() succeeds.
+      tx.set(canonicalEntitlement, record, { merge: true });
       const patch = {
         uid: targetUid,
         userId: targetUid,
@@ -1160,6 +1026,8 @@ function createTenantPaymentFunctions({
         firebaseProjectId: scope.projectId,
         firebaseAuthTenantId: scope.tenantId,
         isProSubscribed: action !== "REVOKE",
+        isSubscriptionCancelled: action === "REVOKE",
+        subscriptionStatus: action === "REVOKE" ? "REVOKED" : "ACTIVE",
         proPlanName: action === "REVOKE" ? "" : planTitle,
         expiresAt: expiryTimestamp,
         updatedAt: fieldValue.serverTimestamp()
@@ -1167,6 +1035,18 @@ function createTenantPaymentFunctions({
       tx.set(subscription, record, { merge: true });
       tx.set(appUser, patch, { merge: true });
       tx.set(scopedUser, patch, { merge: true });
+      tx.create(auditRef, {
+        appId: scope.appId,
+        action: `SUBSCRIPTION_${action}`,
+        targetUid,
+        planId: record.planId,
+        planTitle: record.planTitle,
+        expiryTimestamp,
+        adminUid: scope.uid,
+        reason: record.reason,
+        timestamp: fieldValue.serverTimestamp(),
+        timestampMs: now
+      });
     });
     return {
       success: true,
@@ -1222,8 +1102,13 @@ function createTenantPaymentFunctions({
     const data = request.data || {};
     const context = { auth: request.auth };
     const scope = await requireScope(context, data.appId, true);
-    if (context.auth.token.superAdmin !== true) {
-      fail("permission-denied", "A tenant super administrator is required to manage admin roles.");
+    if (
+      !isAuthorizedSuperAdminToken(context.auth.token, {
+        expectedUid: String(authorizedAdminUid || "").trim(),
+        expectedTenantId: String(authorizedAdminTenantId || "").trim()
+      })
+    ) {
+      fail("permission-denied", "A verified tenant super administrator is required to manage admin roles.");
     }
     const targetUid = cleanId(data.targetUid, "targetUid");
     if (typeof data.isAdmin !== "boolean") {
@@ -1311,8 +1196,12 @@ function createTenantPaymentFunctions({
           process.env.GOOGLE_CLOUD_PROJECT ||
           "";
         const tenantId = cleanId(config.firebaseAuthTenantId, "firebaseAuthTenantId");
+        const mappedProjectId = cleanId(config.firebaseProjectId, "firebaseProjectId");
+        const isKnownShardProject = /^android-apps-00[1-9]$/.test(mappedProjectId);
+        const allowCrossShardRtdn =
+          projectId === "android-apps-001" && isKnownShardProject;
         if (
-          config.firebaseProjectId !== projectId ||
+          (mappedProjectId !== projectId && !allowCrossShardRtdn) ||
           config.isTenantAuthEnabled === false ||
           config.isIdentityPlatformEnabled === false
         ) {
@@ -1329,7 +1218,7 @@ function createTenantPaymentFunctions({
         const existing = purchaseSnapshots.docs[0].data() || {};
         if (
           existing.appId !== appId ||
-          existing.firebaseProjectId !== projectId ||
+          existing.firebaseProjectId !== mappedProjectId ||
           existing.firebaseAuthTenantId !== tenantId ||
           existing.provider !== "GOOGLE_PLAY" ||
           existing.packageName !== packageName
@@ -1339,7 +1228,7 @@ function createTenantPaymentFunctions({
 
         const scope = {
           appId,
-          projectId,
+          projectId: mappedProjectId,
           tenantId,
           uid: cleanId(existing.userId, "userId")
         };
@@ -1352,10 +1241,11 @@ function createTenantPaymentFunctions({
           packageName,
           existing.productId,
           existing.basePlanId,
+          existing.offerId || "",
           plan,
           subscription
         );
-        if (result.success) {
+        if (result.success && subscription.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
           await getGooglePlayApiClient()
             .acknowledgeSubscription(packageName, purchaseToken);
         }
@@ -1367,187 +1257,15 @@ function createTenantPaymentFunctions({
     }
   );
 
-  const razorpayWebhook = onRequest(
-    {
-      secrets: [
-        razorpayKeyId,
-        razorpayKeySecret,
-        razorpayTestKeyId,
-        razorpayTestKeySecret,
-        razorpayWebhookSecret,
-        razorpayTestWebhookSecret
-      ]
-    },
-    async (req, res) => {
-    if (req.method !== "POST") return res.status(405).send("Method Not Allowed");
-    let webhookSecret;
-    try {
-      webhookSecret = getRazorpayWebhookSecret();
-    } catch (error) {
-      if (error && error.code === "failed-precondition") {
-        return res.status(503).send("Webhook is not configured");
-      }
-      throw error;
-    }
-    const signature = (req.get("x-razorpay-signature") || "").trim();
-    const rawBody = req.rawBody;
-    if (!rawBody || !/^[0-9a-f]{64}$/i.test(signature)) return res.status(400).send("Invalid webhook");
-    const expected = crypto.createHmac("sha256", webhookSecret).update(rawBody).digest();
-    const supplied = Buffer.from(signature, "hex");
-    if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
-      return res.status(400).send("Invalid webhook signature");
-    }
-    const event = req.body || {};
-    const payment = event.payload && event.payload.payment && event.payload.payment.entity;
-    if (!payment) {
-      return res.status(200).json({ status: "ignored" });
-    }
-    if (event.event === "payment.failed") {
-      return res.status(200).json({ status: "payment_not_successful" });
-    }
-    if (!["payment.captured", "order.paid"].includes(event.event)) {
-      return res.status(200).json({ status: "ignored" });
-    }
-
-    try {
-      const appSnapshots = await db.collectionGroup("payment_orders")
-        .where("orderId", "==", payment.order_id)
-        .limit(2)
-        .get();
-      if (appSnapshots.size !== 1) {
-        console.error("Webhook order did not resolve to one scoped payment order.");
-        return res.status(200).json({ status: "unmatched_order" });
-      }
-      const orderSnapshot = appSnapshots.docs[0];
-      const order = orderSnapshot.data();
-      const scope = resolvePaymentOrderScope(orderSnapshot);
-      if (!scope) {
-        return res.status(200).json({ status: "unmatched_order" });
-      }
-      if (order.provider && order.provider !== "RAZORPAY") {
-        return res.status(200).json({ status: "unmatched_order" });
-      }
-      if (order.status === "PAID" && order.providerPaymentId === payment.id) {
-        return res.status(200).json({ status: "duplicate" });
-      }
-      if (order.status === "PAID" && order.providerPaymentId) {
-        console.error("Razorpay reported another payment for an already-paid order.");
-        return res.status(200).json({ status: "duplicate_payment" });
-      }
-      const { client } = getRazorpay();
-      const verifiedPayment = await client.payments.fetch(payment.id);
-      await activateVerifiedPayment(scope, order, verifiedPayment);
-      return res.status(200).json({ status: "ok" });
-    } catch (error) {
-      console.error("Razorpay webhook processing failed.");
-      return res.status(500).send("Webhook processing failed");
-    }
-  });
-
-  const cashfreeWebhook = onRequest(
-    {
-      serviceAccount: cashfreeRuntimeServiceAccount,
-      secrets: [
-        cashfreeAppId,
-        cashfreeSecretKey,
-        cashfreeEnv,
-        cashfreeSandboxAppId,
-        cashfreeSandboxSecretKey,
-        cashfreeSandboxEnv
-      ]
-    },
-    async (req, res) => {
-      if (req.method !== "POST") return res.status(405).send("Method Not Allowed");
-      const config = getCashfreeConfig();
-      const rawBody = req.rawBody;
-      const timestamp = req.get("x-webhook-timestamp") || "";
-      const signature = req.get("x-webhook-signature") || "";
-      if (
-        !verifyCashfreeWebhookSignature(
-          config.secret,
-          rawBody,
-          timestamp,
-          signature
-        )
-      ) {
-        return res.status(400).send("Invalid webhook signature");
-      }
-
-      const event = req.body || {};
-      const eventType = event.type;
-      const orderId = event.data && event.data.order && event.data.order.order_id;
-      const eventPayment = event.data && event.data.payment;
-      if (
-        !orderId ||
-        !eventPayment ||
-        ![
-          "PAYMENT_SUCCESS_WEBHOOK",
-          "PAYMENT_FAILED_WEBHOOK",
-          "PAYMENT_USER_DROPPED_WEBHOOK"
-        ].includes(eventType)
-      ) {
-        return res.status(200).json({ status: "ignored" });
-      }
-      if (eventType !== "PAYMENT_SUCCESS_WEBHOOK") {
-        return res.status(200).json({ status: "payment_not_successful" });
-      }
-
-      try {
-        const orderSnapshots = await db.collectionGroup("payment_orders")
-          .where("orderId", "==", orderId)
-          .limit(2)
-          .get();
-        if (orderSnapshots.size !== 1) {
-          return res.status(200).json({ status: "unmatched_order" });
-        }
-        const orderSnapshot = orderSnapshots.docs[0];
-        const order = orderSnapshot.data() || {};
-        const scope = resolvePaymentOrderScope(orderSnapshot);
-        if (!scope) {
-          return res.status(200).json({ status: "unmatched_order" });
-        }
-        if (
-          order.provider !== "CASHFREE" ||
-          !scope.projectId ||
-          !scope.tenantId ||
-          !scope.uid
-        ) {
-          return res.status(200).json({ status: "unmatched_order" });
-        }
-
-        const eventPaymentId = String(eventPayment.cf_payment_id || "");
-        if (order.status === "PAID" && order.providerPaymentId === eventPaymentId) {
-          return res.status(200).json({ status: "duplicate" });
-        }
-        if (order.status === "PAID" && order.providerPaymentId) {
-          console.error("Cashfree reported another payment for an already-paid order.");
-          return res.status(200).json({ status: "duplicate_payment" });
-        }
-        const result = await getCashfreePayment(order, eventPaymentId);
-        if (!result.paid) {
-          return res.status(500).send("Cashfree payment is not confirmed yet");
-        }
-        await activateVerifiedPayment(scope, order, result.payment);
-        return res.status(200).json({ status: "ok" });
-      } catch {
-        console.error("Cashfree webhook processing failed.");
-        return res.status(500).send("Webhook processing failed");
-      }
-    }
-  );
-
   return {
-    createRazorpayOrder,
-    verifyRazorpayPayment,
+    saveGooglePlayBillingDraft,
+    publishGooglePlayBillingConfig,
+    unpublishGooglePlayBillingConfig,
     verifyGooglePlayPurchase,
-    createCashfreeOrder,
-    verifyCashfreePayment,
     manageTenantSubscription,
     getCurrentTenantEntitlement,
     setTenantAdminRole,
-    googlePlayRtdn,
-    razorpayWebhook,
-    cashfreeWebhook
+    googlePlayRtdn
   };
 }
 

@@ -288,7 +288,7 @@ object AppIconManager {
             if (activeIds.isNotEmpty()) {
                 iconConfigsMap.keys.retainAll(activeIds)
             }
-            seedDefault270AppsIfEmpty(context)
+            seedDefault264AppsIfEmpty(context)
             purgeAllLaunchersIfNeeded(context)
             isInitialized = true
             updateStateFlows()
@@ -299,7 +299,7 @@ object AppIconManager {
         synchronized(lock) {
             appContext = context.applicationContext ?: context
             loadPersistedConfigs(context)
-            seedDefault270AppsIfEmpty(context)
+            seedDefault264AppsIfEmpty(context)
             purgeAllLaunchersIfNeeded(context)
             updateStateFlows()
         }
@@ -374,7 +374,7 @@ object AppIconManager {
      * Seeds all 264 apps from the authoritative catalog (ExamAppsData & apps_config.json)
      * using each app's authoritative Firebase project binding across the 9 projects (max 30/project).
      */
-    private fun seedDefault270AppsIfEmpty(context: Context) {
+    private fun seedDefault264AppsIfEmpty(context: Context) {
         val catalogApps = ExamAppsData.allExams.ifEmpty {
             SampleData.loadAppsConfigJson(context)
             SampleData.appsListState.toList()
@@ -1380,11 +1380,15 @@ object AppIconManager {
         val foregroundXml = """
             <?xml version="1.0" encoding="utf-8"?>
             <!-- Generated Android Adaptive Icon Foreground for ${config.appName} ($cleanAppId) -->
-            <bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-                android:src="@drawable/ic_launcher_${cleanAppId.replace("-", "_")}_foreground"
-                android:gravity="fill"
-                android:filter="true"
-                android:mipMap="true" />
+            <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+                <item>
+                    <bitmap
+                        android:src="@drawable/ic_launcher_${cleanAppId.replace("-", "_")}_foreground"
+                        android:gravity="fill"
+                        android:filter="true"
+                        android:mipMap="true" />
+                </item>
+            </layer-list>
         """.trimIndent()
 
         val backgroundXml = """

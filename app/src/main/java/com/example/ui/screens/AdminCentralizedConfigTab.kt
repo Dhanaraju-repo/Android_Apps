@@ -905,7 +905,7 @@ private fun CentralizedConfigEditorDialog(
                 OutlinedTextField(
                     value = providerName,
                     onValueChange = { providerName = it },
-                    label = { Text("Provider / Service (e.g. Razorpay, Google OAuth, R2)") },
+                    label = { Text("Provider / Service (e.g. Google Play Billing, Google OAuth, R2)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("cfg_editor_provider")
                 )

@@ -4651,6 +4651,7 @@ object SampleData {
             firebaseProjectId = ""
         )
         appContext?.let { ctx ->
+            com.example.util.AdminSessionManager.setAdminLoggedIn(ctx, false)
             val scopedPrefs = ctx.getSharedPreferences(
                 com.example.util.TenantAuthManager.getScopedProfilePrefsName(activeBinding.internalAppTenantId),
                 android.content.Context.MODE_PRIVATE
@@ -6311,8 +6312,10 @@ object SampleData {
                     batchForClear.forEach { q ->
                         if (q.id.isNotBlank()) add(q.id)
                         q.importBatchId?.takeIf { it.isNotBlank() }?.let(::add)
+                        q.source?.takeIf { it.isNotBlank() }?.let(::add)
                     }
                     if (importBatchId.isNotBlank()) add(importBatchId)
+                    if (fileName.isNotBlank()) add(fileName)
                 }
                 if (idsToUnTombstone.isNotEmpty()) {
                     com.example.util.ContentFileRegistryEngine.clearTombstonesForIds(idsToUnTombstone, appContext)
@@ -6676,7 +6679,7 @@ object SampleData {
                     1. Information We Collect
                     - Identity & Contact: Name, registered email address, and mobile phone number provided during Google Sign-In or Email authentication.
                     - Educational & Academic Progress: Quiz attempts, scores, mock test results, accuracy analytics, streak logs, and bookmarked questions.
-                    - Transaction & Subscription Identifiers: Razorpay Order ID, Payment ID, transaction timestamps, and Google Play Purchase Tokens. We DO NOT collect, store, or process debit/credit card numbers, CVVs, net banking credentials, or UPI PINs. All financial processing is conducted by RBI-authorized payment aggregators and Google Play Billing.
+                    - Transaction & Subscription Identifiers: Google Play Order ID, transaction timestamps, and Google Play Purchase Tokens. We DO NOT collect, store, or process debit/credit card numbers, CVVs, net banking credentials, or UPI PINs. All financial processing is conducted exclusively by Google Play Billing.
                     - Diagnostic & Technical Data: Crash logs and anonymous device metrics via Google Firebase for performance optimization and debugging.
 
                     2. Purpose & Legal Basis of Processing
@@ -6692,7 +6695,6 @@ object SampleData {
                     We share minimum necessary data with trusted infrastructure providers:
                     - Google Firebase (Multi-Tenant Authentication, Cloud Firestore, legacy Firebase Storage compatibility)
                     - Google Play Billing (In-App Purchases)
-                    - Razorpay / Cashfree Payment Gateways
                     We do not sell, rent, or trade your personal data to any marketing brokers or third parties.
 
                     5. Data Retention & Account Deletion
@@ -6745,7 +6747,7 @@ object SampleData {
                     Your subscription grants a limited, personal, non-exclusive, non-transferable license to access study modules on your registered account. You agree NOT to share credentials or scrape/redistribute copyrighted content.
 
                     4. Payments & Billing
-                    All prices are stated in Indian Rupees (INR ₹) inclusive of applicable taxes. Payments are processed through Google Play In-App Billing, Razorpay, or Cashfree Payment Gateway.
+                    All prices are stated in Indian Rupees (INR ₹) inclusive of applicable taxes. Payments are processed exclusively through Google Play In-App Billing.
 
                     5. Governing Law & Jurisdiction
                     These Terms shall be governed by and construed in accordance with the laws of India, subject to the jurisdiction of competent courts in Andhra Pradesh, India.
@@ -6803,7 +6805,7 @@ object SampleData {
                     Mock tests match official exam marking schemes with instant analytics and explanations upon submission.
 
                     3. Subscriptions & Instant Activation
-                    Passes purchased via Google Play Billing, Razorpay, or Cashfree activate immediately for $portalBrand. For help, write to $supportEmail.
+                    Passes purchased via Google Play Billing activate immediately for $portalBrand. For help, write to $supportEmail.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -6835,7 +6837,7 @@ object SampleData {
                     $portalBrand provides exclusively digital study material, topic-wise MCQs, PDFs, and online mock tests inside the mobile application. No physical books or tangible items are shipped.
 
                     2. Instant In-App Fulfilment (0-5 Minutes)
-                    Upon payment verification via Razorpay, Cashfree, or Google Play Billing, your premium subscription pass unlocks immediately.
+                    Upon payment verification via Google Play Billing, your premium subscription pass unlocks immediately.
 
                     3. Shipping & Handling Charges
                     Shipping and handling charges are ₹0 (Nil) across all subscription plans.
@@ -6928,7 +6930,7 @@ object SampleData {
                 title = "Third-Party Disclosure & SDK Governance",
                 content = """
                     1. Essential SDK Governance
-                    We integrate only verified Google Firebase, Razorpay, and Cashfree SDKs. Each third-party partner adheres to strict data processing agreements.
+                    We integrate only verified Google Firebase and Google Play Billing SDKs. Each third-party partner adheres to strict data processing agreements.
 
                     2. No Data Sale
                     Your personal information is never commercialized or shared with unauthorized entities.
@@ -6972,7 +6974,7 @@ object SampleData {
             SupportFaq(
                 id = "faq_payment_gateways",
                 question = "How can I pay for a subscription pass?",
-                answer = "You can pay securely via Google Play Billing, Razorpay, or Cashfree supporting UPI, Credit/Debit Cards, Net Banking, and Wallets.",
+                answer = "You can pay securely via Google Play Billing using your Google Play account, supporting UPI, Credit/Debit Cards, Net Banking, and Play Balance.",
                 mappedAppIds = emptyList()
             ),
             SupportFaq(

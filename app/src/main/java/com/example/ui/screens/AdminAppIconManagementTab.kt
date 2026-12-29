@@ -1014,9 +1014,9 @@ private fun StudioHeroCommandHeader(
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFF0F172A),
-                            Color(0xFF1E293B),
-                            Color(0xFF312E81)
+                            Color(0xFFE0F2FE),
+                            Color(0xFFEDE9FE),
+                            Color(0xFFFCE7F3)
                         )
                     )
                 )
@@ -1035,15 +1035,15 @@ private fun StudioHeroCommandHeader(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = Color.White.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+                            color = Color(0xFFFFFFFF),
+                            border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
                             modifier = Modifier.size(46.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.AppShortcut,
                                     contentDescription = null,
-                                    tint = Color(0xFFE0E7FF),
+                                    tint = Color(0xFF3730A3),
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
@@ -1053,14 +1053,14 @@ private fun StudioHeroCommandHeader(
                                 text = "App Icon Studio",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color.White,
+                                color = Color(0xFF1E1B4B),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "Dual-track Launcher & Play Store 512px",
                                 fontSize = 12.sp,
-                                color = Color(0xFFC7D2FE),
+                                color = Color(0xFF4338CA),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1074,7 +1074,7 @@ private fun StudioHeroCommandHeader(
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Refresh icon inventory",
-                            tint = Color.White
+                            tint = Color(0xFF1E1B4B)
                         )
                     }
                 }
@@ -1090,17 +1090,18 @@ private fun StudioHeroCommandHeader(
                             text = "$appsWithIcons of $totalAppsCount apps have custom icons",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFFE2E8F0)
+                            color = Color(0xFF312E81)
                         )
                         Surface(
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.16f)
+                            color = Color(0xFFDCFCE7),
+                            border = BorderStroke(1.dp, Color(0xFF86EFAC))
                         ) {
                             Text(
                                 text = "$readinessPercent%",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFA7F3D0),
+                                color = Color(0xFF166534),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }

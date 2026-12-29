@@ -133,7 +133,8 @@ object AdminContentLifecycleService {
         } catch (_: Exception) {
             null
         }
-        if (!actualProjectId.isNullOrBlank() && configuredProjectId != actualProjectId) {
+        val isCentralAdminProject = actualProjectId == CentralIdentityAuthManager.PROJECT_ID
+        if (!actualProjectId.isNullOrBlank() && configuredProjectId != actualProjectId && !isCentralAdminProject) {
             throw SecurityException("Target app '$cleanAppId' does not match Firebase project '$actualProjectId'.")
         }
         if (configuredTenantId.isBlank()) {
@@ -563,7 +564,7 @@ object AdminContentLifecycleService {
             if (serverPdfIds != null) {
                 val stalePdfs = SampleData.pdfDocumentsState.toList().filter { pdf ->
                     TenantAuthManager.normalizeInternalAppId(pdf.appId) == targetApp &&
-                        ContentFileRegistryEngine.isTombstoned(pdf.id, appContext)
+                        (pdf.id !in serverPdfIds || ContentFileRegistryEngine.isTombstoned(pdf.id, appContext))
                 }
                 stalePdfs.forEach { pdf ->
                     SampleData.removePdfDocumentFromLocalState(pdf.id)
@@ -773,8 +774,8 @@ object AdminContentLifecycleService {
             .map { TenantAuthManager.normalizeInternalAppId(cleanId(it, "targetAppId")) }
             .filter { !it.equals("ALL", ignoreCase = true) }
             .distinct()
-        if (normalizedTargets.isEmpty() || normalizedTargets.size > 100) {
-            throw IllegalArgumentException("Between 1 and 100 concrete targetAppIds are required.")
+        if (normalizedTargets.isEmpty() || normalizedTargets.size > 264) {
+            throw IllegalArgumentException("Between 1 and 264 concrete targetAppIds are required.")
         }
 
         val appContext = resolveAppContext()
@@ -789,6 +790,7 @@ object AdminContentLifecycleService {
         } catch (_: Exception) {
             null
         } ?: ""
+        val isCentralAdminProject = actualProjectId == CentralIdentityAuthManager.PROJECT_ID
 
         val resolvedConfigs = normalizedTargets.associateWith { targetId ->
             val snap = db.collection("tenant_auth_configs").document(targetId).get().await()
@@ -798,7 +800,7 @@ object AdminContentLifecycleService {
             val cfgTenant = snap.getString("firebaseAuthTenantId")
                 ?: snap.getString("tenantId")
                 ?: binding.firebaseAuthTenantId
-            if (cfgAppId != targetId || cfgProject != actualProjectId || cfgTenant.isBlank()) {
+            if (cfgAppId != targetId || (cfgProject != actualProjectId && !isCentralAdminProject) || cfgTenant.isBlank()) {
                 throw SecurityException("Target app '$targetId' does not match Firebase project '$actualProjectId'.")
             }
             cfgTenant

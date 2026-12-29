@@ -5,12 +5,12 @@ service cloud.firestore {
     // =========================================================================
     // DEPLOYMENT-TIME ADMIN IDENTITIES (FIREBASE SPARK ARCHITECTURE)
     // Keep the configured Firebase Auth UID for the existing password login.
-    // Google login additionally requires a verified token from one of the two
-    // explicitly allowlisted accounts and the configured Admin tenant.
+    // Google login additionally requires a verified token from the explicitly
+    // allowlisted account and the configured Admin tenant.
     // Never grant Admin access based on client flags or Firestore documents.
     // =========================================================================
     function primaryFirebaseAuthTenantId() {
-      return 'tn-centralized-identity';
+      return 'APPSC-Group-2-ll5o9';
     }
 
     function authorizedAdminTenantId() {
@@ -68,10 +68,13 @@ service cloud.firestore {
     function centralUserDataAllowed(appId, userId) {
       return isCentralIdentitySession() &&
         isOwner(userId) &&
+        userId is string &&
+        userId.size() > 0 &&
+        userId.size() <= 128 &&
         appId is string &&
         appId.size() > 1 &&
         appId.size() < 80 &&
-        !appId.matches('.*[/\\\\].*');
+        appId.matches('^[a-z0-9][a-z0-9_-]*[a-z0-9]$');
     }
 
     // Identity Platform multi-tenancy claim helpers
@@ -244,8 +247,6 @@ service cloud.firestore {
         ('email_verified' in request.auth.token) &&
         request.auth.token.email_verified == true &&
         request.auth.token.email in [
-          'sobhadhanaraju0@gmail.com',
-          'sobhadhanaraju1@gmail.com',
           'sobhadhanaraju2@gmail.com'
         ] &&
         ('firebase' in request.auth.token) &&
@@ -478,7 +479,7 @@ service cloud.firestore {
         allow write: if isAdminForApp(appId);
       }
       match /questions/{docId} {
-        allow read: if hasActiveEntitlement(appId);
+        allow read: if isAdminForApp(appId) || hasActiveEntitlement(appId);
         allow write: if isAdminForApp(appId);
       }
       match /subscription_plans/{planId} {
@@ -507,7 +508,8 @@ service cloud.firestore {
           request.resource.data.appId == appId &&
           ('tenantId' in request.resource.data) &&
           request.resource.data.tenantId is string &&
-          request.resource.data.tenantId != '';
+          request.resource.data.tenantId != '' &&
+          request.resource.data.tenantId == resolvedAppFirebaseTenantId(appId);
         allow delete: if isAdminForApp(appId);
       }
       match /web_url_contents/{docId} {
@@ -706,7 +708,13 @@ service cloud.firestore {
     }
 
     match /questions/{questionId} {
-      allow read: if true;
+      allow read: if isAuthorizedAdmin() || (
+        hasTenantClaim() &&
+        ('appId' in resource.data) &&
+        resource.data.appId is string &&
+        resource.data.appId != '' &&
+        hasActiveEntitlement(resource.data.appId)
+      );
       allow write: if isAuthorizedAdmin();
     }
 
@@ -822,7 +830,9 @@ service cloud.firestore {
         request.resource.data.appId != '' &&
         ('tenantId' in request.resource.data) &&
         request.resource.data.tenantId is string &&
-        request.resource.data.tenantId != '';
+        request.resource.data.tenantId != '' &&
+        isAuthorizedAppConfig(request.resource.data.appId) &&
+        request.resource.data.tenantId == resolvedAppFirebaseTenantId(request.resource.data.appId);
       allow delete: if isAuthorizedAdmin();
     }
 

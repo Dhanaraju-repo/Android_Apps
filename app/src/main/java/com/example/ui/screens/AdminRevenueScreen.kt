@@ -258,7 +258,7 @@ fun RevenueTransactionsTab() {
     var selectedAppFilter by remember { mutableStateOf("ALL") }
     var selectedDateFilter by remember { mutableStateOf("ALL") } // "ALL", "TODAY", "7_DAYS", "30_DAYS"
     var selectedStatusFilter by remember { mutableStateOf<PaymentStatus?>(null) }
-    var selectedGatewayFilter by remember { mutableStateOf("ALL") } // "ALL", "RAZORPAY", "GOOGLE_PLAY"
+    var selectedGatewayFilter by remember { mutableStateOf("ALL") } // "ALL", "GOOGLE_PLAY", "LEGACY"
     var txPage by remember { mutableIntStateOf(0) }
     var txPageSize by remember { mutableIntStateOf(25) }
 
@@ -278,7 +278,7 @@ fun RevenueTransactionsTab() {
             val resolvedGateway = if (txn.id.contains("play", ignoreCase = true) || txn.id.startsWith("gpa.", ignoreCase = true)) {
                 "GOOGLE_PLAY"
             } else {
-                "RAZORPAY"
+                "LEGACY"
             }
             val matchesQuery = q.isEmpty() ||
                 txn.userName.lowercase().contains(q) ||
@@ -399,16 +399,6 @@ fun RevenueTransactionsTab() {
                         }
                         item {
                             FilterChip(
-                                selected = selectedGatewayFilter == "RAZORPAY",
-                                onClick = {
-                                    selectedGatewayFilter = if (selectedGatewayFilter == "RAZORPAY") "ALL" else "RAZORPAY"
-                                    txPage = 0
-                                },
-                                label = { Text("Razorpay", fontSize = 11.sp) }
-                            )
-                        }
-                        item {
-                            FilterChip(
                                 selected = selectedGatewayFilter == "GOOGLE_PLAY",
                                 onClick = {
                                     selectedGatewayFilter = if (selectedGatewayFilter == "GOOGLE_PLAY") "ALL" else "GOOGLE_PLAY"
@@ -505,7 +495,7 @@ fun RevenueTransactionsTab() {
             val resolvedGatewayLabel = if (txn.id.contains("play", ignoreCase = true) || txn.id.startsWith("gpa.", ignoreCase = true)) {
                 "Google Play"
             } else {
-                "Razorpay"
+                "Legacy"
             }
             val isSuccess = txn.status == PaymentStatus.SUCCESS
             val statusLabel = if (isSuccess) "SUCCESS" else "FAILED"

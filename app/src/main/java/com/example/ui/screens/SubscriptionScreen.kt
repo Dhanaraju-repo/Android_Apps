@@ -167,7 +167,9 @@ data class ExactSubPlan(
     val cardBgColor: Color,
     val borderColor: Color,
     val isBestValue: Boolean = false,
-    val features: List<String>
+    val features: List<String>,
+    val configurationStatus: String = "NOT_CONFIGURED",
+    val billingPeriod: String = ""
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -188,7 +190,7 @@ fun SubscriptionScreen(
 
 
     // Payment Gateway & Mode State
-    var selectedGateway by remember { mutableStateOf("play_billing") } // "play_billing" or "razorpay"
+    var selectedGateway by remember { mutableStateOf("play_billing") }
     var selectedPaymentMode by remember { mutableStateOf("upi") }
     var upiIdInput by remember { mutableStateOf("") }
 
@@ -213,9 +215,9 @@ fun SubscriptionScreen(
     val gatewayOverrides by com.example.util.PaymentGatewayManagementManager.appOverrides.collectAsState()
     val activeGatewayConfig = remember(activeAppId, gatewayConfigs, gatewayOverrides) {
         val appOverrides = gatewayOverrides[activeAppId].orEmpty()
-        appOverrides["razorpay"]
-            ?: gatewayConfigs.find { it.gatewayId == "razorpay" }
-            ?: com.example.util.PaymentGatewayManagementManager.getDefaultGatewayConfig("razorpay")
+        appOverrides["google_play"]
+            ?: gatewayConfigs.find { it.gatewayId == "google_play" }
+            ?: com.example.util.PaymentGatewayManagementManager.getDefaultGatewayConfig("google_play")
     }
     val oneDayPassPlan = remember(activeAppId, repoPlans, oneDayPassPrices, activeGatewayConfig) {
         com.example.data.SubscriptionRepository.getOneDayPassPlan(activeAppId, activeGatewayConfig)
@@ -238,7 +240,10 @@ fun SubscriptionScreen(
             includeInactive = false,
             includeOneDayPass = false,
             gatewayConfig = activeGatewayConfig
-        ).map { plan ->
+        )
+            // Hide unconfigured Play Console plans (e.g. APPSC G2 12-month proposal) from user-facing UI.
+            .filter { it.configurationStatus != "NOT_CONFIGURED" }
+            .map { plan ->
             ExactSubPlan(
                 id = plan.id,
                 durationLabel = plan.name,
@@ -255,14 +260,24 @@ fun SubscriptionScreen(
                 cardBgColor = com.example.model.parseHexColor(plan.cardBgColorHex, Color(0xFFFFF7ED)),
                 borderColor = com.example.model.parseHexColor(plan.borderColorHex, Color(0xFF7C3AED)),
                 isBestValue = plan.isBestValue,
-                features = plan.features
+                features = plan.features,
+                configurationStatus = plan.configurationStatus,
+                billingPeriod = plan.billingPeriod
             )
         }
     }
 
     LaunchedEffect(plans, oneDayPassPlan.status) {
         if (plans.isNotEmpty() && plans.none { it.id == selectedPlanId }) {
-            selectedPlanId = (plans.find { it.isBestValue } ?: plans.first()).id
+            val preferred = plans.firstOrNull { it.isBestValue && it.configurationStatus != "NOT_CONFIGURED" }
+                ?: plans.firstOrNull { it.configurationStatus != "NOT_CONFIGURED" }
+                ?: plans.find { it.isBestValue }
+                ?: plans.first()
+            selectedPlanId = preferred.id
+        } else if (plans.firstOrNull { it.id == selectedPlanId }?.configurationStatus == "NOT_CONFIGURED") {
+            plans.firstOrNull { it.configurationStatus != "NOT_CONFIGURED" }?.let { configured ->
+                selectedPlanId = configured.id
+            }
         }
         if (oneDayPassPlan.status != com.example.model.PlanStatus.ACTIVE) {
             enableOneDayPass = false
@@ -288,49 +303,26 @@ fun SubscriptionScreen(
     )
     val finalPrice = if (enableOneDayPass) oneDayPassPlan.price else currentPlan.price
 
-    val proceedWithPayment: (String) -> Unit = { gatewayToUse ->
+    val proceedWithPayment: (String) -> Unit = { _ ->
         val selectedPlan = plans.find { it.id == selectedPlanId }
-        val is1DayPass = enableOneDayPass
-        val planTitle = if (is1DayPass) "${oneDayPassPlan.name} (${oneDayPassPlan.subtitle})" else currentPlan.durationLabel
-        val durationHours = if (is1DayPass) {
-            oneDayPassPlan.durationDays * 24L
-        } else {
-            (selectedPlan?.durationDays?.takeIf { it > 0 }?.toLong()?.times(24L))
-                ?: com.example.data.SubscriptionRepository.calculateDurationHours(
-                    planId = selectedPlan?.id ?: selectedPlanId,
-                    planName = selectedPlan?.durationLabel ?: currentPlan.durationLabel,
-                    isOneDayPass = false
-                )
-        }
-
-
-
-        if (gatewayToUse == "play_billing") {
-            com.example.util.BillingPaymentManager.launchPlayBillingCheckout(
-                context = context,
-                planId = if (is1DayPass) "1_day_pass" else selectedPlanId,
-                planTitle = planTitle,
-                amountRupees = finalPrice,
-                durationHours = durationHours,
-                onSuccess = {
-                    onBack()
-                }
+        val planTitle = currentPlan.durationLabel
+        val durationHours = (selectedPlan?.durationDays?.takeIf { it > 0 }?.toLong()?.times(24L))
+            ?: com.example.data.SubscriptionRepository.calculateDurationHours(
+                planId = selectedPlan?.id ?: selectedPlanId,
+                planName = selectedPlan?.durationLabel ?: currentPlan.durationLabel,
+                isOneDayPass = false
             )
-        } else {
-            com.example.util.BillingPaymentManager.launchRazorpayCheckout(
-                context = context,
-                planTitle = planTitle,
-                amountRupees = finalPrice,
-                paymentMode = selectedPaymentMode,
-                upiId = upiIdInput,
-                durationHours = durationHours,
-                appId = activeAppId,
-                planId = if (is1DayPass) "1_day_pass" else selectedPlanId,
-                onSuccess = {
-                    onBack()
-                }
-            )
-        }
+
+        com.example.util.BillingPaymentManager.launchPlayBillingCheckout(
+            context = context,
+            planId = selectedPlanId,
+            planTitle = planTitle,
+            amountRupees = finalPrice,
+            durationHours = durationHours,
+            onSuccess = {
+                onBack()
+            }
+        )
     }
 
     Box(
@@ -359,14 +351,16 @@ fun SubscriptionScreen(
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    val isSelectedPlanConfigured = currentPlan.configurationStatus != "NOT_CONFIGURED"
                     Button(
-                        enabled = finalPrice > 0 && (enableOneDayPass || currentPlan.id != "fallback"),
+                        enabled = finalPrice > 0 && (enableOneDayPass || (currentPlan.id != "fallback" && isSelectedPlanConfigured)),
                         onClick = {
+                            if (!enableOneDayPass && !isSelectedPlanConfigured) return@Button
                             val targetPlanId = currentPlan.id
                             scope.launch {
                                 snackbarHostState.showSnackbar(
                                     if (enableOneDayPass) "✨ ${oneDayPassPlan.name} selected (${oneDayPassPlan.currencySymbol}${oneDayPassPlan.price})"
-                                    else "🚀 Proceeding to secure checkout for ${currentPlan.durationLabel} (${currentPlan.subtitle}) - ${currentPlan.currencySymbol}$finalPrice"
+                                    else "Opening Google Play checkout for ${currentPlan.durationLabel} (${currentPlan.subtitle}) - ${currentPlan.currencySymbol}$finalPrice"
                                 )
                             }
                             onNavigateToPayment(targetPlanId, enableOneDayPass)
@@ -402,9 +396,12 @@ fun SubscriptionScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Proceed to Payment Gateway →",
+                                text = if (!enableOneDayPass && currentPlan.configurationStatus == "NOT_CONFIGURED")
+                                    "Not Yet Configured in Play Console"
+                                else
+                                    "Continue with Google Play Billing →",
                                 color = Color.White,
-                                fontSize = 15.sp,
+                                fontSize = if (!enableOneDayPass && currentPlan.configurationStatus == "NOT_CONFIGURED") 13.5.sp else 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -412,7 +409,7 @@ fun SubscriptionScreen(
 
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Instant Access • Encrypted & Verified Billing (Google Play • Razorpay)",
+                        text = "Prepaid • No Auto-Renew • India Only (INR) • Google Play Billing",
                         fontSize = 10.5.sp,
                         color = Color(0xFF1E3A8A),
                         fontWeight = FontWeight.SemiBold,
@@ -731,7 +728,8 @@ fun SubscriptionScreen(
             // =========================================================================
             // 3. 1 DAY VIP PASS CARD (DYNAMIC AUTHORITATIVE PRICE & STATUS)
             // =========================================================================
-            if (oneDayPassPlan.status == com.example.model.PlanStatus.ACTIVE) {
+            // ₹15 1-Day VIP Pass removed from all apps; historical records preserved.
+            if (false && oneDayPassPlan.status == com.example.model.PlanStatus.ACTIVE) {
                 item {
                 val vipInteractionSource = remember { MutableInteractionSource() }
                 val isVipHovered by vipInteractionSource.collectIsHoveredAsState()
@@ -1203,6 +1201,31 @@ fun SubscriptionScreen(
                             }
                         }
 
+                        if (plan.configurationStatus == "NOT_CONFIGURED") {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Surface(
+                                color = Color(0xFFFFF1F2),
+                                shape = RoundedCornerShape(6.dp),
+                                border = BorderStroke(1.dp, Color(0xFFFCA5A5))
+                            ) {
+                                Text(
+                                    text = "NOT CONFIGURED • Coming soon on Google Play (Prepaid · No Auto-Renew)",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFB91C1C),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Prepaid · No Auto-Renew · India Only${if (plan.billingPeriod.isNotBlank()) " · ${plan.billingPeriod}" else ""}",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF047857)
+                            )
+                        }
+
                         // Plan Features List
                         if (plan.features.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(7.dp))
@@ -1575,8 +1598,7 @@ private fun CurrentSubscriptionStatusCard(
                 val expiryFormatted = dateFormat.format(java.util.Date(activeEntitlement.expiryTimestamp))
                 val providerLabel = when (activeEntitlement.provider) {
                     "GOOGLE_PLAY" -> "Google Play Billing"
-                    "CASHFREE" -> "Cashfree"
-                    "RAZORPAY" -> "Razorpay Alternative Billing"
+                    "CASHFREE", "RAZORPAY" -> "Legacy verified subscription"
                     "ADMIN_GRANTED" -> "Admin Granted Subscription"
                     else -> "Verified Subscription"
                 }
@@ -1586,7 +1608,7 @@ private fun CurrentSubscriptionStatusCard(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Payment Provider:", fontSize = 11.5.sp, color = Color(0xFF94A3B8))
+                        Text("Subscription source:", fontSize = 11.5.sp, color = Color(0xFF94A3B8))
                         Text(providerLabel, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6EE7B7))
                     }
                     Row(
@@ -1623,306 +1645,6 @@ private fun CurrentSubscriptionStatusCard(
                     color = Color(0xFF475569),
                     lineHeight = 17.sp
                 )
-            }
-        }
-    }
-}
-
-// =============================================================================
-// CHOOSE PAYMENT METHOD SECTION (GOOGLE PLAY & RAZORPAY ALTERNATIVE BILLING)
-// =============================================================================
-@Composable
-private fun ChoosePaymentMethodCard(
-    selectedGateway: String,
-    onSelectGateway: (String) -> Unit,
-    selectedPaymentMode: String = "upi",
-    onSelectPaymentMode: (String) -> Unit = {},
-    upiIdInput: String = "",
-    onUpiIdChanged: (String) -> Unit = {},
-    detectedUpiApps: List<com.example.model.DetectedUpiApp>,
-    onProceed: (String) -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFFE0F2FE),
-        border = BorderStroke(1.dp, Color(0xFF93C5FD)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Column {
-                Text(
-                    text = "Choose Payment Method",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Black,
-                    color = Color(0xFF0F172A)
-                )
-                Text(
-                    text = "Google Play Billing & India Alternative Billing (Razorpay)",
-                    fontSize = 11.5.sp,
-                    color = Color(0xFF64748B)
-                )
-            }
-
-            // Google Play Card
-            val isPlay = selectedGateway == "play_billing"
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (isPlay) Color(0xFFEFF6FF) else Color(0xFFF8FAFC),
-                border = BorderStroke(if (isPlay) 2.dp else 1.dp, if (isPlay) Color(0xFF2563EB) else Color(0xFFE2E8F0)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onSelectGateway("play_billing") }
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(
-                                selected = isPlay,
-                                onClick = { onSelectGateway("play_billing") },
-                                colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF2563EB))
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Google Play",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = Color(0xFF0F172A)
-                            )
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFDBEAFE)
-                        ) {
-                            Text(
-                                text = "Google Play Billing",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1E40AF),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = "Pay via Google Play supported methods with Google Play security and family sharing:",
-                        fontSize = 12.sp,
-                        color = Color(0xFF475569)
-                    )
-
-                    // Google Play supported payment methods chips
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        listOf("💳 Credit/Debit Cards", "🏦 Net Banking", "📱 Google Pay / UPI", "💰 Play Balance", "🎁 Redeem Code").forEach { method ->
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = Color.White,
-                                border = BorderStroke(1.dp, Color(0xFFBFDBFE))
-                            ) {
-                                Text(
-                                    text = method,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF1E40AF),
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Button(
-                        onClick = { onProceed("play_billing") },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(42.dp)
-                    ) {
-                        Text("Continue with Google Play →", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
-            }
-
-            // Razorpay / Alternative Billing Card
-            val isRazorpay = selectedGateway == "razorpay"
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (isRazorpay) Color(0xFFF0FDF4) else Color(0xFFF8FAFC),
-                border = BorderStroke(if (isRazorpay) 2.dp else 1.dp, if (isRazorpay) Color(0xFF10B981) else Color(0xFFE2E8F0)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onSelectGateway("razorpay") }
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(
-                                selected = isRazorpay,
-                                onClick = { onSelectGateway("razorpay") },
-                                colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF10B981))
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Razorpay / Alternative Billing",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = Color(0xFF0F172A)
-                            )
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFDCFCE7)
-                        ) {
-                            Text(
-                                text = "India User Choice",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF166534),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = "Official Razorpay Standard Checkout — select your preferred payment channel below:",
-                        fontSize = 12.sp,
-                        color = Color(0xFF475569)
-                    )
-
-                    // Interactive Razorpay Payment Channel Selector (4 Prioritized Channels)
-                    val razorpayModes = listOf(
-                        "upi" to "📲 UPI Intent / ID",
-                        "upi_qr" to "📷 Dynamic UPI QR",
-                        "card" to "💳 Cards (Visa/MC/RuPay)",
-                        "netbanking_wallet" to "🏦 NetBanking & Wallets"
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        razorpayModes.forEach { (modeKey, modeLabel) ->
-                            val isModeSelected = isRazorpay && selectedPaymentMode == modeKey
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isModeSelected) Color(0xFF059669) else Color(0xFFECFDF5),
-                                border = BorderStroke(
-                                    width = if (isModeSelected) 1.5.dp else 1.dp,
-                                    color = if (isModeSelected) Color(0xFF047857) else Color(0xFFA7F3D0)
-                                ),
-                                modifier = Modifier.clickable {
-                                    onSelectGateway("razorpay")
-                                    onSelectPaymentMode(modeKey)
-                                }
-                            ) {
-                                Text(
-                                    text = modeLabel,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isModeSelected) Color.White else Color(0xFF065F46),
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Optional UPI ID / VPA input when UPI Intent / ID is selected
-                    if (isRazorpay && selectedPaymentMode == "upi") {
-                        OutlinedTextField(
-                            value = upiIdInput,
-                            onValueChange = onUpiIdChanged,
-                            label = { Text("Optional UPI ID (e.g. name@okaxis, number@ybl)", fontSize = 11.5.sp) },
-                            placeholder = { Text("Leave blank to select installed UPI app directly", fontSize = 11.sp) },
-                            singleLine = true,
-                            shape = RoundedCornerShape(10.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color.White,
-                                unfocusedContainerColor = Color.White,
-                                focusedBorderColor = Color(0xFF059669),
-                                unfocusedBorderColor = Color(0xFFA7F3D0)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
-                    // Detected apps on device (no hardcoding of unavailable apps)
-                    if (detectedUpiApps.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Installed UPI Apps:",
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF64748B)
-                            )
-                            detectedUpiApps.forEach { app ->
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = Color.White,
-                                    border = BorderStroke(1.dp, Color(0xFFCBD5E1))
-                                ) {
-                                    Text(
-                                        text = "${app.iconEmoji} ${app.displayName}",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF1E293B),
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        Text(
-                            text = "💡 Supported: Google Pay, PhonePe, Paytm, BHIM, Dynamic UPI QR, Visa/Mastercard/RuPay, NetBanking & Wallets",
-                            fontSize = 10.5.sp,
-                            color = Color(0xFF64748B),
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
-                        )
-                    }
-
-                    val ctaText = when (selectedPaymentMode) {
-                        "upi" -> "Continue with Razorpay UPI →"
-                        "upi_qr" -> "Scan Razorpay Dynamic UPI QR →"
-                        "card" -> "Pay with Credit / Debit Card →"
-                        "netbanking_wallet" -> "Pay via NetBanking / Wallet →"
-                        else -> "Continue with Razorpay →"
-                    }
-
-                    Button(
-                        onClick = { onProceed("razorpay") },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(42.dp)
-                    ) {
-                        Text(ctaText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
             }
         }
     }
@@ -2022,25 +1744,22 @@ private fun LegalPolicyModal(
             1. Entitlement & Access:
             Premium subscriptions grant non-transferable, instant digital access to comprehensive syllabus MCQs, full-length mock tests, current affairs test series, and performance analytics for $examName.
             
-            2. Payment Processors:
-            Subscriptions can be purchased via Google Play Billing or approved India Alternative Billing (Razorpay). Both payment methods grant the identical Premium entitlement across all devices logged into the user's account.
+            2. Payment Processor:
+            Android subscriptions are purchased through Google Play Billing. A verified purchase grants Premium access across devices logged into the user's account.
             
             3. Verification & Activation:
-            Premium features are activated exclusively upon server-side signature verification of the payment transaction. Client-side payment callbacks without backend validation do not grant entitlement.
+            Premium features are activated only after server-side verification with Google Play. Client-side payment callbacks without backend validation do not grant entitlement.
             
-            4. User Choice Billing (India):
-            In accordance with Google Play policies in India, eligible users are presented with a choice between Google Play Billing and Razorpay Alternative Billing. Service fees and transaction reporting conform with Play Console declarations.
+            4. Renewals & Cancellation:
+            Manage or cancel your subscription in Google Play under Payments & subscriptions > Subscriptions. Google Play policies and procedures apply to subscription renewals and cancellations.
         """.trimIndent()
         "privacy" -> """
             $appTitle - Privacy Policy & Data Safety
             
             1. Information Collection:
-            We collect basic contact details (email, phone number) for authentication, account synchronization, and transaction verification. Payment credentials (card numbers, UPI PINs, bank details) are processed directly by certified PCI-DSS compliant gateways (Razorpay, Google Play) and are never stored on our servers.
+            We collect basic contact details for authentication and account synchronization. Android subscription purchases use Google Play Billing; Google Play handles payment credentials under its applicable privacy policies. We receive purchase verification information needed to validate and manage subscription access.
             
-            2. Device Queries:
-            Device installed app queries are restricted strictly to approved payment apps (such as Google Pay, PhonePe, Paytm) to facilitate native UPI intent checkout flows.
-            
-            3. Data Retention:
+            2. Data Retention:
             Verified payment transaction identifiers and entitlement periods are retained securely to fulfill subscription renewals, receipt lookup, and customer support inquiries.
         """.trimIndent()
         else -> """
@@ -2050,12 +1769,9 @@ private fun LegalPolicyModal(
             Subscriptions provide immediate access to digital study materials, test series, and analytical tools. 
             
             2. Google Play Purchases:
-            For subscriptions purchased through Google Play Billing, refund requests can be submitted directly through the Google Play Store order history within 48 hours of transaction in accordance with Google Play refund policies.
+            Refund requests and eligibility for Android subscriptions follow applicable Google Play policies and procedures. Use Google Play's order history or subscription management interface to review available options.
             
-            3. Razorpay Alternative Billing:
-            If a payment was debited but the transaction failed or duplicate charges occurred due to network interruption, refunds are processed automatically to the original payment source (UPI/Bank/Card) within 5 to 7 business days.
-            
-            4. Support Inquiries:
+            3. Support Inquiries:
             For refund queries, reach out to official candidate support at sobhadhanaraju1@gmail.com or WhatsApp +91 94935 12768 with your verified Transaction ID.
         """.trimIndent()
     }

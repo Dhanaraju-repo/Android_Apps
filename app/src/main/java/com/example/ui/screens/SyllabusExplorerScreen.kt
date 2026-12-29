@@ -1186,10 +1186,14 @@ private fun SyllabusUnitCardItem(
         category = "unit",
         adminDefault = resolvedUnitBorderCfg.unitAppearance
     )
-    val unitCardShape = RoundedCornerShape(unitAppearance.cardCornerRadiusDp.dp)
+    val unitStudioTheme = com.example.util.ContentDesignStudioManager.resolvePublishedModuleThemeOrNull(
+        currentSubject.appId.ifBlank { SampleData.currentActiveAppId.value },
+        "UNITS"
+    )
+    val unitCardShape = RoundedCornerShape((unitStudioTheme?.borderRadiusDp ?: unitAppearance.cardCornerRadiusDp.toFloat()).dp)
     val unitBorderColor = com.example.ui.theme.EntityColorScheme.resolveEntityBorderColor(
         category = "UNIT",
-        configuredHex = unitAppearance.borderColorHex
+        configuredHex = unitStudioTheme?.borderHex?.takeIf { it.isNotBlank() } ?: unitAppearance.borderColorHex
     )
     val selectedLangCode by com.example.util.MultilingualExamManager.selectedLanguageCode.collectAsState()
     val hasUploadedUnitImage = com.example.ui.theme.hasUploadedImageUrl(unit.imageUrl)
@@ -1397,10 +1401,14 @@ private fun UnitTopicCardItem(
         category = "topic",
         adminDefault = resolvedTopicBorderCfg.topicAppearance
     )
-    val topicCardShape = RoundedCornerShape(topicAppearance.cardCornerRadiusDp.dp)
+    val topicStudioTheme = com.example.util.ContentDesignStudioManager.resolvePublishedModuleThemeOrNull(
+        currentSubject.appId.ifBlank { SampleData.currentActiveAppId.value },
+        "TOPICS"
+    )
+    val topicCardShape = RoundedCornerShape((topicStudioTheme?.borderRadiusDp ?: topicAppearance.cardCornerRadiusDp.toFloat()).dp)
     val topicBorderColor = com.example.ui.theme.EntityColorScheme.resolveEntityBorderColor(
         category = "TOPIC",
-        configuredHex = topicAppearance.borderColorHex
+        configuredHex = topicStudioTheme?.borderHex?.takeIf { it.isNotBlank() } ?: topicAppearance.borderColorHex
     )
     val selectedLangCode by com.example.util.MultilingualExamManager.selectedLanguageCode.collectAsState()
     val localizedTopicName = remember(topic, selectedLangCode) {

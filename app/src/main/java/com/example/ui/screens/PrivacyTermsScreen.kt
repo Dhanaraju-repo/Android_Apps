@@ -43,7 +43,6 @@ import com.example.db.AppDatabase
 import com.example.model.LegalDocType
 import com.example.model.LegalDocument
 import com.example.model.SupportFaq
-import com.example.util.RazorpayComplianceManager
 import com.example.repository.AppRepository
 import com.example.ui.theme.LocalAppConfig
 import com.example.ui.components.LightStatusBarIcons
@@ -458,12 +457,12 @@ private fun DedicatedLegalDocumentView(
     val fallbackSections = remember(doc.type) {
         when (doc.type) {
             LegalDocType.REFUND_CANCELLATION -> listOf(
-                DocSection("ref_1", "1. Strict 24-Hour Review Window", "We understand payment slip-ups happen. We grant a brief 24-hour review period for unintended multiple transactions or subscription plan mistakes."),
-                DocSection("ref_2", "2. Accidental Double Charges", "If you are charged twice due to system latency or bank gateway delays, submit both transaction IDs within 24 hours for a full manual refund of the duplicate fee."),
-                DocSection("ref_3", "3. No Refund Post Access Consumption", "Once a premium mock test is unlocked, answers submitted, or preparation sets downloaded, we cannot offer any refund due to digital content access."),
-                DocSection("ref_4", "4. Cancellation of Active Subscriptions", "You can cancel your subscription plan renewal at any moment. Your premium features will stay active until the current billing cycle expires."),
-                DocSection("ref_5", "5. Refund Gateway & Processing Cycle", "All authorized refunds are processed through Razorpay back into the source banking account. This generally takes 5-7 business working days."),
-                DocSection("ref_6", "6. Fraudulent Dispute Submissions", "Initiating false payment chargebacks or chargeback fraud on genuine active subscriptions will lead to automatic, instant candidate profile bans."),
+                DocSection("ref_1", "1. Google Play Refund Requests", "Refund eligibility for Android app subscriptions follows applicable Google Play policies and procedures."),
+                DocSection("ref_2", "2. Duplicate or Unexpected Charges", "If you believe you were charged more than once, review the purchase in Google Play and contact support with the Google Play order ID so the transaction can be checked."),
+                DocSection("ref_3", "3. Refund Eligibility", "Access to digital content does not by itself determine refund eligibility. Refund requests are handled under applicable Google Play policies and consumer protection laws."),
+                DocSection("ref_4", "4. Subscription Cancellation", "Manage or cancel an Android app subscription in Google Play under Payments & subscriptions > Subscriptions. Check Google Play for the applicable renewal and access terms."),
+                DocSection("ref_5", "5. Google Play Refund Process", "Refund requests for Android app subscriptions follow applicable Google Play policies and procedures. Eligibility, request options and processing details depend on the purchase and the rules that apply."),
+                DocSection("ref_6", "6. Payment Disputes", "We review payment disputes fairly and handle them in accordance with applicable Google Play procedures and law."),
                 DocSection("ref_7", "7. Dedicated Billing Support Helpdesk", "Need clarification regarding a billing deduction? Reach out directly to our official candidate support desk at sobhadhanaraju1@gmail.com or WhatsApp +91 94935 12768.")
             )
             LegalDocType.PRIVACY_POLICY -> listOf(
@@ -484,8 +483,8 @@ private fun DedicatedLegalDocumentView(
                 DocSection("t_2", "2. Single Candidate User License", "We grant you an individual, non-exclusive, non-transferable license to access premium exam questions strictly for personal preparation."),
                 DocSection("t_3", "3. Candidate Account Security", "You are fully responsible for guarding your Google account and login credentials. Do not share your credentials with anyone."),
                 DocSection("t_4", "4. Intellectual Property Rights", "The entire bank of MCQs, mock test structures, subject descriptions, explanations, and visual icons are protected intellectual property."),
-                DocSection("t_5", "5. Billing Gateways & Paid Plans", "Subscription charges are managed safely through encrypted third-party processors. Active plans are non-refundable."),
-                DocSection("t_6", "6. Play Store Auto-Renewal Cycle", "Auto-recurring packages renew automatically at the end of the term. You can disable auto-renewal directly inside the Google Play account."),
+                DocSection("t_5", "5. Subscription Payments", "Android app subscriptions are purchased through Google Play Billing. Prices, renewal terms and available payment methods are shown in Google Play before purchase."),
+                DocSection("t_6", "6. Renewals & Cancellation", "Subscriptions renew according to the terms shown in Google Play. Manage or cancel a subscription in Google Play under Payments & subscriptions > Subscriptions."),
                 DocSection("t_7", "7. Strictly Prohibited Platform Usage", "Redistributing, scraping, screen-recording, or publishing our proprietary question banks onto other websites will trigger legal notices."),
                 DocSection("t_8", "8. Accuracy & Material 'As-Is' Warranty", "Our teachers verify questions with extreme care. However, exam materials are delivered 'as-is' without legal warranties of absolute success."),
                 DocSection("t_9", "9. Uptime & Server Maintenance Windows", "We aim for 99.9% server availability. Regular system security checks are scheduled during off-peak hours with brief prior notifications."),
@@ -495,10 +494,10 @@ private fun DedicatedLegalDocumentView(
                 DocSection("t_13", "13. Scheduled Amendments & Variations", "We periodically update and vary terms to support new exam features. Continuous usage of the app implies agreement to updated terms.")
             )
             LegalDocType.SHIPPING_DELIVERY -> listOf(
-                DocSection("ship_1", "1. 100% Digital Educational Service", "$resolvedAppName (operated by Learning Academy, MID: T89U1OXHFIQbHa) provides exclusively digital study material, topic-wise MCQs, and online mock tests inside the mobile application. No physical books or tangible items are shipped."),
-                DocSection("ship_2", "2. Instant In-App Fulfilment (0–5 Minutes)", "Upon payment verification via Razorpay (UPI, Cards, NetBanking, Wallets) or Google Play Billing, your premium subscription pass is unlocked instantaneously on your account."),
+                DocSection("ship_1", "1. 100% Digital Educational Service", "$resolvedAppName (operated by Learning Academy) provides digital study material, topic-wise MCQs, and online mock tests inside the mobile application. No physical books or tangible items are shipped."),
+                DocSection("ship_2", "2. Subscription Payment & Activation", "Android app subscriptions are purchased through Google Play Billing. After a purchase is verified, the corresponding subscription entitlement is activated in your account."),
                 DocSection("ship_3", "3. Shipping & Handling Charges (₹0 Nil)", "Because all preparation sets and mock exams are delivered digitally over the internet inside the Android app, shipping and handling charges are ₹0 across all subscription plans."),
-                DocSection("ship_4", "4. Delayed Activation Support", "If your payment is debited and your pass is not unlocked within 15 minutes due to a banking network interruption, please email sobhadhanaraju1@gmail.com with your Razorpay Payment ID for priority activation within 2 hours.")
+                DocSection("ship_4", "4. Delayed Activation Support", "If your Google Play purchase is complete but subscription access is unavailable, contact support with your Google Play order ID.")
             )
             else -> emptyList()
         }
@@ -596,7 +595,7 @@ private fun DedicatedLegalDocumentView(
                             LegalDocType.REFUND_CANCELLATION -> "Digital packages (Mock Tests & Current Affairs) are activated instantly and are non-refundable. Exception reviews are strictly processed for double transactions within 24 hours."
                             LegalDocType.PRIVACY_POLICY -> "Your data security is our top priority. We encrypt progress reports, study preferences, and contact metrics. We never sell your personal information to third-party brokers."
                             LegalDocType.TERMS_CONDITIONS -> "Your access to Infinity mocks and notes constitutes a binding agreement. redistribution or bulk scraping of our exam databases is strictly illegal."
-                            LegalDocType.SHIPPING_DELIVERY -> "100% digital educational subscription operated by Learning Academy. Instant 0–5 minute in-app activation upon Razorpay payment confirmation with ₹0 physical shipping."
+                            LegalDocType.SHIPPING_DELIVERY -> "Digital educational subscriptions are purchased through Google Play Billing and activated in the app after the purchase is verified. No physical shipping applies."
                             else -> "Our policies are designed to maintain academic integrity, transparent billing, and user security. If you have inquiries, write to support."
                         },
                         fontSize = 12.sp,
@@ -730,9 +729,9 @@ private fun DedicatedFaqView(
             SupportFaq("df_1", "Can I log in on multiple devices?", "No. To protect your account integrity and prevent unauthorized access, licenses are strictly restricted to one active smartphone device. Signing into a new device will automatically sign you out of the previous one.", order = 1),
             SupportFaq("df_2", "How do I sign in or resolve login issues?", "Our platform uses 1-click Google Sign-In with your verified Gmail ID for seamless, instant access. If you face issues, ensure your Google Play services are updated or contact our support team at sobhadhanaraju1@gmail.com.", order = 2),
             SupportFaq("df_3", "Are there free trial mock tests available?", "Yes! We provide free full-length mock tests, subject-wise practice sets, and daily current affairs digests to help you experience the platform's value before upgrading.", order = 3),
-            SupportFaq("df_4", "How do I upgrade to the PRO plan?", "Tap the Subscription card on your dashboard or profile screen, choose your preferred plan, and complete payment securely via UPI, Card, or Google Play.", order = 4),
-            SupportFaq("df_5", "What secure payment gateways are supported?", "We support UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, and Net Banking securely via Razorpay, and direct Google Play Billing.", order = 5),
-            SupportFaq("df_6", "Payment was debited but subscription is not unlocked.", "If your subscription doesn't unlock within 15 minutes, please email sobhadhanaraju1@gmail.com with your Razorpay Payment ID or UPI transaction screenshot for priority activation.", order = 6),
+            SupportFaq("df_4", "How do I upgrade to the PRO plan?", "Tap the Subscription card on your dashboard or profile screen, choose a plan and complete the purchase through Google Play Billing.", order = 4),
+            SupportFaq("df_5", "How do I pay for an Android app subscription?", "Android app subscriptions are purchased through Google Play Billing. Google Play checkout shows the payment methods available to you.", order = 5),
+            SupportFaq("df_6", "Google Play purchase completed but subscription is not unlocked.", "Confirm that you are signed in with the Google account that made the purchase. If access is still unavailable, contact support with your Google Play order ID.", order = 6),
             SupportFaq("df_7", "How do I report an error in an MCQ or Mock Test?", "Tap the 'Flag' icon on the question card during practice to submit errors directly to our content team.", order = 7),
             SupportFaq("df_8", "Can I pause an active mock test and resume later?", "Yes! Practice sessions are auto-saved locally, allowing you to resume exactly where you left off at any time.", order = 8)
         )
@@ -2412,10 +2411,6 @@ private fun LegalSupportHubView(
                 )
             }
         }
-
-        // Razorpay Website & KYC Policy Verification Hub
-        com.example.ui.components.RazorpayComplianceHubCard()
-
 
         Spacer(modifier = Modifier.height(24.dp))
     }

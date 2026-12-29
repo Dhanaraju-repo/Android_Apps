@@ -4,7 +4,7 @@
   "firebaseAccountEmail": "sobhadhanaraju2@gmail.com",
   "publisherId": "pub-3955274649048436",
   "testDeviceIds": [],
-  "notes": "Central AdMob registry for all 268 Learning Academy Android apps. Enter publisherId (format: pub-XXXXXXXXXXXXXXXX) and each app's real app-specific AdMob App ID and Ad Unit IDs from the AdMob Console. Never paste Google demo IDs (3940256099942544), fake IDs, or another app's IDs here. Apps left blank stay safely ad-free in Release builds.",
+  "notes": "Central AdMob registry for all 264 Learning Academy Android apps. Enter publisherId (format: pub-XXXXXXXXXXXXXXXX) and each app's real app-specific AdMob App ID and Ad Unit IDs from the AdMob Console. Never paste Google demo IDs (3940256099942544), fake IDs, or another app's IDs here. Apps left blank stay safely ad-free in Release builds.",
   "apps": [
     {
       "id": "andhra-pradesh-ap-tet",
