@@ -964,7 +964,7 @@ fun AdminSyllabusManagementView(
                     if (subjectToEdit == null) pendingSubjectId = null
                 }
             },
-            onSave = { name, category, categories, imageUrl, heroQuote, displayOrder, showNameOnHomeCard ->
+            onSave = { name, category, categories, imageUrl, heroQuote, displayOrder, showNameOnHomeCard, cardThemeName ->
                 val subject = if (subjectToEdit != null) {
                     subjectToEdit!!.copy(
                         name = name,
@@ -973,7 +973,8 @@ fun AdminSyllabusManagementView(
                         imageUrl = imageUrl,
                         heroQuote = heroQuote,
                         displayOrder = displayOrder,
-                        showNameOnHomeCard = showNameOnHomeCard
+                        showNameOnHomeCard = showNameOnHomeCard,
+                        cardThemeName = cardThemeName
                     )
                 } else {
                     Subject(
@@ -987,7 +988,8 @@ fun AdminSyllabusManagementView(
                         imageUrl = imageUrl,
                         heroQuote = heroQuote.ifBlank { "Comprehensive study sets for ${categories.joinToString(" & ") { it.uppercase() }}" },
                         units = emptyList(),
-                        showNameOnHomeCard = showNameOnHomeCard
+                        showNameOnHomeCard = showNameOnHomeCard,
+                        cardThemeName = cardThemeName
                     )
                 }
                 saveSyllabusSubject(
@@ -1019,7 +1021,7 @@ fun AdminSyllabusManagementView(
                     if (unitToEdit == null) pendingUnitId = null
                 }
             },
-            onSave = { unitNumber, name, imageUrl, subtitle, displayOrder, showNameOnHomeCard ->
+            onSave = { unitNumber, name, imageUrl, subtitle, displayOrder, showNameOnHomeCard, cardThemeName ->
                 val unit = if (unitToEdit != null) {
                     unitToEdit!!.copy(
                         unitNumber = unitNumber,
@@ -1027,7 +1029,8 @@ fun AdminSyllabusManagementView(
                         imageUrl = imageUrl.ifBlank { null },
                         subtitle = subtitle.ifBlank { null },
                         displayOrder = displayOrder,
-                        showNameOnHomeCard = showNameOnHomeCard
+                        showNameOnHomeCard = showNameOnHomeCard,
+                        cardThemeName = cardThemeName
                     )
                 } else {
                     UnitModel(
@@ -1041,7 +1044,8 @@ fun AdminSyllabusManagementView(
                         subtitle = subtitle.ifBlank { null },
                         topics = emptyList(),
                         displayOrder = displayOrder,
-                        showNameOnHomeCard = showNameOnHomeCard
+                        showNameOnHomeCard = showNameOnHomeCard,
+                        cardThemeName = cardThemeName
                     )
                 }
                 val updatedSubject = selectedSubject.copy(
@@ -1080,7 +1084,7 @@ fun AdminSyllabusManagementView(
                     if (topicToEdit == null) pendingTopicId = null
                 }
             },
-            onSave = { name, imageUrl, estimatedMcqs, difficulty, subtitle, displayOrder, showMcq, showTheory, showPdf, theoryTitle, theoryUrl, theoryContent, showNameOnHomeCard ->
+            onSave = { name, imageUrl, estimatedMcqs, difficulty, subtitle, displayOrder, showMcq, showTheory, showPdf, theoryTitle, theoryUrl, theoryContent, showNameOnHomeCard, cardThemeName ->
                 val topic = if (topicToEdit != null) {
                     topicToEdit!!.copy(
                         name = name,
@@ -1095,7 +1099,8 @@ fun AdminSyllabusManagementView(
                         theoryTitle = theoryTitle,
                         theoryUrl = theoryUrl,
                         theoryContent = theoryContent,
-                        showNameOnHomeCard = showNameOnHomeCard
+                        showNameOnHomeCard = showNameOnHomeCard,
+                        cardThemeName = cardThemeName
                     )
                 } else {
                     TopicModel(
@@ -1116,7 +1121,8 @@ fun AdminSyllabusManagementView(
                         theoryTitle = theoryTitle,
                         theoryUrl = theoryUrl,
                         theoryContent = theoryContent,
-                        showNameOnHomeCard = showNameOnHomeCard
+                        showNameOnHomeCard = showNameOnHomeCard,
+                        cardThemeName = cardThemeName
                     )
                 }
                 val updatedSubject = selectedSubject.copy(
@@ -3883,7 +3889,7 @@ private fun SubjectEditDialog(
     initialSubject: Subject?,
     saving: Boolean,
     onDismiss: () -> Unit,
-    onSave: (name: String, category: String, categories: List<String>, imageUrl: String, heroQuote: String, displayOrder: Int, showNameOnHomeCard: Boolean) -> Unit
+    onSave: (name: String, category: String, categories: List<String>, imageUrl: String, heroQuote: String, displayOrder: Int, showNameOnHomeCard: Boolean, cardThemeName: String) -> Unit
 ) {
     var name by remember { mutableStateOf(initialSubject?.name ?: "") }
     var selectedCategories by remember {
@@ -3891,27 +3897,39 @@ private fun SubjectEditDialog(
         mutableStateOf(initialList.toSet())
     }
     var imageUrl by remember { mutableStateOf(initialSubject?.imageUrl ?: "") }
+    var cardThemeName by remember { mutableStateOf(initialSubject?.cardThemeName ?: "") }
     var heroQuote by remember { mutableStateOf(initialSubject?.heroQuote ?: "") }
     var displayOrder by remember { mutableStateOf((initialSubject?.displayOrder ?: 0).toString()) }
     var showNameOnHomeCard by remember { mutableStateOf(initialSubject?.showNameOnHomeCard ?: true) }
     var showPreview by remember { mutableStateOf(false) }
 
     if (showPreview) {
+        val previewPreset = com.example.util.ContentDesignStudioManager.resolvePremiumGradientPreset(
+            selectedThemeName = cardThemeName,
+            fallbackSeed = initialSubject?.id ?: name,
+            defaultIndex = displayOrder.toIntOrNull() ?: 0
+        )
         AlertDialog(
             onDismissRequest = { showPreview = false },
             containerColor = Color.White,
             shape = RoundedCornerShape(20.dp),
             title = { Text("Subject Preview (Unsaved Changes)", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF0F172A)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Name: ${name.ifBlank { "(Untitled Subject)" }}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
-                    Text("Display Order: ${displayOrder.ifBlank { "0" }}", fontSize = 13.sp, color = Color(0xFF334155))
-                    Text("Categories: ${selectedCategories.joinToString(", ").uppercase()}", fontSize = 13.sp, color = Color(0xFF2563EB), fontWeight = FontWeight.Bold)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    com.example.ui.components.EntityGradientCardPreview(
+                        cardTitle = name.ifBlank { "Untitled Subject" },
+                        imageUrl = imageUrl,
+                        preset = previewPreset,
+                        statsPills = listOf(
+                            "${initialSubject?.units?.size ?: 0} Units",
+                            "${initialSubject?.units?.sumOf { it.topics.size } ?: 0} Topics"
+                        )
+                    )
+                    Text("Display Order: ${displayOrder.ifBlank { "0" }}", fontSize = 12.sp, color = Color(0xFF334155))
+                    Text("Categories: ${selectedCategories.joinToString(", ").uppercase()}", fontSize = 12.sp, color = Color(0xFF2563EB), fontWeight = FontWeight.Bold)
+                    Text("Card Theme: ${cardThemeName.ifBlank { "Default (${previewPreset.name})" }}", fontSize = 12.sp, color = Color(0xFFBE185D), fontWeight = FontWeight.SemiBold)
                     if (heroQuote.isNotBlank()) {
                         Text("Tagline: $heroQuote", fontSize = 12.sp, color = Color(0xFF64748B))
-                    }
-                    if (imageUrl.isNotBlank()) {
-                        Text("Image URL: $imageUrl", fontSize = 11.sp, color = Color(0xFF94A3B8), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             },
@@ -4110,13 +4128,26 @@ private fun SubjectEditDialog(
 
                     // Subject Image & Small Thumbnail Preview
                     AdminImageThumbnailSelector(
-                        label = "Subject Image / Artwork",
+                        label = "Subject Image / Artwork (Optional)",
                         imageUrl = imageUrl,
                         onImageUrlChange = { imageUrl = it },
                         entityType = "subject",
                         titleForArtwork = name.ifBlank { "Subject" },
                         themeCategory = "history",
                         appId = appId
+                    )
+
+                    com.example.ui.components.PremiumCardThemeSelector(
+                        entityLabel = "Subject",
+                        cardTitle = name.ifBlank { "Untitled Subject" },
+                        imageUrl = imageUrl,
+                        selectedThemeName = cardThemeName,
+                        onThemeSelected = { cardThemeName = it },
+                        defaultIndex = displayOrder.toIntOrNull() ?: 0,
+                        statsPills = listOf(
+                            "${initialSubject?.units?.size ?: 0} Units",
+                            "${initialSubject?.units?.sumOf { it.topics.size } ?: 0} Topics"
+                        )
                     )
 
                     // Hero Quote / Subtitle
@@ -4175,7 +4206,7 @@ private fun SubjectEditDialog(
                                 if (canSaveSubject) {
                                     val catList = selectedCategories.toList()
                                     val primaryCategory = catList.joinToString(",")
-                                    onSave(name.trim(), primaryCategory, catList, imageUrl.trim(), heroQuote.trim(), displayOrder.toIntOrNull() ?: 0, showNameOnHomeCard)
+                                    onSave(name.trim(), primaryCategory, catList, imageUrl.trim(), heroQuote.trim(), displayOrder.toIntOrNull() ?: 0, showNameOnHomeCard, cardThemeName.trim())
                                 }
                             },
                             enabled = canSaveSubject && !saving,
@@ -4205,11 +4236,12 @@ private fun UnitEditDialog(
     suggestedUnitNumber: Int,
     saving: Boolean,
     onDismiss: () -> Unit,
-    onSave: (unitNumber: Int, name: String, imageUrl: String, subtitle: String, displayOrder: Int, showNameOnHomeCard: Boolean) -> Unit
+    onSave: (unitNumber: Int, name: String, imageUrl: String, subtitle: String, displayOrder: Int, showNameOnHomeCard: Boolean, cardThemeName: String) -> Unit
 ) {
     var unitNumberText by remember { mutableStateOf((initialUnit?.unitNumber ?: suggestedUnitNumber).toString()) }
     var name by remember { mutableStateOf(initialUnit?.name ?: "") }
     var imageUrl by remember { mutableStateOf(initialUnit?.imageUrl ?: "") }
+    var cardThemeName by remember { mutableStateOf(initialUnit?.cardThemeName ?: "") }
     var subtitle by remember { mutableStateOf(initialUnit?.subtitle ?: "") }
     var displayOrder by remember { mutableStateOf((initialUnit?.displayOrder ?: 0).toString()) }
     var showNameOnHomeCard by remember { mutableStateOf(initialUnit?.showNameOnHomeCard ?: true) }
@@ -4345,13 +4377,23 @@ private fun UnitEditDialog(
 
                     // Unit Image & Small Thumbnail Preview
                     AdminImageThumbnailSelector(
-                        label = "Unit Image / Artwork",
+                        label = "Unit Image / Artwork (Optional)",
                         imageUrl = imageUrl,
                         onImageUrlChange = { imageUrl = it },
                         entityType = "unit",
                         titleForArtwork = name.ifBlank { "Unit $unitNumberText" },
                         themeCategory = "history",
                         appId = appId
+                    )
+
+                    com.example.ui.components.PremiumCardThemeSelector(
+                        entityLabel = "Unit",
+                        cardTitle = name.ifBlank { "Unit $unitNumberText" },
+                        imageUrl = imageUrl,
+                        selectedThemeName = cardThemeName,
+                        onThemeSelected = { cardThemeName = it },
+                        defaultIndex = unitNumberText.toIntOrNull() ?: 0,
+                        statsPills = listOf("${initialUnit?.topics?.size ?: 0} Topics")
                     )
 
                     // Subtitle
@@ -4409,7 +4451,7 @@ private fun UnitEditDialog(
                             onClick = {
                                 val unitNumber = unitNumberText.toIntOrNull()
                                 if (canSaveUnit && unitNumber != null) {
-                                    onSave(unitNumber, name.trim(), imageUrl.trim(), subtitle.trim(), displayOrder.toIntOrNull() ?: 0, showNameOnHomeCard)
+                                    onSave(unitNumber, name.trim(), imageUrl.trim(), subtitle.trim(), displayOrder.toIntOrNull() ?: 0, showNameOnHomeCard, cardThemeName.trim())
                                 }
                             },
                             enabled = canSaveUnit && !saving,
@@ -4453,11 +4495,13 @@ private fun TopicEditDialog(
         theoryTitle: String,
         theoryUrl: String,
         theoryContent: String,
-        showNameOnHomeCard: Boolean
+        showNameOnHomeCard: Boolean,
+        cardThemeName: String
     ) -> Unit
 ) {
     var name by remember { mutableStateOf(initialTopic?.name ?: "") }
     var imageUrl by remember { mutableStateOf(initialTopic?.imageUrl ?: "") }
+    var cardThemeName by remember { mutableStateOf(initialTopic?.cardThemeName ?: "") }
     var estimatedMcqs by remember { mutableStateOf(initialTopic?.estimatedMcqs ?: "50 MCQs") }
     var difficulty by remember { mutableStateOf(initialTopic?.difficulty ?: "Medium") }
     var subtitle by remember { mutableStateOf(initialTopic?.subtitle ?: "") }
@@ -4584,13 +4628,23 @@ private fun TopicEditDialog(
 
                     // Topic Image & Small Thumbnail Preview
                     AdminImageThumbnailSelector(
-                        label = "Topic Image / Artwork",
+                        label = "Topic Image / Artwork (Optional)",
                         imageUrl = imageUrl,
                         onImageUrlChange = { imageUrl = it },
                         entityType = "topic",
                         titleForArtwork = name.ifBlank { "Topic" },
                         themeCategory = "history",
                         appId = appId
+                    )
+
+                    com.example.ui.components.PremiumCardThemeSelector(
+                        entityLabel = "Topic",
+                        cardTitle = name.ifBlank { "Untitled Topic" },
+                        imageUrl = imageUrl,
+                        selectedThemeName = cardThemeName,
+                        onThemeSelected = { cardThemeName = it },
+                        defaultIndex = displayOrder.toIntOrNull() ?: 0,
+                        statsPills = listOf(estimatedMcqs.ifBlank { "50 MCQs" })
                     )
 
                     // Estimated MCQs & Difficulty Row
@@ -4812,7 +4866,8 @@ private fun TopicEditDialog(
                                         theoryTitle.trim(),
                                         theoryUrl.trim(),
                                         theoryContent.trim(),
-                                        showNameOnHomeCard
+                                        showNameOnHomeCard,
+                                        cardThemeName.trim()
                                     )
                                 }
                             },

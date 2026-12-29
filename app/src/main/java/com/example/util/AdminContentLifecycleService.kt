@@ -80,12 +80,15 @@ object AdminContentLifecycleService {
         "CARD_IMAGE",
         "CAROUSEL_ITEM",
         "SYLLABUS_SUBJECT",
-        "MONTHLY_CURRENT_AFFAIRS"
+        "MONTHLY_CURRENT_AFFAIRS",
+        "CURRENT_AFFAIRS_URL"
     )
     private val METADATA_ONLY_FILE_TYPES = setOf(
         "SYLLABUS_URL",
         "CA_EXTERNAL_URL",
-        "CA_ARTICLE"
+        "CA_ARTICLE",
+        "APP_ICON",
+        "MEDIA_ASSET"
     )
 
     private data class CollectionMapping(
@@ -101,7 +104,8 @@ object AdminContentLifecycleService {
         "CARD_IMAGE" to CollectionMapping("card_images", "card_images", "card_images", "card_img_"),
         "CAROUSEL_ITEM" to CollectionMapping("cultural_carousel", null, null, null),
         "SYLLABUS_SUBJECT" to CollectionMapping("syllabus", "syllabus_subjects", "syllabus", "subj_"),
-        "MONTHLY_CURRENT_AFFAIRS" to CollectionMapping("monthly_current_affairs", "monthly_current_affairs", "monthly_current_affairs", "ca_")
+        "MONTHLY_CURRENT_AFFAIRS" to CollectionMapping("monthly_current_affairs", "monthly_current_affairs", "monthly_current_affairs", "ca_"),
+        "CURRENT_AFFAIRS_URL" to CollectionMapping("current_affairs_urls", "universal_ca_web_urls", "current_affairs_urls", "ca_url_")
     )
 
     private fun resolveAppContext(): Context =
@@ -389,11 +393,16 @@ object AdminContentLifecycleService {
                     qBatch.commit().await()
                 }
 
-                // Delete from local Room cache
-                if (appContext != null && qIds.isNotEmpty()) {
+                // Delete from local Room cache (both canonical & source batch/file name so deleted MCQs never reappear)
+                if (appContext != null) {
                     val dao = com.example.db.AppDatabase.getDatabase(appContext).questionDao()
-                    qIds.toList().chunked(400).forEach { chunk ->
-                        dao.deleteQuestionsByIds(chunk, targetApp)
+                    if (qIds.isNotEmpty()) {
+                        qIds.toList().chunked(400).forEach { chunk ->
+                            dao.deleteQuestionsByIds(chunk, targetApp)
+                        }
+                    }
+                    runCatching {
+                        dao.deleteQuestionsByBatchOrSource(targetApp, cleanResourceId, fileName)
                     }
                 }
 
@@ -426,6 +435,10 @@ object AdminContentLifecycleService {
                     appContext
                 )
                 "CA_ARTICLE" -> SampleData.deleteCurrentAffairLocalOnly(cleanResourceId)
+                "POSTER" -> SampleData.postersState.removeAll { it.id == cleanResourceId }
+                "WALLPAPER" -> SampleData.appWallpapersState.removeAll { it.id == cleanResourceId }
+                "CARD_IMAGE" -> SampleData.cardImagesState.removeAll { it.id == cleanResourceId }
+                "APP_ICON" -> ContentFileRegistryEngine.addTombstones(listOf("app_icon_$cleanResourceId"), appContext)
             }
             ContentFileRegistryEngine.addTombstones(listOf(cleanResourceId), appContext)
             TranslationHierarchyInventoryEngine.purgeDeletedResourceIds(listOf(cleanResourceId), appContext)
@@ -1087,6 +1100,24 @@ object AdminContentLifecycleService {
             )
             "CA_ARTICLE" -> listOf(
                 db.collection("apps").document(appId).collection("current_affairs_articles").document(resourceId)
+            )
+            "POSTER" -> listOf(
+                db.collection("posters").document(resourceId),
+                db.collection("apps").document(appId).collection("posters").document(resourceId)
+            )
+            "WALLPAPER" -> listOf(
+                db.collection("wallpapers").document(resourceId),
+                db.collection("apps").document(appId).collection("wallpapers").document(resourceId)
+            )
+            "CARD_IMAGE" -> listOf(
+                db.collection("card_images").document(resourceId),
+                db.collection("apps").document(appId).collection("card_images").document(resourceId)
+            )
+            "APP_ICON" -> listOf(
+                db.collection("apps").document(appId).collection("app_icons").document(resourceId)
+            )
+            "MEDIA_ASSET" -> listOf(
+                db.collection("apps").document(appId).collection("media_assets").document(resourceId)
             )
             else -> throw IllegalArgumentException("Unsupported file type '$fileType'.")
         }

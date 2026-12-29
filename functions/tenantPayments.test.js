@@ -295,26 +295,48 @@ function googlePlayRequest(uid = UID) {
 }
 
 function completeGooglePlayPlans() {
+  const durations = {
+    "1_month": [30, 1, 299],
+    "3_months": [90, 2, 799],
+    "6_months": [180, 3, 1499],
+    "12_months": [365, 4, 2499],
+  };
   return {
     "1_month": {
       productId: "test-product-monthly",
       basePlanId: "test-base-monthly",
       offerId: "test-offer-monthly",
+      durationDays: durations["1_month"][0],
+      displayOrder: durations["1_month"][1],
+      priceInr: durations["1_month"][2],
+      enabled: true,
     },
     "3_months": {
       productId: "test-product-quarterly",
       basePlanId: "test-base-quarterly",
       offerId: "",
+      durationDays: durations["3_months"][0],
+      displayOrder: durations["3_months"][1],
+      priceInr: durations["3_months"][2],
+      enabled: true,
     },
     "6_months": {
       productId: "test-product-half-year",
       basePlanId: "test-base-half-year",
       offerId: "",
+      durationDays: durations["6_months"][0],
+      displayOrder: durations["6_months"][1],
+      priceInr: durations["6_months"][2],
+      enabled: true,
     },
     "12_months": {
       productId: "test-product-annual",
       basePlanId: "test-base-annual",
       offerId: "",
+      durationDays: durations["12_months"][0],
+      displayOrder: durations["12_months"][1],
+      priceInr: durations["12_months"][2],
+      enabled: true,
     },
   };
 }
@@ -431,6 +453,18 @@ test("Google Play billing drafts require a verified Super Admin and valid app-sc
   );
 
   await assert.rejects(
+    functions.saveGooglePlayBillingDraft(superAdminCallable({
+      appId: APP_ID,
+      packageName: "com.example.testapp",
+      plans: {
+        ...plans,
+        "1_month": { ...plans["1_month"], productId: "" },
+      },
+    })),
+    (error) => error.code === "failed-precondition" &&
+      error.message.includes("cannot be cleared"),
+  );
+  await assert.rejects(
     functions.saveGooglePlayBillingDraft({
       ...superAdminCallable({ appId: APP_ID, plans }),
       auth: { ...superAdminCallable().auth, token: { ...superAdminCallable().auth.token, superAdmin: false } },
@@ -448,6 +482,43 @@ test("Google Play billing drafts require a verified Super Admin and valid app-sc
     documents.get(`global_admin_configs/google_play_billing__${APP_ID}`).draftVersion,
     1,
   );
+});
+
+test("publishing deactivates disabled duration plans without verifying their blank IDs", async () => {
+  let publisherCalls = 0;
+  const { documents, functions } = createHarness(scopeDocuments(), {
+    googlePlayApiClientFactory: () => {
+      const api = fakeGooglePlayApiClient();
+      for (const method of ["getSubscriptionProduct", "getSubscriptionBasePlan", "getSubscriptionOffer"]) {
+        const original = api[method];
+        api[method] = async (...args) => {
+          publisherCalls++;
+          return original(...args);
+        };
+      }
+      return api;
+    },
+  });
+  const plans = completeGooglePlayPlans();
+  plans["12_months"] = {
+    ...plans["12_months"],
+    productId: "",
+    basePlanId: "",
+    enabled: false,
+  };
+  await functions.publishGooglePlayBillingConfig(superAdminCallable({
+    appId: APP_ID,
+    packageName: "com.example.testapp",
+    plans,
+  }));
+
+  assert.equal(publisherCalls, 7);
+  assert.equal(
+    documents.get(`global_admin_configs/google_play_billing__${APP_ID}`)
+      .publishedPlans["12_months"].productIdVerified,
+    false,
+  );
+  assert.equal(documents.get(`apps/${APP_ID}/subscription_plans/12_months`).isActive, false);
 });
 
 test("Google Play billing Admin scope is exact-UID and supports registered apps in other Firebase projects", async () => {
@@ -472,6 +543,69 @@ test("Google Play billing Admin scope is exact-UID and supports registered apps 
     }, "unauthorized-admin")),
     (error) => error.code === "permission-denied",
   );
+});
+
+test("Google Play plan drafts persist independently per app and audit plan values", async () => {
+  const secondAppId = "other-test-app";
+  const { documents, functions } = createHarness(scopeDocuments({
+    [`tenant_auth_configs/${secondAppId}`]: {
+      internalAppTenantId: secondAppId,
+      packageName: "com.example.otherapp",
+      firebaseProjectId: "another-registered-project",
+      firebaseAuthTenantId: "another-registered-tenant",
+    },
+  }));
+  const appOnePlans = completeGooglePlayPlans();
+  appOnePlans["1_month"].description = "App One monthly";
+  const appTwoPlans = completeGooglePlayPlans();
+  appTwoPlans["1_month"].priceInr = 499;
+  appTwoPlans["1_month"].description = "App Two monthly";
+
+  await functions.saveGooglePlayBillingDraft(superAdminCallable({
+    appId: APP_ID,
+    packageName: "com.example.testapp",
+    plans: appOnePlans,
+  }));
+  await functions.saveGooglePlayBillingDraft(superAdminCallable({
+    appId: secondAppId,
+    packageName: "com.example.otherapp",
+    plans: appTwoPlans,
+  }));
+  await functions.publishGooglePlayBillingConfig(superAdminCallable({
+    appId: APP_ID,
+    packageName: "com.example.testapp",
+    plans: appOnePlans,
+  }));
+  await functions.publishGooglePlayBillingConfig(superAdminCallable({
+    appId: secondAppId,
+    packageName: "com.example.otherapp",
+    plans: appTwoPlans,
+  }));
+
+  const firstPlan = documents.get(`apps/${APP_ID}/subscription_plans/1_month`);
+  const secondPlan = documents.get(`apps/${secondAppId}/subscription_plans/1_month`);
+  assert.equal(firstPlan.priceRupees, 299);
+  assert.equal(firstPlan.description, "App One monthly");
+  assert.equal(secondPlan.priceRupees, 499);
+  assert.equal(secondPlan.description, "App Two monthly");
+  assert.equal(
+    documents.get(`global_admin_configs/google_play_billing__${APP_ID}`).draftPlans["1_month"].priceInr,
+    299,
+  );
+  assert.equal(
+    documents.get(`global_admin_configs/google_play_billing__${secondAppId}`).draftPlans["1_month"].priceInr,
+    499,
+  );
+  const auditRecords = [...documents.entries()]
+    .filter(([path]) => path.includes("/content_audit_logs/google-play-billing-"))
+    .map(([, record]) => record);
+  assert.equal(auditRecords.length, 4);
+  const secondAppDraftAudit = auditRecords.find((record) =>
+    record.appId === secondAppId && record.action === "GOOGLE_PLAY_BILLING_DRAFT_SAVED"
+  );
+  assert.equal(secondAppDraftAudit.plans[0].planId, "1_month");
+  assert.equal(secondAppDraftAudit.plans[0].updatedValues.priceInr, 499);
+  assert.equal(secondAppDraftAudit.plans[0].verificationStatus, "PENDING_VERIFICATION");
 });
 
 test("Google Play billing Admin operations fail closed when ADMIN_UID is not configured", async () => {
@@ -527,7 +661,12 @@ test("Google Play billing publication requires Play Console product, base plan, 
   );
 
   const incompletePlans = completeGooglePlayPlans();
-  incompletePlans["3_months"] = { productId: "", basePlanId: "", offerId: "" };
+  incompletePlans["3_months"] = {
+    ...incompletePlans["3_months"],
+    productId: "",
+    basePlanId: "",
+    offerId: "",
+  };
   await assert.rejects(
     functions.publishGooglePlayBillingConfig(superAdminCallable({
       appId: APP_ID,

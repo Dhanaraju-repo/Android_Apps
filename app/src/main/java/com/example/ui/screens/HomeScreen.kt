@@ -85,7 +85,7 @@ import com.example.util.AppShareManager
 import com.example.util.FirebaseSyncManager
 import com.example.util.ShareChannel
 
-const val HOME_POSTER_WIDTH_FRACTION = 0.8f
+const val HOME_POSTER_WIDTH_FRACTION = 0.85f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1129,6 +1129,8 @@ private fun HomeSubjectCardItem(
                     entityId = subject.id,
                     entityName = displaySubjectName,
                     appearance = subjectAppearance,
+                    selectedGradientThemeName = subject.cardThemeName,
+                    defaultGradientIndex = subIndex,
                     modifier = Modifier.matchParentSize()
                 )
 
@@ -1182,9 +1184,16 @@ private fun HomeSubjectCardItem(
                             }
 
                             if (subject.showNameOnHomeCard) {
+                                val effectiveSubjectTitleAppearance = remember(subjectAppearance, hasUploadedSubjectImage, subject.cardThemeName) {
+                                    com.example.ui.components.resolveGradientCardTitleAppearance(
+                                        appearance = subjectAppearance,
+                                        hasUploadedImage = hasUploadedSubjectImage,
+                                        selectedGradientThemeName = subject.cardThemeName
+                                    )
+                                }
                                 com.example.ui.components.CardTitleBadge(
                                     text = displaySubjectName,
-                                    appearance = subjectAppearance,
+                                    appearance = effectiveSubjectTitleAppearance,
                                     maxLines = 2,
                                     typographyCategory = com.example.util.FontCustomizationCategory.SUBJECTS,
                                     allowTextShadow = true
@@ -2181,6 +2190,8 @@ fun HomeUnitPreviewCard(
                         entityName = unitFormattedName,
                         appearance = unitAppearance,
                         category = "UNIT",
+                        selectedGradientThemeName = unit.cardThemeName,
+                        defaultGradientIndex = unit.unitNumber,
                         modifier = Modifier.matchParentSize()
                     )
 
@@ -2209,9 +2220,16 @@ fun HomeUnitPreviewCard(
                                 }
 
                                 if (unit.showNameOnHomeCard) {
+                                    val effectiveUnitTitleAppearance = remember(unitAppearance, hasUploadedUnitImage, unit.cardThemeName) {
+                                        com.example.ui.components.resolveGradientCardTitleAppearance(
+                                            appearance = unitAppearance,
+                                            hasUploadedImage = hasUploadedUnitImage,
+                                            selectedGradientThemeName = unit.cardThemeName
+                                        )
+                                    }
                                     com.example.ui.components.CardTitleBadge(
                                         text = unitFormattedName,
-                                        appearance = unitAppearance,
+                                        appearance = effectiveUnitTitleAppearance,
                                         maxLines = 2,
                                         typographyCategory = com.example.util.FontCustomizationCategory.UNITS,
                                         allowTextShadow = true
@@ -2391,6 +2409,8 @@ fun HomeUnitPreviewCard(
                                                 entityName = localizedTopicName,
                                                 appearance = topicAppearance,
                                                 category = "TOPIC",
+                                                selectedGradientThemeName = topic.cardThemeName,
+                                                defaultGradientIndex = topicIndex,
                                                 modifier = Modifier.matchParentSize()
                                             )
                                             Column(modifier = Modifier.fillMaxSize()) {
@@ -2423,11 +2443,11 @@ fun HomeUnitPreviewCard(
                                                         }
 
                                                         if (topic.showNameOnHomeCard) {
-                                                            val effectiveTopicTitleAppearance = remember(topicAppearance, topic.id, localizedTopicName) {
-                                                                com.example.ui.components.resolveTopicCardTitleAppearance(
+                                                            val effectiveTopicTitleAppearance = remember(topicAppearance, hasUploadedTopicImage, topic.cardThemeName) {
+                                                                com.example.ui.components.resolveGradientCardTitleAppearance(
                                                                     appearance = topicAppearance,
-                                                                    entityId = topic.id,
-                                                                    entityName = localizedTopicName
+                                                                    hasUploadedImage = hasUploadedTopicImage,
+                                                                    selectedGradientThemeName = topic.cardThemeName
                                                                 )
                                                             }
                                                             com.example.ui.components.CardTitleBadge(
@@ -2436,7 +2456,7 @@ fun HomeUnitPreviewCard(
                                                                 appearance = effectiveTopicTitleAppearance,
                                                                 maxLines = 2,
                                                                 typographyCategory = com.example.util.FontCustomizationCategory.TOPICS,
-                                                                allowTextShadow = !com.example.ui.components.shouldUseTopicPastelGradient(topicAppearance, "TOPIC")
+                                                                allowTextShadow = true
                                                             )
                                                         }
                                                     }

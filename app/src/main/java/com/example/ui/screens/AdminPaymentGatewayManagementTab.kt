@@ -94,10 +94,59 @@ private fun AdminPaymentGatewayWorkspaceContent(
     val auditLogs by PaymentGatewayManagementManager.auditLogs.collectAsState()
     val appOverrides by PaymentGatewayManagementManager.appOverrides.collectAsState()
     val allPlans by SubscriptionRepository.plans.collectAsState()
-    val activePlans = remember(allPlans) { allPlans.filter { !it.isSoftDeleted } }
+    val remotePlansByApp by SubscriptionRepository.remotePlansByApp.collectAsState()
+    val activeAdminAppRaw by SampleData.currentActiveAppId
+    val normalizedAdminAppId = remember(activeAdminAppRaw) {
+        com.example.util.TenantAuthManager.normalizeInternalAppId(activeAdminAppRaw)
+            .ifBlank { activeAdminAppRaw.trim() }
+            .ifBlank { SampleData.appsListState.firstOrNull()?.id.orEmpty() }
+    }
+    var selectedPlansAppId by remember(normalizedAdminAppId) { mutableStateOf(normalizedAdminAppId) }
+    var showPlansAppDropdown by remember { mutableStateOf(false) }
+    var plansAppSearch by remember { mutableStateOf("") }
+    var plansLoadedForAppId by remember { mutableStateOf<String?>(null) }
+    var isLoadingAppPlans by remember { mutableStateOf(false) }
+    var appPlansLoadError by remember { mutableStateOf<String?>(null) }
+    var plansLoadGeneration by remember { mutableIntStateOf(0) }
+    var plansRefreshRevision by remember { mutableIntStateOf(0) }
 
     // 0: Gateways & Controls, 1: Plans & Pricing, 2: Billing Settings, 3: App-wise Scopes, 4: Status & Logs
     var selectedSubTab by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(selectedSubTab, selectedPlansAppId, plansRefreshRevision) {
+        if (selectedSubTab != 1) return@LaunchedEffect
+        val requestId = ++plansLoadGeneration
+        plansLoadedForAppId = null
+        appPlansLoadError = null
+        if (selectedPlansAppId.isBlank() || selectedPlansAppId.equals("ALL", ignoreCase = true)) {
+            isLoadingAppPlans = false
+            return@LaunchedEffect
+        }
+        isLoadingAppPlans = true
+        val res = com.example.util.FirebaseSyncManager.fetchStrictSubscriptionPlansForApp(selectedPlansAppId)
+        if (requestId != plansLoadGeneration) return@LaunchedEffect
+        res.onSuccess { fetched ->
+            SubscriptionRepository.replaceRemoteAppPlans(selectedPlansAppId, fetched)
+            plansLoadedForAppId = selectedPlansAppId
+            appPlansLoadError = null
+        }.onFailure { err ->
+            plansLoadedForAppId = selectedPlansAppId
+            appPlansLoadError = err.message ?: "Unable to fetch plans for $selectedPlansAppId."
+        }
+        isLoadingAppPlans = false
+    }
+
+    val activePlans = remember(allPlans, remotePlansByApp, selectedPlansAppId, plansLoadedForAppId, isLoadingAppPlans) {
+        if (isLoadingAppPlans || plansLoadedForAppId != selectedPlansAppId) {
+            emptyList()
+        } else {
+            SubscriptionRepository.getStrictPlansForApp(
+                appId = selectedPlansAppId,
+                includeInactive = true,
+                includeOneDayPass = false
+            )
+        }
+    }
     var showDisableConfirmDialog by remember { mutableStateOf<String?>(null) }
     var selectedAppsForConfig by remember { mutableStateOf(setOf<String>()) }
     var appSearchQuery by remember { mutableStateOf("") }
@@ -552,47 +601,167 @@ private fun AdminPaymentGatewayWorkspaceContent(
                             border = BorderStroke(1.dp, Color(0xFFE8C98A)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                    Text(
-                                        text = "Subscription Plans & Pricing",
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 14.sp,
-                                        color = Color(0xFF45216B),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "Configure base prices, features & gateway SKUs.",
-                                        fontSize = 11.sp,
-                                        color = Color(0xFF64748B)
-                                    )
-                                }
-                                Button(
-                                    onClick = { showCreatePlanDialog = true },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFF45216B),
-                                        contentColor = Color.White
-                                    ),
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                    modifier = Modifier.height(34.dp)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(15.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Add Plan", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                        Text(
+                                            text = "Subscription Plans & Pricing",
+                                            fontWeight = FontWeight.Black,
+                                            fontSize = 14.sp,
+                                            color = Color(0xFF45216B),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "Strictly isolated to $selectedPlansAppId.",
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF64748B)
+                                        )
+                                    }
+                                    Button(
+                                        onClick = { showCreatePlanDialog = true },
+                                        enabled = selectedPlansAppId.isNotBlank(),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0xFF45216B),
+                                            contentColor = Color.White
+                                        ),
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                        modifier = Modifier.height(34.dp)
+                                    ) {
+                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Add Plan", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                                    }
+                                }
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    val selectedAppName = allApps.find { it.id == selectedPlansAppId }?.name ?: selectedPlansAppId
+                                    OutlinedButton(
+                                        onClick = { showPlansAppDropdown = true },
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Default.Apps, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "$selectedAppName ($selectedPlansAppId) • ${if (isLoadingAppPlans) "Loading..." else "${activePlans.size} plans"}",
+                                            fontSize = 11.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                                    }
+                                    DropdownMenu(
+                                        expanded = showPlansAppDropdown,
+                                        onDismissRequest = { showPlansAppDropdown = false },
+                                        containerColor = Color.White,
+                                        modifier = Modifier.widthIn(min = 260.dp, max = 330.dp)
+                                    ) {
+                                        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                            OutlinedTextField(
+                                                value = plansAppSearch,
+                                                onValueChange = { plansAppSearch = it },
+                                                placeholder = { Text("Filter 264 apps...", fontSize = 11.sp) },
+                                                singleLine = true,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                        val q = plansAppSearch.trim().lowercase()
+                                        allApps.filter {
+                                            q.isEmpty() || it.name.lowercase().contains(q) || it.id.lowercase().contains(q)
+                                        }.forEach { app ->
+                                            DropdownMenuItem(
+                                                text = { Text("${app.name} (${app.id})") },
+                                                onClick = {
+                                                    selectedPlansAppId = app.id
+                                                    showPlansAppDropdown = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                                if (appPlansLoadError != null) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = appPlansLoadError.orEmpty(),
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF991B1B),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        TextButton(onClick = { plansRefreshRevision++ }) {
+                                            Text("Retry", fontSize = 11.sp)
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
 
-                    items(activePlans, key = { it.id }) { plan ->
+                    if (isLoadingAppPlans) {
+                        item {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = Color(0xFF45216B))
+                            }
+                        }
+                    } else if (activePlans.isEmpty()) {
+                        item {
+                            Card(
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color.White),
+                                border = BorderStroke(1.dp, Color(0xFFE8C98A)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "No plans configured for $selectedPlansAppId",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.5.sp,
+                                        color = Color(0xFF45216B)
+                                    )
+                                    Text(
+                                        text = "Other apps' plans are strictly isolated and hidden.",
+                                        fontSize = 11.5.sp,
+                                        color = Color(0xFF64748B)
+                                    )
+                                    Button(
+                                        onClick = { showCreatePlanDialog = true },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0xFF45216B),
+                                            contentColor = Color.White
+                                        ),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Create Plan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    items(activePlans, key = { "${selectedPlansAppId}::${it.storageKey()}" }) { plan ->
                         Card(
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -683,8 +852,9 @@ private fun AdminPaymentGatewayWorkspaceContent(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     gateways.forEach { gw ->
-                                        val isEnabledOnGw = gw.enabledPlanIds.contains(plan.id)
-                                        val gwPrice = gw.planPriceOverrides[plan.id] ?: plan.price
+                                        val effectiveGw = appOverrides[selectedPlansAppId]?.get(gw.gatewayId) ?: gw
+                                        val isEnabledOnGw = effectiveGw.enabledPlanIds.contains(plan.id)
+                                        val gwPrice = effectiveGw.planPriceOverrides[plan.id] ?: plan.price
                                         Surface(
                                             onClick = {
                                                 gatewayInitialEditorTab = 3
@@ -1315,15 +1485,23 @@ private fun AdminPaymentGatewayWorkspaceContent(
 
     // Quick Subscription Plan Editor Dialog
     if (planToEdit != null || showCreatePlanDialog) {
+        val strictAppId = com.example.util.TenantAuthManager.normalizeInternalAppId(selectedPlansAppId)
+            .ifBlank { selectedPlansAppId.trim() }
         SubscriptionPlanQuickEditorDialog(
-            initialPlan = planToEdit,
+            initialPlan = planToEdit?.copy(targetAppIds = listOf(strictAppId)),
+            lockedAppId = strictAppId,
             onDismiss = {
                 planToEdit = null
                 showCreatePlanDialog = false
             },
             onSavePlan = { savedPlan ->
-                SubscriptionRepository.addOrUpdatePlan(savedPlan)
-                Toast.makeText(context, "Subscription plan '${savedPlan.name}' saved!", Toast.LENGTH_SHORT).show()
+                val isolatedPlan = savedPlan.copy(targetAppIds = listOf(strictAppId))
+                SubscriptionRepository.addOrUpdatePlan(isolatedPlan)
+                Toast.makeText(
+                    context,
+                    "Subscription plan '${isolatedPlan.name}' saved for $strictAppId!",
+                    Toast.LENGTH_SHORT
+                ).show()
                 planToEdit = null
                 showCreatePlanDialog = false
             }

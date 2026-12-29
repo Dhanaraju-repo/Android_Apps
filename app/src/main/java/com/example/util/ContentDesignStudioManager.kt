@@ -89,6 +89,89 @@ object ContentDesignStudioManager {
     private val configs = mutableStateMapOf<String, ContentDesignStudioState>()
 
     val modules = CONTENT_DESIGN_MODULES
+
+    data class PremiumCardGradientPreset(
+        val name: String,
+        val startHex: String,
+        val endHex: String,
+        val borderHex: String
+    )
+
+    // Ten authoritative premium gradients for Subjects, Units & Topics cards
+    val premiumGradients = listOf(
+        PremiumCardGradientPreset("Royal Blue", "#1D4ED8", "#3B82F6", "#93C5FD"),
+        PremiumCardGradientPreset("Royal Purple", "#6D28D9", "#9333EA", "#C4B5FD"),
+        PremiumCardGradientPreset("Teal Green", "#0F766E", "#14B8A6", "#5EEAD4"),
+        PremiumCardGradientPreset("Rose Pink", "#BE185D", "#EC4899", "#F9A8D4"),
+        PremiumCardGradientPreset("Nature Green", "#15803D", "#22C55E", "#86EFAC"),
+        PremiumCardGradientPreset("Sky Blue", "#0284C7", "#38BDF8", "#7DD3FC"),
+        PremiumCardGradientPreset("Indigo", "#3730A3", "#6366F1", "#A5B4FC"),
+        PremiumCardGradientPreset("Premium Orange", "#C2410C", "#F97316", "#FDBA74"),
+        PremiumCardGradientPreset("Golden Yellow", "#B45309", "#F59E0B", "#FCD34D"),
+        PremiumCardGradientPreset("Crimson Red", "#B91C1C", "#EF4444", "#FCA5A5")
+    )
+
+    fun findPremiumGradientPreset(name: String?): PremiumCardGradientPreset? {
+        val clean = name?.trim().orEmpty()
+        if (clean.isBlank()) return null
+        return premiumGradients.firstOrNull { it.name.equals(clean, ignoreCase = true) }
+    }
+
+    /**
+     * Resolves an entity's gradient theme preset:
+     * 1. Admin-selected preset name (if valid)
+     * 2. Deterministic default preset from the 10 authoritative premium gradients
+     */
+    fun resolvePremiumGradientPreset(
+        selectedThemeName: String?,
+        fallbackSeed: String = "",
+        defaultIndex: Int = 0
+    ): PremiumCardGradientPreset {
+        findPremiumGradientPreset(selectedThemeName)?.let { return it }
+        val index = if (defaultIndex >= 0) {
+            defaultIndex % premiumGradients.size
+        } else {
+            Math.floorMod(fallbackSeed.hashCode(), premiumGradients.size)
+        }
+        return premiumGradients[index]
+    }
+
+    /**
+     * Enforces card display priority: Uploaded image → Selected gradient → Default premium gradient.
+     */
+    fun resolveCardBackgroundPriority(
+        imageUrl: String?,
+        selectedGradientStartHex: String?,
+        selectedGradientEndHex: String?,
+        defaultIndex: Int = 0
+    ): Pair<String, String> {
+        val hasImage = !imageUrl.isNullOrBlank()
+        if (hasImage) return "IMAGE" to imageUrl!!.trim()
+        val hasSelected = !selectedGradientStartHex.isNullOrBlank() && !selectedGradientEndHex.isNullOrBlank()
+        if (hasSelected) return "GRADIENT" to "${selectedGradientStartHex!!.trim()}|${selectedGradientEndHex!!.trim()}"
+        val fallback = premiumGradients[Math.floorMod(defaultIndex, premiumGradients.size)]
+        return "DEFAULT_GRADIENT" to "${fallback.startHex}|${fallback.endHex}"
+    }
+
+    /**
+     * Enforces card display priority using named admin-selected theme presets:
+     * Uploaded image → Admin-selected premium gradient → Default premium gradient.
+     */
+    fun resolveEntityCardDisplayPriority(
+        imageUrl: String?,
+        selectedThemeName: String?,
+        defaultIndex: Int = 0
+    ): Pair<String, String> {
+        val cleanImage = imageUrl?.trim().orEmpty()
+        if (cleanImage.isNotBlank()) return "IMAGE" to cleanImage
+        val selectedPreset = findPremiumGradientPreset(selectedThemeName)
+        if (selectedPreset != null) {
+            return "GRADIENT" to "${selectedPreset.startHex}|${selectedPreset.endHex}"
+        }
+        val fallback = premiumGradients[Math.floorMod(defaultIndex, premiumGradients.size)]
+        return "DEFAULT_GRADIENT" to "${fallback.startHex}|${fallback.endHex}"
+    }
+
     val presetNames = listOf(
         "Elegant Lavender",
         "Soft Mint Professional",
@@ -97,7 +180,7 @@ object ContentDesignStudioManager {
         "Pastel Rose",
         "Champagne Editorial",
         "Premium Multi-Pastel"
-    )
+    ) + premiumGradients.map { it.name }
 
     fun stateFor(appId: String): ContentDesignStudioState {
         val normalized = TenantAuthManager.normalizeInternalAppId(appId)
@@ -186,7 +269,24 @@ object ContentDesignStudioManager {
                 takeawayBackgroundHex = "#E2F2E8",
                 borderHex = "#C9C1DF"
             )
-            else -> base.copy(themeName = "Elegant Lavender")
+            else -> {
+                val matchedGradient = premiumGradients.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                if (matchedGradient != null) {
+                    base.copy(
+                        themeName = matchedGradient.name,
+                        screenBackgroundHex = "#FDF2F8",
+                        titleBackgroundHex = matchedGradient.startHex,
+                        sectionBackgroundHex = matchedGradient.endHex,
+                        borderHex = matchedGradient.borderHex,
+                        titleTextHex = "#FFFFFF",
+                        sectionTextHex = "#FFFFFF",
+                        borderRadiusDp = 16f,
+                        shadowIntensity = 1.5f
+                    )
+                } else {
+                    base.copy(themeName = "Elegant Lavender")
+                }
+            }
         }
     }
 

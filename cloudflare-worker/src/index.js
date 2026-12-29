@@ -54,6 +54,7 @@ function routeTemplate(pathname) {
   if (pathname.startsWith("/api/upload/")) return pathname;
   if (pathname.startsWith("/api/object/")) return pathname;
   if (pathname === "/api/authorize") return "/api/authorize";
+  if (pathname === "/api/articles/fetch") return "/api/articles/fetch";
   if (pathname === "/" || pathname === "/health") return pathname;
   return "/unknown";
 }
@@ -205,6 +206,11 @@ export default {
         return await handleAuthorize(request, env);
       }
 
+      // 4b. Safe authenticated external article fetcher (SSRF-guarded + HTML sanitized)
+      if (method === "POST" && path === "/api/articles/fetch") {
+        return await handleFetchArticle(request, env);
+      }
+
       // 5. Upload Image / Poster / Profile Picture -> learning-app-assets
       if (method === "POST" && path === "/api/upload/asset") {
         return await handleUploadAsset(request, env);
@@ -345,11 +351,13 @@ async function handleGetPrivateDocument(request, env, key) {
       return jsonResponse({ error: "NOT_FOUND", message: "PDF document not found." }, 404, request, env);
     }
     const rawTargets = String(meta.customMetadata?.targetAppIds || "");
+    const targetScope = String(meta.customMetadata?.targetScope || "").trim().toUpperCase();
     const allowedTargets = rawTargets
       .split(",")
       .map((item) => officialAppRegistry.canonicalizeAppId(item.trim()))
       .filter(Boolean);
-    if (!allowedTargets.includes(requestedAppId) && !preVerifiedAuth.isAdmin) {
+    const isGlobal264Shared = targetScope === "ALL_264" && Boolean(officialAppRegistry.getApp(requestedAppId));
+    if (!isGlobal264Shared && !allowedTargets.includes(requestedAppId) && !preVerifiedAuth.isAdmin) {
       return jsonResponse(
         { error: "APP_MISMATCH", message: "This shared Current Affairs PDF is not enabled for your app." },
         403,
@@ -759,6 +767,7 @@ async function handleUploadDocument(request, env) {
     );
   }
 
+  const rawTargetScope = String(request.headers.get("X-Target-Scope") || "").trim().toUpperCase();
   const rawTargetAppIds = request.headers.get("X-Target-App-Ids") || "";
   const validatedTargetAppIds = rawTargetAppIds
     .split(",")
@@ -770,7 +779,9 @@ async function handleUploadDocument(request, env) {
     uploadedBy: auth.claims.sub,
     uploadedAt: String(Date.now()),
   };
-  if (validatedTargetAppIds.length > 0) {
+  if (rawTargetScope === "ALL_264" && key.includes("/current_affairs/universal_monthly/")) {
+    customMetadata.targetScope = "ALL_264";
+  } else if (validatedTargetAppIds.length > 0 && key.includes("/current_affairs/universal_monthly/")) {
     customMetadata.targetAppIds = [...new Set([appId, ...validatedTargetAppIds])].join(",");
   }
 
@@ -850,6 +861,7 @@ async function handleMultipartStart(request, env) {
     );
   }
 
+  const rawTargetScope = String(request.headers.get("X-Target-Scope") || "").trim().toUpperCase();
   const rawTargetAppIds = String(request.headers.get("X-Target-App-Ids") || "").trim();
   const validatedTargetAppIds = rawTargetAppIds
     ? Array.from(
@@ -868,7 +880,9 @@ async function handleMultipartStart(request, env) {
     uploadedAt: String(Date.now()),
     expectedSizeBytes: String(expectedSizeBytes),
   };
-  if (validatedTargetAppIds && key.includes("/current_affairs/universal_monthly/")) {
+  if (rawTargetScope === "ALL_264" && key.includes("/current_affairs/universal_monthly/")) {
+    customMetadata.targetScope = "ALL_264";
+  } else if (validatedTargetAppIds && key.includes("/current_affairs/universal_monthly/")) {
     customMetadata.targetAppIds = validatedTargetAppIds;
   }
   const multipart = await env.DOCUMENTS_BUCKET.createMultipartUpload(key, {
@@ -1590,6 +1604,9 @@ function isAllowedAssetPrefix(key, appId) {
     `apps/${appId}/images/`,
     `apps/${appId}/posters/`,
     `apps/${appId}/wallpapers/`,
+    `apps/${appId}/login_carousel/`,
+    `apps/${appId}/login_screen_bg/`,
+    `apps/${appId}/top_bar_bg/`,
     `apps/${appId}/app-icons/`,
     `apps/${appId}/users/`,
   ];
@@ -1714,7 +1731,7 @@ function handlePreflight(request, env) {
     headers.set("Vary", "Origin");
   }
   headers.set("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, DELETE, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-App-Id, X-Tenant-Id, X-Object-Key, X-Target-App-Ids, Range");
+  headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-App-Id, X-Tenant-Id, X-Object-Key, X-Target-App-Ids, X-Target-Scope, Range");
   headers.set("Access-Control-Max-Age", "86400");
   return new Response(null, { status: 204, headers });
 }
@@ -1742,4 +1759,232 @@ function httpError(status, code, message) {
   err.status = status;
   err.code = code;
   return err;
+}
+
+// ============================================================================
+// SAFE EXTERNAL ARTICLE FETCH (/api/articles/fetch)
+// ============================================================================
+
+const ARTICLE_FETCH_TIMEOUT_MS = 9000;
+const ARTICLE_FETCH_MAX_BYTES = 2 * 1024 * 1024;
+const ARTICLE_FETCH_MAX_REDIRECTS = 4;
+
+function isBlockedArticleHost(rawHostname) {
+  const host = String(rawHostname || "").trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host) return true;
+  if (
+    host === "localhost" ||
+    host === "0.0.0.0" ||
+    host === "::" ||
+    host === "::1" ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".localhost") ||
+    host === "metadata.google.internal"
+  ) {
+    return true;
+  }
+  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const a = Number(ipv4[1]);
+    const b = Number(ipv4[2]);
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a >= 224) return true;
+  }
+  if (host.includes(":")) {
+    if (
+      host.startsWith("fc") ||
+      host.startsWith("fd") ||
+      host.startsWith("fe80:") ||
+      host.startsWith("::ffff:127.") ||
+      host.startsWith("::ffff:10.") ||
+      host.startsWith("::ffff:192.168.") ||
+      host.startsWith("::ffff:169.254.") ||
+      /^::ffff:172\.(1[6-9]|2\d|3[01])\./.test(host)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function validateSafeArticleUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(String(rawUrl || "").trim());
+  } catch {
+    throw httpError(400, "INVALID_URL", "Invalid article URL.");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw httpError(400, "INVALID_SCHEME", "Only http and https article URLs are allowed.");
+  }
+  if (parsed.port && parsed.port !== "80" && parsed.port !== "443") {
+    throw httpError(400, "INVALID_PORT", "Non-standard ports are blocked.");
+  }
+  if (parsed.username || parsed.password) {
+    throw httpError(400, "INVALID_URL", "Embedded URL credentials are not allowed.");
+  }
+  if (isBlockedArticleHost(parsed.hostname)) {
+    throw httpError(400, "BLOCKED_HOST", "Private, loopback, or metadata hosts are blocked.");
+  }
+  return parsed.toString();
+}
+
+function extractArticleMetadataServer(rawHtml, finalUrl) {
+  const html = String(rawHtml || "");
+  const getMeta = (attrRegex) => {
+    const match = html.match(attrRegex);
+    return match && match[1] ? match[1].replace(/\s+/g, " ").trim() : "";
+  };
+  const ogTitle =
+    getMeta(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
+    getMeta(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i);
+  const titleTag = getMeta(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const description =
+    getMeta(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i) ||
+    getMeta(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i);
+  const rawImage =
+    getMeta(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
+    getMeta(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
+  let imageUrl = "";
+  if (rawImage) {
+    try {
+      const resolved = new URL(rawImage, finalUrl);
+      if (resolved.protocol === "https:" || resolved.protocol === "http:") {
+        imageUrl = resolved.toString();
+      }
+    } catch {
+      imageUrl = "";
+    }
+  }
+  const siteName = getMeta(/<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)["']/i);
+  const author =
+    getMeta(/<meta[^>]+name=["']author["'][^>]+content=["']([^"']+)["']/i) ||
+    getMeta(/<meta[^>]+property=["']article:author["'][^>]+content=["']([^"']+)["']/i);
+  const publishedTime =
+    getMeta(/<meta[^>]+property=["']article:published_time["'][^>]+content=["']([^"']+)["']/i) ||
+    getMeta(/<meta[^>]+name=["']publish-date["'][^>]+content=["']([^"']+)["']/i);
+  return {
+    title: ogTitle || titleTag,
+    description,
+    imageUrl,
+    siteName,
+    author,
+    publishedTime,
+  };
+}
+
+function sanitizeArticleHtmlServer(rawHtml) {
+  if (!rawHtml || typeof rawHtml !== "string") return "";
+  return rawHtml
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+    .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, "")
+    .replace(/<object\b[^>]*>[\s\S]*?<\/object>/gi, "")
+    .replace(/<embed\b[^>]*\/?>/gi, "")
+    .replace(/<form\b[^>]*>[\s\S]*?<\/form>/gi, "")
+    .replace(/<(?:nav|header|footer|aside)\b[^>]*>[\s\S]*?<\/(?:nav|header|footer|aside)>/gi, "")
+    .replace(/<(?:div|section)\b[^>]*(?:advert|advertisement|cookie|popup|subscribe|social|share|recommend)[^>]*>[\s\S]*?<\/(?:div|section)>/gi, "")
+    .replace(/<img\b[^>]*\/?>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/javascript\s*:/gi, "");
+}
+
+async function handleFetchArticle(request, env, fetchImpl = env?.fetchImpl || fetch) {
+  const authHeader = normalizeHeader(request.headers.get("Authorization"));
+  const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+  if (!bearerMatch || !bearerMatch[1]) {
+    throw httpError(401, "AUTH_REQUIRED", "Firebase ID token is required.");
+  }
+  const token = bearerMatch[1].trim();
+  const projectId = getFirebaseTokenAudience(token);
+  await verifyFirebaseIdToken(token, projectId, fetchImpl);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    throw httpError(400, "INVALID_JSON", "Request body must be valid JSON.");
+  }
+
+  let currentUrl = validateSafeArticleUrl(body?.url);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ARTICLE_FETCH_TIMEOUT_MS);
+  try {
+    for (let hop = 0; hop <= ARTICLE_FETCH_MAX_REDIRECTS; hop++) {
+      const upstream = await fetchImpl(currentUrl, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          "User-Agent": "LearningAcademy-ArticleFetcher/1.0",
+          "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
+        },
+      });
+
+      if ([301, 302, 303, 307, 308].includes(upstream.status)) {
+        const location = upstream.headers.get("Location");
+        if (!location) {
+          throw httpError(422, "INVALID_REDIRECT", "Upstream redirect missing Location header.");
+        }
+        const resolved = new URL(location, currentUrl).toString();
+        currentUrl = validateSafeArticleUrl(resolved);
+        continue;
+      }
+
+      if (!upstream.ok) {
+        throw httpError(422, "UPSTREAM_ERROR", `Unable to fetch article (HTTP ${upstream.status}).`);
+      }
+
+      const contentType = String(upstream.headers.get("Content-Type") || "").toLowerCase();
+      if (
+        contentType &&
+        !contentType.includes("text/html") &&
+        !contentType.includes("application/xhtml+xml") &&
+        !contentType.includes("text/plain")
+      ) {
+        throw httpError(422, "UNSUPPORTED_CONTENT_TYPE", "Target URL does not return HTML or plain text content.");
+      }
+
+      const rawText = await upstream.text();
+      if (rawText.length > ARTICLE_FETCH_MAX_BYTES) {
+        throw httpError(422, "ARTICLE_TOO_LARGE", "Target article exceeds maximum 2 MB limit.");
+      }
+
+      const metadata = extractArticleMetadataServer(rawText, currentUrl);
+      const sanitizedHtml = sanitizeArticleHtmlServer(rawText);
+      const plainLength = sanitizedHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().length;
+      const isPartial = plainLength < 250;
+      return jsonResponse(
+        {
+          url: body.url,
+          finalUrl: currentUrl,
+          sanitizedHtml,
+          contentLength: sanitizedHtml.length,
+          metadata: {
+            ...metadata,
+            isPartial,
+            extractionWarning: isPartial
+              ? "Extracted text appears incomplete or gated by the source website."
+              : "",
+          },
+        },
+        200,
+        request,
+        env
+      );
+    }
+    throw httpError(422, "TOO_MANY_REDIRECTS", "Article URL exceeded maximum redirect hops.");
+  } catch (err) {
+    if (err?.status) throw err;
+    if (err?.name === "AbortError") {
+      throw httpError(422, "FETCH_TIMEOUT", "Article fetch timed out.");
+    }
+    throw httpError(422, "FETCH_FAILED", "Unable to fetch external article safely.");
+  } finally {
+    clearTimeout(timer);
+  }
 }

@@ -59,11 +59,14 @@ data class SubscriptionPlan(
     val updatedAt: Long = System.currentTimeMillis()
 ) {
     fun storageKey(): String {
-        val cleanScope = targetAppIds.map { it.trim() }.filter { it.isNotBlank() }
-        return if (cleanScope.size == 1 && !cleanScope.first().equals("ALL", ignoreCase = true)) {
-            "${id}::${cleanScope.first()}"
-        } else {
-            "${id}::ALL"
+        val cleanScope = targetAppIds
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+        return when {
+            cleanScope.isEmpty() || cleanScope.any { it.equals("ALL", ignoreCase = true) } -> "${id}::ALL"
+            cleanScope.size == 1 -> "${id}::${cleanScope.first()}"
+            else -> "${id}::${cleanScope.sorted().joinToString(",")}"
         }
     }
 }

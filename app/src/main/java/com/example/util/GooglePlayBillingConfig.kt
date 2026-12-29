@@ -29,7 +29,15 @@ data class GooglePlayPlanConfiguration(
     val currency: String = "INR",
     val consoleAction: String = "",
     val configurationStatus: String = "NOT_CONFIGURED",
-    val enabled: Boolean = false
+    val enabled: Boolean = false,
+    val publishedEnabled: Boolean = false,
+    val description: String = "",
+    val promotionalLabel: String = "",
+    val durationDays: Int = 0,
+    val displayOrder: Int = 0,
+    val updatedAtMillis: Long = 0L,
+    val manifestProductId: String = "",
+    val manifestBasePlanId: String = ""
 )
 
 object GooglePlayBillingConfig {
@@ -196,6 +204,7 @@ object GooglePlayBillingConfig {
                 ?: return Result.failure(
                     IllegalStateException("Published Google Play plan '$planId' is invalid.")
                 )
+            if (values["enabled"] == false) return@forEach
             val productId = (values["productId"] as? String)?.trim().orEmpty()
             val basePlanId = (values["basePlanId"] as? String)?.trim().orEmpty()
             val offerId = (values["offerId"] as? String)?.trim().orEmpty()
@@ -231,15 +240,13 @@ object GooglePlayBillingConfig {
                 basePlanIdVerified = true,
                 offerIdVerified = true,
                 configurationStatus = "VERIFIED AGAINST PLAY CONSOLE",
-                enabled = true
+                enabled = true,
+                publishedEnabled = true
             )
         }
-        if (plans.keys != supportedPlanIds) {
-            val missing = supportedPlanIds - plans.keys
+        if (plans.isEmpty()) {
             return Result.failure(
-                IllegalStateException(
-                    "Published Google Play config for '$expectedAppId' is missing plans: ${missing.joinToString()}."
-                )
+                IllegalStateException("Published Google Play config for '$expectedAppId' has no active plans.")
             )
         }
         return Result.success(plans)

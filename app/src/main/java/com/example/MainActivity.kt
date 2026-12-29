@@ -38,6 +38,7 @@ import com.example.voice.model.VoiceModuleType
 import com.example.ui.theme.LocalAppConfig
 import com.example.ui.theme.SyllabusProTheme
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
@@ -358,12 +359,14 @@ class MainActivity : ComponentActivity() {
         } catch (t: Throwable) {
             android.util.Log.e("MainActivity", "AppConfigRepository init error", t)
         }
-        try { com.example.util.UnicodeFontStudioManager.init(this) } catch (_: Throwable) {}
-        try { com.example.util.TypographyStudioManager.init(this) } catch (_: Throwable) {}
-        try { com.example.ui.theme.LuxuryFontStudioManager.init(this) } catch (_: Throwable) {}
-        try { com.example.util.AnimationConfigManager.initialize(this) } catch (_: Throwable) {}
-        try { com.example.util.UserPersonalSettingsManager.initialize(this) } catch (_: Throwable) {}
-        try { com.example.util.SubscriptionAdManager.initialize(this) } catch (_: Throwable) {}
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try { com.example.util.UnicodeFontStudioManager.init(this@MainActivity) } catch (_: Throwable) {}
+            try { com.example.util.TypographyStudioManager.init(this@MainActivity) } catch (_: Throwable) {}
+            try { com.example.ui.theme.LuxuryFontStudioManager.init(this@MainActivity) } catch (_: Throwable) {}
+            try { com.example.util.AnimationConfigManager.initialize(this@MainActivity) } catch (_: Throwable) {}
+            try { com.example.util.UserPersonalSettingsManager.initialize(this@MainActivity) } catch (_: Throwable) {}
+            try { com.example.util.SubscriptionAdManager.initialize(this@MainActivity) } catch (_: Throwable) {}
+        }
         enableEdgeToEdge()
         setContent {
             val appConfigRepository = remember { com.example.repository.AppConfigRepository.getInstance() }

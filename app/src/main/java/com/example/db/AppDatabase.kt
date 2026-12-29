@@ -34,7 +34,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CulturalCarouselEntity::class,
         DownloadedMaterialEntity::class
     ],
-    version = 25,
+    version = 26,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -156,6 +156,12 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_25_26 = object : Migration(25, 26) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE subjects ADD COLUMN cardThemeName TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
         @Volatile
@@ -198,7 +204,8 @@ abstract class AppDatabase : RoomDatabase() {
                             MIGRATION_21_22,
                             MIGRATION_22_23,
                             MIGRATION_23_24,
-                            MIGRATION_24_25
+                            MIGRATION_24_25,
+                            MIGRATION_25_26
                         )
                         .fallbackToDestructiveMigration()
                         .build()

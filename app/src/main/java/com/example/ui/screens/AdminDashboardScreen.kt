@@ -2137,7 +2137,21 @@ fun AdminDashboardScreen(
                         )
                         7 -> AdminWallpaperManagementTab()
                         8 -> AdminCulturalCarouselTab()
-                        9 -> AdminThemeAndAppearanceTab()
+                        9, 17, 24 -> AdminDashboardTab(
+                            onSwitchToUser = requestExitToUserView,
+                            onLogoutClick = { showLogoutDialog = true },
+                            onGoToPosters = { requestTabChange(6) },
+                            onGoToSyllabus = { requestTabChange(1) },
+                            onGoToWallpapers = { requestTabChange(7) },
+                            onGoToAnimations = { showAnimationStudioDialog = true },
+                            onGoToNotifications = { requestTabChange(18) },
+                            onGoToAuthSettings = { requestTabChange(0) },
+                            onGoToCdnSettings = { requestTabChange(21) },
+                            onGoToCardDesign = { requestTabChange(27) },
+                            onOpenTab = { tabIdx -> requestTabChange(tabIdx) },
+                            onOpenDestination = openDestination,
+                            isSingleAdminAuthorized = isSingleAdminAuthorized
+                        )
                         10 -> AdminHeaderAndNavigationTab(
                             initialStudioTab = activeSubTabArg ?: 0
                         )
@@ -2149,7 +2163,6 @@ fun AdminDashboardScreen(
                             onNavigateToTenantGenerator = { requestTabChange(16) }
                         )
                         16 -> AdminTenantGeneratorTab()
-                        17 -> AdminAuthenticationSettingsTab()
                         18 -> AdminNotificationsTab()
                         19 -> AdminLiveDashboardTab()
                         20 -> AdminLegalSupportTab(
@@ -2159,10 +2172,6 @@ fun AdminDashboardScreen(
                         21 -> AdminCdnSettingsTab()
                         22 -> AdminMultilingualStudioTab()
                         23 -> AdminCentralizedConfigTab()
-                        24 -> AdminVoiceStudioTab(
-                            onBack = { requestTabChange(0) },
-                            onNavigateToSubscription = onNavigateToSubscription
-                        )
                         25 -> AdminFirebaseProjectManagerTab()
                         26 -> AdminAppIconManagementTab()
                         27 -> AdminContentDesignStudioTab()
@@ -2544,64 +2553,11 @@ private fun AdminDashboardTab(
                     }
                 }
 
-                // Live Infrastructure Health Strip (Auth & CDN)
+                // Live Infrastructure Health Strip (CDN)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Surface(
-                        onClick = onGoToAuthSettings,
-                        color = if (oneTapConfig.isGloballyEnabled) Color(0xFFEBF5EA) else Color(0xFFFDECF0),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(
-                            1.1.dp,
-                            if (oneTapConfig.isGloballyEnabled) Color(0xFFBBDDB8) else Color(0xFFF2BFD0)
-                        ),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    Icons.Default.Fingerprint,
-                                    contentDescription = null,
-                                    tint = if (oneTapConfig.isGloballyEnabled) Color(0xFF166534) else Color(0xFFBE185D),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "One Tap Auth",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1F2937),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = if (oneTapConfig.isGloballyEnabled) Color(0xFF166534) else Color(0xFFBE185D)
-                            ) {
-                                Text(
-                                    text = if (oneTapConfig.isGloballyEnabled) "ON" else "OFF",
-                                    fontSize = 9.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
-
                     Surface(
                         onClick = onGoToCdnSettings,
                         color = Color(0xFFFFEFE2),

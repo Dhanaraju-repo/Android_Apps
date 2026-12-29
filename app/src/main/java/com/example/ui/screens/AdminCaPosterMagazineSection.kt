@@ -96,6 +96,7 @@ fun AdminCaPosterMagazineSection() {
     var isSavingMag by remember { mutableStateOf(false) }
     var previewMagPdfUrl by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showPreviewMagazineScreen by remember { mutableStateOf(false) }
+    var shareMagazineAll264 by remember { mutableStateOf(true) }
 
     fun uploadPosterImage(uri: Uri) {
         isUploadingPosterImg = true
@@ -135,6 +136,7 @@ fun AdminCaPosterMagazineSection() {
         magUploadProgress = 5f
         magError = null
         lastFailedMagPdfUri = null
+        val isAll264 = shareMagazineAll264 || targetEdition.mappedAppIds.contains("ALL")
         scope.launch {
             val res = FirebaseSyncManager.uploadCurrentAffairsModulePdfAndAwait(
                 context = context,
@@ -142,7 +144,8 @@ fun AdminCaPosterMagazineSection() {
                 month = targetEdition.month,
                 year = targetEdition.year,
                 pdfUri = uri,
-                folderSegment = "magazines",
+                folderSegment = if (isAll264) "universal_monthly" else "magazines",
+                targetScope = if (isAll264) "ALL_264" else "",
                 onProgress = { pct -> magUploadProgress = pct }
             )
             isUploadingMagPdf = false
@@ -151,7 +154,11 @@ fun AdminCaPosterMagazineSection() {
                 magPdfUrl = uploaded.downloadUrl
                 magStoragePath = uploaded.storagePath
                 magSizeBytes = uploaded.verifiedSizeBytes
-                Toast.makeText(context, "Magazine PDF uploaded (isolated from Monthly PDF).", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    if (isAll264) "Magazine PDF uploaded once for all 264 apps (ALL_264)." else "Magazine PDF uploaded (isolated from Monthly PDF).",
+                    Toast.LENGTH_SHORT
+                ).show()
             } else {
                 lastFailedMagPdfUri = uri
                 magError = res.exceptionOrNull()?.message ?: "Magazine PDF upload failed."
@@ -534,6 +541,22 @@ fun AdminCaPosterMagazineSection() {
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF92400E)
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Share 1× R2 Magazine PDF to All 264 Apps",
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF92400E),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Switch(
+                                checked = shareMagazineAll264,
+                                onCheckedChange = { shareMagazineAll264 = it }
+                            )
+                        }
                         if (isUploadingMagPdf) {
                             LinearProgressIndicator(
                                 progress = { (magUploadProgress / 100f).coerceIn(0f, 1f) },

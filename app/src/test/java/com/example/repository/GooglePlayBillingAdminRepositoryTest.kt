@@ -31,7 +31,7 @@ class GooglePlayBillingAdminRepositoryTest {
         "3_months",
         "6_months",
         "12_months"
-    ).map { planId ->
+    ).mapIndexed { index, planId ->
         GooglePlayPlanConfiguration(
             appId = appId,
             packageName = packageName,
@@ -40,7 +40,11 @@ class GooglePlayBillingAdminRepositoryTest {
             basePlanId = "test_base_$planId",
             productIdVerified = productVerified,
             basePlanIdVerified = basePlanVerified,
-            offerIdVerified = true
+            enabled = true,
+            offerIdVerified = true,
+            priceInr = listOf(299, 799, 1499, 2499)[index],
+            durationDays = listOf(30, 90, 180, 365)[index],
+            displayOrder = index + 1
         )
     }
 
@@ -119,5 +123,43 @@ class GooglePlayBillingAdminRepositoryTest {
     @Test
     fun `optional offer ids may be blank`() {
         assertEquals(emptyList<String>(), GooglePlayBillingAdminRepository.validateDraft(app()))
+    }
+
+    @Test
+    fun `draft validation keeps supported terms and accepts independent prices`() {
+        val differentPrices = app().copy(
+            plans = plans().map { plan ->
+                if (plan.planId == "1_month") plan.copy(priceInr = 425) else plan
+            }
+        )
+
+        assertEquals(emptyList<String>(), GooglePlayBillingAdminRepository.validateDraft(differentPrices))
+        val invalidDuration = differentPrices.copy(
+            plans = differentPrices.plans.map {
+                if (it.planId == "3_months") it.copy(durationDays = 30) else it
+            }
+        )
+        assertTrue(
+            GooglePlayBillingAdminRepository.validateDraft(invalidDuration)
+                .any { it.contains("3_months: Duration") }
+        )
+    }
+
+    @Test
+    fun `draft validation prevents clearing a manifest-backed product mapping`() {
+        val existingMapping = app(
+            plans().map { plan ->
+                if (plan.planId == "1_month") {
+                    plan.copy(productId = "", manifestProductId = "existing_product")
+                } else {
+                    plan
+                }
+            }
+        )
+
+        assertTrue(
+            GooglePlayBillingAdminRepository.validateDraft(existingMapping)
+                .any { it.contains("1_month: Existing Product ID cannot be cleared") }
+        )
     }
 }

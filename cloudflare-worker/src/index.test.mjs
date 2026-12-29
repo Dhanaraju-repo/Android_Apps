@@ -533,6 +533,65 @@ test("multipart completion rejects an R2 size mismatch without deleting the obje
   assert.equal(env.DOCUMENTS_BUCKET.deletedKey, undefined);
 });
 
+test("/api/articles/fetch requires auth, blocks SSRF targets, and sanitizes HTML", async () => {
+  await ensureSigningKeys();
+  const token = await signedToken(validClaims());
+
+  const unauthRes = await worker.fetch(
+    new Request("https://worker.test/api/articles/fetch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: "https://example.com/news" }),
+    }),
+    createEnv()
+  );
+  assert.equal(unauthRes.status, 401);
+
+  const ssrfRes = await worker.fetch(
+    new Request("https://worker.test/api/articles/fetch", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ url: "http://127.0.0.1/secret" }),
+    }),
+    createEnv()
+  );
+  assert.equal(ssrfRes.status, 400);
+  assert.equal((await ssrfRes.json()).error, "BLOCKED_HOST");
+
+  const okEnv = createEnv({
+    fetchImpl: async (url) => {
+      if (String(url).includes("service_accounts")) return jwksResponse();
+      return new Response(
+        '<html><head><title>PIB Press Release</title><meta property="og:title" content="ISRO Launches New Satellite"><meta property="og:site_name" content="PIB India"><meta property="og:image" content="https://pib.gov.in/img/sat.jpg"><meta name="author" content="Editorial Desk"></head><body><script>alert(1)</script><p onclick="evil()">Exam Update</p><iframe src="x"></iframe></body></html>',
+        { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
+      );
+    },
+  });
+  const okRes = await worker.fetch(
+    new Request("https://worker.test/api/articles/fetch", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ url: "https://pib.gov.in/sample-release" }),
+    }),
+    okEnv
+  );
+  assert.equal(okRes.status, 200);
+  const body = await okRes.json();
+  assert.match(body.sanitizedHtml, /Exam Update/);
+  assert.doesNotMatch(body.sanitizedHtml, /<script|onclick|<iframe/i);
+  assert.equal(body.metadata.title, "ISRO Launches New Satellite");
+  assert.equal(body.metadata.siteName, "PIB India");
+  assert.equal(body.metadata.imageUrl, "https://pib.gov.in/img/sat.jpg");
+  assert.equal(body.metadata.author, "Editorial Desk");
+  assert.equal(body.metadata.isPartial, true);
+});
+
 function validClaims() {
   const now = Math.floor(Date.now() / 1000);
   return {

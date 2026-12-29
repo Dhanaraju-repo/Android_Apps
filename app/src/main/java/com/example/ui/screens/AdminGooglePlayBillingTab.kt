@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,11 +39,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,18 +62,32 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.repository.GooglePlayBillingAdminRepository
 import com.example.repository.GooglePlayBillingAppAdminModel
 import com.example.repository.GooglePlayBillingAuditSummary
 import com.example.util.GooglePlayPlanConfiguration
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 private val BillingGreen = Color(0xFF047857)
 private val BillingAmber = Color(0xFFB45309)
 private val BillingRed = Color(0xFFB91C1C)
 private val BillingSurface = Color(0xFFFFFBF4)
+private val BillingMuted = Color(0xFF5F6C80)
+@Composable
+private fun billingFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = Color(0xFF263247),
+    unfocusedTextColor = Color(0xFF263247),
+    focusedContainerColor = Color.White,
+    unfocusedContainerColor = Color.White,
+    focusedLabelColor = Color(0xFF475569),
+    unfocusedLabelColor = Color(0xFF64748B)
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,13 +95,19 @@ fun AdminGooglePlayBillingTab() {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    var apps by remember { mutableStateOf<List<GooglePlayBillingAppAdminModel>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
+    val listState = rememberLazyListState()
+    var apps by remember { mutableStateOf(GooglePlayBillingAdminRepository.getCachedApps().orEmpty()) }
+    var isLoading by remember { mutableStateOf(apps.isEmpty()) }
+    var isRefreshing by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf<String?>(null) }
+    var loadGeneration by remember { mutableStateOf(0) }
     var refreshRevision by remember { mutableStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
+    var statusFilter by remember { mutableStateOf("ALL") }
     var selectedAppId by remember { mutableStateOf<String?>(null) }
     var editorPlans by remember { mutableStateOf<List<GooglePlayPlanConfiguration>>(emptyList()) }
+    var editorDirty by remember { mutableStateOf(false) }
+    var editingPlanId by remember(selectedAppId) { mutableStateOf<String?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
     var operationError by remember { mutableStateOf<String?>(null) }
@@ -93,46 +116,98 @@ fun AdminGooglePlayBillingTab() {
     var confirmUnpublish by remember { mutableStateOf(false) }
 
     LaunchedEffect(refreshRevision) {
-        isLoading = true
+        val requestId = ++loadGeneration
+        val force = refreshRevision > 0
+        if (apps.isEmpty()) {
+            isLoading = true
+        } else {
+            isRefreshing = true
+        }
         loadError = null
-        GooglePlayBillingAdminRepository.loadApps(context)
+        GooglePlayBillingAdminRepository.loadApps(context, forceRefresh = force)
             .onSuccess { loaded ->
+                if (requestId != loadGeneration) return@onSuccess
                 apps = loaded
-                if (selectedAppId != null) {
-                    val refreshedApp = loaded.firstOrNull { it.appId == selectedAppId }
+                val activeId = selectedAppId
+                if (activeId != null) {
+                    val refreshedApp = loaded.firstOrNull { it.appId == activeId }
                     if (refreshedApp == null) {
                         selectedAppId = null
-                    } else if (showEditor) {
+                        editorPlans = emptyList()
+                        editorDirty = false
+                        showEditor = false
+                    } else if (showEditor && !editorDirty) {
                         editorPlans = refreshedApp.plans
                     }
                 }
             }
             .onFailure { error ->
+                if (requestId != loadGeneration) return@onFailure
                 loadError = error.message ?: "Unable to load Google Play billing settings."
             }
-        isLoading = false
+        if (requestId == loadGeneration) {
+            isLoading = false
+            isRefreshing = false
+        }
+    }
+
+    suspend fun refreshSelectedAppOnly(targetAppId: String) {
+        isRefreshing = true
+        GooglePlayBillingAdminRepository.refreshSingleApp(context, targetAppId)
+            .onSuccess { updated ->
+                apps = apps.map { existing ->
+                    if (existing.appId == updated.appId) updated else existing
+                }
+                if (selectedAppId == updated.appId) {
+                    editorPlans = updated.plans
+                    editorDirty = false
+                }
+            }
+            .onFailure { error ->
+                operationError = error.message ?: "Saved, but failed to refresh '${targetAppId}'."
+            }
+        isRefreshing = false
     }
 
     val summary = remember(apps) { GooglePlayBillingAdminRepository.summarize(apps) }
-    val selectedApp = apps.firstOrNull { it.appId == selectedAppId }
-    val filteredApps = remember(apps, searchQuery) {
+    val selectedApp = remember(apps, selectedAppId) {
+        selectedAppId?.let { id -> apps.firstOrNull { it.appId == id } }
+    }
+    val filteredApps = remember(apps, searchQuery, statusFilter) {
         val query = searchQuery.trim().lowercase()
-        if (query.isBlank()) apps else apps.filter {
-            it.appId.lowercase().contains(query) ||
-                it.appName.lowercase().contains(query) ||
-                it.packageName.lowercase().contains(query)
+        apps.filter { app ->
+            val matchesQuery = query.isBlank() ||
+                app.appId.lowercase().contains(query) ||
+                app.appName.lowercase().contains(query) ||
+                app.packageName.lowercase().contains(query)
+            val matchesStatus = when (statusFilter) {
+                "CONFIGURED" -> app.plans.any { it.configurationStatus == "CONFIGURED" || it.configurationStatus == "VERIFIED AGAINST PLAY CONSOLE" }
+                "NOT_CONFIGURED" -> app.plans.any { it.configurationStatus == "NOT_CONFIGURED" }
+                "PUBLISHED" -> app.isPublished
+                "ACTIVE_DRAFT" -> app.plans.any { it.enabled }
+                else -> true
+            }
+            matchesQuery && matchesStatus
         }
     }
-    val editedApp = selectedApp?.copy(plans = editorPlans)
-    val draftErrors = editedApp?.let(GooglePlayBillingAdminRepository::validateDraft).orEmpty()
-    val publishErrors = editedApp?.let(GooglePlayBillingAdminRepository::validateForPublish).orEmpty()
-    val canExportBuildConfig = editedApp?.let { app ->
-        app.isPublished && app.plans.all {
-            it.productIdVerified &&
-                it.basePlanIdVerified &&
-                (it.offerId.isBlank() || it.offerIdVerified)
-        }
-    } == true
+    val editedApp = remember(selectedApp, editorPlans) {
+        selectedApp?.copy(plans = editorPlans)
+    }
+    val draftErrors = remember(editedApp) {
+        editedApp?.let(GooglePlayBillingAdminRepository::validateDraft).orEmpty()
+    }
+    val publishErrors = remember(editedApp) {
+        editedApp?.let(GooglePlayBillingAdminRepository::validateForPublish).orEmpty()
+    }
+    val canExportBuildConfig = remember(editedApp) {
+        editedApp?.let { app ->
+            app.isPublished && app.plans.all {
+                it.productIdVerified &&
+                    it.basePlanIdVerified &&
+                    (it.offerId.isBlank() || it.offerIdVerified)
+            }
+        } == true
+    }
 
     fun copyBuildConfig() {
         val app = editedApp ?: return
@@ -149,6 +224,7 @@ fun AdminGooglePlayBillingTab() {
     }
 
     fun updatePlan(planId: String, transform: (GooglePlayPlanConfiguration) -> GooglePlayPlanConfiguration) {
+        editorDirty = true
         editorPlans = editorPlans.map { plan ->
             if (plan.planId == planId) transform(plan) else plan
         }
@@ -168,7 +244,7 @@ fun AdminGooglePlayBillingTab() {
                     } else {
                         "Draft saved. Purchases remain disabled until Play Console verification and publish."
                     }
-                    refreshRevision++
+                    refreshSelectedAppOnly(app.appId)
                 }
                 .onFailure { error ->
                     operationError = error.message ?: "Unable to save the billing draft."
@@ -189,7 +265,7 @@ fun AdminGooglePlayBillingTab() {
                 .onSuccess {
                     operationMessage =
                         "Play Console verified all configured Products, Base Plans and Offers. Billing is published for ${app.appName}."
-                    refreshRevision++
+                    refreshSelectedAppOnly(app.appId)
                 }
                 .onFailure { error ->
                     operationError = error.message
@@ -211,7 +287,7 @@ fun AdminGooglePlayBillingTab() {
                 .onSuccess {
                     operationMessage =
                         "New Google Play purchases are disabled for ${app.appName}. Existing subscriptions remain managed by Google Play."
-                    refreshRevision++
+                    refreshSelectedAppOnly(app.appId)
                 }
                 .onFailure { error ->
                     operationError = error.message ?: "Unable to unpublish this billing configuration."
@@ -221,15 +297,22 @@ fun AdminGooglePlayBillingTab() {
     }
 
     Scaffold(
+        containerColor = Color(0xFFFFFCF8),
+        contentColor = Color(0xFF263247),
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color(0xFFFFFCF8),
+                    titleContentColor = Color(0xFF263247),
+                    navigationIconContentColor = Color(0xFF263247)
+                ),
                 title = {
                     Column {
                         Text("Google Play Billing", fontWeight = FontWeight.Bold)
                         Text(
                             "Super Admin • 264 apps × 4 prepaid plans • India Only (INR)",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = BillingMuted
                         )
                     }
                 },
@@ -261,9 +344,46 @@ fun AdminGooglePlayBillingTab() {
                     androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null)
                 },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                colors = billingFieldColors()
             )
-            if (isLoading) {
+            val filterChips = remember(apps.size) {
+                listOf(
+                    "ALL" to "All (${apps.size})",
+                    "CONFIGURED" to "Has Configured",
+                    "NOT_CONFIGURED" to "Needs Play IDs",
+                    "PUBLISHED" to "Published",
+                    "ACTIVE_DRAFT" to "Active Draft"
+                )
+            }
+            androidx.compose.foundation.lazy.LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(filterChips, key = { it.first }) { (key, label) ->
+                    val active = statusFilter == key
+                    Surface(
+                        onClick = { statusFilter = key },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (active) Color(0xFFDBEAFE) else Color(0xFFF8FAFC),
+                        border = BorderStroke(1.dp, if (active) Color(0xFF3B82F6) else Color(0xFFE2E8F0))
+                    ) {
+                        Text(
+                            text = label,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = if (active) Color(0xFF1E3A8A) else Color(0xFF475569)
+                        )
+                    }
+                }
+            }
+            if (isRefreshing) {
+                androidx.compose.material3.LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().height(2.dp)
+                )
+            }
+            if (isLoading && apps.isEmpty()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(24.dp),
                     horizontalArrangement = Arrangement.Center
@@ -272,6 +392,7 @@ fun AdminGooglePlayBillingTab() {
                 }
             } else {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -282,6 +403,8 @@ fun AdminGooglePlayBillingTab() {
                             onClick = {
                                 selectedAppId = app.appId
                                 editorPlans = app.plans
+                                editorDirty = false
+                                editingPlanId = null
                                 operationError = null
                                 operationMessage = null
                                 showEditor = true
@@ -295,6 +418,7 @@ fun AdminGooglePlayBillingTab() {
 
     if (showEditor && selectedApp != null) {
         ModalBottomSheet(
+            containerColor = Color(0xFFFFFCF8),
             onDismissRequest = {
                 if (!isSaving) showEditor = false
             },
@@ -310,9 +434,21 @@ fun AdminGooglePlayBillingTab() {
                 Text(
                     selectedApp.packageName,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = BillingMuted
                 )
                 PublishedStatus(selectedApp.isPublished, selectedApp.publishedVersion)
+                TextButton(
+                    onClick = {
+                        showEditor = false
+                        editingPlanId = null
+                    },
+                    enabled = !isSaving,
+                    modifier = Modifier.testTag("google_play_billing_back_to_apps")
+                ) {
+                    Text("Back to all applications")
+                }
+                operationMessage?.let { StatusBanner(it, BillingGreen) }
+                operationError?.let { StatusBanner(it, BillingRed) }
                 OutlinedButton(
                     onClick = ::copyBuildConfig,
                     enabled = !isSaving && canExportBuildConfig,
@@ -327,8 +463,28 @@ fun AdminGooglePlayBillingTab() {
                     Text("Copy verified build config")
                 }
                 HorizontalDivider()
+                TextButton(
+                    onClick = {
+                        val nextPlan = editorPlans.firstOrNull { !it.enabled }?.planId
+                            ?: editorPlans.firstOrNull {
+                                it.productId.isBlank() || it.basePlanId.isBlank()
+                            }?.planId
+                        if (nextPlan != null) {
+                            editingPlanId = nextPlan
+                        } else {
+                            operationMessage =
+                                "All four supported duration plans are already configured for this application."
+                        }
+                    },
+                    enabled = !isSaving,
+                    modifier = Modifier.testTag("google_play_billing_add_plan")
+                ) {
+                    Text("Add / configure a supported duration")
+                }
                 Text(
-                    "Enter identifiers exactly as shown in Play Console. Blank Offer ID means the base-plan offer only.",
+                    "Catalog prices and plan presentation save to this app's Firestore configuration. " +
+                        "Google Play prices must also match Play Console; this panel does not change Console pricing. " +
+                        "Blank Offer ID uses the base plan.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 editorPlans.forEach { plan ->
@@ -361,6 +517,28 @@ fun AdminGooglePlayBillingTab() {
                         onEnabledChange = { enabled ->
                             updatePlan(plan.planId) {
                                 it.copy(enabled = enabled)
+                            }
+                        },
+                        isEditing = editingPlanId == plan.planId,
+                        publishedEnabled = plan.publishedEnabled,
+                        isSaving = isSaving,
+                        onEdit = {
+                            editingPlanId = if (editingPlanId == plan.planId) null else plan.planId
+                        },
+                        onPriceChange = { value ->
+                            updatePlan(plan.planId) {
+                                it.copy(priceInr = value.toIntOrNull() ?: 0)
+                            }
+                        },
+                        onDescriptionChange = { value ->
+                            updatePlan(plan.planId) { it.copy(description = value) }
+                        },
+                        onPromotionalLabelChange = { value ->
+                            updatePlan(plan.planId) { it.copy(promotionalLabel = value) }
+                        },
+                        onDisplayOrderChange = { value ->
+                            updatePlan(plan.planId) {
+                                it.copy(displayOrder = value.toIntOrNull() ?: 0)
                             }
                         }
                     )
@@ -451,7 +629,10 @@ fun AdminGooglePlayBillingTab() {
 @Composable
 private fun AuditSummaryCard(summary: GooglePlayBillingAuditSummary) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = BillingSurface),
+        colors = CardDefaults.cardColors(
+            containerColor = BillingSurface,
+            contentColor = Color(0xFF263247)
+        ),
         border = BorderStroke(1.dp, Color(0xFFE9DCC8))
     ) {
         Column(
@@ -505,7 +686,8 @@ private fun BillingAppAuditRow(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
             .testTag("google_play_billing_app_${app.appId}"),
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) Color(0xFFF0FDF4) else Color.White
+            containerColor = if (selected) Color(0xFFF0FDF4) else Color.White,
+            contentColor = Color(0xFF263247)
         ),
         border = BorderStroke(
             if (selected) 1.5.dp else 1.dp,
@@ -534,7 +716,7 @@ private fun BillingAppAuditRow(
                     "Products $verifiedProducts verified / $configuredProducts configured • " +
                         "Base plans $verifiedBasePlans verified / $configuredBasePlans configured",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = BillingMuted
                 )
             }
             Text(
@@ -552,16 +734,33 @@ private fun BillingPlanEditor(
     onProductIdChange: (String) -> Unit,
     onBasePlanIdChange: (String) -> Unit,
     onOfferIdChange: (String) -> Unit,
-    onEnabledChange: (Boolean) -> Unit
+    onEnabledChange: (Boolean) -> Unit,
+    isEditing: Boolean,
+    publishedEnabled: Boolean,
+    isSaving: Boolean,
+    onEdit: () -> Unit,
+    onPriceChange: (String) -> Unit,
+    onDescriptionChange: (String) -> Unit,
+    onPromotionalLabelChange: (String) -> Unit,
+    onDisplayOrderChange: (String) -> Unit
 ) {
     val statusColor = when (plan.configurationStatus) {
         "VERIFIED AGAINST PLAY CONSOLE" -> BillingGreen
         "CONFIGURED" -> BillingAmber
         else -> BillingRed
     }
+    val durationColors = when (plan.planId) {
+        "1_month" -> Color(0xFFE0F2FE) to Color(0xFF7DD3FC) // Soft Sky Blue
+        "3_months" -> Color(0xFFEDE9FE) to Color(0xFFC4B5FD) // Soft Lavender
+        "6_months" -> Color(0xFFD1FAE5) to Color(0xFF6EE7B7) // Soft Mint Green
+        else -> Color(0xFFFFEDD5) to Color(0xFFFDBA74) // Soft Peach
+    }
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF9FAFB)),
-        border = BorderStroke(1.dp, Color(0xFFE5E7EB))
+        colors = CardDefaults.cardColors(
+            containerColor = durationColors.first,
+            contentColor = Color(0xFF263247)
+        ),
+        border = BorderStroke(1.dp, durationColors.second)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -574,9 +773,17 @@ private fun BillingPlanEditor(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "${plan.planId} • ${if (plan.priceInr > 0) "₹${plan.priceInr}" else "Price unset"}",
+                        "${planDurationLabel(plan.planId)} • ${if (plan.priceInr > 0) "₹${plan.priceInr}" else "Price unset"}",
                         fontWeight = FontWeight.Bold
                     )
+                    if (plan.promotionalLabel.isNotBlank()) {
+                        Text(
+                            plan.promotionalLabel,
+                            color = BillingGreen,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                     Text(
                         listOfNotNull(
                             plan.pricingTier.takeIf { it.isNotBlank() },
@@ -584,14 +791,30 @@ private fun BillingPlanEditor(
                             "${plan.planType} • No Auto-Renew • ${plan.countryAvailability}/${plan.currency}"
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = BillingMuted
                     )
                 }
-                androidx.compose.material3.Switch(
-                    checked = plan.enabled,
-                    onCheckedChange = onEnabledChange
-                )
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        "Live: ${if (publishedEnabled) "Active" else "Inactive"}",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    Text(
+                        "Draft: ${if (plan.enabled) "Active" else "Inactive"}",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    androidx.compose.material3.Switch(
+                        checked = plan.enabled,
+                        onCheckedChange = onEnabledChange,
+                        enabled = !isSaving
+                    )
+                }
             }
+            Text(
+                plan.description.ifBlank { "No plan description" },
+                style = MaterialTheme.typography.bodySmall,
+                color = BillingMuted
+            )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -613,54 +836,136 @@ private fun BillingPlanEditor(
                     Text(
                         plan.consoleAction,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = BillingMuted
                     )
                 }
+            }
+            Text(
+                "Duration: ${plan.durationDays} days • Display order: ${plan.displayOrder}",
+                style = MaterialTheme.typography.labelSmall,
+                color = BillingMuted
+            )
+            Text(
+                "Last updated: " + plan.updatedAtMillis.takeIf { it > 0L }?.let {
+                    SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(it))
+                }.orEmpty().ifBlank { "No saved change recorded" },
+                style = MaterialTheme.typography.labelSmall,
+                color = BillingMuted
+            )
+            Text(
+                "Product ID: ${plan.productId.ifBlank { "Not configured" }}",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                "Base Plan ID: ${plan.basePlanId.ifBlank { "Not configured" }}",
+                style = MaterialTheme.typography.bodySmall
+            )
+            TextButton(
+                onClick = onEdit,
+                enabled = !isSaving,
+                modifier = Modifier.testTag("billing_edit_${plan.planId}")
+            ) {
+                Text(if (isEditing) "Done editing" else "Edit plan")
             }
             if (plan.productIdReference.isNotBlank() || plan.basePlanIdReference.isNotBlank()) {
                 Text(
                     "CSV Ref — Product: ${plan.productIdReference.ifBlank { "—" }} | Base Plan: ${plan.basePlanIdReference.ifBlank { "—" }}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = BillingMuted
                 )
             }
-            Text(
-                "Note: Enabling visibility does not bypass Play Console verification.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            OutlinedTextField(
-                value = plan.productId,
-                onValueChange = onProductIdChange,
-                modifier = Modifier.fillMaxWidth().testTag("billing_product_${plan.planId}"),
-                label = { Text("Google Play Product ID") },
-                supportingText = { IdentifierStatus(plan.productId, plan.productIdVerified) },
-                singleLine = true
-            )
-            OutlinedTextField(
-                value = plan.basePlanId,
-                onValueChange = onBasePlanIdChange,
-                modifier = Modifier.fillMaxWidth().testTag("billing_base_plan_${plan.planId}"),
-                label = { Text("Base Plan ID") },
-                supportingText = { IdentifierStatus(plan.basePlanId, plan.basePlanIdVerified) },
-                singleLine = true
-            )
-            OutlinedTextField(
-                value = plan.offerId,
-                onValueChange = onOfferIdChange,
-                modifier = Modifier.fillMaxWidth().testTag("billing_offer_${plan.planId}"),
-                label = { Text("Offer ID (optional)") },
-                supportingText = {
-                    if (plan.offerId.isBlank()) {
-                        Text("No specific offer selected; checkout will use the base plan.")
-                    } else {
-                        IdentifierStatus(plan.offerId, plan.offerIdVerified)
-                    }
-                },
-                singleLine = true
-            )
+            if (isEditing) {
+                Text(
+                    "Edits save only to this application. Enabling visibility does not bypass Play Console verification.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = BillingMuted
+                )
+                OutlinedTextField(
+                    value = plan.priceInr.takeIf { it > 0 }?.toString().orEmpty(),
+                    onValueChange = onPriceChange,
+                    modifier = Modifier.fillMaxWidth().testTag("billing_price_${plan.planId}"),
+                    label = { Text("Price (₹)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = billingFieldColors(),
+                    enabled = !isSaving,
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = plan.description,
+                    onValueChange = onDescriptionChange,
+                    modifier = Modifier.fillMaxWidth().testTag("billing_description_${plan.planId}"),
+                    label = { Text("Plan description") },
+                    colors = billingFieldColors(),
+                    enabled = !isSaving,
+                    minLines = 2,
+                    maxLines = 4
+                )
+                OutlinedTextField(
+                    value = plan.promotionalLabel,
+                    onValueChange = onPromotionalLabelChange,
+                    modifier = Modifier.fillMaxWidth().testTag("billing_promo_${plan.planId}"),
+                    label = { Text("Promotional label") },
+                    colors = billingFieldColors(),
+                    enabled = !isSaving,
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = plan.displayOrder.takeIf { it > 0 }?.toString().orEmpty(),
+                    onValueChange = onDisplayOrderChange,
+                    modifier = Modifier.fillMaxWidth().testTag("billing_order_${plan.planId}"),
+                    label = { Text("Display order") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = billingFieldColors(),
+                    enabled = !isSaving,
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = plan.productId,
+                    onValueChange = onProductIdChange,
+                    modifier = Modifier.fillMaxWidth().testTag("billing_product_${plan.planId}"),
+                    label = { Text("Google Play Product ID") },
+                    supportingText = { IdentifierStatus(plan.productId, plan.productIdVerified) },
+                    colors = billingFieldColors(),
+                    enabled = !isSaving,
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = plan.basePlanId,
+                    onValueChange = onBasePlanIdChange,
+                    modifier = Modifier.fillMaxWidth().testTag("billing_base_plan_${plan.planId}"),
+                    label = { Text("Base Plan ID") },
+                    supportingText = { IdentifierStatus(plan.basePlanId, plan.basePlanIdVerified) },
+                    colors = billingFieldColors(),
+                    enabled = !isSaving,
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = plan.offerId,
+                    onValueChange = onOfferIdChange,
+                    modifier = Modifier.fillMaxWidth().testTag("billing_offer_${plan.planId}"),
+                    label = { Text("Offer ID (optional)") },
+                    supportingText = {
+                        if (plan.offerId.isBlank()) {
+                            Text("No specific offer selected; checkout will use the base plan.")
+                        } else {
+                            IdentifierStatus(plan.offerId, plan.offerIdVerified)
+                        }
+                    },
+                    colors = billingFieldColors(),
+                    enabled = !isSaving,
+                    singleLine = true
+                )
+            }
         }
     }
+}
+
+private fun planDurationLabel(planId: String): String = when (planId) {
+    "1_month" -> "1 Month"
+    "3_months" -> "3 Months"
+    "6_months" -> "6 Months"
+    "12_months" -> "12 Months"
+    else -> planId
 }
 
 @Composable

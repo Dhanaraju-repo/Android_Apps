@@ -437,7 +437,7 @@ private fun ArticleEditorDialog(
                                 val id = initialArticle?.id ?: UUID.randomUUID().toString()
                                 val ca = CurrentAffair(
                                     id = id,
-                                    appId = initialArticle?.appId ?: "appsc-group2",
+                                    appId = initialArticle?.appId?.ifBlank { "ALL" } ?: "ALL",
                                     mappedAppIds = initialArticle?.mappedAppIds ?: listOf("ALL"),
                                     month = month,
                                     year = year,

@@ -1281,6 +1281,8 @@ private fun SyllabusUnitCardItem(
                     entityName = unitFormattedTitle,
                     appearance = unitAppearance,
                     category = "UNIT",
+                    selectedGradientThemeName = unit.cardThemeName,
+                    defaultGradientIndex = unitIndex,
                     modifier = Modifier.matchParentSize()
                 )
 
@@ -1309,9 +1311,16 @@ private fun SyllabusUnitCardItem(
                             }
 
                             if (unit.showNameOnHomeCard) {
+                                val effectiveUnitTitleAppearance = remember(unitAppearance, hasUploadedUnitImage, unit.cardThemeName) {
+                                    resolveGradientCardTitleAppearance(
+                                        appearance = unitAppearance,
+                                        hasUploadedImage = hasUploadedUnitImage,
+                                        selectedGradientThemeName = unit.cardThemeName
+                                    )
+                                }
                                 CardTitleBadge(
                                     text = unitFormattedTitle,
-                                    appearance = unitAppearance,
+                                    appearance = effectiveUnitTitleAppearance,
                                     maxLines = 2,
                                     typographyCategory = com.example.util.FontCustomizationCategory.UNITS,
                                     allowTextShadow = true
@@ -1498,6 +1507,8 @@ private fun UnitTopicCardItem(
                     entityName = localizedTopicName,
                     appearance = topicAppearance,
                     category = "TOPIC",
+                    selectedGradientThemeName = topic.cardThemeName,
+                    defaultGradientIndex = topicIndex,
                     modifier = Modifier.matchParentSize()
                 )
 
@@ -1532,11 +1543,11 @@ private fun UnitTopicCardItem(
                             }
 
                             if (topic.showNameOnHomeCard) {
-                                val effectiveTopicTitleAppearance = remember(topicAppearance, topic.id, localizedTopicName) {
-                                    resolveTopicCardTitleAppearance(
+                                val effectiveTopicTitleAppearance = remember(topicAppearance, hasUploadedTopicImage, topic.cardThemeName) {
+                                    resolveGradientCardTitleAppearance(
                                         appearance = topicAppearance,
-                                        entityId = topic.id,
-                                        entityName = localizedTopicName
+                                        hasUploadedImage = hasUploadedTopicImage,
+                                        selectedGradientThemeName = topic.cardThemeName
                                     )
                                 }
                                 CardTitleBadge(
@@ -1545,7 +1556,7 @@ private fun UnitTopicCardItem(
                                     appearance = effectiveTopicTitleAppearance,
                                     maxLines = 2,
                                     typographyCategory = com.example.util.FontCustomizationCategory.TOPICS,
-                                    allowTextShadow = !shouldUseTopicPastelGradient(topicAppearance, "TOPIC")
+                                    allowTextShadow = true
                                 )
                             }
                         }

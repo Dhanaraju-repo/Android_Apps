@@ -319,22 +319,6 @@
           }
         },
         {
-          "client_id": "131264500567-b29hj7h0btc59c3htun9beqnhqb2ar6g.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.appscgroup2",
-            "certificate_hash": "11bcb54f1e378d2e82826a646c4fbcc45bf3a1e7"
-          }
-        },
-        {
-          "client_id": "131264500567-se32oras7amu9pdosh5kuqavogkc1v0m.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.independent.examapps.andhrapradesh.appscgroup2",
-            "certificate_hash": "570d7754018d848d5fc89a080817fe6d281293ec"
-          }
-        },
-        {
           "client_id": "131264500567-u6h3qqbrbj39f7gmufjbep7cbdq4sbrs.apps.googleusercontent.com",
           "client_type": 3
         }

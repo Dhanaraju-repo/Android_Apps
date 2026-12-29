@@ -543,6 +543,7 @@ object CloudflareR2Client {
         onProgress: (bytesTransferred: Long, totalBytes: Long) -> Unit = { _, _ -> },
         resumeUploadId: String = "",
         completedParts: List<MultipartUploadPart> = emptyList(),
+        targetScope: String = "",
         onResumeState: (uploadId: String, parts: List<MultipartUploadPart>, bytesTransferred: Long) -> Unit =
             { _, _, _ -> }
     ): R2UploadResult = withContext(Dispatchers.IO) {
@@ -565,6 +566,7 @@ object CloudflareR2Client {
                 totalBytes = resolvedSize,
                 cleanAppId = cleanAppId,
                 tenantId = tenantId,
+                targetScope = targetScope,
                 isCancelled = isCancelled,
                 onProgress = onProgress
             )
@@ -576,6 +578,7 @@ object CloudflareR2Client {
                 totalBytes = resolvedSize,
                 cleanAppId = cleanAppId,
                 tenantId = tenantId,
+                targetScope = targetScope,
                 isCancelled = isCancelled,
                 onProgress = onProgress,
                 resumeUploadId = resumeUploadId,
@@ -592,6 +595,7 @@ object CloudflareR2Client {
         totalBytes: Long,
         cleanAppId: String,
         tenantId: String,
+        targetScope: String = "",
         isCancelled: () -> Boolean,
         onProgress: (Long, Long) -> Unit
     ): R2UploadResult {
@@ -633,7 +637,10 @@ object CloudflareR2Client {
                 .post(requestBody)
                 .header("Authorization", "Bearer $token")
                 .header("X-App-Id", cleanAppId)
-                .apply { if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId) }
+                .apply {
+                    if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId)
+                    if (targetScope.isNotBlank()) header("X-Target-Scope", targetScope.trim().uppercase())
+                }
                 .build()
             return executeJsonUploadRequest(
                 request,
@@ -656,6 +663,7 @@ object CloudflareR2Client {
         totalBytes: Long,
         cleanAppId: String,
         tenantId: String,
+        targetScope: String = "",
         isCancelled: () -> Boolean,
         onProgress: (Long, Long) -> Unit,
         resumeUploadId: String,
@@ -667,6 +675,7 @@ object CloudflareR2Client {
             put("key", cleanKey)
             put("tenantId", tenantId)
             put("expectedSizeBytes", totalBytes)
+            if (targetScope.isNotBlank()) put("targetScope", targetScope.trim().uppercase())
         }.toString()
         val uploadId = resumeUploadId.ifBlank {
             executeAuthenticatedWorkerRequest(
@@ -676,7 +685,10 @@ object CloudflareR2Client {
                         .post(ProgressByteArrayRequestBody(startPayload.toByteArray(StandardCharsets.UTF_8), JSON_MEDIA_TYPE) { _, _ -> })
                         .header("Authorization", "Bearer $authToken")
                         .header("X-App-Id", cleanAppId)
-                        .apply { if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId) }
+                        .apply {
+                            if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId)
+                            if (targetScope.isNotBlank()) header("X-Target-Scope", targetScope.trim().uppercase())
+                        }
                         .build()
                 }
             ) { res ->
@@ -799,6 +811,9 @@ object CloudflareR2Client {
                     expectedKey = cleanKey
                 )
             }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            // Preserve the multipart uploadId so Pause -> Resume continues instead of destroying the session.
+            throw cancelled
         } catch (err: Exception) {
             runCatching {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
@@ -871,15 +886,25 @@ object CloudflareR2Client {
         }
     }
 
-    suspend fun getObjectMeta(bucket: String, objectKey: String): R2ObjectMeta? = withContext(Dispatchers.IO) {
+    suspend fun getObjectMeta(
+        bucket: String,
+        objectKey: String,
+        appId: String? = null
+    ): R2ObjectMeta? = withContext(Dispatchers.IO) {
         val cleanKey = sanitizeKey(objectKey)
         val url = "$WORKER_BASE_URL/api/object/meta?bucket=${encodeQuery(bucket)}&key=${encodeQuery(cleanKey)}"
+        val normalized = appId?.let { TenantAuthManager.normalizeInternalAppId(it) }.orEmpty()
         executeAuthenticatedWorkerRequest(
             requestFactory = { token ->
                 Request.Builder()
                     .url(url)
                     .get()
                     .header("Authorization", "Bearer $token")
+                    .apply {
+                        if (normalized.isNotBlank() && normalized != "ALL") {
+                            header("X-App-Id", normalized)
+                        }
+                    }
                     .build()
             }
         ) { res ->
@@ -971,7 +996,9 @@ object CloudflareR2Client {
         if (!deleteResponse) {
             throw IllegalStateException("Cloudflare Worker deletion failed for '$cleanKey'.")
         }
-        val remaining = getObjectMeta(bucket, cleanKey)
+        val remaining = runCatching {
+            getObjectMeta(bucket, cleanKey, appId = appId)
+        }.getOrElse { null }
         if (remaining != null) {
             throw IllegalStateException(
                 "Cloudflare R2 object '$cleanKey' still exists after deletion."

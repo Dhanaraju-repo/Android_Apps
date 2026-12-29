@@ -276,13 +276,13 @@ fun AdminCaExternalArticlesSection() {
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Manual External Article URL Curation",
+                        text = "Centralized URL Article Extraction & 264-App Publishing",
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.5.sp,
                         color = Color(0xFF1E1B4B)
                     )
                     Text(
-                        text = "App Tenant: $activeAppId • Enter metadata and original links manually. No article content is scraped or copied.",
+                        text = "English source published centrally to all 264 apps with per-app 2-language translation isolation. Original URL & attribution are preserved; access restrictions are respected.",
                         fontSize = 11.5.sp,
                         color = Color(0xFF4338CA),
                         lineHeight = 16.sp
@@ -594,17 +594,113 @@ fun AdminCaExternalArticlesSection() {
                         .testTag("admin_ext_article_summary_input")
                 )
 
-                OutlinedTextField(
-                    value = extractedContent,
-                    onValueChange = { extractedContent = it },
-                    label = { Text("Extracted / Editable Article Content (optional)") },
-                    placeholder = { Text("Editable article body extracted via URL import or written manually...", fontSize = 12.sp) },
-                    minLines = 4,
-                    maxLines = 12,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("admin_ext_article_content_input")
-                )
+                var showFullScreenEditor by remember { mutableStateOf(false) }
+                var publishToAll264Apps by remember { mutableStateOf(true) }
+                val bodyWordCount = remember(extractedContent) {
+                    extractedContent.trim().split(Regex("\\s+")).count { it.isNotBlank() }
+                }
+
+                // Dedicated Full-Screen Article Editor trigger card (replaces cramped 4-12 line box)
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFF5F3FF),
+                    border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Article Body (English Source)",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.5.sp,
+                                    color = Color(0xFF1E1B4B)
+                                )
+                                Text(
+                                    text = if (extractedContent.isBlank()) {
+                                        "No extracted body yet — import a URL or write manually."
+                                    } else {
+                                        "$bodyWordCount words • ${extractedContent.length} chars • ${inlineImageItems.size} inline image(s)"
+                                    },
+                                    fontSize = 11.sp,
+                                    color = Color(0xFF4338CA)
+                                )
+                            }
+                            Button(
+                                onClick = { showFullScreenEditor = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4F46E5)),
+                                modifier = Modifier.testTag("admin_ext_article_open_editor_btn")
+                            ) {
+                                Icon(Icons.Default.OpenInFull, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Open Editor", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        if (extractedContent.isNotBlank()) {
+                            Text(
+                                text = extractedContent.take(260) + if (extractedContent.length > 260) "…" else "",
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF334155),
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Publish English source centrally to all 264 apps",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF1E1B4B),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = publishToAll264Apps,
+                        onCheckedChange = { publishToAll264Apps = it }
+                    )
+                }
+
+                if (showFullScreenEditor) {
+                    FullScreenArticleEditorDialog(
+                        initialTitle = title,
+                        initialSummary = summary,
+                        initialContent = extractedContent,
+                        sourceUrl = externalUrl,
+                        sourceWebsiteName = sourceWebsiteName,
+                        authorName = authorName,
+                        publishedDate = publishedDate,
+                        onDismiss = { showFullScreenEditor = false },
+                        onSaveDraft = { edTitle, edSummary, edBody ->
+                            title = edTitle
+                            summary = edSummary
+                            extractedContent = edBody
+                            status = "DRAFT"
+                            showFullScreenEditor = false
+                            Toast.makeText(context, "Draft updated. Tap Save to sync to Firestore.", Toast.LENGTH_SHORT).show()
+                        },
+                        onPublish = { edTitle, edSummary, edBody ->
+                            title = edTitle
+                            summary = edSummary
+                            extractedContent = edBody
+                            status = "PUBLISHED"
+                            showFullScreenEditor = false
+                            Toast.makeText(context, "Ready to publish. Tap Save External Article to distribute.", Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                }
 
                 // 8. Local Image Picker & Inline Media Manager (Gallery + Files + Crop + Captions + Reorder)
                 ArticleLocalImageManagerCard(
@@ -706,7 +802,9 @@ fun AdminCaExternalArticlesSection() {
                                 publishedTranslationsAt = existingArticle?.publishedTranslationsAt.orEmpty()
                             ).copy(
                                 authorName = authorName.trim(),
-                                articleImageItems = inlineImageItems
+                                articleImageItems = inlineImageItems,
+                                appId = if (publishToAll264Apps) "ALL" else (existingArticle?.appId?.ifBlank { activeAppId } ?: activeAppId),
+                                mappedAppIds = if (publishToAll264Apps) listOf("ALL") else (existingArticle?.mappedAppIds?.ifEmpty { listOf(activeAppId) } ?: listOf(activeAppId))
                             )
                             val check = ExternalArticleUtils.validateExternalArticle(candidate)
                             if (!check.isValid) {
@@ -715,19 +813,45 @@ fun AdminCaExternalArticlesSection() {
                             }
                             isSaving = true
                             formError = null
+                            val isCentralPublish = publishToAll264Apps && status.equals("PUBLISHED", ignoreCase = true)
                             scope.launch {
                                 val res = CurrentAffairsDepartmentEngine.saveExternalArticleConfirmed(
                                     article = candidate,
                                     auditAction = if (editingId != null) "UPDATE_EXTERNAL_ARTICLE" else "CREATE_EXTERNAL_ARTICLE"
                                 )
+                                var publishNote = ""
+                                if (res.isSuccess && isCentralPublish) {
+                                    val targetIds = com.example.data.ExamAppsData.allExams.map { it.id }.distinct()
+                                    val distRes = runCatching {
+                                        com.example.util.AdminContentLifecycleService.publishMultiAppContent(
+                                            contentType = "CURRENT_AFFAIRS_URL",
+                                            resourceId = candidate.id,
+                                            targetAppIds = targetIds,
+                                            payload = mapOf(
+                                                "title" to candidate.title,
+                                                "summary" to candidate.summary,
+                                                "externalUrl" to candidate.externalUrl,
+                                                "sourceWebsiteName" to candidate.sourceWebsiteName,
+                                                "authorName" to candidate.authorName,
+                                                "status" to candidate.status,
+                                                "language" to "en"
+                                            ),
+                                            action = "UPSERT"
+                                        )
+                                    }
+                                    publishNote = distRes.fold(
+                                        onSuccess = { published -> " Distributed to ${published.size}/${targetIds.size} app(s)." },
+                                        onFailure = { err -> " Central save done; 264-app sync pending: ${err.message}" }
+                                    )
+                                }
                                 isSaving = false
                                 if (res.isSuccess) {
                                     val wasEdit = editingId != null
                                     clearForm()
                                     Toast.makeText(
                                         context,
-                                        if (wasEdit) "External article updated in Firestore." else "External article saved to Firestore.",
-                                        Toast.LENGTH_SHORT
+                                        (if (wasEdit) "External article updated." else "External article saved.") + publishNote,
+                                        Toast.LENGTH_LONG
                                     ).show()
                                 } else {
                                     formError = res.exceptionOrNull()?.message ?: "Cloud save failed. Please retry."

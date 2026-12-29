@@ -4484,17 +4484,35 @@ object SampleData {
                         }
                         if (diskPdfs.isNotEmpty()) {
                             val ids = pdfDocumentsState.mapTo(HashSet()) { it.id }
-                            pdfDocumentsState.addAll(diskPdfs.filter { it.id !in ids })
+                            pdfDocumentsState.addAll(
+                                diskPdfs.filter {
+                                    it.id !in ids &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned(it.id, ctx) &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned("file_pdf_${it.id}", ctx)
+                                }
+                            )
                         }
                         if (diskWebUrls.isNotEmpty()) {
                             val ids = webUrlContentsState.mapTo(HashSet()) { it.id }
-                            webUrlContentsState.addAll(diskWebUrls.filter { it.id !in ids })
+                            webUrlContentsState.addAll(
+                                diskWebUrls.filter {
+                                    it.id !in ids &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned(it.id, ctx) &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned("file_url_${it.id}", ctx)
+                                }
+                            )
                         }
                         if (diskUniversalCaWebUrls.isNotEmpty()) {
                             val ids = com.example.util.UniversalCurrentAffairsManager.currentAffairsWebUrlsState
                                 .mapTo(HashSet()) { it.id }
                             com.example.util.UniversalCurrentAffairsManager.currentAffairsWebUrlsState
-                                .addAll(diskUniversalCaWebUrls.filter { it.id !in ids })
+                                .addAll(
+                                    diskUniversalCaWebUrls.filter {
+                                        it.id !in ids &&
+                                            !com.example.util.ContentFileRegistryEngine.isTombstoned(it.id, ctx) &&
+                                            !com.example.util.ContentFileRegistryEngine.isTombstoned("file_ca_url_${it.id}", ctx)
+                                    }
+                                )
                         }
                         if (diskSourceModels.isNotEmpty()) {
                             diskSourceModels.forEach { (appIdKey, modelRaw) ->
@@ -4506,23 +4524,53 @@ object SampleData {
                         }
                         if (diskPosters.isNotEmpty()) {
                             val ids = postersState.mapTo(HashSet()) { it.id }
-                            postersState.addAll(diskPosters.filter { it.id !in ids })
+                            postersState.addAll(
+                                diskPosters.filter {
+                                    it.id !in ids &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned(it.id, ctx) &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned("file_poster_${it.id}", ctx)
+                                }
+                            )
                         }
                         if (diskCards.isNotEmpty()) {
                             val ids = cardImagesState.mapTo(HashSet()) { it.id }
-                            cardImagesState.addAll(diskCards.filter { it.id !in ids })
+                            cardImagesState.addAll(
+                                diskCards.filter {
+                                    it.id !in ids &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned(it.id, ctx) &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned("file_card_${it.id}", ctx)
+                                }
+                            )
                         }
                         if (diskWallpapers.isNotEmpty()) {
                             val ids = appWallpapersState.mapTo(HashSet()) { it.id }
-                            appWallpapersState.addAll(diskWallpapers.filter { it.id !in ids })
+                            appWallpapersState.addAll(
+                                diskWallpapers.filter {
+                                    it.id !in ids &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned(it.id, ctx) &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned("file_wallpaper_${it.id}", ctx)
+                                }
+                            )
                         }
                         if (diskMonthlyCa.isNotEmpty()) {
                             val ids = monthlyCurrentAffairsState.mapTo(HashSet()) { it.id }
-                            monthlyCurrentAffairsState.addAll(diskMonthlyCa.filter { it.id !in ids })
+                            monthlyCurrentAffairsState.addAll(
+                                diskMonthlyCa.filter {
+                                    it.id !in ids &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned(it.id, ctx) &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned("file_ca_${it.id}", ctx)
+                                }
+                            )
                         }
                         if (mergedDiskArticles.isNotEmpty()) {
                             val ids = currentAffairsState.mapTo(HashSet()) { it.id }
-                            currentAffairsState.addAll(mergedDiskArticles.filter { it.id !in ids })
+                            currentAffairsState.addAll(
+                                mergedDiskArticles.filter {
+                                    it.id !in ids &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned(it.id, ctx) &&
+                                        !com.example.util.ContentFileRegistryEngine.isTombstoned("file_ca_${it.id}", ctx)
+                                }
+                            )
                         }
                         if (diskQuotes.isNotEmpty()) {
                             val ids = loginQuotationsState.mapTo(HashSet()) { it.id }
@@ -6860,13 +6908,13 @@ object SampleData {
             LegalDocument(
                 id = "default_security_compliance",
                 type = LegalDocType.SECURITY_COMPLIANCE,
-                title = "Security Compliance & ISO/SOC2 Standards",
+                title = "Security & Data Protection Policy",
                 content = """
                     1. Data Protection Standards
-                    Learning Academy adheres to industry best practices, implementing TLS 1.3 encryption for data in transit and AES-256 for data at rest.
+                    Learning Academy follows industry-standard security practices, including encrypted HTTPS/TLS transport and role-based access controls to protect user accounts and study data.
 
-                    2. Infrastructure Reliability
-                    Hosted on Google Cloud Infrastructure with multi-tenant isolation, ensuring zero data leakage across examination apps.
+                    2. Infrastructure & App Isolation
+                    Application authentication, database rules, and content storage enforce tenant and app-level isolation so user data and study content remain scoped to the intended examination app.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),

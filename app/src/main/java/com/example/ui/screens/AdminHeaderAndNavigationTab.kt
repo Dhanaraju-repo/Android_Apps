@@ -70,8 +70,12 @@ fun AdminHeaderAndNavigationTab(
         } ?: activeApp
     }
 
-    val baselineTopBar = SampleData.getTopBarConfigForApp(previewApp.id)
-    val baselineLoginConfig = SampleData.getLoginHeaderConfigForApp(previewApp.id)
+    val baselineTopBar = remember(previewApp.id, SampleData.topBarConfigState.value, SampleData.appTopBarConfigsState[previewApp.id]) {
+        SampleData.getTopBarConfigForApp(previewApp.id)
+    }
+    val baselineLoginConfig = remember(previewApp.id, SampleData.loginHeaderConfigState.value, SampleData.appLoginHeaderConfigsState[previewApp.id]) {
+        SampleData.getLoginHeaderConfigForApp(previewApp.id)
+    }
 
     val topBarDrafts = remember { mutableStateMapOf<String, TopBarConfig>() }
     val loginDrafts = remember { mutableStateMapOf<String, LoginHeaderConfigModel>() }

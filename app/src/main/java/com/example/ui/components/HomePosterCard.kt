@@ -60,7 +60,7 @@ import kotlin.math.roundToInt
  * ensuring consistent visual rhythm with Subjects Cards in both User App and Admin Panel preview.
  */
 object HomePosterDesignTokens {
-    const val SCALE_FACTOR = 0.70f // 30% smaller than SubjectCardDesignTokens
+    const val SCALE_FACTOR = 0.85f // Exactly 15% smaller than SubjectCardDesignTokens
     val IMAGE_HEIGHT_DP = (SubjectCardDesignTokens.IMAGE_HEIGHT_DP * SCALE_FACTOR).roundToInt()
     val FOOTER_HEIGHT_DP = (SubjectCardDesignTokens.FOOTER_HEIGHT_DP * SCALE_FACTOR).roundToInt()
     val TOTAL_HEIGHT_DP = IMAGE_HEIGHT_DP + FOOTER_HEIGHT_DP

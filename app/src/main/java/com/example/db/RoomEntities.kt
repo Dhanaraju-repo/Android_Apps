@@ -369,6 +369,8 @@ data class SubjectEntity(
     val theoryLocalizedContents: Map<String, String> = emptyMap(),
     @ColumnInfo(defaultValue = "1")
     val showNameOnHomeCard: Boolean = true,
+    @ColumnInfo(defaultValue = "''")
+    val cardThemeName: String = "",
     val lastUpdated: Long = System.currentTimeMillis()
 )
 
@@ -488,7 +490,8 @@ fun SubjectEntity.toDomain(): com.example.model.Subject {
         theoryUrl = theoryUrl,
         theoryContent = theoryContent,
         theoryLocalizedContents = theoryLocalizedContents,
-        showNameOnHomeCard = showNameOnHomeCard
+        showNameOnHomeCard = showNameOnHomeCard,
+        cardThemeName = cardThemeName
     )
 }
 
@@ -515,6 +518,7 @@ fun com.example.model.Subject.toEntity(): SubjectEntity {
         theoryContent = theoryContent,
         theoryLocalizedContents = theoryLocalizedContents,
         showNameOnHomeCard = showNameOnHomeCard,
+        cardThemeName = cardThemeName,
         lastUpdated = System.currentTimeMillis()
     )
 }

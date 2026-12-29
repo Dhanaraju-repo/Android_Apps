@@ -8,7 +8,7 @@ service firebase.storage {
     // allowlisted Google token in the configured Admin tenant.
     // =========================================================================
     function authorizedAdminUid() {
-      return '3XhAxWtS5tQcJsST6szBolzWNp42';
+      return 'g8Ze0zZQ43QluZa7wTwARWcmPV33';
     }
 
     function authorizedAdminTenantId() {

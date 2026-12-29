@@ -302,11 +302,60 @@ fun AdminManualTranslationStudio(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isSplitDesktop = maxWidth >= 720.dp
+        val headerScrollState = rememberScrollState()
+        var topControlsExpanded by rememberSaveable { mutableStateOf(true) }
 
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Multilingual Studio • ${selectedExam.shortName}",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF4338CA),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (topControlsExpanded && headerScrollState.value > 0) {
+                        TextButton(
+                            onClick = { coroutineScope.launch { headerScrollState.animateScrollTo(0) } },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Text("Top", fontSize = 11.sp, color = Color(0xFF5B21B6))
+                        }
+                    }
+                    TextButton(
+                        onClick = { topControlsExpanded = !topControlsExpanded },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.height(28.dp)
+                    ) {
+                        Text(
+                            text = if (topControlsExpanded) "Hide Filters" else "Show Filters",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF5B21B6)
+                        )
+                    }
+                }
+            }
+
+            if (topControlsExpanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = if (isSplitDesktop) 300.dp else 260.dp)
+                        .verticalScroll(headerScrollState),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
             // COMPACT UNIFIED CONTROL BAR (Soft Pastel Lavender Surface)
             Surface(
                 shape = RoundedCornerShape(14.dp),
@@ -650,6 +699,8 @@ fun AdminManualTranslationStudio(
                 },
                 onChangeContentTab = { activeContentTab = it }
             )
+                }
+            }
 
             // MAIN WORKSPACE: Scoped URL-Linked Content OR 2-Pane/Single MCQ Verification Workspace
             if (activeContentTab == 1) {

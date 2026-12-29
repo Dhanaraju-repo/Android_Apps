@@ -164,6 +164,34 @@ class SubscriptionConsistencyTest {
     }
 
     @Test
+    fun `inactive app override masks active global plan without affecting another app`() {
+        val dscApp = "andhra-pradesh-ap-dsc"
+        val tetApp = "andhra-pradesh-ap-tet"
+        val dscMonthly = SubscriptionRepository.getAuthoritativePlan(dscApp, "1_month")!!
+
+        SubscriptionRepository.addOrUpdatePlan(
+            dscMonthly.copy(
+                status = PlanStatus.INACTIVE,
+                targetAppIds = listOf(dscApp)
+            ),
+            syncToFirestore = false
+        )
+
+        assertFalse(
+            SubscriptionRepository.getAuthoritativePlansForApp(dscApp)
+                .any { it.id == "1_month" }
+        )
+        assertEquals(
+            PlanStatus.INACTIVE,
+            SubscriptionRepository.getAuthoritativePlan(dscApp, "1_month", includeInactive = true)?.status
+        )
+        assertTrue(
+            SubscriptionRepository.getAuthoritativePlansForApp(tetApp)
+                .any { it.id == "1_month" }
+        )
+    }
+
+    @Test
     fun `one-day VIP pass remains disabled across all apps`() {
         val dscApp = "andhra-pradesh-ap-dsc"
         val tetApp = "andhra-pradesh-ap-tet"

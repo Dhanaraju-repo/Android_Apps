@@ -188,24 +188,14 @@ object AdminSettingsRegistry {
         ),
         AdminCategoryGroup(
             id = AdminCategoryId.AUTH_LOGIN,
-            title = "Authentication & Login",
-            shortTitle = "Auth & Login",
-            subtitle = "Sign-in methods, One Tap security, login screen design & carousel",
-            icon = Icons.Default.Security,
+            title = "Login Screen Design",
+            shortTitle = "Login Design",
+            subtitle = "Login screen design, brand colors, buttons, background & carousel",
+            icon = Icons.AutoMirrored.Filled.Login,
             activeBg = Color(0xFFEDE8FA),
             activeBorder = Color(0xFF6D28D9),
             activeText = Color(0xFF4C1D95),
             destinations = listOf(
-                AdminNavDestination(
-                    id = "auth_security",
-                    label = "Login & Security",
-                    categoryId = AdminCategoryId.AUTH_LOGIN,
-                    tabIndex = 17,
-                    icon = Icons.Default.Security,
-                    description = "Google One Tap, sign-in toggles, tenant auth rules & session security",
-                    requiresSuperAdmin = true,
-                    keywords = listOf("auth", "authentication", "google", "one tap", "login", "registration", "signup", "security", "oauth", "password", "otp")
-                ),
                 AdminNavDestination(
                     id = "auth_login_studio",
                     label = "Login Screen Studio",
@@ -266,15 +256,6 @@ object AdminSettingsRegistry {
                     keywords = listOf("filter", "filters", "prelims", "mains", "general", "all", "visibility")
                 ),
                 AdminNavDestination(
-                    id = "home_card_theme",
-                    label = "Card Design & Theme",
-                    categoryId = AdminCategoryId.HOME_BRANDING,
-                    tabIndex = 9,
-                    icon = Icons.Default.Palette,
-                    description = "Global colors, typography, card styles, borders & per-app themes",
-                    keywords = listOf("theme", "colors", "palette", "font", "typography", "card design", "border", "appearance", "dark mode")
-                ),
-                AdminNavDestination(
                     id = "home_carousel",
                     label = "Carousel",
                     categoryId = AdminCategoryId.HOME_BRANDING,
@@ -320,28 +301,6 @@ object AdminSettingsRegistry {
                     icon = Icons.Default.AutoAwesomeMotion,
                     description = "12 motion presets, transitions & interactive animation sandbox",
                     keywords = listOf("animation", "motion", "transitions", "presets", "sandbox")
-                )
-            )
-        ),
-        AdminCategoryGroup(
-            id = AdminCategoryId.VOICE_STUDIO,
-            title = "Voice Learning Studio",
-            shortTitle = "Voice Studio",
-            subtitle = "Indian AI voices, languages, playback speed, pitch & word highlighting",
-            icon = Icons.Default.GraphicEq,
-            activeBg = Color(0xFFE0F2FE),
-            activeBorder = Color(0xFF0369A1),
-            activeText = Color(0xFF0C4A6E),
-            destinations = listOf(
-                AdminNavDestination(
-                    id = "voice_config",
-                    label = "Voices & Playback",
-                    categoryId = AdminCategoryId.VOICE_STUDIO,
-                    tabIndex = 24,
-                    icon = Icons.Default.GraphicEq,
-                    description = "Indian male/female AI voices, Telugu/Hindi/Tamil/Kannada/Malayalam/English, speed, pitch & highlight colors",
-                    requiresSuperAdmin = true,
-                    keywords = listOf("voice", "voices", "indian voice", "tts", "audio", "playback", "speed", "pitch", "highlight", "telugu", "hindi", "tamil", "kannada", "malayalam", "english", "speech", "equalizer")
                 )
             )
         ),
@@ -730,19 +689,6 @@ object AdminSettingsRegistry {
                 accent = Color(0xFFC25E1A),
                 bg = Color(0xFFFFEFE2),
                 keywords = listOf("discount", "offer", "promo", "promotional banner", "subscription poster", "cta", "red marked")
-            ),
-            AdminSearchableSetting(
-                id = "deep_voice_speed_pitch",
-                title = "Speech Speed, Pitch & Indian Voices",
-                categoryTitle = "Voice Learning Studio",
-                locationLabel = "Voice Studio → Voices & Playback",
-                description = "Configure default Indian male/female voices, Telugu/Hindi/Tamil/Kannada/Malayalam/English, speed & pitch",
-                tabIndex = 24,
-                icon = Icons.Default.GraphicEq,
-                accent = Color(0xFF0369A1),
-                bg = Color(0xFFE0F2FE),
-                requiresSuperAdmin = true,
-                keywords = listOf("speech speed", "pitch", "accent", "male", "female", "word highlight", "highlight color", "voice preview")
             ),
             AdminSearchableSetting(
                 id = "deep_linked_pages",

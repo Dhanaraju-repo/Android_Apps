@@ -76,6 +76,8 @@ fun AdminCurrentAffairsTab() {
 
     var uploadOption by remember { mutableIntStateOf(0) } // 0: Paste, 1: File
     var showEditAppsDialogForCA by remember { mutableStateOf<MonthlyCurrentAffairsModel?>(null) }
+    var pendingDeleteCaEdition by remember { mutableStateOf<MonthlyCurrentAffairsModel?>(null) }
+    var isDeletingCaEdition by remember { mutableStateOf(false) }
 
     var selectedPdfUri by remember { mutableStateOf<Uri?>(null) }
     var selectedPdfName by remember { mutableStateOf<String?>(null) }
@@ -1739,7 +1741,8 @@ fun AdminCurrentAffairsTab() {
                                     )
                                 }
                                 IconButton(
-                                    onClick = { SampleData.deleteMonthlyCurrentAffairs(ca.id) },
+                                    enabled = !isDeletingCaEdition,
+                                    onClick = { pendingDeleteCaEdition = ca },
                                     modifier = Modifier.size(34.dp)
                                 ) {
                                     Icon(
@@ -1847,6 +1850,72 @@ fun AdminCurrentAffairsTab() {
             }
         }
         }
+    }
+
+    if (pendingDeleteCaEdition != null) {
+        val targetCa = pendingDeleteCaEdition!!
+        AlertDialog(
+            onDismissRequest = { if (!isDeletingCaEdition) pendingDeleteCaEdition = null },
+            title = { Text("Delete Current Affairs From All Apps?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("This permanently deletes '${targetCa.month} ${targetCa.year}' across all linked apps via the centralized backend and writes server tombstones so it will not reappear.")
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isDeletingCaEdition,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                    onClick = {
+                        isDeletingCaEdition = true
+                        val concreteTargets = if (
+                            targetCa.mappedAppIds.isEmpty() ||
+                            targetCa.mappedAppIds.any { it.equals("ALL", ignoreCase = true) }
+                        ) {
+                            allApps.map { it.id }.distinct().take(264)
+                        } else {
+                            targetCa.mappedAppIds.distinct().take(264)
+                        }
+                        scope.launch {
+                            val backendRes = runCatching {
+                                com.example.util.AdminContentLifecycleService.publishMultiAppContent(
+                                    contentType = "MONTHLY_CURRENT_AFFAIRS",
+                                    resourceId = targetCa.id,
+                                    targetAppIds = concreteTargets,
+                                    action = "DELETE"
+                                )
+                            }
+                            com.example.util.ContentFileRegistryEngine.recordDeletedResourceTombstones(
+                                ids = listOf(targetCa.id, "file_ca_${targetCa.id}"),
+                                context = context
+                            )
+                            SampleData.deleteMonthlyCurrentAffairs(targetCa.id)
+                            isDeletingCaEdition = false
+                            pendingDeleteCaEdition = null
+                            if (backendRes.isSuccess) {
+                                Toast.makeText(
+                                    context,
+                                    "Deleted ${targetCa.month} ${targetCa.year} from ${concreteTargets.size} app(s).",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    "Local delete done; backend sync warning: ${backendRes.exceptionOrNull()?.message}",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+                ) {
+                    Text(if (isDeletingCaEdition) "Deleting..." else "Delete Everywhere")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isDeletingCaEdition,
+                    onClick = { pendingDeleteCaEdition = null }
+                ) { Text("Cancel") }
+            }
+        )
     }
 
     // Edit Current Affairs Metadata Dialog

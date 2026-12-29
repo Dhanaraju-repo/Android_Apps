@@ -287,7 +287,7 @@ object SubscriptionRepository {
             countryAvailability = "IN",
             configurationStatus = "NOT_CONFIGURED",
             productIdReference = "appsc_g2_sub_12m",
-            basePlanIdReference = "annual-plan",
+            basePlanIdReference = "appsc-g2-annual-plan",
             isConsoleVerified = false,
             isBestValue = true,
             displayOrder = 4,
@@ -300,6 +300,13 @@ object SubscriptionRepository {
 
     private val _plans = MutableStateFlow(defaultAuthoritativePlans())
     val plans: StateFlow<List<SubscriptionPlan>> = _plans.asStateFlow()
+
+    /**
+     * Authoritative per-app remote Firestore snapshots keyed strictly by normalized immutable `appId`.
+     * Never stores `"ALL"` templates and never mixes plans across apps.
+     */
+    private val _remotePlansByApp = MutableStateFlow<Map<String, List<SubscriptionPlan>>>(emptyMap())
+    val remotePlansByApp: StateFlow<Map<String, List<SubscriptionPlan>>> = _remotePlansByApp.asStateFlow()
 
     private val _oneDayPassPriceByApp = MutableStateFlow<Map<String, Int>>(emptyMap())
     val oneDayPassPriceByApp: StateFlow<Map<String, Int>> = _oneDayPassPriceByApp.asStateFlow()
@@ -404,6 +411,7 @@ object SubscriptionRepository {
 
     fun resetToAuthoritativeDefaultsForTesting() {
         _plans.value = defaultAuthoritativePlans()
+        _remotePlansByApp.value = emptyMap()
         _oneDayPassPriceByApp.value = emptyMap()
         SampleData.syncAuthoritativePlansSnapshot(_plans.value)
     }
@@ -437,6 +445,79 @@ object SubscriptionRepository {
     }
 
     /**
+     * Strict single-app plan query for Admin Panel isolation.
+     * Returns ONLY plans explicitly owned by the given immutable [appId] (from Firestore remote
+     * snapshots for `apps/{appId}/subscription_plans` and explicit app-scoped local overrides).
+     * Never falls back to `"ALL"` global templates, catalog prices, or any other app's plans.
+     */
+    fun getStrictPlansForApp(
+        appId: String,
+        includeInactive: Boolean = true,
+        includeOneDayPass: Boolean = false
+    ): List<SubscriptionPlan> {
+        val cleanAppId = normalizeAppIdOrAll(appId)
+        if (cleanAppId == "ALL" || cleanAppId.isBlank()) return emptyList()
+
+        val remoteList = _remotePlansByApp.value[cleanAppId].orEmpty()
+        val hasAuthoritativeRemoteSnapshot = _remotePlansByApp.value.containsKey(cleanAppId) && remoteList.isNotEmpty()
+
+        val localAppSpecific = _plans.value
+            .filter { plan ->
+                if (plan.isSoftDeleted) return@filter false
+                if (!includeOneDayPass && plan.id == "1_day_pass") return@filter false
+                isStrictlyOwnedByApp(plan.targetAppIds, cleanAppId)
+            }
+            .map { plan ->
+                normalizePlan(plan.copy(targetAppIds = listOf(cleanAppId)))
+            }
+            .associateBy { it.id }
+
+        val resolvedById = linkedMapOf<String, SubscriptionPlan>()
+
+        // Preserve explicit app-scoped local plans (including APPSC Group 2's authoritative defaults).
+        localAppSpecific.forEach { (id, localPlan) ->
+            if (!hasAuthoritativeRemoteSnapshot || remoteList.any { it.id == id }) {
+                resolvedById[id] = localPlan
+            } else {
+                // Keep local-only drafts/edits that haven't synced into Firestore yet.
+                resolvedById[id] = localPlan
+            }
+        }
+
+        // Overlay strict Firestore remote plans for this exact appId, preserving non-blank Play metadata.
+        remoteList.forEach { rawRemote ->
+            if (rawRemote.isSoftDeleted) {
+                resolvedById.remove(rawRemote.id)
+                return@forEach
+            }
+            if (!includeOneDayPass && rawRemote.id == "1_day_pass") return@forEach
+            val scopedRemote = normalizePlan(rawRemote.copy(targetAppIds = listOf(cleanAppId)))
+            val existing = resolvedById[scopedRemote.id]
+            val merged = if (existing == null) {
+                scopedRemote
+            } else if (scopedRemote.updatedAt >= existing.updatedAt) {
+                scopedRemote.copy(
+                    pricingTier = scopedRemote.pricingTier.ifBlank { existing.pricingTier },
+                    billingPeriod = scopedRemote.billingPeriod.ifBlank { existing.billingPeriod },
+                    productIdReference = scopedRemote.productIdReference.ifBlank { existing.productIdReference },
+                    basePlanIdReference = scopedRemote.basePlanIdReference.ifBlank { existing.basePlanIdReference },
+                    configurationStatus = scopedRemote.configurationStatus
+                        .takeIf { it.isNotBlank() && it != "NOT_CONFIGURED" }
+                        ?: existing.configurationStatus,
+                    isConsoleVerified = scopedRemote.isConsoleVerified || existing.isConsoleVerified
+                )
+            } else {
+                existing
+            }
+            resolvedById[merged.id] = merged
+        }
+
+        return resolvedById.values
+            .filter { includeInactive || it.status == PlanStatus.ACTIVE }
+            .sortedWith(compareBy<SubscriptionPlan> { it.displayOrder }.thenBy { it.id })
+    }
+
+    /**
      * Authoritative plan resolution for a specific exam app (`appId`).
      * App-specific plans override matching `"ALL"` plans by `plan.id`, ensuring zero duplicates
      * and 100% consistency across Student UI, Checkout, Admin Plans, Manual Assignment, and Backend.
@@ -450,8 +531,6 @@ object SubscriptionRepository {
         val cleanAppId = normalizeAppIdOrAll(appId)
         val candidates = _plans.value.filter { plan ->
             if (plan.isSoftDeleted) return@filter false
-            val matchesStatus = if (includeInactive) true else plan.status == PlanStatus.ACTIVE
-            if (!matchesStatus) return@filter false
             if (!includeOneDayPass && plan.id == "1_day_pass") return@filter false
             val scope = normalizeTargetScope(plan.targetAppIds)
             scope.isEmpty() || "ALL" in scope || cleanAppId in scope
@@ -478,6 +557,7 @@ object SubscriptionRepository {
         }
 
         val resolvedList = resolvedById.values
+            .filter { includeInactive || it.status == PlanStatus.ACTIVE }
             .map { plan -> applyCatalogPricingIfNeeded(plan, cleanAppId) }
             .map { plan -> applyGatewayEffectivePriceIfNeeded(plan, cleanAppId, gatewayConfig) }
             .sortedBy { it.displayOrder }
@@ -591,6 +671,22 @@ object SubscriptionRepository {
             deduplicateAndNormalizePlans(next)
         }
         val persisted = _plans.value.find { it.storageKey() == normalized.storageKey() } ?: normalized
+        val singleOwnerAppId = persisted.targetAppIds
+            .map(::normalizeAppIdOrAll)
+            .distinct()
+            .singleOrNull()
+            ?.takeIf { it != "ALL" && it.isNotBlank() }
+        if (singleOwnerAppId != null) {
+            _remotePlansByApp.update { current ->
+                val existingList = current[singleOwnerAppId] ?: return@update current
+                val updatedList = if (existingList.any { it.id == persisted.id }) {
+                    existingList.map { if (it.id == persisted.id) persisted else it }
+                } else {
+                    existingList + persisted
+                }
+                current + (singleOwnerAppId to updatedList.sortedWith(compareBy<SubscriptionPlan> { it.displayOrder }.thenBy { it.id }))
+            }
+        }
         persistPlansToDisk()
         SampleData.syncAuthoritativePlansSnapshot(_plans.value)
         if (syncToFirestore) {
@@ -599,67 +695,140 @@ object SubscriptionRepository {
         return persisted
     }
 
+    fun replaceRemoteAppPlans(appId: String, remotePlans: List<SubscriptionPlan>) {
+        val cleanAppId = normalizeAppIdOrAll(appId)
+        if (cleanAppId == "ALL" || cleanAppId.isBlank()) return
+
+        val sanitizedRemote = remotePlans
+            .filter { !it.isSoftDeleted && it.id != "1_day_pass" }
+            .map { remote ->
+                normalizePlan(remote.copy(targetAppIds = listOf(cleanAppId)))
+            }
+            .sortedWith(compareBy<SubscriptionPlan> { it.displayOrder }.thenBy { it.id })
+
+        val previousRemoteIds = _remotePlansByApp.value[cleanAppId]
+            .orEmpty()
+            .map { it.id }
+            .toSet()
+        val nextRemoteIds = sanitizedRemote.map { it.id }.toSet()
+        val removedRemoteIds = previousRemoteIds - nextRemoteIds
+
+        _remotePlansByApp.update { current ->
+            current + (cleanAppId to sanitizedRemote)
+        }
+
+        if (sanitizedRemote.isNotEmpty() || removedRemoteIds.isNotEmpty()) {
+            _plans.update { current ->
+                val byKey = current
+                    .filterNot { existing ->
+                        existing.id in removedRemoteIds &&
+                            isStrictlyOwnedByApp(existing.targetAppIds, cleanAppId) &&
+                            normalizeTargetScope(existing.targetAppIds) == listOf(cleanAppId)
+                    }
+                    .associateBy { it.storageKey() }
+                    .toMutableMap()
+                for (scoped in sanitizedRemote) {
+                    val existing = byKey[scoped.storageKey()]
+                    if (existing == null || scoped.updatedAt >= existing.updatedAt) {
+                        val preserved = if (existing != null) {
+                            scoped.copy(
+                                pricingTier = scoped.pricingTier.ifBlank { existing.pricingTier },
+                                billingPeriod = scoped.billingPeriod.ifBlank { existing.billingPeriod },
+                                productIdReference = scoped.productIdReference.ifBlank { existing.productIdReference },
+                                basePlanIdReference = scoped.basePlanIdReference.ifBlank { existing.basePlanIdReference },
+                                configurationStatus = scoped.configurationStatus
+                                    .takeIf { it.isNotBlank() && it != "NOT_CONFIGURED" }
+                                    ?: existing.configurationStatus,
+                                isConsoleVerified = scoped.isConsoleVerified || existing.isConsoleVerified
+                            )
+                        } else {
+                            scoped
+                        }
+                        byKey[preserved.storageKey()] = preserved
+                    }
+                }
+                deduplicateAndNormalizePlans(byKey.values.toList())
+            }
+            persistPlansToDisk()
+            SampleData.syncAuthoritativePlansSnapshot(_plans.value)
+        }
+    }
+
     fun mergeRemoteAppPlans(appId: String, remotePlans: List<SubscriptionPlan>) {
         val cleanAppId = normalizeAppIdOrAll(appId)
-        if (cleanAppId == "ALL" || remotePlans.isEmpty()) return
-        _plans.update { current ->
-            val byKey = current.associateBy { it.storageKey() }.toMutableMap()
-            for (remote in remotePlans) {
-                val scoped = normalizePlan(
-                    remote.copy(
-                        targetAppIds = if (remote.targetAppIds.isEmpty() || "ALL" in remote.targetAppIds) {
-                            listOf(cleanAppId)
-                        } else {
-                            remote.targetAppIds
-                        }
-                    )
-                )
-                val existing = byKey[scoped.storageKey()]
-                if (existing == null || scoped.updatedAt >= existing.updatedAt) {
-                    byKey[scoped.storageKey()] = scoped
-                }
-            }
-            deduplicateAndNormalizePlans(byKey.values.toList())
-        }
-        persistPlansToDisk()
-        SampleData.syncAuthoritativePlansSnapshot(_plans.value)
+        if (cleanAppId == "ALL" || cleanAppId.isBlank()) return
+        replaceRemoteAppPlans(cleanAppId, remotePlans)
     }
 
-    fun deletePlan(id: String) {
-        _plans.update { current ->
-            current.map {
-                if (it.id == id) it.copy(isSoftDeleted = true, status = PlanStatus.INACTIVE, updatedAt = System.currentTimeMillis()) else it
+    fun deletePlan(plan: SubscriptionPlan, appId: String? = null) {
+        val selectedAppId = appId?.let(::normalizeAppIdOrAll)
+        val source = if (selectedAppId != null && selectedAppId != "ALL") {
+            getStrictPlansForApp(selectedAppId, includeInactive = true, includeOneDayPass = false)
+                .firstOrNull { it.id == plan.id }
+                ?: getAuthoritativePlan(selectedAppId, plan.id, includeInactive = true)
+        } else {
+            _plans.value.firstOrNull {
+                it.storageKey() == plan.storageKey() && !it.isSoftDeleted
             }
+        } ?: return
+        val scopedPlan = if (selectedAppId != null && selectedAppId != "ALL") {
+            source.copy(targetAppIds = listOf(selectedAppId))
+        } else {
+            source
         }
-        persistPlansToDisk()
-        SampleData.syncAuthoritativePlansSnapshot(_plans.value)
-        _plans.value.filter { it.id == id }.forEach {
-            runCatching { FirebaseSyncManager.syncSubscriptionPlanToFirestore(it) }
+        val deactivated = scopedPlan.copy(
+            status = PlanStatus.INACTIVE,
+            isSoftDeleted = false,
+            updatedAt = System.currentTimeMillis()
+        )
+        addOrUpdatePlan(deactivated)
+        if (selectedAppId != null && selectedAppId != "ALL") {
+            _remotePlansByApp.update { current ->
+                val list = current[selectedAppId] ?: return@update current
+                current + (selectedAppId to list.map { if (it.id == deactivated.id) deactivated else it })
+            }
         }
     }
 
-    fun togglePlanStatus(id: String, isEnabled: Boolean) {
+    fun togglePlanStatus(
+        id: String,
+        isEnabled: Boolean,
+        appId: String? = null,
+        targetAppIds: List<String>? = null
+    ) {
         val now = System.currentTimeMillis()
-        _plans.update { current ->
-            current.map {
-                if (it.id == id) {
-                    val newStatus = if (isEnabled) {
-                        if (it.activateAt != null && it.activateAt > now) PlanStatus.SCHEDULED
-                        else if (it.expiresAt != null && it.expiresAt < now) PlanStatus.EXPIRED
-                        else PlanStatus.ACTIVE
-                    } else {
-                        PlanStatus.INACTIVE
-                    }
-                    it.copy(status = newStatus, updatedAt = now)
-                } else {
-                    it
-                }
+        val selectedAppId = appId?.let(::normalizeAppIdOrAll)
+        val source = if (selectedAppId != null && selectedAppId != "ALL") {
+            getStrictPlansForApp(selectedAppId, includeInactive = true, includeOneDayPass = false)
+                .firstOrNull { it.id == id }
+                ?: getAuthoritativePlan(selectedAppId, id, includeInactive = true)
+        } else {
+            val requestedScope = targetAppIds?.let(::normalizeTargetScope)
+            _plans.value.firstOrNull {
+                it.id == id &&
+                    !it.isSoftDeleted &&
+                    (requestedScope == null || normalizeTargetScope(it.targetAppIds) == requestedScope)
             }
+        } ?: return
+        val scopedPlan = if (selectedAppId != null && selectedAppId != "ALL") {
+            source.copy(targetAppIds = listOf(selectedAppId))
+        } else {
+            source
         }
-        persistPlansToDisk()
-        SampleData.syncAuthoritativePlansSnapshot(_plans.value)
-        _plans.value.filter { it.id == id }.forEach {
-            runCatching { FirebaseSyncManager.syncSubscriptionPlanToFirestore(it) }
+        val newStatus = if (isEnabled) {
+            if (scopedPlan.activateAt != null && scopedPlan.activateAt > now) PlanStatus.SCHEDULED
+            else if (scopedPlan.expiresAt != null && scopedPlan.expiresAt < now) PlanStatus.EXPIRED
+            else PlanStatus.ACTIVE
+        } else {
+            PlanStatus.INACTIVE
+        }
+        val updated = scopedPlan.copy(status = newStatus, updatedAt = now)
+        addOrUpdatePlan(updated)
+        if (selectedAppId != null && selectedAppId != "ALL") {
+            _remotePlansByApp.update { current ->
+                val list = current[selectedAppId] ?: return@update current
+                current + (selectedAppId to list.map { if (it.id == updated.id) updated else it })
+            }
         }
     }
 
@@ -955,6 +1124,12 @@ object SubscriptionRepository {
         if (cleanAppId == "ALL") return false
         val scope = normalizeTargetScope(targetAppIds)
         return cleanAppId in scope && "ALL" !in scope
+    }
+
+    private fun isStrictlyOwnedByApp(targetAppIds: List<String>, cleanAppId: String): Boolean {
+        if (cleanAppId == "ALL" || cleanAppId.isBlank()) return false
+        val cleaned = targetAppIds.map { normalizeAppIdOrAll(it) }.filter { it.isNotBlank() }.distinct()
+        return cleaned.isNotEmpty() && "ALL" !in cleaned && cleanAppId in cleaned
     }
 
     private fun normalizePlan(plan: SubscriptionPlan): SubscriptionPlan {

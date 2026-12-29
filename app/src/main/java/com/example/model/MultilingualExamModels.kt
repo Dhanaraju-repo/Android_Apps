@@ -130,6 +130,8 @@ data class LocalizedQuestionContent(
     val translationStatus: String = if (isVerified) TranslationWorkflowStatus.APPROVED.code else TranslationWorkflowStatus.PENDING_VERIFICATION.code,
     val errorMessage: String = "",
     val rejectionReason: String = "",
+    val translationOrigin: String = "AUTO", // "AUTO" | "MANUAL"
+    val isManualOverride: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis()
 ) {
     fun missingFields(): List<String> {
@@ -461,7 +463,8 @@ object SupportedLanguageCatalog {
         SupportedLanguage("or", "Odia", "ଓଡ଼ିଆ", "Odia"),
         SupportedLanguage("gu", "Gujarati", "ગુજરાતી", "Gujarati"),
         SupportedLanguage("as", "Assamese", "অসমীয়া", "Assamese"),
-        SupportedLanguage("pa", "Punjabi", "ਪੰਜਾਬੀ", "Gurmukhi")
+        SupportedLanguage("pa", "Punjabi", "ਪੰਜਾਬੀ", "Gurmukhi"),
+        SupportedLanguage("mni", "Manipuri", "মৈতৈলোন্", "Bengali")
     )
 
     private val byCode = allLanguages.associateBy { it.code.lowercase() }

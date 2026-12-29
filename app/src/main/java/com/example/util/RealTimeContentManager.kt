@@ -183,82 +183,31 @@ object RealTimeContentManager {
         }
 
         // 5. Listen to Authoritative Per-App Subscription Plans (apps/{appId}/subscription_plans)
+        // Strict appId query + defensive client-side appId check prevents cross-app leakage.
         try {
-            val plansReg = db.collection("apps").document(appId).collection("subscription_plans")
+            val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId).ifBlank { appId.trim() }
+            val plansReg = db.collection("apps").document(cleanAppId)
+                .collection("subscription_plans")
+                .whereEqualTo("appId", cleanAppId)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
                         Log.w(TAG, "Subscription plans snapshot listener error: ${error.message}")
                         return@addSnapshotListener
                     }
-                    if (snapshot != null && !snapshot.isEmpty) {
+                    if (snapshot != null) {
                         try {
                             val remotePlans = snapshot.documents.mapNotNull { doc ->
                                 val data = doc.data ?: return@mapNotNull null
-                                val planId = (data["planId"] as? String)?.trim()?.ifBlank { doc.id } ?: doc.id
-                                val priceRupees = (data["priceRupees"] as? Number)?.toInt()
-                                    ?: ((data["amountPaise"] as? Number)?.toInt()?.div(100))
-                                    ?: (data["price"] as? Number)?.toInt()
-                                    ?: 0
-                                val originalPriceRupees = (data["originalPriceRupees"] as? Number)?.toInt()
-                                    ?: priceRupees
-                                val durationDays = (data["durationDays"] as? Number)?.toInt()
-                                    ?: com.example.data.SubscriptionRepository.calculateValidityDays(
-                                        planId,
-                                        (data["name"] as? String).orEmpty()
-                                    )
-                                val isActiveFlag = data["isActive"] as? Boolean ?: true
-                                val statusName = (data["status"] as? String)?.trim()?.uppercase().orEmpty()
-                                val status = when {
-                                    data["isSoftDeleted"] == true || !isActiveFlag -> PlanStatus.INACTIVE
-                                    statusName == PlanStatus.SCHEDULED.name -> PlanStatus.SCHEDULED
-                                    statusName == PlanStatus.EXPIRED.name -> PlanStatus.EXPIRED
-                                    statusName == PlanStatus.INACTIVE.name -> PlanStatus.INACTIVE
-                                    else -> PlanStatus.ACTIVE
-                                }
-                                @Suppress("UNCHECKED_CAST")
-                                val features = (data["features"] as? List<*>)
-                                    ?.mapNotNull { it?.toString()?.trim()?.takeIf { s -> s.isNotEmpty() } }
-                                    .orEmpty()
-                                @Suppress("UNCHECKED_CAST")
-                                val targetApps = (data["targetAppIds"] as? List<*>)
-                                    ?.mapNotNull { it?.toString()?.trim()?.takeIf { s -> s.isNotEmpty() } }
-                                    ?.takeIf { it.isNotEmpty() }
-                                    ?: listOf(appId)
-                                SubscriptionPlan(
-                                    id = planId,
-                                    name = (data["name"] as? String)?.trim()?.ifBlank { planId } ?: planId,
-                                    subtitle = (data["subtitle"] as? String).orEmpty().trim(),
-                                    price = priceRupees,
-                                    originalPrice = originalPriceRupees.coerceAtLeast(priceRupees),
-                                    effectiveMonthly = (data["effectiveMonthly"] as? String).orEmpty(),
-                                    discountText = (data["discountText"] as? String).orEmpty(),
-                                    iconEmoji = (data["iconEmoji"] as? String)?.ifBlank { "🎯" } ?: "🎯",
-                                    features = features,
-                                    durationDays = durationDays,
-                                    currency = (data["currency"] as? String)?.ifBlank { "INR" } ?: "INR",
-                                    currencySymbol = (data["currencySymbol"] as? String)?.ifBlank { "₹" } ?: "₹",
-                                    displayOrder = (data["displayOrder"] as? Number)?.toInt() ?: 0,
-                                    status = status,
-                                    isBestValue = data["isBestValue"] == true,
-                                    buttonColorHex = (data["buttonColorHex"] as? String)?.ifBlank { "#2563EB" } ?: "#2563EB",
-                                    cardBgColorHex = (data["cardBgColorHex"] as? String)?.ifBlank { "#EFF6FF" } ?: "#EFF6FF",
-                                    borderColorHex = (data["borderColorHex"] as? String)?.ifBlank { "#BFDBFE" } ?: "#BFDBFE",
-                                    targetAppIds = targetApps,
-                                    isSoftDeleted = data["isSoftDeleted"] == true,
-                                    version = (data["version"] as? Number)?.toInt() ?: 1,
-                                    updatedAt = (data["updatedAt"] as? Number)?.toLong() ?: System.currentTimeMillis()
-                                )
+                                FirebaseSyncManager.parseFirestoreSubscriptionPlan(doc.id, data, cleanAppId)
                             }
-                            if (remotePlans.isNotEmpty()) {
-                                com.example.data.SubscriptionRepository.mergeRemoteAppPlans(appId, remotePlans)
-                                Log.d(TAG, "Merged ${remotePlans.size} authoritative subscription plans for $appId")
-                            }
+                            com.example.data.SubscriptionRepository.replaceRemoteAppPlans(cleanAppId, remotePlans)
+                            Log.d(TAG, "Synced ${remotePlans.size} strict subscription plans for $cleanAppId")
                         } catch (e: Exception) {
                             Log.e(TAG, "Error parsing subscription_plans snapshot: ${e.message}")
                         }
                     }
                 }
-            plansReg?.let { activeListeners["subscription_plans_$appId"] = it }
+            plansReg?.let { activeListeners["subscription_plans_$cleanAppId"] = it }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to attach subscription_plans listener: ${e.message}")
         }

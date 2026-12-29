@@ -499,6 +499,7 @@ object FirebaseSyncManager {
         year: String,
         pdfUri: Uri,
         folderSegment: String = "monthly",
+        targetScope: String = "",
         onProgress: (Float) -> Unit = {}
     ): Result<UploadedCloudMediaMetadata> = withContext(Dispatchers.IO) {
         val validation = validateCurrentAffairsPdfUri(context, pdfUri)
@@ -534,6 +535,7 @@ object FirebaseSyncManager {
                 totalBytes = effectiveSize,
                 appId = cleanAppId,
                 tenantId = tenantId,
+                targetScope = targetScope,
                 onProgress = { transferred, total ->
                     if (total > 0L) {
                         onProgress(((transferred.toFloat() / total.toFloat()) * 100f).coerceIn(0f, 100f))
@@ -566,6 +568,7 @@ object FirebaseSyncManager {
             year = year.toString(),
             pdfUri = pdfUri,
             folderSegment = if (isMultiApp) "universal_monthly" else "monthly",
+            targetScope = if (isMultiApp) "ALL_264" else "",
             onProgress = onProgress
         )
     }
@@ -3510,6 +3513,125 @@ object FirebaseSyncManager {
         }
     }
 
+    internal fun parseFirestoreSubscriptionPlan(
+        docId: String,
+        data: Map<String, Any?>,
+        expectedAppId: String
+    ): SubscriptionPlan? {
+        val cleanExpected = TenantAuthManager.normalizeInternalAppId(expectedAppId).ifBlank { expectedAppId.trim() }
+        if (cleanExpected.isBlank() || cleanExpected.equals("ALL", ignoreCase = true)) return null
+
+        val rawDocAppId = (data["appId"] as? String)?.trim().orEmpty()
+        if (rawDocAppId.isNotBlank()) {
+            val normalizedDocAppId = TenantAuthManager.normalizeInternalAppId(rawDocAppId).ifBlank { rawDocAppId }
+            if (!normalizedDocAppId.equals(cleanExpected, ignoreCase = true)) {
+                return null
+            }
+        }
+
+        val planId = (data["planId"] as? String)?.trim()?.ifBlank { docId } ?: docId
+        if (planId.isBlank() || planId == "1_day_pass") return null
+        if (data["isSoftDeleted"] == true) return null
+
+        val priceRupees = (data["priceRupees"] as? Number)?.toInt()
+            ?: ((data["amountPaise"] as? Number)?.toInt()?.div(100))
+            ?: (data["price"] as? Number)?.toInt()
+            ?: 0
+        val originalPriceRupees = (data["originalPriceRupees"] as? Number)?.toInt()
+            ?: priceRupees
+        val durationDays = (data["durationDays"] as? Number)?.toInt()
+            ?: com.example.data.SubscriptionRepository.calculateValidityDays(
+                planId,
+                (data["name"] as? String).orEmpty()
+            )
+        val isActiveFlag = data["isActive"] as? Boolean ?: true
+        val statusName = (data["status"] as? String)?.trim()?.uppercase().orEmpty()
+        val status = when {
+            !isActiveFlag -> PlanStatus.INACTIVE
+            statusName == PlanStatus.SCHEDULED.name -> PlanStatus.SCHEDULED
+            statusName == PlanStatus.EXPIRED.name -> PlanStatus.EXPIRED
+            statusName == PlanStatus.INACTIVE.name -> PlanStatus.INACTIVE
+            else -> PlanStatus.ACTIVE
+        }
+        val features = (data["features"] as? List<*>)
+            ?.mapNotNull { it?.toString()?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            .orEmpty()
+        val productIdRef = (data["productId"] as? String)?.trim()
+            ?.ifBlank { (data["productIdReference"] as? String)?.trim().orEmpty() }
+            .orEmpty()
+        val basePlanIdRef = (data["basePlanId"] as? String)?.trim()
+            ?.ifBlank { (data["basePlanIdReference"] as? String)?.trim().orEmpty() }
+            .orEmpty()
+
+        return SubscriptionPlan(
+            id = planId,
+            name = (data["name"] as? String)?.trim()?.ifBlank { planId } ?: planId,
+            subtitle = (data["subtitle"] as? String).orEmpty().trim(),
+            price = priceRupees,
+            originalPrice = originalPriceRupees.coerceAtLeast(priceRupees),
+            effectiveMonthly = (data["effectiveMonthly"] as? String).orEmpty(),
+            discountText = (data["promotionalLabel"] as? String)
+                ?.takeIf { it.isNotBlank() }
+                ?: (data["discountText"] as? String).orEmpty(),
+            iconEmoji = (data["iconEmoji"] as? String)?.ifBlank { "🎯" } ?: "🎯",
+            features = features,
+            durationDays = durationDays,
+            currency = (data["currency"] as? String)?.ifBlank { "INR" } ?: "INR",
+            currencySymbol = (data["currencySymbol"] as? String)?.ifBlank { "₹" } ?: "₹",
+            pricingTier = (data["pricingTier"] as? String).orEmpty().trim(),
+            billingPeriod = (data["billingPeriod"] as? String).orEmpty().trim(),
+            configurationStatus = (data["configurationStatus"] as? String)?.trim()
+                ?.takeIf { it.isNotBlank() }
+                ?: if (productIdRef.isNotBlank() && basePlanIdRef.isNotBlank()) "CONFIGURED" else "NOT_CONFIGURED",
+            productIdReference = productIdRef,
+            basePlanIdReference = basePlanIdRef,
+            displayOrder = (data["displayOrder"] as? Number)?.toInt() ?: 0,
+            status = status,
+            isBestValue = data["isBestValue"] == true,
+            buttonColorHex = (data["buttonColorHex"] as? String)?.ifBlank { "#2563EB" } ?: "#2563EB",
+            cardBgColorHex = (data["cardBgColorHex"] as? String)?.ifBlank { "#EFF6FF" } ?: "#EFF6FF",
+            borderColorHex = (data["borderColorHex"] as? String)?.ifBlank { "#BFDBFE" } ?: "#BFDBFE",
+            // Strictly scope every fetched plan to the owning appId path.
+            targetAppIds = listOf(cleanExpected),
+            isSoftDeleted = false,
+            version = (data["version"] as? Number)?.toInt() ?: 1,
+            updatedAt = (data["updatedAtMs"] as? Number)?.toLong()
+                ?: (data["updatedAt"] as? Number)?.toLong()
+                ?: System.currentTimeMillis()
+        )
+    }
+
+    /**
+     * Fetches subscription plans strictly belonging to [appId] from
+     * `apps/{appId}/subscription_plans` with server-side `whereEqualTo("appId", appId)` filtering
+     * plus defensive client-side `appId` verification.
+     */
+    suspend fun fetchStrictSubscriptionPlansForApp(appId: String): Result<List<SubscriptionPlan>> {
+        val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId).ifBlank { appId.trim() }
+        if (cleanAppId.isBlank() || cleanAppId.equals("ALL", ignoreCase = true)) {
+            return Result.failure(IllegalArgumentException("A specific immutable appId is required."))
+        }
+        return try {
+            val snapshot = firestore
+                .collection("apps")
+                .document(cleanAppId)
+                .collection("subscription_plans")
+                .whereEqualTo("appId", cleanAppId)
+                .get()
+                .await()
+            val plans = snapshot.documents.mapNotNull { doc ->
+                val data = doc.data ?: return@mapNotNull null
+                parseFirestoreSubscriptionPlan(doc.id, data, cleanAppId)
+            }.sortedWith(compareBy<SubscriptionPlan> { it.displayOrder }.thenBy { it.id })
+            Result.success(plans)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            Log.w(TAG, "fetchStrictSubscriptionPlansForApp($cleanAppId) notice: ${e.message}")
+            Result.failure(e)
+        }
+    }
+
     fun syncSubscriptionPlanToFirestore(
         plan: SubscriptionPlan,
         appIdOverride: String? = null
@@ -3521,40 +3643,37 @@ object FirebaseSyncManager {
                     .filter { it.isNotBlank() && !it.equals("ALL", ignoreCase = true) }
                     .map { TenantAuthManager.normalizeInternalAppId(it).ifBlank { it } }
                 val targets = when {
-                    !appIdOverride.isNullOrBlank() -> listOf(
-                        TenantAuthManager.normalizeInternalAppId(appIdOverride).ifBlank { appIdOverride }
+                    !appIdOverride.isNullOrBlank() && !appIdOverride.trim().equals("ALL", ignoreCase = true) -> listOf(
+                        TenantAuthManager.normalizeInternalAppId(appIdOverride).ifBlank { appIdOverride.trim() }
                     )
                     explicitTargets.isNotEmpty() -> explicitTargets.distinct()
                     plan.targetAppIds.any { it.trim().equals("ALL", ignoreCase = true) } -> {
                         SampleData.appsListState
                             .map { TenantAuthManager.normalizeInternalAppId(it.id).ifBlank { it.id } }
-                            .filter { it.isNotBlank() }
+                            .filter { it.isNotBlank() && !it.equals("ALL", ignoreCase = true) }
                             .distinct()
-                            .ifEmpty {
-                                listOf(
-                                    TenantAuthManager.normalizeInternalAppId(SampleData.currentActiveAppId.value)
-                                        .ifBlank { SampleData.currentActiveAppId.value }
-                                )
-                            }
                     }
-                    else -> listOf(
-                        TenantAuthManager.normalizeInternalAppId(SampleData.currentActiveAppId.value)
-                            .ifBlank { SampleData.currentActiveAppId.value }
-                    )
+                    else -> emptyList()
+                }
+                if (targets.isEmpty()) {
+                    Log.w(TAG, "syncSubscriptionPlanToFirestore skipped: no explicit target appId")
+                    return@launch
                 }
                 val isActiveFlag = !plan.isSoftDeleted && plan.status == PlanStatus.ACTIVE
                 for (targetAppId in targets) {
-                    val payload = mapOf(
+                    val payload = mutableMapOf<String, Any?>(
                         "id" to plan.id,
                         "planId" to plan.id,
                         "appId" to targetAppId,
                         "name" to plan.name,
                         "subtitle" to plan.subtitle,
+                        "description" to plan.subtitle,
                         "priceRupees" to plan.price,
                         "amountPaise" to (plan.price * 100),
                         "originalPriceRupees" to plan.originalPrice.coerceAtLeast(plan.price),
                         "effectiveMonthly" to plan.effectiveMonthly,
                         "discountText" to plan.discountText,
+                        "promotionalLabel" to plan.discountText,
                         "iconEmoji" to plan.iconEmoji,
                         "features" to plan.features,
                         "durationDays" to plan.durationDays,
@@ -3565,13 +3684,27 @@ object FirebaseSyncManager {
                         "isActive" to isActiveFlag,
                         "isBestValue" to plan.isBestValue,
                         "isSoftDeleted" to plan.isSoftDeleted,
-                        "targetAppIds" to plan.targetAppIds,
+                        // Every per-app document strictly owns only its own appId.
+                        "targetAppIds" to listOf(targetAppId),
                         "buttonColorHex" to plan.buttonColorHex,
                         "cardBgColorHex" to plan.cardBgColorHex,
                         "borderColorHex" to plan.borderColorHex,
                         "version" to plan.version,
-                        "updatedAt" to plan.updatedAt
+                        "updatedAt" to plan.updatedAt,
+                        "updatedAtMs" to plan.updatedAt
                     )
+                    if (plan.productIdReference.isNotBlank()) {
+                        payload["productIdReference"] = plan.productIdReference
+                    }
+                    if (plan.basePlanIdReference.isNotBlank()) {
+                        payload["basePlanIdReference"] = plan.basePlanIdReference
+                    }
+                    if (plan.pricingTier.isNotBlank()) {
+                        payload["pricingTier"] = plan.pricingTier
+                    }
+                    if (plan.billingPeriod.isNotBlank()) {
+                        payload["billingPeriod"] = plan.billingPeriod
+                    }
                     firestore.collection("apps").document(targetAppId)
                         .collection("subscription_plans").document(plan.id)
                         .set(payload, SetOptions.merge())

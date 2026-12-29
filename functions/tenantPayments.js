@@ -156,6 +156,7 @@ function createTenantPaymentFunctions({
     const [planId, plan] = matched;
     if (
       !GOOGLE_PLAY_PLAN_IDS.includes(planId) ||
+      plan.enabled === false ||
       plan.productIdVerified !== true ||
       plan.basePlanIdVerified !== true ||
       (plan.offerId ? plan.offerIdVerified !== true : false)
@@ -217,7 +218,7 @@ function createTenantPaymentFunctions({
     };
   }
 
-  function normalizeGooglePlayPlanInputs(value) {
+  function normalizeGooglePlayPlanInputs(value, previousPlans = {}) {
     if (!value || typeof value !== "object" || Array.isArray(value)) {
       fail("invalid-argument", "A plan mapping is required for every billing plan.");
     }
@@ -227,11 +228,20 @@ function createTenantPaymentFunctions({
     }
     const plans = {};
     const productOwners = new Map();
-    for (const planId of GOOGLE_PLAY_PLAN_IDS) {
+    const defaultDurationDays = {
+      "1_month": 30,
+      "3_months": 90,
+      "6_months": 180,
+      "12_months": 365
+    };
+    for (const [index, planId] of GOOGLE_PLAY_PLAN_IDS.entries()) {
       const input = value[planId];
       if (!input || typeof input !== "object" || Array.isArray(input)) {
         fail("invalid-argument", `Billing mapping for '${planId}' is required.`);
       }
+      const previous = previousPlans && typeof previousPlans[planId] === "object"
+        ? previousPlans[planId]
+        : {};
       const normalized = {};
       for (const field of ["productId", "basePlanId", "offerId"]) {
         const candidate = input[field] === undefined || input[field] === null
@@ -246,6 +256,41 @@ function createTenantPaymentFunctions({
         }
         normalized[field] = identifier;
       }
+      for (const field of ["description", "promotionalLabel"]) {
+        const candidate = input[field] === undefined || input[field] === null
+          ? previous[field] || ""
+          : input[field];
+        if (typeof candidate !== "string" || candidate.length > (field === "description" ? 500 : 80)) {
+          fail("invalid-argument", `Google Play ${field} for '${planId}' must be text within the allowed length.`);
+        }
+        normalized[field] = candidate.trim();
+      }
+      const priceInr = input.priceInr === undefined ? previous.priceInr ?? 0 : input.priceInr;
+      const durationDays = input.durationDays === undefined
+        ? previous.durationDays ?? defaultDurationDays[planId]
+        : input.durationDays;
+      const displayOrder = input.displayOrder === undefined
+        ? previous.displayOrder ?? index + 1
+        : input.displayOrder;
+      const enabled = input.enabled === undefined
+        ? previous.enabled !== false
+        : input.enabled;
+      if (!Number.isSafeInteger(priceInr) || priceInr <= 0 || priceInr > 10000000) {
+        fail("invalid-argument", `Price for '${planId}' must be a positive whole number of rupees.`);
+      }
+      if (!Number.isSafeInteger(durationDays) || durationDays !== defaultDurationDays[planId]) {
+        fail("invalid-argument", `Duration for '${planId}' does not match the supported subscription duration.`);
+      }
+      if (!Number.isSafeInteger(displayOrder) || displayOrder < 0 || displayOrder > 999) {
+        fail("invalid-argument", `Display order for '${planId}' must be between 0 and 999.`);
+      }
+      if (typeof enabled !== "boolean") {
+        fail("invalid-argument", `Activation state for '${planId}' must be a boolean.`);
+      }
+      normalized.priceInr = priceInr;
+      normalized.durationDays = durationDays;
+      normalized.displayOrder = displayOrder;
+      normalized.enabled = enabled;
       if (normalized.productId) {
         const owner = productOwners.get(normalized.productId);
         if (owner) {
@@ -263,7 +308,16 @@ function createTenantPaymentFunctions({
     const verifiedPlans = {};
     for (const planId of GOOGLE_PLAY_PLAN_IDS) {
       const plan = plans[planId];
-      if (!plan.productId || !plan.basePlanId) {
+      if (!plan.enabled) {
+        verifiedPlans[planId] = {
+          ...plan,
+          productIdVerified: false,
+          basePlanIdVerified: false,
+          offerIdVerified: false
+        };
+        continue;
+      }
+      if (plan.enabled && (!plan.productId || !plan.basePlanId)) {
         fail(
           "failed-precondition",
           `Google Play Product ID and Base Plan ID are required for '${planId}'.`
@@ -272,6 +326,15 @@ function createTenantPaymentFunctions({
     }
     for (const planId of GOOGLE_PLAY_PLAN_IDS) {
       const plan = plans[planId];
+      if (!plan.enabled) {
+        verifiedPlans[planId] = {
+          ...plan,
+          productIdVerified: false,
+          basePlanIdVerified: false,
+          offerIdVerified: false
+        };
+        continue;
+      }
       let product;
       let basePlan;
       try {
@@ -349,6 +412,7 @@ function createTenantPaymentFunctions({
       auditRef,
       record: {
       appId: scope.appId,
+      packageName: scope.packageName,
       action,
       version,
       planCount,
@@ -700,9 +764,11 @@ function createTenantPaymentFunctions({
     ) {
       fail("permission-denied", "The package name does not match the registered app.");
     }
-    const plans = normalizeGooglePlayPlanInputs(data.plans);
     const configRef = db.collection("global_admin_configs")
       .doc(`google_play_billing__${scope.appId}`);
+    const planRefs = GOOGLE_PLAY_PLAN_IDS.map((planId) =>
+      db.collection("apps").doc(scope.appId).collection("subscription_plans").doc(planId)
+    );
     const audit = createGooglePlayBillingAudit(
       scope,
       "GOOGLE_PLAY_BILLING_DRAFT_SAVED",
@@ -710,7 +776,10 @@ function createTenantPaymentFunctions({
       GOOGLE_PLAY_PLAN_IDS.length
     );
     const saved = await db.runTransaction(async (tx) => {
-      const current = await tx.get(configRef);
+      const [current, ...planSnapshots] = await Promise.all([
+        tx.get(configRef),
+        ...planRefs.map((ref) => tx.get(ref))
+      ]);
       const currentConfig = current.exists ? current.data() || {} : {};
       if (
         current.exists &&
@@ -719,8 +788,53 @@ function createTenantPaymentFunctions({
       ) {
         fail("failed-precondition", "Stored billing configuration has a different app identity.");
       }
+      const plans = normalizeGooglePlayPlanInputs(
+        data.plans,
+        currentConfig.draftPlans || currentConfig.publishedPlans || {}
+      );
+      const updatedAtMillis = Date.now();
+      GOOGLE_PLAY_PLAN_IDS.forEach((planId) => {
+        const index = GOOGLE_PLAY_PLAN_IDS.indexOf(planId);
+        const previousSources = [
+          currentConfig.draftPlans?.[planId],
+          currentConfig.publishedPlans?.[planId],
+          planSnapshots[index]?.data()
+        ].filter((value) => value && typeof value === "object");
+        for (const identifier of ["productId", "basePlanId"]) {
+          if (previousSources.some((previous) => previous[identifier]) && !plans[planId][identifier]) {
+            fail(
+              "failed-precondition",
+              `Existing ${identifier === "productId" ? "Product ID" : "Base Plan ID"} for '${planId}' cannot be cleared.`
+            );
+          }
+        }
+        plans[planId].updatedAtMillis = updatedAtMillis;
+      });
       const version = (Number(currentConfig.draftVersion) || 0) + 1;
       audit.record.version = version;
+      audit.record.plans = GOOGLE_PLAY_PLAN_IDS.map((planId, index) => {
+        const previous = currentConfig.draftPlans?.[planId] ||
+          currentConfig.publishedPlans?.[planId] ||
+          planSnapshots[index]?.data() ||
+          null;
+        const updated = plans[planId];
+        return {
+          planId,
+          previousValues: previous && {
+            productId: previous.productId || "",
+            basePlanId: previous.basePlanId || "",
+            offerId: previous.offerId || "",
+            priceInr: Number(previous.priceInr) || 0,
+            durationDays: Number(previous.durationDays) || 0,
+            description: previous.description || "",
+            promotionalLabel: previous.promotionalLabel || "",
+            displayOrder: Number(previous.displayOrder) || 0,
+            enabled: previous.enabled !== false
+          },
+          updatedValues: updated,
+          verificationStatus: "PENDING_VERIFICATION"
+        };
+      });
       tx.set(configRef, {
         configType: "google_play_billing",
         appId: scope.appId,
@@ -755,12 +869,19 @@ function createTenantPaymentFunctions({
         fail("permission-denied", "The package name does not match the registered app.");
       }
       const draftPlans = normalizeGooglePlayPlanInputs(data.plans);
+      const updatedAtMillis = Date.now();
+      GOOGLE_PLAY_PLAN_IDS.forEach((planId) => {
+        draftPlans[planId].updatedAtMillis = updatedAtMillis;
+      });
       const verifiedPlans = await verifyGooglePlayPlanMappings(
         scope.packageName,
         draftPlans
       );
       const configRef = db.collection("global_admin_configs")
         .doc(`google_play_billing__${scope.appId}`);
+      const planRefs = GOOGLE_PLAY_PLAN_IDS.map((planId) =>
+        db.collection("apps").doc(scope.appId).collection("subscription_plans").doc(planId)
+      );
       const audit = createGooglePlayBillingAudit(
         scope,
         "GOOGLE_PLAY_BILLING_PUBLISHED",
@@ -768,7 +889,10 @@ function createTenantPaymentFunctions({
         GOOGLE_PLAY_PLAN_IDS.length
       );
       const publishedVersion = await db.runTransaction(async (tx) => {
-        const current = await tx.get(configRef);
+        const [current, ...planSnapshots] = await Promise.all([
+          tx.get(configRef),
+          ...planRefs.map((ref) => tx.get(ref))
+        ]);
         const currentConfig = current.exists ? current.data() || {} : {};
         if (
           current.exists &&
@@ -777,8 +901,79 @@ function createTenantPaymentFunctions({
         ) {
           fail("failed-precondition", "Stored billing configuration has a different app identity.");
         }
+        GOOGLE_PLAY_PLAN_IDS.forEach((planId, index) => {
+          const previousSources = [
+            currentConfig.draftPlans?.[planId],
+            currentConfig.publishedPlans?.[planId],
+            planSnapshots[index]?.data()
+          ].filter((value) => value && typeof value === "object");
+          for (const identifier of ["productId", "basePlanId"]) {
+            if (previousSources.some((previous) => previous[identifier]) && !draftPlans[planId][identifier]) {
+              fail(
+                "failed-precondition",
+                `Existing ${identifier === "productId" ? "Product ID" : "Base Plan ID"} for '${planId}' cannot be cleared.`
+              );
+            }
+          }
+        });
         const version = (Number(currentConfig.publishedVersion) || 0) + 1;
         audit.record.version = version;
+        audit.record.plans = GOOGLE_PLAY_PLAN_IDS.map((planId, index) => ({
+          planId,
+          previousValues: currentConfig.publishedPlans?.[planId] ||
+            planSnapshots[index]?.data() ||
+            null,
+          updatedValues: verifiedPlans[planId],
+          verificationStatus: verifiedPlans[planId].enabled
+            ? "VERIFIED_AGAINST_PLAY_CONSOLE"
+            : "DISABLED"
+        }));
+        const planNames = {
+          "1_month": "1 Month",
+          "3_months": "3 Months",
+          "6_months": "6 Months",
+          "12_months": "12 Months"
+        };
+        GOOGLE_PLAY_PLAN_IDS.forEach((planId, index) => {
+          const plan = verifiedPlans[planId];
+          const previousDoc = planSnapshots[index]?.data() || {};
+          const isSoftDeleted = previousDoc.isSoftDeleted === true;
+          const isActive = plan.enabled && !isSoftDeleted;
+          tx.set(planRefs[index], {
+            id: planId,
+            planId,
+            appId: scope.appId,
+            name: planNames[planId],
+            subtitle: plan.description,
+            description: plan.description,
+            promotionalLabel: plan.promotionalLabel,
+            priceRupees: plan.priceInr,
+            amountPaise: plan.priceInr * 100,
+            originalPriceRupees: Math.max(
+              Number(previousDoc.originalPriceRupees) || 0,
+              plan.priceInr
+            ),
+            effectiveMonthly: `₹${Math.round(plan.priceInr / (plan.durationDays / 30))} / month`,
+            discountText: plan.promotionalLabel,
+            iconEmoji: previousDoc.iconEmoji || "🎯",
+            features: Array.isArray(previousDoc.features) ? previousDoc.features : [],
+            durationDays: plan.durationDays,
+            currency: "INR",
+            currencySymbol: "₹",
+            productId: plan.productId,
+            basePlanId: plan.basePlanId,
+            offerId: plan.offerId,
+            displayOrder: plan.displayOrder,
+            updatedAtMillis,
+            status: isActive ? "ACTIVE" : "INACTIVE",
+            isActive,
+            isSoftDeleted,
+            targetAppIds: [scope.appId],
+            version: (Number(previousDoc.version) || 0) + 1,
+            updatedAt: fieldValue.serverTimestamp(),
+            updatedAtMs: updatedAtMillis
+          }, { merge: true });
+        });
         tx.set(configRef, {
           configType: "google_play_billing",
           appId: scope.appId,
@@ -830,6 +1025,12 @@ function createTenantPaymentFunctions({
         fail("failed-precondition", "This app has no published Google Play billing configuration.");
       }
       audit.record.version = Number(currentConfig.publishedVersion) || 0;
+      audit.record.plans = GOOGLE_PLAY_PLAN_IDS.map((planId) => ({
+        planId,
+        previousValues: currentConfig.publishedPlans?.[planId] || null,
+        updatedValues: currentConfig.publishedPlans?.[planId] || null,
+        verificationStatus: "UNPUBLISHED"
+      }));
       tx.set(configRef, {
         isPublished: false,
         unpublishedAt: fieldValue.serverTimestamp(),

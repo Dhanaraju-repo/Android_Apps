@@ -76,6 +76,7 @@ import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import coil.Coil
 import coil.compose.AsyncImage
+import com.example.ui.components.parseHexColor
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.example.R
@@ -132,6 +133,9 @@ fun LoginScreen(
     val authTapLock = remember { AtomicBoolean(false) }
     var useStandardGoogleSignIn by remember(config.appId) { mutableStateOf(false) }
     var loginSuccessVisible by remember { mutableStateOf(false) }
+    val welcomeOnceGate = remember { com.example.ui.components.WelcomeOnceGate() }
+    var welcomeDisplayAppName by remember { mutableStateOf("") }
+    var welcomeEmailHint by remember { mutableStateOf("") }
     var activeSubScreen by remember { mutableStateOf(CandidateAuthSubScreen.MAIN_LOGIN) }
     var sharedEmailState by remember { mutableStateOf("") }
     // Keep per-keystroke edits out of parent Compose state so typing never recomposes LoginScreen
@@ -145,6 +149,9 @@ fun LoginScreen(
 
     // Pre-warm tenant auth configuration off the main thread so One-Tap & Sign-In stay responsive
     LaunchedEffect(config.appId) {
+        if (!loginSuccessVisible) {
+            welcomeOnceGate.reset()
+        }
         withContext(Dispatchers.IO) {
             try {
                 TenantAuthManager.ensureInitialized(context.applicationContext ?: context)
@@ -185,6 +192,16 @@ fun LoginScreen(
     }
 
     fun completeVerifiedLogin(flowType: AuthFlowType = activeAuthFlow) {
+        if (!welcomeOnceGate.tryAcquire()) return
+        val activeTenantApp = SampleData.getActiveApp()
+        val rawName = when {
+            activeTenantApp.id == config.appId && activeTenantApp.name.isNotBlank() -> activeTenantApp.name
+            config.appName.isNotBlank() -> config.appName
+            activeTenantApp.name.isNotBlank() -> activeTenantApp.name
+            else -> "Learning Academy"
+        }
+        welcomeDisplayAppName = com.example.ui.components.formatWelcomeAppName(rawName)
+        welcomeEmailHint = liveEmailRef.get().ifBlank { sharedEmailState }.trim()
         activeAuthFlow = flowType
         googleAuthAlert = null
         inlineGoogleError = null
@@ -198,15 +215,6 @@ fun LoginScreen(
         if (alert != null) {
             googleAuthAlert = alert
             inlineGoogleError = alert
-        }
-    }
-
-    LaunchedEffect(loginSuccessVisible) {
-        if (loginSuccessVisible) {
-            delay(260L)
-            loginSuccessVisible = false
-            resetSignInState()
-            onLoginSuccess()
         }
     }
 
@@ -1202,15 +1210,32 @@ fun LoginScreen(
             )
         }
 
-        // Non-intrusive, floating luxury handoff banner (zero dark dim scrim, zero jarring white modal)
+        // Non-intrusive, floating luxury handoff banner during verification/workspace prep only;
+        // on SUCCESS it is replaced by the full-screen celebratory PostLoginWelcomeOverlay.
         LuxuryAuthHandoffBanner(
             phase = authLoadingPhase,
             flowType = activeAuthFlow,
             appName = config.appName,
             userEmailHint = sharedEmailState,
+            suppressSuccessBanner = true,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 10.dp)
+        )
+
+        // Full-screen lightweight balloon & confetti celebration (fires strictly once per login)
+        com.example.ui.components.PostLoginWelcomeOverlay(
+            visible = loginSuccessVisible,
+            appName = welcomeDisplayAppName.ifBlank { config.appName },
+            primaryColor = Color(config.theme.primaryColorHex),
+            accentColor = Color(config.theme.accentColorHex),
+            userEmailHint = welcomeEmailHint,
+            onAnimationComplete = {
+                loginSuccessVisible = false
+                resetSignInState()
+                onLoginSuccess()
+            },
+            modifier = Modifier.align(Alignment.Center)
         )
         }
     }
@@ -1505,6 +1530,50 @@ fun CandidateGmailLoginContent(
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
     ) {
+        // Apply Login Screen Studio background settings (SOLID / GRADIENT / IMAGE) when custom styling is active
+        if (customStyle) {
+            val bgStart = remember(loginConfig.screenBgColorHex) {
+                parseHexColor(loginConfig.screenBgColorHex, Color(0xFFFFFBF5))
+            }
+            val bgEnd = remember(loginConfig.screenBgGradientEndHex, bgStart) {
+                parseHexColor(loginConfig.screenBgGradientEndHex, bgStart)
+            }
+            when (loginConfig.screenBgType.trim().uppercase()) {
+                "IMAGE" -> {
+                    val resolvedBgUrl = remember(loginConfig.screenBgImageUrl) {
+                        val raw = loginConfig.screenBgImageUrl.trim()
+                        if (raw.isBlank()) "" else (com.example.util.CdnConfigManager.resolveImageUrl(raw) ?: raw)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Brush.verticalGradient(listOf(bgStart, bgEnd)))
+                    )
+                    if (resolvedBgUrl.isNotBlank()) {
+                        coil.compose.AsyncImage(
+                            model = resolvedBgUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+                "GRADIENT" -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Brush.verticalGradient(listOf(bgStart, bgEnd)))
+                    )
+                }
+                "SOLID" -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(bgStart)
+                    )
+                }
+            }
+        }
         val viewportHeight = maxHeight
         val isCompactHeight = maxHeight < 700.dp
         val isTabletOrDesktop = maxWidth >= 600.dp

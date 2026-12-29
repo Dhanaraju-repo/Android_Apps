@@ -54,12 +54,14 @@ fun AdminCaMonthlyPdfSection() {
 
     var previewPdf by remember { mutableStateOf<Pair<String, String>?>(null) }
     var pendingDeletePdfEdition by remember { mutableStateOf<MonthlyCurrentAffairsModel?>(null) }
+    var publishToAll264Apps by remember { mutableStateOf(true) }
 
     fun executeMonthlyPdfUpload(targetEdition: MonthlyCurrentAffairsModel, uri: Uri) {
         isUploading = true
         uploadProgress = 4f
         uploadError = null
         failedUploadPair = null
+        val isAll264 = publishToAll264Apps || targetEdition.mappedAppIds.contains("ALL")
         scope.launch {
             val uploadRes = FirebaseSyncManager.uploadCurrentAffairsModulePdfAndAwait(
                 context = context,
@@ -67,7 +69,8 @@ fun AdminCaMonthlyPdfSection() {
                 month = targetEdition.month,
                 year = targetEdition.year,
                 pdfUri = uri,
-                folderSegment = "monthly",
+                folderSegment = if (isAll264) "universal_monthly" else "monthly",
+                targetScope = if (isAll264) "ALL_264" else "",
                 onProgress = { pct -> uploadProgress = pct }
             )
             if (uploadRes.isFailure) {
@@ -83,7 +86,8 @@ fun AdminCaMonthlyPdfSection() {
                 pdfTitle = targetEdition.pdfTitle.ifBlank { "${targetEdition.month} ${targetEdition.year} Monthly PDF" },
                 pdfFileSizeBytes = uploaded.verifiedSizeBytes,
                 pdfStatus = "PUBLISHED",
-                pdfPublishedDate = CurrentAffairsDepartmentEngine.currentDateStr()
+                pdfPublishedDate = CurrentAffairsDepartmentEngine.currentDateStr(),
+                mappedAppIds = if (isAll264) listOf("ALL") else targetEdition.mappedAppIds.ifEmpty { listOf(activeAppId) }
             )
             val syncRes = CurrentAffairsDepartmentEngine.saveMonthlyEditionConfirmed(
                 edition = updated,
@@ -136,12 +140,30 @@ fun AdminCaMonthlyPdfSection() {
                         color = Color(0xFF831843)
                     )
                     Text(
-                        text = "Completely separate from Monthly Poster Magazine files. Tapping 'Monthly PDF' in the user app opens these PDFs directly in the in-app viewer.",
+                        text = "Completely separate from Monthly Poster Magazine files. Upload once to universal_monthly/ with X-Target-Scope: ALL_264 to share across all 264 apps.",
                         fontSize = 11.5.sp,
                         color = Color(0xFF9D174D)
                     )
                 }
             }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "Share 1× R2 PDF to All 264 Apps (universal_monthly / ALL_264)",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF831843),
+                modifier = Modifier.weight(1f)
+            )
+            Switch(
+                checked = publishToAll264Apps,
+                onCheckedChange = { publishToAll264Apps = it }
+            )
         }
 
         if (isUploading) {

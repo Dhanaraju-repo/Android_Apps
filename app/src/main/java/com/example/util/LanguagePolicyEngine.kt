@@ -48,7 +48,18 @@ object LanguagePolicyEngine {
         "ctet", "kvs", "nvs", "nda", "cds", "afcat", "capf", "epfo", "gate", "ugc"
     )
 
-    fun isRemovedLegacyLanguage(@Suppress("UNUSED_PARAMETER") rawCodeOrName: String?): Boolean = false
+    fun isRemovedLegacyLanguage(rawCodeOrName: String?): Boolean {
+        val normalized = rawCodeOrName
+            ?.trim()
+            ?.lowercase(Locale.ROOT)
+            .orEmpty()
+        if (normalized.isBlank()) return false
+        return normalized == "ur" ||
+            normalized == "urd" ||
+            normalized == "urdu" ||
+            normalized.contains("urdu") ||
+            normalized == "اردو"
+    }
 
     fun isCentralGovernmentApp(appIdOrExamId: String, app: AppTenantModel? = null, exam: UnifiedExamConfig? = null): Boolean {
         if (exam?.examType == ExamType.CENTRAL) return true

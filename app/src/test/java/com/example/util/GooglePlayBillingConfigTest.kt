@@ -192,4 +192,42 @@ class GooglePlayBillingConfigTest {
         assertTrue(unverified.isFailure)
         assertTrue(unverified.exceptionOrNull()?.message.orEmpty().contains("not server-verified"))
     }
+
+    @Test
+    fun `disabled published durations are not resolved for checkout`() {
+        val verifiedPlan = mapOf(
+            "productId" to "test_product_monthly",
+            "basePlanId" to "test_base_monthly",
+            "productIdVerified" to true,
+            "basePlanIdVerified" to true,
+            "enabled" to true
+        )
+        val document = mapOf(
+            "configType" to "google_play_billing",
+            "appId" to appId,
+            "packageName" to packageName,
+            "isPublished" to true,
+            "publishedPlans" to mapOf(
+                "1_month" to verifiedPlan,
+                "3_months" to (verifiedPlan + ("enabled" to false))
+            )
+        )
+
+        assertTrue(
+            GooglePlayBillingConfig.resolvePublishedPlanConfiguration(
+                document,
+                appId,
+                packageName,
+                "1_month"
+            ).isSuccess
+        )
+        assertFalse(
+            GooglePlayBillingConfig.resolvePublishedPlanConfiguration(
+                document,
+                appId,
+                packageName,
+                "3_months"
+            ).isSuccess
+        )
+    }
 }

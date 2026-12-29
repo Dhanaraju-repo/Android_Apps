@@ -97,6 +97,13 @@ fun parseSection(section: String?): LegalDocType? {
         s.contains("copyright") -> LegalDocType.COPYRIGHT_POLICY
         s.contains("report") -> LegalDocType.REPORTING_POLICY
         s.contains("shipping") || s.contains("delivery") -> LegalDocType.SHIPPING_DELIVERY
+        s.contains("grievance") -> LegalDocType.GRIEVANCE_POLICY
+        s.contains("deletion") || s.contains("retention") -> LegalDocType.DATA_DELETION
+        s.contains("acceptable") -> LegalDocType.ACCEPTABLE_USE
+        s.contains("third_party") || s.contains("third-party") -> LegalDocType.THIRD_PARTY_DISCLOSURE
+        s.contains("security") -> LegalDocType.SECURITY_COMPLIANCE
+        s.contains("academic") -> LegalDocType.ACADEMIC_INTEGRITY
+        s.contains("cookie") -> LegalDocType.COOKIE_POLICY
         else -> LegalDocType.values().find { it.id.equals(s, ignoreCase = true) || it.name.equals(s, ignoreCase = true) }
     }
 }
@@ -213,21 +220,11 @@ fun LegalSupportCenterScreen(
         SampleData.getDefaultLegalDocs().mapIndexed { index, doc -> doc.copy(order = index) }
     }
     val appDocs = remember(allDocs, defaultDocs, config.appId) {
-        val configuredTypes = allDocs.map { it.type }.toSet()
-        val visibleConfiguredByType = allDocs
-            .asSequence()
-            .filter {
-                it.isEnabled &&
-                    it.isPublished &&
-                    (it.mappedAppIds.isEmpty() || it.mappedAppIds.contains(config.appId))
-            }
-            .sortedByDescending { it.lastUpdated }
-            .distinctBy { it.type }
-            .associateBy { it.type }
-        val defaultsByType = defaultDocs.associateBy { it.type }
-        (visibleConfiguredByType.keys + defaultsByType.keys.filter { it !in configuredTypes })
-            .mapNotNull { type -> visibleConfiguredByType[type] ?: defaultsByType[type] }
-            .sortedBy { it.order }
+        com.example.util.LegalDocumentCatalogHelper.consolidateApprovedForApp(
+            configuredDocs = allDocs,
+            defaultDocs = defaultDocs,
+            activeAppId = config.appId
+        )
     }
     val appFaqs = remember(allFaqs, config.appId) {
         val filtered = allFaqs.filter { it.isEnabled && (it.mappedAppIds.isEmpty() || it.mappedAppIds.contains(config.appId)) }

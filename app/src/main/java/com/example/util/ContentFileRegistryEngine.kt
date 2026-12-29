@@ -522,6 +522,159 @@ object ContentFileRegistryEngine {
                 )
             }
 
+        // 6. Posters
+        SampleData.postersState.toList()
+            .filter { poster ->
+                poster.id.isNotBlank() &&
+                    !isTombstoned(poster.id, ctx) &&
+                    !isTombstoned("file_poster_${poster.id}", ctx) &&
+                    (normFilter == "ALL" || poster.mappedAppIds.isEmpty() ||
+                        matchesAppFilter(poster.appId, normFilter) ||
+                        poster.mappedAppIds.any { matchesAppFilter(it, normFilter) })
+            }
+            .distinctBy { it.id }
+            .forEach { poster ->
+                val rawApp = poster.mappedAppIds.firstOrNull()?.takeIf { it.isNotBlank() }
+                    ?: poster.appId.ifBlank { "ALL" }
+                val normApp = if (rawApp.equals("ALL", ignoreCase = true)) "ALL" else TenantAuthManager.normalizeInternalAppId(rawApp)
+                val fileId = "file_poster_${poster.id}"
+                val category = FileHierarchyCategory(
+                    isCurrentAffairs = false,
+                    appId = normApp,
+                    appName = if (normApp == "ALL") "All Exam Apps" else (appsById[normApp]?.name ?: normApp.uppercase(Locale.US)),
+                    subjectName = "Posters"
+                )
+                recordsById[fileId] = ContentFileRecord(
+                    fileId = fileId,
+                    assetType = ManagedContentAssetType.POSTER,
+                    category = category,
+                    title = poster.title.ifBlank { "Poster ${poster.id}" },
+                    fileName = poster.title.ifBlank { poster.id },
+                    sourceUrl = poster.imageUrl,
+                    storagePath = poster.imageUrl,
+                    stats = FileTranslationStats(totalItems = 1),
+                    publicationStatus = if (poster.isActive) "PUBLISHED" else "DRAFT",
+                    updatedAt = System.currentTimeMillis(),
+                    referencedAppIds = poster.mappedAppIds,
+                    isSharedAcrossApps = poster.isSharedMultiApp || poster.mappedAppIds.size > 1,
+                    isVisibleToStudents = poster.isActive,
+                    isApprovedForApp = poster.isActive,
+                    originalFolderPath = category.originalFolderPath
+                )
+            }
+
+        // 7. Wallpapers
+        SampleData.appWallpapersState.toList()
+            .filter { wp ->
+                wp.id.isNotBlank() &&
+                    !isTombstoned(wp.id, ctx) &&
+                    !isTombstoned("file_wallpaper_${wp.id}", ctx) &&
+                    (normFilter == "ALL" || wp.mappedAppIds.isEmpty() ||
+                        wp.mappedAppIds.any { matchesAppFilter(it, normFilter) })
+            }
+            .distinctBy { it.id }
+            .forEach { wp ->
+                val rawApp = wp.mappedAppIds.firstOrNull()?.takeIf { it.isNotBlank() } ?: "ALL"
+                val normApp = if (rawApp.equals("ALL", ignoreCase = true)) "ALL" else TenantAuthManager.normalizeInternalAppId(rawApp)
+                val fileId = "file_wallpaper_${wp.id}"
+                val category = FileHierarchyCategory(
+                    isCurrentAffairs = false,
+                    appId = normApp,
+                    appName = if (normApp == "ALL") "All Exam Apps" else (appsById[normApp]?.name ?: normApp.uppercase(Locale.US)),
+                    subjectName = "Wallpapers"
+                )
+                recordsById[fileId] = ContentFileRecord(
+                    fileId = fileId,
+                    assetType = ManagedContentAssetType.WALLPAPER,
+                    category = category,
+                    title = wp.screenName.ifBlank { "Wallpaper ${wp.id}" },
+                    fileName = wp.screenName.ifBlank { wp.id },
+                    sourceUrl = wp.url,
+                    storagePath = wp.url,
+                    stats = FileTranslationStats(totalItems = 1),
+                    publicationStatus = if (wp.isEnabled) "PUBLISHED" else "DRAFT",
+                    updatedAt = if (wp.updatedAt > 0L) wp.updatedAt else System.currentTimeMillis(),
+                    referencedAppIds = wp.mappedAppIds,
+                    isSharedAcrossApps = wp.mappedAppIds.size > 1,
+                    isVisibleToStudents = wp.isEnabled,
+                    isApprovedForApp = wp.isEnabled,
+                    originalFolderPath = category.originalFolderPath
+                )
+            }
+
+        // 8. Card Images
+        SampleData.cardImagesState.toList()
+            .filter { card ->
+                card.id.isNotBlank() &&
+                    !isTombstoned(card.id, ctx) &&
+                    !isTombstoned("file_card_${card.id}", ctx) &&
+                    (normFilter == "ALL" || card.mappedAppIds.isEmpty() ||
+                        card.mappedAppIds.any { matchesAppFilter(it, normFilter) })
+            }
+            .distinctBy { it.id }
+            .forEach { card ->
+                val rawApp = card.mappedAppIds.firstOrNull()?.takeIf { it.isNotBlank() } ?: "ALL"
+                val normApp = if (rawApp.equals("ALL", ignoreCase = true)) "ALL" else TenantAuthManager.normalizeInternalAppId(rawApp)
+                val fileId = "file_card_${card.id}"
+                val category = FileHierarchyCategory(
+                    isCurrentAffairs = false,
+                    appId = normApp,
+                    appName = if (normApp == "ALL") "All Exam Apps" else (appsById[normApp]?.name ?: normApp.uppercase(Locale.US)),
+                    subjectName = "Card Images"
+                )
+                recordsById[fileId] = ContentFileRecord(
+                    fileId = fileId,
+                    assetType = ManagedContentAssetType.CARD_IMAGE,
+                    category = category,
+                    title = card.cardTitle.ifBlank { "${card.cardType} Card" },
+                    fileName = card.cardTitle.ifBlank { card.id },
+                    sourceUrl = card.imageUrl,
+                    storagePath = card.imageUrl,
+                    stats = FileTranslationStats(totalItems = 1),
+                    publicationStatus = if (card.isEnabled) "PUBLISHED" else "DRAFT",
+                    updatedAt = System.currentTimeMillis(),
+                    referencedAppIds = card.mappedAppIds,
+                    isSharedAcrossApps = card.mappedAppIds.size > 1,
+                    isVisibleToStudents = card.isEnabled,
+                    isApprovedForApp = card.isEnabled,
+                    originalFolderPath = category.originalFolderPath
+                )
+            }
+
+        // 9. App Icons
+        SampleData.appsListState.toList()
+            .filter { app ->
+                app.iconUrl.isNotBlank() &&
+                    !isTombstoned("app_icon_${app.id}", ctx) &&
+                    matchesAppFilter(app.id, normFilter)
+            }
+            .forEach { app ->
+                val normApp = TenantAuthManager.normalizeInternalAppId(app.id).ifBlank { app.id }
+                val fileId = "file_icon_$normApp"
+                val category = FileHierarchyCategory(
+                    isCurrentAffairs = false,
+                    appId = normApp,
+                    appName = app.name,
+                    subjectName = "App Icons"
+                )
+                recordsById[fileId] = ContentFileRecord(
+                    fileId = fileId,
+                    assetType = ManagedContentAssetType.APP_ICON,
+                    category = category,
+                    title = "${app.shortName.ifBlank { app.name }} Icon",
+                    fileName = "icon_$normApp.png",
+                    sourceUrl = app.iconUrl,
+                    storagePath = app.iconUrl,
+                    stats = FileTranslationStats(totalItems = 1),
+                    publicationStatus = if (app.isActive) "PUBLISHED" else "DRAFT",
+                    updatedAt = System.currentTimeMillis(),
+                    referencedAppIds = listOf(normApp),
+                    isVisibleToStudents = app.isActive,
+                    isApprovedForApp = true,
+                    originalFolderPath = category.originalFolderPath
+                )
+            }
+
         return recordsById.values.sortedWith(
             compareBy<ContentFileRecord> { it.category.folderPath.lowercase(Locale.US) }
                 .thenByDescending { it.updatedAt }
@@ -701,6 +854,28 @@ object ContentFileRegistryEngine {
                     SampleData.deleteQuestion(qId, targetApp)
                     removedQuestions++
                 }
+            }
+            ManagedContentAssetType.POSTER -> {
+                val id = record.fileId.removePrefix("file_poster_")
+                SampleData.postersState.removeAll { it.id == id }
+                addTombstones(listOf(id, record.fileId), context)
+            }
+            ManagedContentAssetType.WALLPAPER -> {
+                val id = record.fileId.removePrefix("file_wallpaper_")
+                SampleData.appWallpapersState.removeAll { it.id == id }
+                addTombstones(listOf(id, record.fileId), context)
+            }
+            ManagedContentAssetType.CARD_IMAGE -> {
+                val id = record.fileId.removePrefix("file_card_")
+                SampleData.cardImagesState.removeAll { it.id == id }
+                addTombstones(listOf(id, record.fileId), context)
+            }
+            ManagedContentAssetType.APP_ICON -> {
+                val id = record.fileId.removePrefix("file_icon_")
+                addTombstones(listOf("app_icon_$id", record.fileId), context)
+            }
+            ManagedContentAssetType.MEDIA_ASSET -> {
+                addTombstones(listOf(record.fileId), context)
             }
         }
 

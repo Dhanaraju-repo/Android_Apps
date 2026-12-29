@@ -133,8 +133,8 @@ private enum class StudioQuickKpiFilter {
 
 private object IconStudioPalette {
     val CanvasBg = Color(0xFFF5F6FA)
-    val CardBg = Color.White
-    val SubtleSurface = Color(0xFFF8FAFC)
+    val CardBg = Color(0xFFF8F7FF)
+    val SubtleSurface = Color(0xFFEEF2FF)
     val Border = Color(0xFFE2E8F0)
     val InkPrimary = Color(0xFF0F172A)
     val InkSecondary = Color(0xFF475569)
@@ -1112,8 +1112,8 @@ private fun StudioHeroCommandHeader(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(CircleShape),
-                        color = Color(0xFF34D399),
-                        trackColor = Color.White.copy(alpha = 0.18f)
+                        color = Color(0xFF059669),
+                        trackColor = Color(0xFFC7D2FE)
                     )
                 }
 
@@ -1140,10 +1140,10 @@ private fun StudioHeroCommandHeader(
 
                     OutlinedButton(
                         onClick = onBulkApply,
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, Color(0xFF6366F1)),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color.White.copy(alpha = 0.1f),
-                            contentColor = Color.White
+                            containerColor = Color(0xFFEEF2FF),
+                            contentColor = Color(0xFF3730A3)
                         ),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
@@ -1156,10 +1156,10 @@ private fun StudioHeroCommandHeader(
 
                     OutlinedButton(
                         onClick = onExport,
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, Color(0xFF6366F1)),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color.White.copy(alpha = 0.1f),
-                            contentColor = Color.White
+                            containerColor = Color(0xFFEEF2FF),
+                            contentColor = Color(0xFF3730A3)
                         ),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
@@ -1190,7 +1190,7 @@ private fun StudioKpiPill(
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        color = if (selected) accent.copy(alpha = 0.12f) else Color.White,
+        color = if (selected) accent.copy(alpha = 0.15f) else Color(0xFFF5F3FF),
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
             color = if (selected) accent else IconStudioPalette.Border
@@ -1261,7 +1261,7 @@ private fun StudioSearchAndFilterDock(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = Color.White,
+        color = Color(0xFFF5F3FF),
         border = BorderStroke(1.dp, IconStudioPalette.Border),
         shadowElevation = 1.dp
     ) {
@@ -1924,8 +1924,12 @@ private fun AppIconThumbnail(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(Color.White)
-            .border(1.dp, Color(0xFFCBD5E1), shape),
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xFFEEF2FF), Color(0xFFF5F3FF))
+                )
+            )
+            .border(1.dp, Color(0xFFC7D2FE), shape),
         contentAlignment = Alignment.Center
     ) {
         if (iconUrl.isNotBlank() && !loadFailed) {

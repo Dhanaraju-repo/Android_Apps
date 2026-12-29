@@ -243,16 +243,28 @@ fun AdminContentFileManagerSection(
         }
 
         lastSyncMessage?.let { msg ->
+            val isWarningOrError = msg.contains("warning", ignoreCase = true) ||
+                msg.contains("error", ignoreCase = true) ||
+                msg.contains("failed", ignoreCase = true)
+            val bgColor = if (isWarningOrError) Color(0xFFFFF7ED) else Color(0xFFECFDF5)
+            val borderColor = if (isWarningOrError) Color(0xFFFDBA74) else Color(0xFF6EE7B7)
+            val accentColor = if (isWarningOrError) Color(0xFFC2410C) else Color(0xFF059669)
+            val textColor = if (isWarningOrError) Color(0xFF9A3412) else Color(0xFF065F46)
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = Color(0xFFECFDF5),
-                border = BorderStroke(1.dp, Color(0xFF6EE7B7)),
+                color = bgColor,
+                border = BorderStroke(1.dp, borderColor),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF059669), modifier = Modifier.size(18.dp))
+                    Icon(
+                        if (isWarningOrError) Icons.Default.Warning else Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(msg, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = Color(0xFF065F46), modifier = Modifier.weight(1f))
+                    Text(msg, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = textColor, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -777,6 +789,16 @@ fun AdminContentFileManagerSection(
                             throw IllegalStateException(
                                 "Current Affairs PDFs must be deleted through their owning editor."
                             )
+                        ManagedContentAssetType.POSTER -> "POSTER" to
+                            plan.targetFile.fileId.removePrefix("file_poster_")
+                        ManagedContentAssetType.WALLPAPER -> "WALLPAPER" to
+                            plan.targetFile.fileId.removePrefix("file_wallpaper_")
+                        ManagedContentAssetType.CARD_IMAGE -> "CARD_IMAGE" to
+                            plan.targetFile.fileId.removePrefix("file_card_")
+                        ManagedContentAssetType.APP_ICON -> "APP_ICON" to
+                            plan.targetFile.fileId.removePrefix("file_icon_")
+                        ManagedContentAssetType.MEDIA_ASSET -> "MEDIA_ASSET" to
+                            plan.targetFile.fileId.removePrefix("file_media_")
                     }
                     val result = AdminContentLifecycleService.permanentlyDeleteFile(
                         appId = plan.targetFile.category.appId,
@@ -940,6 +962,8 @@ private fun ContentFileItemCard(
         ManagedContentAssetType.PDF_DOCUMENT, ManagedContentAssetType.CA_PDF_DOCUMENT -> Color(0xFFFFF3EB)
         ManagedContentAssetType.SYLLABUS_URL, ManagedContentAssetType.CA_EXTERNAL_URL -> Color(0xFFF3F0FF)
         ManagedContentAssetType.CA_ARTICLE -> Color(0xFFE0F2FE)
+        ManagedContentAssetType.POSTER, ManagedContentAssetType.CARD_IMAGE -> Color(0xFFFDF2F8)
+        ManagedContentAssetType.WALLPAPER, ManagedContentAssetType.APP_ICON, ManagedContentAssetType.MEDIA_ASSET -> Color(0xFFEFF6FF)
     }
     Surface(
         shape = RoundedCornerShape(10.dp),

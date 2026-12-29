@@ -10,7 +10,7 @@ This is a source-manifest audit, **not** a live Google Play Console query.
 
 - Registered apps: **264**
 - App/plan mappings audited: **1056** (4 prepaid plans/app; legacy `1_day_pass` excluded)
-- Source CSV rows cross-checked: **1056 / 1056**
+- Source CSV rows cross-checked: **skipped**
 - Configuration status breakdown:
   - `CONFIGURED`: **3** (APPSC Group 2 existing 1M, 3M, 6M preserved)
   - `NOT_CONFIGURED`: **1053** (proposed IDs stored in `*Reference` fields only; purchases disabled)
@@ -44,7 +44,11 @@ This is a source-manifest audit, **not** a live Google Play Console query.
 | `1_month` | `appsc_g2_sub_1m` | `monthly-plan` | `appsc_g2_sub_1m` / `monthly-plan` | ₹299 | `CONFIGURED` | `EXISTING – PRESERVE` |
 | `3_months` | `appsc_g2_sub_3m` | `quarterly-plan` | `appsc_g2_sub_3m` / `quarterly-plan` | ₹799 | `CONFIGURED` | `EXISTING – PRESERVE` |
 | `6_months` | `appsc_g2_sub_6m` | `half-yearly-plan` | `appsc_g2_sub_6m` / `half-yearly-plan` | ₹1,499 | `CONFIGURED` | `EXISTING – PRESERVE` |
-| `12_months` | *(blank until registered)* | *(blank until registered)* | `appsc_g2_sub_12m` / `annual-plan` | ₹2,499 | `NOT_CONFIGURED` | `NEW – ADD` |
+| `12_months` | *(blank until registered)* | *(blank until registered)* | `appsc_g2_sub_12m` / `appsc-g2-annual-plan` | ₹2,499 | `NOT_CONFIGURED` | `NEW – ADD` |
 
 Values present in the source manifest are **never** marked Console-verified.
 No real purchase is enabled for any `NOT_CONFIGURED` plan.
+
+## Warnings
+
+- Source CSV not found at C:\Users\Admin\Documents\android apps key secrets\Learning_Academy_264_Apps_Play_Subscription_Catalog.csv; skipped CSV cross-check.

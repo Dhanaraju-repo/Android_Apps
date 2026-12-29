@@ -231,10 +231,11 @@ fun resolveTopicCardTitleAppearance(
 }
 
 /**
- * Renders the Subject, Unit, or Topic container background when no per-entity uploaded image is present,
- * honoring Admin Design Studio custom colors, gradients, opacity, and optional category background image.
- * Topic Cards without an uploaded image automatically receive a premium soft-gradient background
- * (Peach, Mint Green, Lavender, Pastel Pink, Sky Blue) and never render a blank white patch.
+ * Renders the Subject, Unit, or Topic container background when no per-entity uploaded image is present.
+ * Display priority:
+ * 1. Admin-selected premium gradient preset for this individual Subject/Unit/Topic (`selectedGradientThemeName`).
+ * 2. Admin Design Studio custom background (when explicitly configured).
+ * 3. Default Premium Gradient theme from the 10 authoritative presets (never blank/empty).
  */
 @Composable
 fun UniqueSolidEntityContainer(
@@ -242,36 +243,67 @@ fun UniqueSolidEntityContainer(
     entityName: String,
     modifier: Modifier = Modifier,
     appearance: com.example.model.CardTypeAppearanceConfig? = null,
-    category: String = "SUBJECT"
+    category: String = "SUBJECT",
+    selectedGradientThemeName: String? = null,
+    defaultGradientIndex: Int = 0
 ) {
     val categoryPalette = EntityColorScheme.paletteForCategory(category)
-    val useTopicPastel = shouldUseTopicPastelGradient(appearance, category)
+    val explicitPreset = remember(selectedGradientThemeName) {
+        com.example.util.ContentDesignStudioManager.findPremiumGradientPreset(selectedGradientThemeName)
+    }
+    val hasExplicitCustomStudioBg = appearance?.useCustomBackground == true &&
+        appearance.cardBackgroundColorHex.isNotBlank()
+    val resolvedDefaultPreset = remember(selectedGradientThemeName, entityId, defaultGradientIndex) {
+        com.example.util.ContentDesignStudioManager.resolvePremiumGradientPreset(
+            selectedThemeName = selectedGradientThemeName,
+            fallbackSeed = entityId,
+            defaultIndex = defaultGradientIndex
+        )
+    }
     val gradientBrush = remember(
         entityId,
         entityName,
-        useTopicPastel,
-        appearance?.useCustomBackground,
+        explicitPreset,
+        hasExplicitCustomStudioBg,
+        resolvedDefaultPreset,
         appearance?.cardBackgroundColorHex,
         appearance?.cardGradientEndHex,
         appearance?.useCardGradient,
         appearance?.cardBackgroundOpacity,
         category
     ) {
-        if (useTopicPastel) {
-            val pastel = EntityColorScheme.topicPastelGradientPalette(entityId, entityName)
-            Brush.linearGradient(
-                colors = listOf(pastel.backgroundColor, pastel.secondaryBackgroundColor),
-                start = Offset(0f, 0f),
-                end = Offset(900f, 650f)
-            )
-        } else {
-            buildEntityAppearanceBrush(appearance, categoryPalette)
+        when {
+            explicitPreset != null -> {
+                val startColor = com.example.model.parseHexColor(explicitPreset.startHex, Color(0xFF1D4ED8))
+                val endColor = com.example.model.parseHexColor(explicitPreset.endHex, Color(0xFF3B82F6))
+                Brush.linearGradient(
+                    colors = listOf(startColor, endColor),
+                    start = Offset(0f, 0f),
+                    end = Offset(900f, 650f)
+                )
+            }
+            hasExplicitCustomStudioBg -> {
+                buildEntityAppearanceBrush(appearance, categoryPalette)
+            }
+            else -> {
+                val startColor = com.example.model.parseHexColor(resolvedDefaultPreset.startHex, Color(0xFF1D4ED8))
+                val endColor = com.example.model.parseHexColor(resolvedDefaultPreset.endHex, Color(0xFF3B82F6))
+                Brush.linearGradient(
+                    colors = listOf(startColor, endColor),
+                    start = Offset(0f, 0f),
+                    end = Offset(900f, 650f)
+                )
+            }
         }
     }
     Box(
         modifier = modifier.background(gradientBrush)
     ) {
-        val categoryBgImage = appearance?.backgroundImageUrl?.trim().orEmpty()
+        val categoryBgImage = if (explicitPreset == null) {
+            appearance?.backgroundImageUrl?.trim().orEmpty()
+        } else {
+            ""
+        }
         if (categoryBgImage.isNotBlank()) {
             AppFhdImage(
                 imageUrl = categoryBgImage,
@@ -289,6 +321,29 @@ fun UniqueSolidEntityContainer(
                     .background(Color.Black.copy(alpha = overlayAlpha))
             )
         }
+    }
+}
+
+/**
+ * Ensures crisp high-contrast white titles on rich premium gradient cards without unwanted text patches.
+ */
+fun resolveGradientCardTitleAppearance(
+    appearance: com.example.model.CardTypeAppearanceConfig,
+    hasUploadedImage: Boolean,
+    selectedGradientThemeName: String?
+): com.example.model.CardTypeAppearanceConfig {
+    if (hasUploadedImage) return appearance
+    val explicitPreset = com.example.util.ContentDesignStudioManager.findPremiumGradientPreset(selectedGradientThemeName)
+    val usesRichGradient = explicitPreset != null ||
+        !(appearance.useCustomBackground && appearance.cardBackgroundColorHex.isNotBlank())
+    return if (usesRichGradient) {
+        appearance.copy(
+            fontColorHex = "#FFFFFF",
+            titleBackgroundEnabled = false,
+            shadowEnabled = false
+        )
+    } else {
+        appearance
     }
 }
 

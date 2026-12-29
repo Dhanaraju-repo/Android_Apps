@@ -343,7 +343,11 @@ function createContentLifecycleFunctions({
       if (objectMetadata.appId !== appId || objectMetadata.tenantId !== tenantId) {
         fail("permission-denied", "The staged JSON file does not match the authenticated app and tenant.");
       }
-      if (storageMetadata.contentType !== "application/json") {
+      const normalizedMime = String(storageMetadata.contentType || "")
+        .split(";")[0]
+        .trim()
+        .toLowerCase();
+      if (normalizedMime !== "application/json") {
         fail("invalid-argument", "The staged file is not an application/json object.");
       }
       const encodedPath = validPath.split("/").map(encodeURIComponent).join("/");
@@ -961,7 +965,11 @@ function createContentLifecycleFunctions({
       CARD_IMAGE: { appSub: "card_images", rootCol: "card_images", globalCol: "card_images", contentPrefix: "card_img_" },
       CAROUSEL_ITEM: { appSub: "cultural_carousel", rootCol: null, globalCol: null, contentPrefix: null },
       SYLLABUS_SUBJECT: { appSub: "syllabus", rootCol: "syllabus_subjects", globalCol: "syllabus", contentPrefix: "subj_" },
-      MONTHLY_CURRENT_AFFAIRS: { appSub: "monthly_current_affairs", rootCol: "monthly_current_affairs", globalCol: "monthly_current_affairs", contentPrefix: "ca_" }
+      MONTHLY_CURRENT_AFFAIRS: { appSub: "monthly_current_affairs", rootCol: "monthly_current_affairs", globalCol: "monthly_current_affairs", contentPrefix: "ca_" },
+      CURRENT_AFFAIRS_MCQ: { appSub: "current_affairs_questions", rootCol: "current_affairs_questions", globalCol: "current_affairs_questions", contentPrefix: "ca_mcq_" },
+      CURRENT_AFFAIRS_URL: { appSub: "current_affairs_urls", rootCol: "universal_ca_web_urls", globalCol: "universal_ca_web_urls", contentPrefix: "ca_url_" },
+      MONTHLY_CURRENT_AFFAIRS_PDF: { appSub: "monthly_current_affairs", rootCol: "current_affairs_pdfs", globalCol: "current_affairs_pdfs", contentPrefix: "ca_pdf_" },
+      CURRENT_AFFAIRS_MAGAZINE: { appSub: "monthly_current_affairs", rootCol: "current_affairs_magazines", globalCol: "current_affairs_magazines", contentPrefix: "ca_mag_" }
     };
     const mapping = collectionMap[contentType];
     const now = Date.now();
@@ -1036,6 +1044,41 @@ function createContentLifecycleFunctions({
       }
     });
 
+    const isMonthlyCaType =
+      contentType === "MONTHLY_CURRENT_AFFAIRS" ||
+      contentType === "MONTHLY_CURRENT_AFFAIRS_PDF" ||
+      contentType === "CURRENT_AFFAIRS_MAGAZINE";
+    const isCaCentralType =
+      isMonthlyCaType ||
+      contentType === "CURRENT_AFFAIRS_MCQ" ||
+      contentType === "CURRENT_AFFAIRS_URL";
+
+    if (action === "DELETE" && isMonthlyCaType) {
+      operations.push({ type: "delete", ref: db.collection("current_affairs_months").doc(resourceId) });
+      operations.push({ type: "delete", ref: db.collection("current_affairs_app_assignments").doc(resourceId) });
+    }
+    if (isCaCentralType) {
+      if (action === "DELETE") {
+        // Server-synced tombstone so deleted centralized CA items never reappear on clients.
+        operations.push({
+          type: "set",
+          ref: db.collection("content_tombstones").doc(`${contentType}__${resourceId}`),
+          data: {
+            contentType,
+            resourceId,
+            deletedAt: now,
+            deletedByUid: context.auth.uid,
+            targetAppCount: authorizedAppIds.length
+          }
+        });
+      }
+      operations.push({
+        type: "set",
+        ref: db.collection("content_sync_meta").doc("live_version"),
+        data: { version: now, lastContentType: contentType, lastAction: action, lastResourceId: resourceId }
+      });
+    }
+
     const CHUNK_SIZE = 400;
     const failedChunks = [];
     for (let i = 0; i < operations.length; i += CHUNK_SIZE) {
@@ -1056,14 +1099,169 @@ function createContentLifecycleFunctions({
     }
 
     return {
-      success: true,
+      success: failedChunks.length === 0,
       contentType,
       resourceId,
+      action,
       publishedAppIds: authorizedAppIds,
-      successfulAppIds: authorizedAppIds.filter((appId) => !failedApps.some((item) => item.appId === appId)),
+      successfulAppIds: failedChunks.length === 0 ? authorizedAppIds : [],
       failedApps,
       skippedApps,
       failedChunks
+    };
+  });
+
+  const INDIC_SCRIPT_RANGES = {
+    te: [[0x0C00, 0x0C7F]],
+    ta: [[0x0B80, 0x0BFF]],
+    kn: [[0x0C80, 0x0CFF]],
+    ml: [[0x0D00, 0x0D7F]],
+    hi: [[0x0900, 0x097F]],
+    mr: [[0x0900, 0x097F]],
+    bn: [[0x0980, 0x09FF]],
+    as: [[0x0980, 0x09FF]],
+    gu: [[0x0A80, 0x0AFF]],
+    or: [[0x0B00, 0x0B7F]],
+    pa: [[0x0A00, 0x0A7F]],
+    mni: [[0xABC0, 0xABFF], [0x0980, 0x09FF]]
+  };
+
+  function textHasScriptRange(text, ranges) {
+    if (!text || !Array.isArray(ranges)) return false;
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (ranges.some(([start, end]) => code >= start && code <= end)) return true;
+    }
+    return false;
+  }
+
+  function hasForeignIndicScript(text, targetLang) {
+    const allowedRanges = INDIC_SCRIPT_RANGES[targetLang] || [];
+    const allowedKey = (start, end) => allowedRanges.some(([a, b]) => a === start && b === end);
+    const seenChecks = [
+      [0x0900, 0x097F],
+      [0x0980, 0x09FF],
+      [0x0A00, 0x0A7F],
+      [0x0A80, 0x0AFF],
+      [0x0B00, 0x0B7F],
+      [0x0B80, 0x0BFF],
+      [0x0C00, 0x0C7F],
+      [0x0C80, 0x0CFF],
+      [0x0D00, 0x0D7F],
+      [0xABC0, 0xABFF]
+    ];
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      for (const [start, end] of seenChecks) {
+        if (code >= start && code <= end && !allowedKey(start, end)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  const translateEducationalContent = functions.https.onCall(async (data, context) => {
+    if (!context.auth || !context.auth.uid) {
+      fail("unauthenticated", "Authentication is required to translate educational content.");
+    }
+    const text = typeof data?.text === "string" ? data.text.trim() : "";
+    if (!text) {
+      fail("invalid-argument", "text is required.");
+    }
+    if (text.length > 5000) {
+      fail("invalid-argument", "text exceeds maximum length of 5000 characters.");
+    }
+    const rawTarget = String(data?.targetLanguageCode || "").trim().toLowerCase();
+    const normTarget = rawTarget === "mni-mtei" ? "mni" : rawTarget.split(/[-_]/)[0];
+    if (!normTarget || normTarget === "en") {
+      return {
+        translatedText: text,
+        sourceLanguageCode: "en",
+        targetLanguageCode: "en",
+        provider: "passthrough",
+        usedFallback: false
+      };
+    }
+    if (normTarget === "ur") {
+      fail("invalid-argument", "Target language 'ur' is disabled under the Two-Language Policy.");
+    }
+    if (!INDIC_SCRIPT_RANGES[normTarget]) {
+      fail("invalid-argument", `Unsupported target language '${rawTarget}'.`);
+    }
+    const apiTarget = normTarget === "mni" ? "mni-Mtei" : normTarget;
+    const cloudApiKey = String(process.env.GOOGLE_TRANSLATE_API_KEY || "").trim();
+
+    let translatedText = "";
+    let provider = "backend-neural";
+    try {
+      if (cloudApiKey) {
+        const res = await fetch(
+          `https://translation.googleapis.com/language/translate/v2?key=${encodeURIComponent(cloudApiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json; charset=utf-8" },
+            body: JSON.stringify({
+              q: text,
+              source: "en",
+              target: apiTarget,
+              format: "text"
+            })
+          }
+        );
+        if (!res.ok) throw new Error(`Cloud Translate HTTP ${res.status}`);
+        const json = await res.json();
+        translatedText = String(json?.data?.translations?.[0]?.translatedText || "").trim();
+        provider = "google-cloud-translate-v2";
+      } else {
+        const formBody = `q=${encodeURIComponent(text)}`;
+        const endpoint = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${encodeURIComponent(apiTarget)}&dt=t`;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+            "User-Agent": "LearningAcademy-BackendTranslator/1.0"
+          },
+          body: formBody
+        });
+        if (!res.ok) throw new Error(`Translation HTTP ${res.status}`);
+        const root = await res.json();
+        const sentences = Array.isArray(root) && Array.isArray(root[0]) ? root[0] : [];
+        translatedText = sentences
+          .map((seg) => (Array.isArray(seg) && seg[0] != null ? String(seg[0]) : ""))
+          .join("")
+          .trim();
+      }
+    } catch (error) {
+      return {
+        translatedText: text,
+        sourceLanguageCode: "en",
+        targetLanguageCode: normTarget,
+        provider: "english-fallback",
+        usedFallback: true,
+        errorMessage: error && error.message ? error.message : "Translation provider unavailable."
+      };
+    }
+
+    if (!translatedText || hasForeignIndicScript(translatedText, normTarget)) {
+      return {
+        translatedText: text,
+        sourceLanguageCode: "en",
+        targetLanguageCode: normTarget,
+        provider: "english-fallback",
+        usedFallback: true,
+        errorMessage: !translatedText
+          ? "Empty translation response."
+          : `Foreign script detected for target language '${normTarget}'.`
+      };
+    }
+
+    return {
+      translatedText,
+      sourceLanguageCode: "en",
+      targetLanguageCode: normTarget,
+      provider,
+      usedFallback: false
     };
   });
 
@@ -1076,7 +1274,8 @@ function createContentLifecycleFunctions({
     getActiveJsonPackage,
     publishJsonPackage,
     discardStagedJsonPackage,
-    publishMultiAppContent
+    publishMultiAppContent,
+    translateEducationalContent
   };
 }
 
@@ -1086,7 +1285,11 @@ const ALLOWED_MULTI_APP_CONTENT_TYPES = new Set([
   "CARD_IMAGE",
   "CAROUSEL_ITEM",
   "SYLLABUS_SUBJECT",
-  "MONTHLY_CURRENT_AFFAIRS"
+  "MONTHLY_CURRENT_AFFAIRS",
+  "CURRENT_AFFAIRS_MCQ",
+  "CURRENT_AFFAIRS_URL",
+  "MONTHLY_CURRENT_AFFAIRS_PDF",
+  "CURRENT_AFFAIRS_MAGAZINE"
 ]);
 
 function validateMultiAppPublishRequest(callerToken, callerTenantId, data, callerUid) {

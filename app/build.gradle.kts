@@ -1711,7 +1711,7 @@ dependencies {
 
     // Firebase
     implementation(platform(libs.firebase.bom))
-    // implementation(libs.firebase.analytics) // Disabled to prevent unused play-services-measurement & ads-adservices binding to MEASUREMENT_SERVICE
+    implementation(libs.firebase.analytics)
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.functions)

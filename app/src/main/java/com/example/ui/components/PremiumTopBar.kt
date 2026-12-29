@@ -668,9 +668,9 @@ fun PremiumTopBar(
                                 ) {
                                     if (config.showTitle) {
                                         val titleSize = if (isCustom) {
-                                            config.titleFontSizeSp.coerceIn(10, 20).sp
+                                            config.titleFontSizeSp.coerceIn(14, 28).sp
                                         } else {
-                                            if (isVeryNarrow) 11.5.sp else if (isMobileScreen) 13.5.sp else 17.5.sp
+                                            if (isVeryNarrow) 16.sp else if (isMobileScreen) 18.5.sp else 22.sp
                                         }
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,

@@ -6,6 +6,7 @@ import com.example.model.normalizeTranslationLanguageCode
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
@@ -276,6 +277,57 @@ object EducationalTranslationEngine {
 
     fun containsDevanagariHindi(text: String): Boolean = text.any { isDevanagariChar(it) }
 
+    /**
+     * Authoritative Unicode script blocks for all 11 supported Indic languages (+ Assamese).
+     * Manipuri (`mni`) accepts Meetei Mayek (`0xABC0..0xABFF`) or Bengali (`0x0980..0x09FF`).
+     */
+    private val INDIC_SCRIPT_RANGES: Map<String, List<IntRange>> = mapOf(
+        "te" to listOf(0x0C00..0x0C7F), // Telugu
+        "ta" to listOf(0x0B80..0x0BFF), // Tamil
+        "kn" to listOf(0x0C80..0x0CFF), // Kannada
+        "ml" to listOf(0x0D00..0x0D7F), // Malayalam
+        "hi" to listOf(0x0900..0x097F), // Hindi (Devanagari)
+        "mr" to listOf(0x0900..0x097F), // Marathi (Devanagari)
+        "bn" to listOf(0x0980..0x09FF), // Bengali
+        "as" to listOf(0x0980..0x09FF), // Assamese (Bengali-Assamese script)
+        "gu" to listOf(0x0A80..0x0AFF), // Gujarati
+        "or" to listOf(0x0B00..0x0B7F), // Odia
+        "pa" to listOf(0x0A00..0x0A7F), // Punjabi (Gurmukhi)
+        "mni" to listOf(0xABC0..0xABFF, 0x0980..0x09FF) // Manipuri (Meetei Mayek / Bengali)
+    )
+
+    private val ALL_INDIC_SCRIPT_BLOCKS: List<IntRange> = listOf(
+        0x0900..0x097F, // Devanagari (hi, mr)
+        0x0980..0x09FF, // Bengali/Assamese (bn, as)
+        0x0A00..0x0A7F, // Gurmukhi (pa)
+        0x0A80..0x0AFF, // Gujarati (gu)
+        0x0B00..0x0B7F, // Odia (or)
+        0x0B80..0x0BFF, // Tamil (ta)
+        0x0C00..0x0C7F, // Telugu (te)
+        0x0C80..0x0CFF, // Kannada (kn)
+        0x0D00..0x0D7F, // Malayalam (ml)
+        0xABC0..0xABFF  // Meetei Mayek (mni)
+    )
+
+    fun containsExpectedIndicScript(languageCode: String, text: String): Boolean {
+        val norm = normalizeTranslationLanguageCode(languageCode)
+        val ranges = INDIC_SCRIPT_RANGES[norm] ?: return true
+        return text.any { ch -> ranges.any { range -> ch.code in range } }
+    }
+
+    fun findForeignIndicScript(targetLanguageCode: String, text: String): IntRange? {
+        val norm = normalizeTranslationLanguageCode(targetLanguageCode)
+        val allowed = INDIC_SCRIPT_RANGES[norm] ?: return null
+        for (ch in text) {
+            val code = ch.code
+            val matchedBlock = ALL_INDIC_SCRIPT_BLOCKS.firstOrNull { code in it }
+            if (matchedBlock != null && allowed.none { it == matchedBlock }) {
+                return matchedBlock
+            }
+        }
+        return null
+    }
+
     fun validateTranslationOutput(
         targetLanguageCode: String,
         translatedText: String,
@@ -300,6 +352,15 @@ object EducationalTranslationEngine {
         }
 
         if (normLang == "en") {
+            val foreignInEnglish = ALL_INDIC_SCRIPT_BLOCKS.firstOrNull { block ->
+                clean.any { it.code in block }
+            }
+            if (foreignInEnglish != null) {
+                return TranslationValidationResult(
+                    isValid = false,
+                    errorMessage = "English text contains unexpected Indic script characters."
+                )
+            }
             return TranslationValidationResult(isValid = true)
         }
 
@@ -323,6 +384,25 @@ object EducationalTranslationEngine {
                 isValid = false,
                 errorMessage = "Translation returned untranslated English text."
             )
+        }
+
+        if (INDIC_SCRIPT_RANGES.containsKey(normLang)) {
+            val foreignBlock = findForeignIndicScript(normLang, strippedClean)
+            if (foreignBlock != null) {
+                return TranslationValidationResult(
+                    isValid = false,
+                    errorMessage = "Foreign Indic script detected in '$normLang' translation."
+                )
+            }
+            val hasSubstantialLetters = strippedClean.count { it.isLetter() } >= 12
+            val isMostlyLatin = strippedClean.count { it in 'A'..'Z' || it in 'a'..'z' } >
+                (strippedClean.count { it.isLetter() } * 0.75)
+            if (hasSubstantialLetters && isMostlyLatin && !containsExpectedIndicScript(normLang, strippedClean)) {
+                return TranslationValidationResult(
+                    isValid = false,
+                    errorMessage = "Translation output does not contain expected '$normLang' script characters."
+                )
+            }
         }
         return TranslationValidationResult(isValid = true)
     }
@@ -502,7 +582,7 @@ object EducationalTranslationEngine {
                 if (override != null) {
                     override(clean, apiLangCode).getOrThrow()
                 } else {
-                    performWorldClassNeuralTranslateHttpRequest(clean, apiLangCode)
+                    performBackendTranslateRequest(clean, apiLangCode)
                 }
             }
             if (attemptResult.isSuccess) {
@@ -521,36 +601,33 @@ object EducationalTranslationEngine {
         return Result.failure(lastError ?: IllegalStateException("Translation request failed."))
     }
 
-    private fun performWorldClassNeuralTranslateHttpRequest(cleanText: String, apiLangCode: String): String {
-        val encoded = URLEncoder.encode(cleanText, "UTF-8")
-        // Use POST form body so long or non-ASCII (Telugu/Hindi/Urdu/etc.) segments never hit HTTP 414 URI limits
-        val endpoint = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=$apiLangCode&dt=t"
-        val formBody = "q=$encoded".toByteArray(Charsets.UTF_8)
-        val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            doOutput = true
-            connectTimeout = 8000
-            readTimeout = 10000
-            setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) LearningAcademy-NeuralTranslator/3.0")
-            setRequestProperty("Accept-Charset", "UTF-8")
-            setFixedLengthStreamingMode(formBody.size)
+    private suspend fun performBackendTranslateRequest(cleanText: String, apiLangCode: String): String {
+        val normTarget = when (apiLangCode.trim().lowercase(Locale.ROOT)) {
+            "mni-mtei" -> "mni"
+            else -> normalizeTranslationLanguageCode(apiLangCode)
         }
-        return try {
-            conn.outputStream.use { it.write(formBody) }
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                throw IllegalStateException("Translation HTTP $code")
-            }
-            val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val parsed = parseGoogleTranslateResponse(body)
-            if (parsed.isBlank()) {
-                throw IllegalStateException("Empty response parsed from neural translation service.")
-            }
-            parsed
-        } finally {
-            conn.disconnect()
+        val payload = hashMapOf<String, Any>(
+            "text" to cleanText,
+            "targetLanguageCode" to normTarget
+        )
+        val result = com.google.firebase.functions.FirebaseFunctions.getInstance()
+            .getHttpsCallable("translateEducationalContent")
+            .call(payload)
+            .await()
+        @Suppress("UNCHECKED_CAST")
+        val data = result.data as? Map<String, Any?>
+            ?: throw IllegalStateException("Backend translation function returned invalid payload.")
+        val usedFallback = data["usedFallback"] == true
+        if (usedFallback) {
+            val reason = data["errorMessage"]?.toString().orEmpty()
+                .ifBlank { "Backend translation returned fallback." }
+            throw IllegalStateException(reason)
         }
+        val translated = data["translatedText"]?.toString().orEmpty().trim()
+        if (translated.isBlank()) {
+            throw IllegalStateException("Backend translation returned empty text.")
+        }
+        return translated
     }
 
     private data class PreparedLine(

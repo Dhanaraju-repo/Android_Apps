@@ -69,7 +69,6 @@ class AppApplication : Application(), ImageLoaderFactory {
                 Log.d("AppApplication", "FirebaseApp initialized synchronously on startup")
             }
             com.example.util.TenantAuthManager.ensureInitialized(this)
-            com.example.data.SubscriptionRepository.initialize(this)
         } catch (e: Exception) {
             Log.e("AppApplication", "Synchronous FirebaseApp/TenantAuthManager initialization note: ${e.message}")
         }
@@ -95,7 +94,14 @@ class AppApplication : Application(), ImageLoaderFactory {
 
         // Move non-critical dependency initialization completely off the main thread using Coroutines on Dispatchers.IO
         applicationScope.launch(Dispatchers.IO) {
-            // 1. Asynchronously verify Firebase Auth tenant isolation & start RealTimeContentManager in background thread
+            // 0. Initialize SubscriptionRepository & compact pricing catalog off the main thread
+            try {
+                com.example.data.SubscriptionRepository.initialize(this@AppApplication)
+            } catch (e: Exception) {
+                Log.w("AppApplication", "SubscriptionRepository async init note: ${e.message}")
+            }
+
+            // 1. Asynchronously verify Firebase Auth tenant isolation & start RealTimeContentManager + Analytics in background thread
             try {
                 com.example.data.SampleData.loadAppsConfigJson(this@AppApplication)
                 val auth = com.example.util.FirebaseSyncManager.auth
@@ -109,10 +115,14 @@ class AppApplication : Application(), ImageLoaderFactory {
                     com.example.util.TenantAuthManager.enforceActiveTenantSessionOrSignOut(auth = auth, context = this@AppApplication)
                 }
                 val binding = com.example.util.TenantAuthManager.activeBindingFlow.value
+                val resolvedAppId = binding.internalAppTenantId.ifBlank { com.example.data.SampleData.currentActiveAppId.value }
                 Log.d("AppApplication", "Firebase tenant auth enforced (internal=${binding.internalAppTenantId}, tenantId=${binding.firebaseAuthTenantId}, sessionValid=$valid, verifiedAdmin=$isVerifiedAdmin, uid=${auth.currentUser?.uid})")
 
+                // Initialize Firebase Analytics (GA4) for active app/project off the main thread
+                com.example.util.AnalyticsManager.initialize(this@AppApplication, resolvedAppId)
+
                 // Start centralized RealTimeContentManager sync
-                com.example.util.RealTimeContentManager.onStart(this@AppApplication, binding.internalAppTenantId.ifBlank { com.example.data.SampleData.currentActiveAppId.value })
+                com.example.util.RealTimeContentManager.onStart(this@AppApplication, resolvedAppId)
             } catch (e: Exception) {
                 Log.e("AppApplication", "FirebaseApp/TenantAuth/RealTimeContentManager initialization exception: ${e.message}")
             }
@@ -173,7 +183,7 @@ class AppApplication : Application(), ImageLoaderFactory {
             .memoryCache {
                 MemoryCache.Builder(this)
                     .maxSizePercent(0.20)
-                    .strongReferencesEnabled(false)
+                    .strongReferencesEnabled(true)
                     .build()
             }
             // Disk cache: up to 100 MB stored in internal app cache directory

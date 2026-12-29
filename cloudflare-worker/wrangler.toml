@@ -7,7 +7,7 @@ CENTRAL_FIREBASE_PROJECT_ID = "android-apps-001"
 FIRESTORE_DATABASE_ID = "(default)"
 ADMIN_APP_ID = "andhra-pradesh-appsc-group-2"
 ADMIN_TENANT_ID = "APPSC-Group-2-ll5o9"
-ADMIN_UID = "3XhAxWtS5tQcJsST6szBolzWNp42"
+ADMIN_UID = "g8Ze0zZQ43QluZa7wTwARWcmPV33"
 ADMIN_EMAILS = "sobhadhanaraju2@gmail.com"
 PUBLIC_ASSETS_URL = "https://app-cdn.learning-academy.in"
 

@@ -50,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -506,11 +507,13 @@ fun LuxuryAuthHandoffBanner(
     flowType: AuthFlowType,
     appName: String,
     userEmailHint: String = "",
+    suppressSuccessBanner: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val cleanAppName = remember(appName) { formatWelcomeAppName(appName) }
     val showBanner = phase == AuthLoadingPhase.VERIFYING ||
         phase == AuthLoadingPhase.PREPARING_WORKSPACE ||
-        phase == AuthLoadingPhase.SUCCESS
+        (!suppressSuccessBanner && phase == AuthLoadingPhase.SUCCESS)
 
     val bgColor by animateColorAsState(
         targetValue = when (phase) {
@@ -607,8 +610,8 @@ fun LuxuryAuthHandoffBanner(
                                     AuthFlowType.EMAIL_SIGN_UP -> "Setting up your account…"
                                     AuthFlowType.PASSWORD_RESET -> "Sending reset link…"
                                 }
-                                AuthLoadingPhase.PREPARING_WORKSPACE -> "Personalizing $appName…"
-                                AuthLoadingPhase.SUCCESS -> "Welcome to $appName"
+                                AuthLoadingPhase.PREPARING_WORKSPACE -> "Personalizing $cleanAppName…"
+                                AuthLoadingPhase.SUCCESS -> "Welcome to $cleanAppName"
                                 else -> ""
                             }
                             val subtitle = when (phase) {

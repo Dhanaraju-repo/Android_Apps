@@ -765,6 +765,7 @@ fun GatewayLiveCardPreviewItem(
 @Composable
 fun SubscriptionPlanQuickEditorDialog(
     initialPlan: SubscriptionPlan?,
+    lockedAppId: String? = null,
     onDismiss: () -> Unit,
     onSavePlan: (SubscriptionPlan) -> Unit
 ) {
@@ -995,6 +996,14 @@ fun SubscriptionPlanQuickEditorDialog(
                                     Toast.makeText(context, "Please enter a valid plan name, positive price, and validity days.", Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
+                                val resolvedTargetApps = if (!lockedAppId.isNullOrBlank()) {
+                                    listOf(
+                                        com.example.util.TenantAuthManager.normalizeInternalAppId(lockedAppId)
+                                            .ifBlank { lockedAppId.trim() }
+                                    )
+                                } else {
+                                    initialPlan?.targetAppIds ?: listOf("ALL")
+                                }
                                 val updatedPlan = (initialPlan ?: SubscriptionPlan(
                                     id = resolvedPlanId,
                                     name = name.trim(),
@@ -1006,7 +1015,8 @@ fun SubscriptionPlanQuickEditorDialog(
                                     durationDays = daysVal,
                                     iconEmoji = iconEmoji.trim().ifBlank { "🎯" },
                                     features = featuresText.lines().map { it.trim() }.filter { it.isNotBlank() },
-                                    buttonColorHex = buttonColorHex
+                                    buttonColorHex = buttonColorHex,
+                                    targetAppIds = resolvedTargetApps
                                 )).copy(
                                     id = resolvedPlanId,
                                     name = name.trim(),
@@ -1018,6 +1028,7 @@ fun SubscriptionPlanQuickEditorDialog(
                                     durationDays = daysVal,
                                     iconEmoji = iconEmoji.trim().ifBlank { "🎯" },
                                     features = featuresText.lines().map { it.trim() }.filter { it.isNotBlank() },
+                                    targetAppIds = resolvedTargetApps,
                                     isBestValue = isBestValue,
                                     status = if (isActive) PlanStatus.ACTIVE else PlanStatus.INACTIVE
                                 )

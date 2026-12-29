@@ -976,7 +976,8 @@ object MultilingualExamManager {
     suspend fun autoTranslateQuestionAndSave(
         question: Question,
         targetLangCode: String = getSecondaryLanguageForExam(question.appId),
-        markVerified: Boolean = false
+        markVerified: Boolean = false,
+        forceOverwrite: Boolean = false
     ): Question {
         val normalizedTarget = normalizeTranslationLanguageCode(targetLangCode)
         if (normalizedTarget == "en" || normalizedTarget.isBlank()) return question
@@ -995,6 +996,10 @@ object MultilingualExamManager {
             ?: SyllabusJsonParser.calculateQuestionHash(enContent.question, enContent.options)
 
         val existingEntry = question.languages[normalizedTarget]
+        // Protect manual administrator corrections from being silently overwritten by auto-translation jobs.
+        if (existingEntry != null && existingEntry.isManualOverride && !forceOverwrite) {
+            return question
+        }
         val existingStatus = existingEntry?.resolvedStatus()
         val alreadyTranslatedValid = existingEntry != null &&
             existingEntry.question.isNotBlank() &&
@@ -1569,6 +1574,7 @@ object MultilingualExamManager {
                     translationRejectionNotes = rejs
                 )
                 com.example.data.SampleData.subjectUpdateRevision.intValue += 1
+                com.example.util.FirebaseSyncManager.syncSubjectToFirestore(subjects[sIdx])
                 return true
             }
             var unitModified = false
@@ -1635,6 +1641,7 @@ object MultilingualExamManager {
             if (unitModified) {
                 subjects[sIdx] = subj.copy(units = updatedUnits)
                 com.example.data.SampleData.subjectUpdateRevision.intValue += 1
+                com.example.util.FirebaseSyncManager.syncSubjectToFirestore(subjects[sIdx])
                 return true
             }
         }

@@ -757,7 +757,7 @@ data class CardTypeAppearanceConfig(
     val fontColorHex: String = "#FFFFFF",
     val textAlignment: String = "START",
     val letterSpacingSp: Float = 0f,
-    val titleBackgroundEnabled: Boolean = true,
+    val titleBackgroundEnabled: Boolean = false,
     val titleBackgroundColorHex: String = "#000000",
     val titleBackgroundOpacity: Float = 0.28f,
     val titlePaddingHorizontalDp: Int = 6,
@@ -780,7 +780,7 @@ data class CardTypeAppearanceConfig(
     val cardElevationDp: Int = 4,
     // Advanced Card Background Opacity & Shadow Controls (Subjects / Units / Topics)
     val cardBackgroundOpacity: Float = 1.0f,
-    val cardShadowEnabled: Boolean = true,
+    val cardShadowEnabled: Boolean = false,
     val cardShadowColorHex: String = "#0F172A",
     val cardShadowIntensity: Float = 0.28f,
     val cardShadowBlurDp: Int = 6,

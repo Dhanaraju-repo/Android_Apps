@@ -51,9 +51,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.data.SampleData
+import com.example.db.AppDatabase
 import com.example.model.*
+import com.example.repository.AppRepository
 import com.example.util.AppProfilePictureManager
 import com.example.util.GamificationManager
+import com.example.util.LegalDocumentCatalogHelper
 import com.example.util.OfflineSyncManager
 import com.example.ui.theme.LuxuriousGold
 
@@ -155,15 +158,53 @@ fun LeftNavigationDrawerContent(
     val legalHeader = remember(drawerConfig.sections) {
         drawerConfig.sections.find { it.sectionKey == "LEGAL_SUPPORT" && it.isVisible }
     }
-    val legalItems = remember(drawerConfig.items) {
-        drawerConfig.items.filter { it.sectionKey == "LEGAL_SUPPORT" && it.isVisible }
+    val activeAppId by SampleData.currentActiveAppId
+    val context = LocalContext.current
+    val legalRepo = remember(activeAppId) {
+        runCatching { AppRepository(AppDatabase.getDatabase(context), activeAppId) }.getOrNull()
+    }
+    val configuredLegalDocs = if (legalRepo != null) {
+        legalRepo.allLegalDocuments.collectAsStateWithLifecycle(initialValue = emptyList()).value
+    } else {
+        emptyList()
+    }
+    val defaultLegalDocs = remember(activeAppId) { SampleData.getDefaultLegalDocs() }
+    val approvedLegalDocs = remember(configuredLegalDocs, defaultLegalDocs, activeAppId) {
+        LegalDocumentCatalogHelper.consolidateApprovedForApp(
+            configuredDocs = configuredLegalDocs,
+            defaultDocs = defaultLegalDocs,
+            activeAppId = activeAppId
+        )
+    }
+    val legalItems = remember(drawerConfig.items, approvedLegalDocs) {
+        val baseConfigured = drawerConfig.items
+            .filter { it.sectionKey == "LEGAL_SUPPORT" && it.isVisible }
             .sortedBy { it.order }
+        // Keep Terms & Conditions and top core drawer entries in their exact order,
+        // then append all remaining distinct approved Legal Documents below Terms & Conditions.
+        val existingIds = baseConfigured.mapTo(HashSet()) { it.id }
+        val extraDocs = approvedLegalDocs
+            .filter { doc ->
+                val targetId = "legal_${doc.type.id}"
+                targetId !in existingIds &&
+                    !(doc.type == LegalDocType.HELP_CENTER && "legal_help_support" in existingIds)
+            }
+            .mapIndexed { idx, doc ->
+                LegalDocumentCatalogHelper.toDrawerMenuItem(doc, orderIndex = 20 + idx)
+            }
+        val termsIdx = baseConfigured.indexOfFirst { it.id == "legal_terms_conditions" }
+        if (termsIdx >= 0) {
+            baseConfigured.subList(0, termsIdx + 1) +
+                extraDocs +
+                baseConfigured.subList(termsIdx + 1, baseConfigured.size)
+        } else {
+            baseConfigured + extraDocs
+        }
     }
     val accountItems = remember(drawerConfig.items) {
         drawerConfig.items.filter { it.sectionKey == "ACCOUNT" && it.isVisible }
             .sortedBy { it.order }
     }
-    val activeAppId by SampleData.currentActiveAppId
     val availableCount = SampleData.generatedMockTestsState.count {
         it.appId.isBlank() || it.appId == activeAppId
     }
@@ -396,7 +437,7 @@ fun LeftNavigationDrawerContent(
                         "legal_privacy_policy" -> "privacy_policy"
                         "legal_terms_conditions" -> "terms_conditions"
                         "legal_about_us" -> "about_us"
-                        else -> "privacy_policy"
+                        else -> item.id.removePrefix("legal_").ifBlank { "terms_conditions" }
                     }
 
                     ExactDrawerCardItem(

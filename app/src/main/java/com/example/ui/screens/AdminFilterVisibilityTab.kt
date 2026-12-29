@@ -42,16 +42,20 @@ fun AdminFilterVisibilityTab() {
         registeredApps.distinctBy { it.id }
     }
 
-    // Track selected app ID for independent app-wise configuration
-    var selectedAppId by remember { mutableStateOf(SampleData.currentActiveAppId.value.ifBlank { uniqueApps.firstOrNull()?.id ?: "appsc-group2" }) }
+    // Track selected app ID for independent app-wise configuration (never fall back to APPSC Group 2)
+    var selectedAppId by remember { mutableStateOf(SampleData.currentActiveAppId.value.ifBlank { uniqueApps.firstOrNull()?.id.orEmpty() }) }
     val currentApp = remember(selectedAppId, registeredApps.size, registeredApps.map { it.id to it.updatedAt }) {
-        registeredApps.find { it.id == selectedAppId } ?: registeredApps.firstOrNull() ?: AppTenantModel(
-            id = selectedAppId, 
-            name = "APPSC Group-2",
-            shortName = "G2",
-            category = "ANDHRA PRADESH",
-            examName = "APPSC Group 2"
-        )
+        registeredApps.find { it.id == selectedAppId }
+    }
+    if (currentApp == null) {
+        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = if (selectedAppId.isBlank()) "Select an app to manage filter visibility." else "App '$selectedAppId' configuration not found.",
+                color = Color(0xFF475569),
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+        return
     }
 
     // Local toggle states synchronized with selected app configuration

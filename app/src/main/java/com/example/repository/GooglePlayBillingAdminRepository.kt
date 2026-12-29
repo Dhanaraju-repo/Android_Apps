@@ -44,9 +44,35 @@ object GooglePlayBillingAdminRepository {
     private val planIds = listOf("1_month", "3_months", "6_months", "12_months")
     private val identifierPattern = Regex("^[A-Za-z0-9._-]{1,150}$")
 
-    suspend fun loadApps(context: Context): Result<List<GooglePlayBillingAppAdminModel>> {
+    @Volatile
+    private var cachedModels: List<GooglePlayBillingAppAdminModel>? = null
+
+    fun getCachedApps(): List<GooglePlayBillingAppAdminModel>? = cachedModels
+
+    fun clearCache() {
+        cachedModels = null
+    }
+
+    suspend fun loadApps(
+        context: Context,
+        forceRefresh: Boolean = false
+    ): Result<List<GooglePlayBillingAppAdminModel>> {
+        if (!forceRefresh) {
+            cachedModels?.let { if (it.size == 264) return Result.success(it) }
+        }
         return try {
             val manifest = readManifest(context)
+            val registryIds = ExamAppsData.allExams.map { it.id }
+            if (registryIds.size != 264 || registryIds.toSet().size != 264) {
+                throw IllegalStateException("The authoritative app registry must contain 264 unique applications.")
+            }
+            val manifestIds = buildSet {
+                val keys = manifest.keys()
+                while (keys.hasNext()) add(keys.next())
+            }
+            if (manifestIds != registryIds.toSet()) {
+                throw IllegalStateException("The billing manifest does not exactly match the authoritative 264-app registry.")
+            }
             val remoteConfigs = FirebaseSyncManager.firestore
                 .collection("global_admin_configs")
                 .whereEqualTo("configType", "google_play_billing")
@@ -71,7 +97,54 @@ object GooglePlayBillingAdminRepository {
                 val remote = remoteConfigs["$CONFIG_PREFIX${app.id}"]?.data
                 toAdminModel(app, packageName, manifestPlans, remote)
             }
+            cachedModels = models
             Result.success(models)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Result.failure(error)
+        }
+    }
+
+    /**
+     * Fetches strictly the requested [appId]'s Firestore billing document and updates only
+     * that app in the in-memory cache so saving/selecting one app never flickers or reloads all 264.
+     */
+    suspend fun refreshSingleApp(
+        context: Context,
+        appId: String
+    ): Result<GooglePlayBillingAppAdminModel> {
+        return try {
+            val cleanAppId = appId.trim()
+            val app = ExamAppsData.allExams.firstOrNull { it.id == cleanAppId }
+                ?: throw IllegalStateException("App '$cleanAppId' is not in the authoritative 264-app registry.")
+            val manifest = readManifest(context)
+            val manifestApp = manifest.optJSONObject(app.id)
+                ?: throw IllegalStateException("Billing manifest is missing app '${app.id}'.")
+            val packageName = manifestApp.optString("packageName").trim()
+            if (packageName.isBlank() || packageName != app.packageName) {
+                throw IllegalStateException("Billing package mapping does not match app '${app.id}'.")
+            }
+            val manifestPlans = parseManifestPlans(
+                appId = app.id,
+                packageName = packageName,
+                pricingTier = manifestApp.optString("pricingTier").trim(),
+                plans = manifestApp.optJSONObject("plans")
+                    ?: throw IllegalStateException("Billing plans are missing for '${app.id}'.")
+            )
+            val doc = FirebaseSyncManager.firestore
+                .collection("global_admin_configs")
+                .document("$CONFIG_PREFIX${app.id}")
+                .get()
+                .await()
+            val updatedModel = toAdminModel(app, packageName, manifestPlans, doc.data)
+            val current = cachedModels
+            if (current != null && current.size == 264) {
+                cachedModels = current.map { existing ->
+                    if (existing.appId == updatedModel.appId) updatedModel else existing
+                }
+            }
+            Result.success(updatedModel)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -99,6 +172,12 @@ object GooglePlayBillingAdminRepository {
 
     fun validateDraft(app: GooglePlayBillingAppAdminModel): List<String> {
         val errors = mutableListOf<String>()
+        val supportedDurations = mapOf(
+            "1_month" to 30,
+            "3_months" to 90,
+            "6_months" to 180,
+            "12_months" to 365
+        )
         if (app.appId.isBlank() || app.packageName.isBlank()) {
             errors += "App identity and package name are required."
         }
@@ -107,6 +186,10 @@ object GooglePlayBillingAdminRepository {
         }
         val products = mutableMapOf<String, String>()
         app.plans.forEach { plan ->
+            if (plan.priceInr <= 0) errors += "${plan.planId}: Price must be greater than zero."
+            if (plan.durationDays != supportedDurations[plan.planId]) {
+                errors += "${plan.planId}: Duration must match its supported subscription term."
+            }
             listOf(
                 "Product ID" to plan.productId,
                 "Base Plan ID" to plan.basePlanId,
@@ -117,6 +200,21 @@ object GooglePlayBillingAdminRepository {
                     errors += "${plan.planId}: $label contains unsupported characters or is too long."
                 }
             }
+            if (plan.manifestProductId.isNotBlank() &&
+                !plan.manifestProductId.isPlaceholder() &&
+                plan.productId.isBlank()
+            ) {
+                errors += "${plan.planId}: Existing Product ID cannot be cleared."
+            }
+            if (plan.manifestBasePlanId.isNotBlank() &&
+                !plan.manifestBasePlanId.isPlaceholder() &&
+                plan.basePlanId.isBlank()
+            ) {
+                errors += "${plan.planId}: Existing Base Plan ID cannot be cleared."
+            }
+            if (plan.description.length > 500) errors += "${plan.planId}: Description must be 500 characters or fewer."
+            if (plan.promotionalLabel.length > 80) errors += "${plan.planId}: Promotional label must be 80 characters or fewer."
+            if (plan.displayOrder !in 0..999) errors += "${plan.planId}: Display order must be between 0 and 999."
             val productId = plan.productId.trim()
             if (productId.isNotEmpty()) {
                 val otherPlan = products.putIfAbsent(productId, plan.planId)
@@ -131,8 +229,8 @@ object GooglePlayBillingAdminRepository {
     fun validateForPublish(app: GooglePlayBillingAppAdminModel): List<String> {
         val errors = validateDraft(app).toMutableList()
         app.plans.forEach { plan ->
-            if (plan.productId.isBlank()) errors += "${plan.planId}: Product ID is required."
-            if (plan.basePlanId.isBlank()) errors += "${plan.planId}: Base Plan ID is required."
+            if (plan.enabled && plan.productId.isBlank()) errors += "${plan.planId}: Product ID is required."
+            if (plan.enabled && plan.basePlanId.isBlank()) errors += "${plan.planId}: Base Plan ID is required."
         }
         return errors.distinct()
     }
@@ -156,7 +254,13 @@ object GooglePlayBillingAdminRepository {
                     plan.planId to mapOf(
                         "productId" to plan.productId.trim(),
                         "basePlanId" to plan.basePlanId.trim(),
-                        "offerId" to plan.offerId.trim()
+                        "offerId" to plan.offerId.trim(),
+                        "priceInr" to plan.priceInr,
+                        "durationDays" to plan.durationDays,
+                        "description" to plan.description.trim(),
+                        "promotionalLabel" to plan.promotionalLabel.trim(),
+                        "displayOrder" to plan.displayOrder,
+                        "enabled" to plan.enabled
                     )
                 }
             )
@@ -214,7 +318,13 @@ object GooglePlayBillingAdminRepository {
             plan.planId to mapOf(
                 "productId" to plan.productId.trim(),
                 "basePlanId" to plan.basePlanId.trim(),
-                "offerId" to plan.offerId.trim()
+                "offerId" to plan.offerId.trim(),
+                "priceInr" to plan.priceInr,
+                "durationDays" to plan.durationDays,
+                "displayOrder" to plan.displayOrder,
+                "description" to plan.description.trim(),
+                "promotionalLabel" to plan.promotionalLabel.trim(),
+                "enabled" to plan.enabled
             )
         }
         val functions = FirebaseFunctions.getInstance(FirebaseSyncManager.auth.app, "us-central1")
@@ -294,7 +404,25 @@ object GooglePlayBillingAdminRepository {
             configurationStatus = plan.optString("configurationStatus", "NOT_CONFIGURED")
                 .trim()
                 .ifBlank { "NOT_CONFIGURED" },
-            enabled = plan.optBoolean("enabled", false)
+            enabled = plan.optBoolean("enabled", false),
+            description = plan.optString("description", plan.optString("subtitle")).trim(),
+            promotionalLabel = plan.optString("promotionalLabel").trim(),
+            durationDays = plan.optInt(
+                "durationDays",
+                when (planId) {
+                    "1_month" -> 30
+                    "3_months" -> 90
+                    "6_months" -> 180
+                    else -> 365
+                }
+            ),
+            displayOrder = plan.optInt(
+                "displayOrder",
+                planIds.indexOf(planId) + 1
+            ),
+            updatedAtMillis = plan.optLong("updatedAtMillis", 0L),
+            manifestProductId = plan.optString("productId").normalizedManifestValue(),
+            manifestBasePlanId = plan.optString("basePlanId").normalizedManifestValue()
         )
     }
 
@@ -319,6 +447,11 @@ object GooglePlayBillingAdminRepository {
                 published["basePlanIdVerified"] == true
             val offerVerified = published?.get("offerId") == offerId &&
                 published["offerIdVerified"] == true
+            val priceInr = (source?.get("priceInr") as? Number)?.toInt() ?: initial.priceInr
+            val durationDays = (source?.get("durationDays") as? Number)?.toInt() ?: initial.durationDays
+            val displayOrder = (source?.get("displayOrder") as? Number)?.toInt() ?: initial.displayOrder
+            val updatedAtMillis = (source?.get("updatedAtMillis") as? Number)?.toLong()
+                ?: initial.updatedAtMillis
             val hasConfiguredIds = productId.isNotBlank() && !productId.isPlaceholder() &&
                 basePlanId.isNotBlank() && !basePlanId.isPlaceholder()
             val derivedStatus = when {
@@ -335,6 +468,15 @@ object GooglePlayBillingAdminRepository {
                 productIdVerified = productVerified,
                 basePlanIdVerified = basePlanVerified,
                 offerIdVerified = offerVerified,
+                publishedEnabled = remote?.get("isPublished") == true &&
+                    published != null &&
+                    published["enabled"] != false,
+                priceInr = priceInr,
+                durationDays = durationDays,
+                displayOrder = displayOrder,
+                description = (source?.get("description") as? String) ?: initial.description,
+                promotionalLabel = (source?.get("promotionalLabel") as? String) ?: initial.promotionalLabel,
+                updatedAtMillis = updatedAtMillis,
                 configurationStatus = derivedStatus,
                 enabled = remoteEnabled ?: initial.enabled
             )

@@ -50,27 +50,28 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminSubscriptionTab() {
-    val allPlans by SubscriptionRepository.plans.collectAsState()
-    val activePlans = allPlans.filter { !it.isSoftDeleted }
-    
+    val activeAdminAppRaw by SampleData.currentActiveAppId
+    val normalizedAdminAppId = remember(activeAdminAppRaw) {
+        com.example.util.TenantAuthManager.normalizeInternalAppId(activeAdminAppRaw)
+            .ifBlank { activeAdminAppRaw.trim() }
+            .ifBlank { SampleData.appsListState.firstOrNull()?.id.orEmpty() }
+    }
+    var selectedPlansAppId by remember(normalizedAdminAppId) { mutableStateOf(normalizedAdminAppId) }
+
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf<PlanStatus?>(null) }
     var planToEdit by remember { mutableStateOf<SubscriptionPlan?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf(0) } // 0: Plans, 1: Backgrounds
-    
-    // Automatically trigger status updates
-    LaunchedEffect(Unit) {
+
+    // Only poll scheduled plan transitions while viewing the Plans tab (never churn Tab 5 Billing)
+    LaunchedEffect(selectedTab) {
+        if (selectedTab != 0) return@LaunchedEffect
         while (true) {
             SubscriptionRepository.updatePlanStatuses()
             delay(5000)
         }
     }
-
-    val filteredPlans = activePlans.filter {
-        (selectedFilter == null || it.status == selectedFilter) &&
-        (it.name.contains(searchQuery, ignoreCase = true) || it.subtitle.contains(searchQuery, ignoreCase = true))
-    }.sortedBy { it.displayOrder }
 
     Column(
         modifier = Modifier
@@ -119,6 +120,11 @@ fun AdminSubscriptionTab() {
                 onClick = { selectedTab = 4 },
                 text = { Text("Ad Management", fontWeight = if(selectedTab == 4) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false) }
             )
+            Tab(
+                selected = selectedTab == 5,
+                onClick = { selectedTab = 5 },
+                text = { Text("App Plans • 264", fontWeight = if(selectedTab == 5) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false) }
+            )
         }
         
         Spacer(modifier = Modifier.height(8.dp))
@@ -126,13 +132,22 @@ fun AdminSubscriptionTab() {
         when (selectedTab) {
             0 -> {
                 PlansTabContent(
-                    activePlans = activePlans,
+                    selectedScopeAppId = selectedPlansAppId,
+                    onSelectScopeAppId = { newAppId ->
+                        val clean = com.example.util.TenantAuthManager.normalizeInternalAppId(newAppId)
+                            .ifBlank { newAppId.trim() }
+                        if (clean.isNotBlank() && !clean.equals("ALL", ignoreCase = true)) {
+                            selectedPlansAppId = clean
+                        }
+                    },
                     searchQuery = searchQuery,
                     onSearchQueryChange = { searchQuery = it },
                     selectedFilter = selectedFilter,
                     onFilterChange = { selectedFilter = it },
-                    onEditPlan = { 
-                        planToEdit = it
+                    onEditPlan = { plan ->
+                        val strictAppId = com.example.util.TenantAuthManager.normalizeInternalAppId(selectedPlansAppId)
+                            .ifBlank { selectedPlansAppId.trim() }
+                        planToEdit = plan.copy(targetAppIds = listOf(strictAppId))
                         showCreateDialog = true
                     }
                 )
@@ -149,15 +164,24 @@ fun AdminSubscriptionTab() {
             4 -> {
                 AdminAdMonetizationTabContent()
             }
+            5 -> {
+                AdminGooglePlayBillingTab()
+            }
         }
     }
     
     if (showCreateDialog && planToEdit != null) {
+        val strictScopeAppId = com.example.util.TenantAuthManager.normalizeInternalAppId(selectedPlansAppId)
+            .ifBlank { selectedPlansAppId.trim() }
         AdminPlanFormDialog(
-            initialPlan = planToEdit!!,
+            initialPlan = planToEdit!!.copy(targetAppIds = listOf(strictScopeAppId)),
+            lockTargetAppScope = true,
+            lockedAppId = strictScopeAppId,
             onDismiss = { showCreateDialog = false },
             onSave = { updatedPlan ->
-                SubscriptionRepository.addOrUpdatePlan(updatedPlan)
+                SubscriptionRepository.addOrUpdatePlan(
+                    updatedPlan.copy(targetAppIds = listOf(strictScopeAppId))
+                )
                 showCreateDialog = false
             }
         )
@@ -166,7 +190,8 @@ fun AdminSubscriptionTab() {
 
 @Composable
 fun PlansTabContent(
-    activePlans: List<SubscriptionPlan>,
+    selectedScopeAppId: String,
+    onSelectScopeAppId: (String) -> Unit,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     selectedFilter: PlanStatus?,
@@ -175,29 +200,94 @@ fun PlansTabContent(
 ) {
     val context = LocalContext.current
     val allApps = SampleData.appsListState
-    var selectedScopeAppId by remember { mutableStateOf("ALL") }
+    val cleanScopeAppId = remember(selectedScopeAppId) {
+        com.example.util.TenantAuthManager.normalizeInternalAppId(selectedScopeAppId)
+            .ifBlank { selectedScopeAppId.trim() }
+    }
+    val allPlans by SubscriptionRepository.plans.collectAsState()
+    val remotePlansByApp by SubscriptionRepository.remotePlansByApp.collectAsState()
+
     var showAppScopeMenu by remember { mutableStateOf(false) }
     var appFilterSearch by remember { mutableStateOf("") }
     var lastAuditReport by remember { mutableStateOf<com.example.data.SubscriptionAuditReport?>(null) }
 
-    val basePlans = remember(activePlans, selectedScopeAppId) {
-        if (selectedScopeAppId == "ALL") {
-            activePlans
+    var loadedForAppId by remember { mutableStateOf<String?>(null) }
+    var isLoadingPlans by remember { mutableStateOf(true) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    var loadGeneration by remember { mutableIntStateOf(0) }
+    var refreshRevision by remember { mutableIntStateOf(0) }
+
+    // Strict per-app Firestore query: immediately clears previous app state and rejects stale responses.
+    LaunchedEffect(cleanScopeAppId, refreshRevision) {
+        val requestId = ++loadGeneration
+        lastAuditReport = null
+        loadedForAppId = null
+        loadError = null
+        if (cleanScopeAppId.isBlank() || cleanScopeAppId.equals("ALL", ignoreCase = true)) {
+            isLoadingPlans = false
+            loadError = "Select a specific exam app to view its isolated subscription plans."
+            return@LaunchedEffect
+        }
+        isLoadingPlans = true
+        val result = com.example.util.FirebaseSyncManager.fetchStrictSubscriptionPlansForApp(cleanScopeAppId)
+        if (requestId != loadGeneration) return@LaunchedEffect
+        result.onSuccess { remotePlans ->
+            SubscriptionRepository.replaceRemoteAppPlans(cleanScopeAppId, remotePlans)
+            loadedForAppId = cleanScopeAppId
+            loadError = null
+        }.onFailure { err ->
+            loadedForAppId = cleanScopeAppId
+            loadError = err.message ?: "Unable to load Firestore plans for $cleanScopeAppId."
+        }
+        isLoadingPlans = false
+    }
+
+    val isCurrentAppReady = loadedForAppId == cleanScopeAppId && !isLoadingPlans
+    val basePlans = remember(allPlans, remotePlansByApp, cleanScopeAppId, isCurrentAppReady) {
+        if (!isCurrentAppReady || cleanScopeAppId.isBlank() || cleanScopeAppId.equals("ALL", ignoreCase = true)) {
+            emptyList()
         } else {
-            SubscriptionRepository.getAuthoritativePlansForApp(
-                appId = selectedScopeAppId,
+            SubscriptionRepository.getStrictPlansForApp(
+                appId = cleanScopeAppId,
                 includeInactive = true,
-                includeOneDayPass = true
+                includeOneDayPass = false
             )
         }
     }
 
-    val filteredPlans = basePlans.filter {
-        (selectedFilter == null || it.status == selectedFilter) &&
-        (it.name.contains(searchQuery, ignoreCase = true) ||
-            it.subtitle.contains(searchQuery, ignoreCase = true) ||
-            it.id.contains(searchQuery, ignoreCase = true))
-    }.sortedBy { it.displayOrder }
+    val filteredPlans = remember(basePlans, selectedFilter, searchQuery) {
+        basePlans.filter {
+            (selectedFilter == null || it.status == selectedFilter) &&
+                (it.name.contains(searchQuery, ignoreCase = true) ||
+                    it.subtitle.contains(searchQuery, ignoreCase = true) ||
+                    it.id.contains(searchQuery, ignoreCase = true) ||
+                    it.productIdReference.contains(searchQuery, ignoreCase = true) ||
+                    it.basePlanIdReference.contains(searchQuery, ignoreCase = true))
+        }.sortedWith(compareBy<SubscriptionPlan> { it.displayOrder }.thenBy { it.id })
+    }
+
+    val selectedAppObj = remember(allApps.size, cleanScopeAppId) {
+        allApps.find { it.id.equals(cleanScopeAppId, ignoreCase = true) }
+    }
+    val selectedAppDisplayName = selectedAppObj?.name ?: cleanScopeAppId
+
+    fun openCreatePlanForSelectedApp() {
+        if (cleanScopeAppId.isBlank() || cleanScopeAppId.equals("ALL", ignoreCase = true)) return
+        onEditPlan(
+            SubscriptionPlan(
+                name = "",
+                subtitle = "",
+                price = 0,
+                originalPrice = 0,
+                effectiveMonthly = "",
+                discountText = "",
+                durationDays = 30,
+                iconEmoji = "🌟",
+                features = emptyList(),
+                targetAppIds = listOf(cleanScopeAppId)
+            )
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -234,22 +324,8 @@ fun PlansTabContent(
                     Text("Audit", fontSize = 12.sp, maxLines = 1, softWrap = false)
                 }
                 Button(
-                    onClick = {
-                        onEditPlan(
-                            SubscriptionPlan(
-                                name = "",
-                                subtitle = "",
-                                price = 0,
-                                originalPrice = 0,
-                                effectiveMonthly = "",
-                                discountText = "",
-                                durationDays = 30,
-                                iconEmoji = "🌟",
-                                features = emptyList(),
-                                targetAppIds = if (selectedScopeAppId == "ALL") listOf("ALL") else listOf(selectedScopeAppId)
-                            )
-                        )
-                    },
+                    onClick = { openCreatePlanForSelectedApp() },
+                    enabled = cleanScopeAppId.isNotBlank() && !cleanScopeAppId.equals("ALL", ignoreCase = true),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.height(36.dp),
@@ -283,14 +359,8 @@ fun PlansTabContent(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // App-Scope Resolver Bar (Inspect exact plans served to any of the 264 apps)
+        // Strict App-Scope Selector (always locked to one immutable appId; zero cross-app mixing)
         Box(modifier = Modifier.fillMaxWidth()) {
-            val scopeAppName = if (selectedScopeAppId == "ALL") {
-                "All Catalog Plans (${activePlans.size})"
-            } else {
-                val appObj = allApps.find { it.id == selectedScopeAppId }
-                "App Preview: ${appObj?.name ?: selectedScopeAppId} ($selectedScopeAppId)"
-            }
             OutlinedButton(
                 onClick = { showAppScopeMenu = true },
                 shape = RoundedCornerShape(10.dp),
@@ -300,7 +370,7 @@ fun PlansTabContent(
                 Icon(Icons.Default.Apps, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF5B21B6))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = scopeAppName,
+                    text = "$selectedAppDisplayName ($cleanScopeAppId) • ${if (isLoadingPlans) "Loading..." else "${basePlans.size} plans"}",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF1E1B4B),
@@ -320,34 +390,58 @@ fun PlansTabContent(
                     OutlinedTextField(
                         value = appFilterSearch,
                         onValueChange = { appFilterSearch = it },
-                        placeholder = { Text("Filter exam app...", fontSize = 11.sp) },
+                        placeholder = { Text("Filter 264 exam apps...", fontSize = 11.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                DropdownMenuItem(
-                    text = { Text("All Catalog Plans (Global + Overrides)") },
-                    onClick = {
-                        selectedScopeAppId = "ALL"
-                        showAppScopeMenu = false
-                    }
-                )
                 val q = appFilterSearch.trim().lowercase()
                 allApps.filter {
                     q.isEmpty() || it.name.lowercase().contains(q) || it.id.lowercase().contains(q)
-                }.take(25).forEach { app ->
+                }.forEach { app ->
                     DropdownMenuItem(
                         text = { Text("${app.name} (${app.id})") },
                         onClick = {
-                            selectedScopeAppId = app.id
+                            onSelectScopeAppId(app.id)
                             showAppScopeMenu = false
                         }
                     )
                 }
             }
         }
-        
-        Spacer(modifier = Modifier.height(8.dp))
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        if (loadError != null) {
+            Surface(
+                color = Color(0xFFFEF2F2),
+                border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = loadError ?: "",
+                        fontSize = 11.sp,
+                        color = Color(0xFF991B1B),
+                        modifier = Modifier.weight(1f).padding(end = 6.dp)
+                    )
+                    TextButton(
+                        onClick = { refreshRevision++ },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text("Retry", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+
+        Spacer(modifier = Modifier.height(2.dp))
         
         // Search and Filter
         Row(
@@ -400,20 +494,105 @@ fun PlansTabContent(
         }
         
         Spacer(modifier = Modifier.height(10.dp))
-        
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 300.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            items(filteredPlans, key = { it.storageKey() }) { plan ->
-                AdminPlanCard(
-                    plan = plan,
-                    onEdit = { onEditPlan(plan) },
-                    onToggle = { isEnabled -> SubscriptionRepository.togglePlanStatus(plan.id, isEnabled) },
-                    onDelete = { SubscriptionRepository.deletePlan(plan.id) }
-                )
+
+        when {
+            isLoadingPlans -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CircularProgressIndicator(color = Color(0xFF5B21B6))
+                        Text(
+                            text = "Loading plans for $selectedAppDisplayName...",
+                            fontSize = 12.5.sp,
+                            color = Color(0xFF475569)
+                        )
+                    }
+                }
+            }
+            filteredPlans.isEmpty() -> {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        color = Color.White,
+                        border = BorderStroke(1.dp, Color(0xFFDDD6FE)),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.CardMembership,
+                                contentDescription = null,
+                                tint = Color(0xFF7C3AED),
+                                modifier = Modifier.size(38.dp)
+                            )
+                            Text(
+                                text = if (basePlans.isEmpty()) {
+                                    "No plans configured for $selectedAppDisplayName"
+                                } else {
+                                    "No matching plans for $selectedAppDisplayName"
+                                },
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.5.sp,
+                                color = Color(0xFF1E1B4B),
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = if (basePlans.isEmpty()) {
+                                    "Plans belonging to other apps are strictly isolated and hidden (appId: $cleanScopeAppId)."
+                                } else {
+                                    "Adjust search or status filter to view plans for $cleanScopeAppId."
+                                },
+                                fontSize = 12.sp,
+                                color = Color(0xFF64748B),
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Button(
+                                onClick = { openCreatePlanForSelectedApp() },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Create Plan for This App", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 300.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(filteredPlans, key = { "${cleanScopeAppId}::${it.id}" }) { plan ->
+                        AdminPlanCard(
+                            plan = plan,
+                            onEdit = {
+                                onEditPlan(plan.copy(targetAppIds = listOf(cleanScopeAppId)))
+                            },
+                            onToggle = { isEnabled ->
+                                SubscriptionRepository.togglePlanStatus(
+                                    id = plan.id,
+                                    isEnabled = isEnabled,
+                                    appId = cleanScopeAppId,
+                                    targetAppIds = listOf(cleanScopeAppId)
+                                )
+                            },
+                            onDelete = { SubscriptionRepository.deletePlan(plan, cleanScopeAppId) }
+                        )
+                    }
+                }
             }
         }
     }
@@ -711,6 +890,19 @@ fun AdminPlanCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (plan.productIdReference.isNotBlank() || plan.basePlanIdReference.isNotBlank()) {
+                        Text(
+                            text = buildString {
+                                if (plan.productIdReference.isNotBlank()) append("Product: ${plan.productIdReference}")
+                                if (plan.productIdReference.isNotBlank() && plan.basePlanIdReference.isNotBlank()) append(" • ")
+                                if (plan.basePlanIdReference.isNotBlank()) append("Base: ${plan.basePlanIdReference}")
+                            },
+                            fontSize = 10.sp,
+                            color = Color(0xFF475569),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 Column(horizontalAlignment = Alignment.End) {
@@ -820,8 +1012,13 @@ fun AdminPlanCard(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Plan?") },
-            text = { Text("Are you sure you want to delete '${plan.name}'? Existing subscriptions will remain active (soft delete).") },
+            title = { Text("Deactivate Plan?") },
+            text = {
+                Text(
+                    "This deactivates '${plan.name}' only for the selected scope. " +
+                        "Existing subscriptions remain active, and no plan configuration is deleted."
+                )
+            },
             confirmButton = {
                 Button(
                     onClick = {
@@ -830,7 +1027,7 @@ fun AdminPlanCard(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
                 ) {
-                    Text("Delete")
+                    Text("Deactivate")
                 }
             },
             dismissButton = {
@@ -870,6 +1067,8 @@ fun AdminPlanCard(
 @Composable
 fun AdminPlanFormDialog(
     initialPlan: SubscriptionPlan,
+    lockTargetAppScope: Boolean = false,
+    lockedAppId: String? = null,
     onDismiss: () -> Unit,
     onSave: (SubscriptionPlan) -> Unit
 ) {
@@ -1050,10 +1249,31 @@ fun AdminPlanFormDialog(
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
-                    AppDistributionScopeSelector(
-                        selectedTargetAppIds = targetAppIds,
-                        onTargetAppIdsChanged = { targetAppIds = it }
-                    )
+                    if (lockTargetAppScope) {
+                        val scopeName = SampleData.appsListState
+                            .firstOrNull { it.id == targetAppIds.singleOrNull() }
+                            ?.name
+                            ?: targetAppIds.singleOrNull().orEmpty()
+                        Surface(
+                            color = Color(0xFFF0FDF4),
+                            border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                "This edit is isolated to $scopeName.",
+                                modifier = Modifier.padding(12.dp),
+                                color = Color(0xFF166534),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    } else {
+                        AppDistributionScopeSelector(
+                            selectedTargetAppIds = targetAppIds,
+                            onTargetAppIdsChanged = { targetAppIds = it }
+                        )
+                    }
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
@@ -1143,6 +1363,14 @@ fun AdminPlanFormDialog(
                             val activateTime = if (activateImmediately) now else activateAt
                             val expireTime = if (hasExpiry) expiresAt else null
 
+                            val resolvedTargetApps = if (lockTargetAppScope && !lockedAppId.isNullOrBlank()) {
+                                listOf(
+                                    com.example.util.TenantAuthManager.normalizeInternalAppId(lockedAppId)
+                                        .ifBlank { lockedAppId.trim() }
+                                )
+                            } else {
+                                targetAppIds
+                            }
                             val updatedPlan = initialPlan.copy(
                                 id = resolvedPlanId,
                                 name = name.trim(),
@@ -1157,7 +1385,7 @@ fun AdminPlanFormDialog(
                                 isBestValue = isBestValue,
                                 iconEmoji = iconEmoji.trim().ifBlank { "🌟" },
                                 features = features.split("\n").map { it.trim() }.filter { it.isNotEmpty() },
-                                targetAppIds = targetAppIds,
+                                targetAppIds = resolvedTargetApps,
                                 activateAt = activateTime,
                                 expiresAt = expireTime,
                                 status = if (activateTime > now) PlanStatus.SCHEDULED else PlanStatus.ACTIVE
@@ -1297,15 +1525,15 @@ fun AppDistributionScopeSelector(
 
     var singleSelectedAppId by remember(selectedTargetAppIds) {
         mutableStateOf(
-            if (distributionMode == "SINGLE") selectedTargetAppIds.firstOrNull() ?: (allApps.firstOrNull()?.id ?: "appsc-group2")
-            else allApps.firstOrNull()?.id ?: "appsc-group2"
+            if (distributionMode == "SINGLE") selectedTargetAppIds.firstOrNull().orEmpty()
+            else allApps.firstOrNull()?.id.orEmpty()
         )
     }
 
     var multiSelectedAppIds by remember(selectedTargetAppIds) {
         mutableStateOf(
             if (distributionMode == "SELECT_MULTIPLE") selectedTargetAppIds.toSet()
-            else setOf(allApps.firstOrNull()?.id ?: "appsc-group2")
+            else allApps.firstOrNull()?.id?.let { setOf(it) } ?: emptySet()
         )
     }
 
@@ -2055,7 +2283,7 @@ private fun AdminGrantSubscriptionDialog(
         SubscriptionRepository.getAuthoritativePlansForApp(
             appId = selectedAppId,
             includeInactive = false,
-            includeOneDayPass = true
+            includeOneDayPass = false
         )
     }
     var selectedPlanId by remember(selectedAppId, appPlans) {
@@ -2085,10 +2313,10 @@ private fun AdminGrantSubscriptionDialog(
 
     val filteredApps = remember(allApps.size, appSearchQuery) {
         val q = appSearchQuery.trim().lowercase()
-        if (q.isEmpty()) allApps.take(25)
+        if (q.isEmpty()) allApps
         else allApps.filter {
             it.name.lowercase().contains(q) || it.id.lowercase().contains(q) || it.code.lowercase().contains(q)
-        }.take(25)
+        }
     }
     val selectedAppObj = allApps.find { it.id.equals(selectedAppId, ignoreCase = true) }
 

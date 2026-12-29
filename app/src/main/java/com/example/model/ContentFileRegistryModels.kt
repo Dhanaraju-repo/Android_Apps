@@ -9,7 +9,12 @@ enum class ManagedContentAssetType(
     SYLLABUS_URL("SYLLABUS_URL", "Syllabus URL"),
     CA_ARTICLE("CA_ARTICLE", "Current Affairs"),
     CA_EXTERNAL_URL("CA_EXTERNAL_URL", "CA URL"),
-    CA_PDF_DOCUMENT("CA_PDF_DOCUMENT", "CA PDF")
+    CA_PDF_DOCUMENT("CA_PDF_DOCUMENT", "CA PDF"),
+    POSTER("POSTER", "Poster"),
+    WALLPAPER("WALLPAPER", "Wallpaper"),
+    CARD_IMAGE("CARD_IMAGE", "Card Image"),
+    APP_ICON("APP_ICON", "App Icon"),
+    MEDIA_ASSET("MEDIA_ASSET", "Media Asset")
 }
 
 enum class ContentFileCategoryTab(

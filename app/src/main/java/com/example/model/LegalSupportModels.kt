@@ -16,7 +16,7 @@ enum class LegalDocType(val id: String, val title: String, val icon: String, val
     ABOUT_US("about_us", "About Us", "Business", "Corporate"),
     SHIPPING_DELIVERY("shipping_policy", "Shipping & Digital Delivery Policy", "LocalShipping", "Financial"),
     COOKIE_POLICY("cookie_policy", "Cookie & Tracking Policy", "Cookie", "Privacy"),
-    SECURITY_COMPLIANCE("security_compliance", "Security Compliance & ISO/SOC2", "Security", "Security"),
+    SECURITY_COMPLIANCE("security_compliance", "Security & Data Protection Policy", "Security", "Security"),
     ACADEMIC_INTEGRITY("academic_integrity", "Academic Integrity Policy", "School", "Academic"),
     GRIEVANCE_POLICY("grievance_policy", "Grievance Redressal Policy", "Gavel", "Compliance"),
     ACCEPTABLE_USE("acceptable_use", "Acceptable Use Policy", "CheckCircle", "Core Legal"),
