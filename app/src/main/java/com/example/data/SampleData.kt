@@ -3593,13 +3593,20 @@ object SampleData {
         androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
             // Replace existing URL at the exact same Subject/Unit/Topic slot or ID, preserving
             // extracted article content and translations when the underlying URL stays identical.
+            // Sub-links NEVER overwrite their parent Main URL or sibling sub-links.
             val existingIdx = webUrlContentsState.indexOfFirst { existing ->
-                existing.id == cleanDoc.id || (
-                    existing.appId.equals(cleanDoc.appId, ignoreCase = true) &&
+                existing.id == cleanDoc.id || if (cleanDoc.isSubLink) {
+                    existing.isSubLink &&
+                        existing.appId.equals(cleanDoc.appId, ignoreCase = true) &&
+                        existing.parentUrlId.equals(cleanDoc.parentUrlId, ignoreCase = true) &&
+                        existing.normalizedUrl.equals(cleanDoc.normalizedUrl, ignoreCase = true)
+                } else {
+                    !existing.isSubLink &&
+                        existing.appId.equals(cleanDoc.appId, ignoreCase = true) &&
                         existing.subjectId.equals(cleanDoc.subjectId, ignoreCase = true) &&
                         existing.unitId.equals(cleanDoc.unitId, ignoreCase = true) &&
                         existing.topicId.equals(cleanDoc.topicId, ignoreCase = true)
-                    )
+                }
             }
             if (existingIdx != -1) {
                 val prev = webUrlContentsState[existingIdx]
@@ -3700,6 +3707,132 @@ object SampleData {
         persistWebUrlContentsToDisk()
         com.example.util.FirebaseSyncManager.syncWebUrlContentToFirestore(stamped)
         return stamped
+    }
+
+    /**
+     * Returns strictly isolated child sub-link articles belonging to [parentUrlId] and [appId].
+     */
+    fun getChildSubLinksForParent(
+        appId: String,
+        parentUrlId: String,
+        includeUnpublished: Boolean = false
+    ): List<WebUrlContentModel> {
+        val cleanParentId = parentUrlId.trim()
+        if (cleanParentId.isBlank()) return emptyList()
+        val cleanAppId = com.example.util.TenantAuthManager.normalizeInternalAppId(appId)
+            .ifBlank { appId.trim() }
+        return webUrlContentsState.filter { item ->
+            val sameParent = item.parentUrlId.equals(cleanParentId, ignoreCase = true)
+            val sameApp = cleanAppId.equals("ALL", ignoreCase = true) ||
+                item.appId.equals("ALL", ignoreCase = true) ||
+                com.example.util.TenantAuthManager.normalizeInternalAppId(item.appId)
+                    .equals(cleanAppId, ignoreCase = true)
+            val visible = includeUnpublished || (item.isPublished && item.isApprovedForStudent() && item.isVisibleInApp(cleanAppId))
+            sameParent && sameApp && visible
+        }.sortedBy { it.uploadedAt }
+    }
+
+    /**
+     * Builds a deterministic, collision-free sub-link ID scoped strictly to `(appId, parentId, normalizedUrl)`.
+     */
+    fun computeSubLinkId(appId: String, parentId: String, normalizedUrl: String): String {
+        val raw = "${appId.trim().lowercase()}|${parentId.trim()}|${normalizedUrl.trim().lowercase()}"
+        val hash = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(raw.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+            .take(16)
+        return "sublink_$hash"
+    }
+
+    /**
+     * Saves an extracted child sub-link article strictly bound to its parent Main URL context.
+     * Never modifies unrelated parents or other apps.
+     */
+    fun saveSubLinkArticle(
+        appId: String,
+        parentId: String,
+        parentUrl: String,
+        subjectId: String = "",
+        unitId: String = "",
+        topicId: String = "",
+        snapshot: com.example.util.ExtractedUrlArticleSnapshot,
+        isPublished: Boolean = false,
+        syncToCloud: Boolean = true
+    ): WebUrlContentModel {
+        val now = System.currentTimeMillis()
+        val normUrl = snapshot.normalizedUrl.ifBlank {
+            com.example.util.ExternalArticleUtils.normalizeExternalArticleUrl(snapshot.sourceUrl)
+        }
+        val id = computeSubLinkId(appId, parentId, normUrl)
+        val existing = webUrlContentsState.firstOrNull { it.id == id }
+        val doc = WebUrlContentModel(
+            id = id,
+            appId = appId,
+            subjectId = subjectId,
+            unitId = unitId,
+            topicId = topicId,
+            parentUrlId = parentId,
+            parentUrl = parentUrl,
+            title = snapshot.title.ifBlank { existing?.title ?: normUrl },
+            url = snapshot.sourceUrl,
+            normalizedUrl = normUrl,
+            sourceHost = com.example.util.ExternalArticleUtils.extractDisplayHost(snapshot.sourceUrl),
+            isHttps = snapshot.sourceUrl.startsWith("https://", ignoreCase = true),
+            isPublished = isPublished,
+            publicationStatus = if (isPublished) "PUBLISHED" else "DRAFT",
+            reviewStatus = if (isPublished) "APPROVED" else (existing?.reviewStatus ?: "DRAFT"),
+            summary = snapshot.summary.ifBlank { existing?.summary.orEmpty() },
+            content = snapshot.markdownContent.ifBlank { existing?.content.orEmpty() },
+            articleImages = snapshot.imageUrls.ifEmpty { existing?.articleImages.orEmpty() },
+            authorName = snapshot.authorName.ifBlank { existing?.authorName.orEmpty() },
+            publishedDate = snapshot.publishedDate.ifBlank { existing?.publishedDate.orEmpty() },
+            sourceWebsiteName = snapshot.sourceWebsiteName.ifBlank { existing?.sourceWebsiteName.orEmpty() },
+            localizedTitles = (existing?.localizedTitles.orEmpty()) + mapOf("en" to snapshot.title.ifBlank { existing?.title ?: normUrl }),
+            localizedSummaries = (existing?.localizedSummaries.orEmpty()) + mapOf("en" to snapshot.summary.ifBlank { existing?.summary.orEmpty() }),
+            localizedContents = (existing?.localizedContents.orEmpty()) + mapOf("en" to snapshot.markdownContent.ifBlank { existing?.content.orEmpty() }),
+            approvedLanguages = (existing?.approvedLanguages ?: mapOf("en" to true)),
+            translationStatuses = (existing?.translationStatuses.orEmpty()) + mapOf("en" to "APPROVED"),
+            sourceContentHash = snapshot.contentHash,
+            fetchedAt = snapshot.fetchedAt,
+            isPartialExtraction = snapshot.isPartialExtraction,
+            extractionWarning = snapshot.extractionWarning,
+            uploadedAt = existing?.uploadedAt ?: now,
+            updatedAt = now
+        )
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+            val idx = webUrlContentsState.indexOfFirst { it.id == id }
+            if (idx >= 0) webUrlContentsState[idx] = doc else webUrlContentsState.add(doc)
+            subjectUpdateRevision.intValue += 1
+        }
+        persistWebUrlContentsToDisk()
+        if (syncToCloud) {
+            com.example.util.FirebaseSyncManager.syncWebUrlContentToFirestore(doc)
+        }
+        return doc
+    }
+
+    fun deleteSubLinkArticle(
+        subLinkId: String,
+        parentId: String,
+        syncToCloud: Boolean = true
+    ) {
+        val removed = webUrlContentsState.firstOrNull { it.id == subLinkId && it.parentUrlId == parentId } ?: return
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+            webUrlContentsState.removeAll { it.id == subLinkId && it.parentUrlId == parentId }
+            val parentIdx = webUrlContentsState.indexOfFirst { it.id == parentId }
+            if (parentIdx >= 0) {
+                val parent = webUrlContentsState[parentIdx]
+                webUrlContentsState[parentIdx] = parent.copy(
+                    discoveredSubLinks = parent.discoveredSubLinks.filterNot { it.linkedArticleId == subLinkId },
+                    updatedAt = System.currentTimeMillis()
+                )
+            }
+            subjectUpdateRevision.intValue += 1
+        }
+        persistWebUrlContentsToDisk()
+        if (syncToCloud) {
+            com.example.util.FirebaseSyncManager.deleteWebUrlContentFromFirestore(removed.appId, removed.id)
+        }
     }
 
     fun syncWebUrlContentsFromRemote(

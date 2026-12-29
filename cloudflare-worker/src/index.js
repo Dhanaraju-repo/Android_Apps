@@ -1877,6 +1877,113 @@ function extractArticleMetadataServer(rawHtml, finalUrl) {
   };
 }
 
+const ARTICLE_FETCH_MAX_SUBLINKS = 25;
+const SUBLINK_SKIP_PATH_REGEX = /\/(?:login|signin|sign-in|register|signup|sign-up|logout|privacy|terms|contact|about|cookie|advertise|wp-admin|wp-login|cart|checkout|account|search|feed|tag|tags|category|author|archive|page\/\d+)\b/i;
+const SUBLINK_SKIP_EXT_REGEX = /\.(?:pdf|jpg|jpeg|png|webp|gif|svg|ico|zip|rar|7z|mp3|mp4|wav|avi|mov|css|js|json|xml|rss|woff|woff2|ttf|eot)(?:$|\?)/i;
+
+function normalizeSubLinkHost(hostname) {
+  return String(hostname || "").trim().toLowerCase().replace(/^www\./, "");
+}
+
+function normalizeSubLinkUrl(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || "").trim());
+    u.hash = "";
+    u.hostname = normalizeSubLinkHost(u.hostname);
+    const dropParams = [];
+    for (const key of u.searchParams.keys()) {
+      if (/^(?:utm_|fbclid$|gclid$|mc_|ref$|source$)/i.test(key)) {
+        dropParams.push(key);
+      }
+    }
+    dropParams.forEach((k) => u.searchParams.delete(k));
+    u.searchParams.sort();
+    if (u.pathname.length > 1) {
+      u.pathname = u.pathname.replace(/\/+$/, "") || "/";
+    }
+    let out = u.toString();
+    if (out.endsWith("/") && u.pathname.length > 1) {
+      out = out.slice(0, -1);
+    }
+    return out;
+  } catch {
+    return "";
+  }
+}
+
+function extractInternalSubLinksServer(rawHtml, finalUrl, maxLinks = ARTICLE_FETCH_MAX_SUBLINKS) {
+  let parentParsed;
+  try {
+    parentParsed = new URL(finalUrl);
+  } catch {
+    return [];
+  }
+  const parentHost = normalizeSubLinkHost(parentParsed.hostname);
+  const parentNormalized = normalizeSubLinkUrl(finalUrl);
+  const html = String(rawHtml || "")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi, " ")
+    .replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi, " ")
+    .replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, " ")
+    .replace(/<aside\b[^>]*>[\s\S]*?<\/aside>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ");
+  const scopeMatch =
+    html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ||
+    html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i) ||
+    html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+  const scopeHtml = scopeMatch ? scopeMatch[1] : html;
+
+  const linkRegex = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const seen = new Set();
+  if (parentNormalized) seen.add(parentNormalized.toLowerCase());
+  const results = [];
+  let match;
+  while ((match = linkRegex.exec(scopeHtml)) !== null && results.length < maxLinks) {
+    const rawHref = String(match[1] || "").trim();
+    if (!rawHref || rawHref.startsWith("#") || /^(?:javascript|mailto|tel|data):/i.test(rawHref)) continue;
+    let resolved;
+    try {
+      const candidate = new URL(rawHref, finalUrl).toString();
+      resolved = validateSafeArticleUrl(candidate);
+    } catch {
+      continue;
+    }
+    const candParsed = new URL(resolved);
+    if (normalizeSubLinkHost(candParsed.hostname) !== parentHost) continue;
+    if (SUBLINK_SKIP_EXT_REGEX.test(candParsed.pathname + candParsed.search)) continue;
+    if (SUBLINK_SKIP_PATH_REGEX.test(candParsed.pathname)) continue;
+    if (candParsed.pathname === "/" || candParsed.pathname.length < 3) continue;
+
+    const normalizedUrl = normalizeSubLinkUrl(resolved);
+    if (!normalizedUrl) continue;
+    const dedupKey = normalizedUrl.toLowerCase();
+    if (seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
+
+    const anchorText = String(match[2] || "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 180);
+    if (anchorText.length < 3) continue;
+
+    const normalizedPath = candParsed.pathname.length > 1
+      ? candParsed.pathname.replace(/\/+$/, "") || "/"
+      : candParsed.pathname;
+    results.push({
+      url: resolved,
+      normalizedUrl,
+      title: anchorText,
+      anchorText,
+      path: normalizedPath,
+    });
+  }
+  return results;
+}
+
 function sanitizeArticleHtmlServer(rawHtml) {
   if (!rawHtml || typeof rawHtml !== "string") return "";
   return rawHtml
@@ -1955,6 +2062,7 @@ async function handleFetchArticle(request, env, fetchImpl = env?.fetchImpl || fe
       }
 
       const metadata = extractArticleMetadataServer(rawText, currentUrl);
+      const internalLinks = extractInternalSubLinksServer(rawText, currentUrl);
       const sanitizedHtml = sanitizeArticleHtmlServer(rawText);
       const plainLength = sanitizedHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().length;
       const isPartial = plainLength < 250;
@@ -1964,6 +2072,7 @@ async function handleFetchArticle(request, env, fetchImpl = env?.fetchImpl || fe
           finalUrl: currentUrl,
           sanitizedHtml,
           contentLength: sanitizedHtml.length,
+          internalLinks,
           metadata: {
             ...metadata,
             isPartial,

@@ -74,6 +74,14 @@ fun ExternalArticleReaderScreen(
         }
     }
     var localFetchedOverride by remember(article.id) { mutableStateOf<CurrentAffair?>(null) }
+    var activeSubLinkDoc by remember(article.id) { mutableStateOf<com.example.model.WebUrlContentModel?>(null) }
+    val childSubLinks = remember(article.id, activeAppId, SampleData.webUrlContentsState.size, SampleData.subjectUpdateRevision.intValue) {
+        SampleData.getChildSubLinksForParent(
+            appId = activeAppId.ifBlank { article.appId },
+            parentUrlId = article.id,
+            includeUnpublished = false
+        )
+    }
     val liveArticle = when {
         localFetchedOverride != null && storeArticle != null ->
             if (localFetchedOverride!!.updatedAt >= storeArticle!!.updatedAt) localFetchedOverride!! else storeArticle!!
@@ -245,7 +253,13 @@ fun ExternalArticleReaderScreen(
             .toList()
     }
 
-    BackHandler { onBack() }
+    BackHandler {
+        if (activeSubLinkDoc != null) {
+            activeSubLinkDoc = null
+        } else {
+            onBack()
+        }
+    }
 
     Scaffold(
         containerColor = CaPalette.IvoryBg,
@@ -628,6 +642,96 @@ fun ExternalArticleReaderScreen(
                         }
                     }
 
+
+                    // Related Sub-Articles belonging to this Main URL (open inline inside parent viewing experience)
+                    if (childSubLinks.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFFF0F9FF),
+                            border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                            modifier = Modifier.fillMaxWidth().testTag("ca_external_sublinks_section")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "RELATED SUB-ARTICLES IN THIS PAGE (${childSubLinks.size})",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.7.sp,
+                                    color = Color(0xFF0369A1)
+                                )
+                                if (activeSubLinkDoc != null) {
+                                    TextButton(
+                                        onClick = { activeSubLinkDoc = null },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text("← Back to Main Article: ${liveArticle.title}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    val sub = activeSubLinkDoc!!
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = Color.White,
+                                        border = BorderStroke(1.dp, Color(0xFF7DD3FC)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(sub.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                                            if (sub.summary.isNotBlank()) {
+                                                Text(sub.summary, fontSize = 12.5.sp, color = Color(0xFF475569))
+                                            }
+                                            if (sub.content.isNotBlank()) {
+                                                val subUseTranslated = displayLangCode != "en" &&
+                                                    sub.isTranslationApproved(displayLangCode) &&
+                                                    !sub.localizedContents[displayLangCode].isNullOrBlank()
+                                                val subBody = if (subUseTranslated) {
+                                                    sub.localizedContents[displayLangCode]!!
+                                                } else {
+                                                    sub.content
+                                                }
+                                                RichFormattedText(
+                                                    rawText = ArticleFormatter.formatForArticleDisplay(subBody),
+                                                    baseColor = CaPalette.InkPrimary,
+                                                    languageCode = if (subUseTranslated) displayLangCode else "en"
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                childSubLinks.forEach { child ->
+                                    val isSelected = activeSubLinkDoc?.id == child.id
+                                    Surface(
+                                        onClick = { activeSubLinkDoc = child },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (isSelected) Color(0xFFE0F2FE) else Color.White,
+                                        border = BorderStroke(
+                                            if (isSelected) 1.5.dp else 1.dp,
+                                            if (isSelected) Color(0xFF0284C7) else Color(0xFFE2E8F0)
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                            Text(
+                                                text = child.title.ifBlank { child.sourceHost },
+                                                fontSize = 12.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isSelected) Color(0xFF0C4A6E) else Color(0xFF0F172A)
+                                            )
+                                            if (child.summary.isNotBlank()) {
+                                                Text(
+                                                    text = child.summary,
+                                                    fontSize = 11.sp,
+                                                    color = Color(0xFF64748B),
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     // Related Articles Section
                     if (relatedArticles.isNotEmpty() && onOpenRelatedArticle != null) {

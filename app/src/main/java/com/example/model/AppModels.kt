@@ -606,7 +606,10 @@ data class CurrentAffair(
     val publishedTranslationsAt: Map<String, Long> = emptyMap(),
     val isPartialExtraction: Boolean = false,
     val extractionWarning: String = "",
-    val localizedExplanations: Map<String, String> = emptyMap()
+    val localizedExplanations: Map<String, String> = emptyMap(),
+    val parentArticleId: String = "",
+    val parentUrl: String = "",
+    val discoveredSubLinks: List<DiscoveredSubLink> = emptyList()
 ) {
     private fun normLang(languageCode: String): String =
         normalizeTranslationLanguageCode(languageCode)
@@ -1450,6 +1453,18 @@ data class LinkedPageVersion(
     val publicationStatus: String = "DRAFT"
 )
 
+data class DiscoveredSubLink(
+    val url: String = "",
+    val normalizedUrl: String = "",
+    val title: String = "",
+    val anchorText: String = "",
+    val path: String = "",
+    val isSelected: Boolean = true,
+    val linkedArticleId: String = "",
+    val extractionStatus: String = "DISCOVERED", // DISCOVERED, FETCHING, EXTRACTED, DRAFT, PUBLISHED, FAILED
+    val errorMessage: String = ""
+)
+
 /**
  * External Website URL content associated with a Subject, Unit, or Topic.
  * Linked pages use the same model with a linked_page_ ID and reviewStatus gate.
@@ -1493,8 +1508,12 @@ data class WebUrlContentModel(
     val isPartialExtraction: Boolean = false,
     val extractionWarning: String = "",
     val reviewStatus: String = "APPROVED",
-    val versionHistory: List<LinkedPageVersion> = emptyList()
+    val versionHistory: List<LinkedPageVersion> = emptyList(),
+    val parentUrlId: String = "",
+    val parentUrl: String = "",
+    val discoveredSubLinks: List<DiscoveredSubLink> = emptyList()
 ) {
+    val isSubLink: Boolean get() = parentUrlId.isNotBlank()
     val isSubjectLevel: Boolean get() = unitId.isBlank() && topicId.isBlank()
     val isUnitLevel: Boolean get() = unitId.isNotBlank() && topicId.isBlank()
     val isTopicLevel: Boolean get() = topicId.isNotBlank()

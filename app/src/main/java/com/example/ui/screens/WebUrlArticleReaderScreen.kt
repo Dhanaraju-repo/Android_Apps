@@ -88,13 +88,31 @@ fun WebUrlArticleReaderScreen(
         }
     }
     var localFetchedDoc by remember(urlDocId) { mutableStateOf<WebUrlContentModel?>(null) }
-    val activeUrlDoc = when {
+    var activeSubLinkId by remember(urlDocId) { mutableStateOf<String?>(null) }
+    val rootUrlDoc = when {
         localFetchedDoc != null && liveFromStore != null ->
             if (localFetchedDoc!!.updatedAt >= liveFromStore!!.updatedAt) localFetchedDoc else liveFromStore
         localFetchedDoc != null -> localFetchedDoc
         liveFromStore != null -> liveFromStore
         else -> fallbackUrlDoc
     }
+    val childSubLinks = remember(
+        rootUrlDoc?.id,
+        activeAppId,
+        SampleData.webUrlContentsState.size,
+        SampleData.subjectUpdateRevision.intValue
+    ) {
+        if (rootUrlDoc == null) emptyList()
+        else SampleData.getChildSubLinksForParent(
+            appId = activeAppId.ifBlank { rootUrlDoc.appId },
+            parentUrlId = rootUrlDoc.id,
+            includeUnpublished = false
+        )
+    }
+    val activeSubLinkDoc = remember(activeSubLinkId, childSubLinks) {
+        activeSubLinkId?.let { id -> childSubLinks.firstOrNull { it.id == id } }
+    }
+    val activeUrlDoc = activeSubLinkDoc ?: rootUrlDoc
     val isCurrentAffairsContent = isUniversalCa ||
         levelLabel.contains("CURRENT AFFAIRS", ignoreCase = true)
     val isSyllabusContent = activeUrlDoc != null &&
@@ -113,7 +131,13 @@ fun WebUrlArticleReaderScreen(
     }
 
     if (activeUrlDoc == null) {
-        BackHandler { onBack() }
+        BackHandler {
+        if (activeSubLinkId != null) {
+            activeSubLinkId = null
+        } else {
+            onBack()
+        }
+    }
         Scaffold(
             containerColor = CaPalette.IvoryBg,
             topBar = {
@@ -181,7 +205,13 @@ fun WebUrlArticleReaderScreen(
         )
     }
     if (isSyllabusContent && !isAdminViewingArticle && !SampleData.hasPremiumEntitlementForApp(effectiveAppId)) {
-        BackHandler { onBack() }
+        BackHandler {
+        if (activeSubLinkId != null) {
+            activeSubLinkId = null
+        } else {
+            onBack()
+        }
+    }
         Scaffold(
             containerColor = CaPalette.IvoryBg,
             topBar = {
@@ -261,7 +291,13 @@ fun WebUrlArticleReaderScreen(
                 !activeUrlDoc.isVisibleInApp(effectiveAppId)
             ))
     ) {
-        BackHandler { onBack() }
+        BackHandler {
+        if (activeSubLinkId != null) {
+            activeSubLinkId = null
+        } else {
+            onBack()
+        }
+    }
         Scaffold(
             containerColor = CaPalette.IvoryBg,
             topBar = {
@@ -436,7 +472,13 @@ fun WebUrlArticleReaderScreen(
         com.example.model.parseHexColor(it.screenBackgroundHex, CaPalette.IvoryBg)
     } ?: CaPalette.IvoryBg
 
-    BackHandler { onBack() }
+    BackHandler {
+        if (activeSubLinkId != null) {
+            activeSubLinkId = null
+        } else {
+            onBack()
+        }
+    }
 
     Scaffold(
         containerColor = screenBackground,
@@ -895,6 +937,92 @@ fun WebUrlArticleReaderScreen(
                     }
 
 
+
+                                if (activeSubLinkDoc != null && rootUrlDoc != null) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = Color(0xFFE0F2FE),
+                                        border = BorderStroke(1.dp, Color(0xFF7DD3FC)),
+                                        modifier = Modifier.fillMaxWidth().testTag("web_url_reader_back_to_parent")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = "Viewing sub-link of: ${rootUrlDoc.title}",
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color(0xFF0C4A6E),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f).padding(end = 6.dp)
+                                            )
+                                            TextButton(
+                                                onClick = { activeSubLinkId = null },
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                            ) {
+                                                Text("← Main Article", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0369A1))
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (childSubLinks.isNotEmpty()) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = Color(0xFFF8FAFC),
+                                        border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                                        modifier = Modifier.fillMaxWidth().testTag("web_url_reader_sublinks_section")
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text(
+                                                text = "RELATED SUB-ARTICLES IN THIS PAGE (${childSubLinks.size})",
+                                                fontSize = 10.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                letterSpacing = 0.6.sp,
+                                                color = Color(0xFF0369A1)
+                                            )
+                                            childSubLinks.forEach { child ->
+                                                val isSelected = activeSubLinkId == child.id
+                                                Surface(
+                                                    onClick = { activeSubLinkId = child.id },
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    color = if (isSelected) Color(0xFFE0F2FE) else Color.White,
+                                                    border = BorderStroke(
+                                                        if (isSelected) 1.5.dp else 1.dp,
+                                                        if (isSelected) Color(0xFF0284C7) else Color(0xFFE2E8F0)
+                                                    ),
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                                        Text(
+                                                            text = child.title.ifBlank { child.sourceHost },
+                                                            fontSize = 12.5.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = if (isSelected) Color(0xFF0C4A6E) else Color(0xFF0F172A),
+                                                            maxLines = 2,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                        if (child.summary.isNotBlank()) {
+                                                            Text(
+                                                                text = child.summary,
+                                                                fontSize = 11.sp,
+                                                                color = Color(0xFF64748B),
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
 
                     Spacer(modifier = Modifier.height(12.dp))
                 }

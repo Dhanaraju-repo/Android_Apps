@@ -100,6 +100,7 @@ fun AdminCaExternalArticlesSection() {
     var status by remember { mutableStateOf("PUBLISHED") }
     var importedSourceContentHash by remember { mutableStateOf("") }
     var importedFetchedAt by remember { mutableLongStateOf(0L) }
+    var discoveredSubLinks by remember { mutableStateOf<List<com.example.model.DiscoveredSubLink>>(emptyList()) }
 
     var isUploadingThumb by remember { mutableStateOf(false) }
     var uploadProgress by remember { mutableFloatStateOf(0f) }
@@ -181,6 +182,7 @@ fun AdminCaExternalArticlesSection() {
         status = "PUBLISHED"
         importedSourceContentHash = ""
         importedFetchedAt = 0L
+        discoveredSubLinks = emptyList()
         formError = null
     }
 
@@ -341,8 +343,30 @@ fun AdminCaExternalArticlesSection() {
                     onApplyImportMetadata = { fetchedAt, contentHash ->
                         importedFetchedAt = fetchedAt
                         importedSourceContentHash = contentHash
+                    },
+                    onApplySubLinks = { subLinks ->
+                        if (subLinks.isNotEmpty()) {
+                            val merged = LinkedHashMap<String, com.example.model.DiscoveredSubLink>()
+                            (discoveredSubLinks + subLinks).forEach { link ->
+                                val key = link.normalizedUrl.ifBlank { link.url }.lowercase()
+                                if (key.isNotBlank() && !merged.containsKey(key)) {
+                                    merged[key] = link
+                                }
+                            }
+                            discoveredSubLinks = merged.values.toList()
+                        }
                     }
                 )
+
+                if (discoveredSubLinks.isNotEmpty()) {
+                    com.example.ui.components.SubLinksManagerCard(
+                        activeAppId = activeAppId,
+                        parentId = editingId.orEmpty(),
+                        parentUrl = externalUrl,
+                        subLinks = discoveredSubLinks,
+                        onSubLinksChanged = { discoveredSubLinks = it }
+                    )
+                }
 
                 // 1. Article Title
                 OutlinedTextField(
@@ -803,6 +827,7 @@ fun AdminCaExternalArticlesSection() {
                             ).copy(
                                 authorName = authorName.trim(),
                                 articleImageItems = inlineImageItems,
+                                discoveredSubLinks = discoveredSubLinks,
                                 appId = if (publishToAll264Apps) "ALL" else (existingArticle?.appId?.ifBlank { activeAppId } ?: activeAppId),
                                 mappedAppIds = if (publishToAll264Apps) listOf("ALL") else (existingArticle?.mappedAppIds?.ifEmpty { listOf(activeAppId) } ?: listOf(activeAppId))
                             )
@@ -1362,6 +1387,7 @@ fun AdminCaExternalArticlesSection() {
                                         title = art.title
                                         externalUrl = art.externalUrl
                                         sourceWebsiteName = art.sourceWebsiteName
+                                        discoveredSubLinks = art.discoveredSubLinks
                                         if (categoryOptions.any { it.equals(art.category, ignoreCase = true) }) {
                                             category = categoryOptions.first { it.equals(art.category, ignoreCase = true) }
                                             customCategory = ""

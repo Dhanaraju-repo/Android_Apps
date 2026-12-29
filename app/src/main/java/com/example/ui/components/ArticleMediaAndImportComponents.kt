@@ -68,6 +68,7 @@ fun ArticleUrlImportCard(
         sourceWebsiteName: String
     ) -> Unit,
     onApplyImportMetadata: ((fetchedAt: Long, sourceContentHash: String) -> Unit)? = null,
+    onApplySubLinks: ((List<com.example.model.DiscoveredSubLink>) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -299,6 +300,23 @@ fun ArticleUrlImportCard(
                             )
                         }
 
+                        if (snap.internalSubLinks.isNotEmpty()) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color(0xFFE0F2FE),
+                                border = BorderStroke(1.dp, Color(0xFF7DD3FC)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "🔗 Discovered ${snap.internalSubLinks.size} internal sub-link(s) on this page — click Apply to Editor to review, extract & publish them independently or together.",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF0C4A6E),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+
                         if (snap.imageUrls.isNotEmpty()) {
                             Text(
                                 text = "Extracted Images (${snap.imageUrls.size}) — Tap to toggle cover / inline",
@@ -388,6 +406,7 @@ fun ArticleUrlImportCard(
                                         snap.fetchedAt.takeIf { it > 0L } ?: System.currentTimeMillis(),
                                         snap.contentHash
                                     )
+                                    onApplySubLinks?.invoke(snap.internalSubLinks)
                                     onApplyExtracted(
                                         snap.sourceUrl.ifBlank { urlInput.trim() },
                                         snap.title,

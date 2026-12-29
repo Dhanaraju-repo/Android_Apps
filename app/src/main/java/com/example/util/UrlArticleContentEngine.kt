@@ -3,6 +3,7 @@ package com.example.util
 import android.content.Context
 import com.example.data.SampleData
 import com.example.model.CurrentAffair
+import com.example.model.DiscoveredSubLink
 import com.example.model.TranslationContentType
 import com.example.model.TranslationWorkflowStatus
 import com.example.model.WebUrlContentModel
@@ -39,7 +40,8 @@ data class ExtractedUrlArticleSnapshot(
     val contentHash: String = "",
     val fetchedAt: Long = System.currentTimeMillis(),
     val isPartialExtraction: Boolean = false,
-    val extractionWarning: String = ""
+    val extractionWarning: String = "",
+    val internalSubLinks: List<DiscoveredSubLink> = emptyList()
 )
 
 data class CachedTranslatedArticleSegment(
@@ -77,6 +79,7 @@ object UrlArticleContentEngine {
 
     private val memoryFetchCache = ConcurrentHashMap<String, ExtractedUrlArticleSnapshot>()
     private val memoryTranslationCache = ConcurrentHashMap<String, CachedTranslatedArticleSegment>()
+    private val workerSubLinksCache = ConcurrentHashMap<String, List<DiscoveredSubLink>>()
 
     /**
      * Test hook for deterministic Robolectric HTML fetch tests without live network calls.
@@ -87,6 +90,7 @@ object UrlArticleContentEngine {
     fun clearCachesForTesting(context: Context? = null) {
         memoryFetchCache.clear()
         memoryTranslationCache.clear()
+        workerSubLinksCache.clear()
         context?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit()?.clear()?.apply()
     }
 
@@ -293,6 +297,37 @@ object UrlArticleContentEngine {
                     when {
                         code in 200..299 -> {
                             val html = parsed?.get("sanitizedHtml")?.asString.orEmpty()
+                            val rawLinks = parsed?.getAsJsonArray("internalLinks")
+                            if (rawLinks != null && rawLinks.size() > 0) {
+                                val parsedLinks = mutableListOf<DiscoveredSubLink>()
+                                for (el in rawLinks) {
+                                    val obj = el.takeIf { it.isJsonObject }?.asJsonObject ?: continue
+                                    val linkUrl = obj.get("url")?.asString?.trim().orEmpty()
+                                    if (linkUrl.isBlank()) continue
+                                    val normLink = obj.get("normalizedUrl")?.asString?.trim()
+                                        ?.ifBlank { ExternalArticleUtils.normalizeExternalArticleUrl(linkUrl) }
+                                        ?: ExternalArticleUtils.normalizeExternalArticleUrl(linkUrl)
+                                    val title = obj.get("title")?.asString?.trim().orEmpty()
+                                    val anchor = obj.get("anchorText")?.asString?.trim().orEmpty()
+                                    val path = obj.get("path")?.asString?.trim().orEmpty()
+                                    parsedLinks.add(
+                                        DiscoveredSubLink(
+                                            url = linkUrl,
+                                            normalizedUrl = normLink,
+                                            title = title.ifBlank { anchor.ifBlank { path } },
+                                            anchorText = anchor,
+                                            path = path,
+                                            isSelected = true,
+                                            extractionStatus = "DISCOVERED"
+                                        )
+                                    )
+                                }
+                                if (parsedLinks.isNotEmpty()) {
+                                    val cacheKey = ExternalArticleUtils.normalizeExternalArticleUrl(rawUrl)
+                                        .ifBlank { rawUrl.trim().lowercase(Locale.US) }
+                                    workerSubLinksCache[cacheKey] = parsedLinks
+                                }
+                            }
                             return@withContext if (html.isNotBlank()) {
                                 Result.success(html)
                             } else {
@@ -602,6 +637,17 @@ object UrlArticleContentEngine {
                 }?.take(280).orEmpty()
         }
 
+        val discoveredFromHtml = extractInternalSubLinks(scopeHtml, canonicalUrl)
+        val discoveredFromWorker = workerSubLinksCache[normUrl].orEmpty()
+        val mergedSubLinks = LinkedHashMap<String, DiscoveredSubLink>()
+        (discoveredFromWorker + discoveredFromHtml).forEach { link ->
+            val key = link.normalizedUrl.ifBlank { ExternalArticleUtils.normalizeExternalArticleUrl(link.url) }
+                .lowercase(Locale.US)
+            if (key.isNotBlank() && !mergedSubLinks.containsKey(key)) {
+                mergedSubLinks[key] = link
+            }
+        }
+
         val hash = computeContentHash(resolvedTitle, finalSummary, finalMarkdown)
         return ExtractedUrlArticleSnapshot(
             normalizedUrl = normUrl,
@@ -616,7 +662,153 @@ object UrlArticleContentEngine {
             contentHash = hash,
             fetchedAt = System.currentTimeMillis(),
             isPartialExtraction = isPartial,
-            extractionWarning = extractionWarning
+            extractionWarning = extractionWarning,
+            internalSubLinks = mergedSubLinks.values.toList()
+        )
+    }
+
+    private val SUBLINK_SKIP_PATH_REGEX = Regex(
+        """/(?:login|signin|sign-in|register|signup|sign-up|logout|privacy|terms|contact|about|cookie|advertise|wp-admin|wp-login|cart|checkout|account|search|feed|tag|tags|category|author|archive|page/\d+)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val SUBLINK_SKIP_EXT_REGEX = Regex(
+        """\.(?:pdf|jpg|jpeg|png|webp|gif|svg|ico|zip|rar|7z|mp3|mp4|wav|avi|mov|css|js|json|xml|rss|woff|woff2|ttf|eot)(?:$|\?)""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private fun normalizeSubLinkHost(host: String): String =
+        host.trim().lowercase(Locale.US).removePrefix("www.")
+
+    private fun normalizeSubLinkUrlStrict(rawUrl: String): String {
+        val uri = runCatching { URI(rawUrl.trim()) }.getOrNull() ?: return ""
+        val scheme = uri.scheme?.lowercase(Locale.US) ?: return ""
+        if (scheme != "http" && scheme != "https") return ""
+        val host = normalizeSubLinkHost(uri.host.orEmpty())
+        if (host.isBlank()) return ""
+        val path = uri.path.orEmpty().trimEnd('/').ifBlank { "/" }
+        val filteredQuery = uri.rawQuery.orEmpty()
+            .split("&")
+            .filter { part ->
+                val key = part.substringBefore("=").lowercase(Locale.US)
+                part.isNotBlank() &&
+                    !key.startsWith("utm_") &&
+                    key != "fbclid" &&
+                    key != "gclid" &&
+                    !key.startsWith("mc_") &&
+                    key != "ref" &&
+                    key != "source"
+            }
+            .sorted()
+            .joinToString("&")
+        val rebuilt = buildString {
+            append(scheme).append("://").append(host)
+            if (uri.port != -1 && uri.port != 80 && uri.port != 443) append(':').append(uri.port)
+            append(path)
+            if (filteredQuery.isNotBlank()) append('?').append(filteredQuery)
+        }
+        return rebuilt
+    }
+
+    /**
+     * Discovers safe, deduplicated, same-website internal article links from HTML,
+     * excluding self-links, utility/login/archive paths, binary files, external sites,
+     * and blocked SSRF hosts.
+     */
+    fun extractInternalSubLinks(
+        rawHtml: String,
+        mainUrl: String,
+        maxLinks: Int = 25
+    ): List<DiscoveredSubLink> {
+        val parentUri = runCatching { URI(mainUrl.trim()) }.getOrNull() ?: return emptyList()
+        val parentHost = normalizeSubLinkHost(parentUri.host.orEmpty())
+        if (parentHost.isBlank()) return emptyList()
+        val parentNormalized = normalizeSubLinkUrlStrict(mainUrl)
+        val seen = linkedSetOf<String>()
+        if (parentNormalized.isNotBlank()) seen.add(parentNormalized.lowercase(Locale.US))
+
+        val strippedHtml = rawHtml
+            .replace(Regex("<script[\\s\\S]*?</script>", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("<style[\\s\\S]*?</style>", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("<nav[\\s\\S]*?</nav>", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("<header[\\s\\S]*?</header>", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("<footer[\\s\\S]*?</footer>", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("<aside[\\s\\S]*?</aside>", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("<!--[\\s\\S]*?-->"), " ")
+
+        val results = mutableListOf<DiscoveredSubLink>()
+        val linkRegex = Regex(
+            "<a\\b[^>]*href=[\"']([^\"']+)[\"'][^>]*>([\\s\\S]*?)</a>",
+            RegexOption.IGNORE_CASE
+        )
+        for (match in linkRegex.findAll(strippedHtml)) {
+            if (results.size >= maxLinks) break
+            val rawHref = match.groupValues[1].trim()
+            if (rawHref.isBlank() ||
+                rawHref.startsWith("#") ||
+                rawHref.startsWith("javascript:", true) ||
+                rawHref.startsWith("mailto:", true) ||
+                rawHref.startsWith("tel:", true) ||
+                rawHref.startsWith("data:", true)
+            ) {
+                continue
+            }
+            val resolved = resolveHttpUrl(mainUrl, rawHref)
+            if (resolved.isBlank()) continue
+            val (safe, _) = isSafePublicArticleUrl(resolved)
+            if (!safe) continue
+            val candUri = runCatching { URI(resolved) }.getOrNull() ?: continue
+            if (normalizeSubLinkHost(candUri.host.orEmpty()) != parentHost) continue
+            val path = candUri.path.orEmpty()
+            if (path.isBlank() || path == "/" || path.length < 3) continue
+            if (SUBLINK_SKIP_EXT_REGEX.containsMatchIn(path + (candUri.rawQuery?.let { "?$it" }.orEmpty()))) continue
+            if (SUBLINK_SKIP_PATH_REGEX.containsMatchIn(path)) continue
+
+            val normLink = normalizeSubLinkUrlStrict(resolved)
+            if (normLink.isBlank()) continue
+            val dedupKey = normLink.lowercase(Locale.US)
+            if (!seen.add(dedupKey)) continue
+
+            val anchorText = cleanInlineText(match.groupValues[2]).take(180)
+            if (anchorText.length < 3) continue
+
+            results.add(
+                DiscoveredSubLink(
+                    url = resolved,
+                    normalizedUrl = normLink,
+                    title = anchorText,
+                    anchorText = anchorText,
+                    path = path,
+                    isSelected = true,
+                    extractionStatus = "DISCOVERED"
+                )
+            )
+        }
+        return results
+    }
+
+    /**
+     * Safely fetches and extracts a single discovered internal sub-link belonging to [parentUrl].
+     * Enforces same-host ownership and SSRF safety. Never invents missing content.
+     */
+    suspend fun extractSingleSubLink(
+        context: Context,
+        parentUrl: String,
+        subLink: DiscoveredSubLink
+    ): Result<ExtractedUrlArticleSnapshot> {
+        val parentHost = runCatching { normalizeSubLinkHost(URI(parentUrl.trim()).host.orEmpty()) }.getOrDefault("")
+        val subHost = runCatching { normalizeSubLinkHost(URI(subLink.url.trim()).host.orEmpty()) }.getOrDefault("")
+        if (parentHost.isBlank() || subHost.isBlank() || parentHost != subHost) {
+            return Result.failure(IllegalArgumentException("Sub-link host does not match the parent website."))
+        }
+        val (safe, reason) = isSafePublicArticleUrl(subLink.url)
+        if (!safe) {
+            return Result.failure(IllegalArgumentException(reason))
+        }
+        return fetchOriginalArticleIfNeeded(
+            context = context,
+            rawUrl = subLink.url,
+            existingTitle = subLink.title,
+            forceRefresh = true
         )
     }
 

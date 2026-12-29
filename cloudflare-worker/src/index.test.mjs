@@ -590,6 +590,62 @@ test("/api/articles/fetch requires auth, blocks SSRF targets, and sanitizes HTML
   assert.equal(body.metadata.imageUrl, "https://pib.gov.in/img/sat.jpg");
   assert.equal(body.metadata.author, "Editorial Desk");
   assert.equal(body.metadata.isPartial, true);
+  assert.ok(Array.isArray(body.internalLinks));
+});
+
+test("/api/articles/fetch extracts deduplicated same-host internal sub-links and blocks external/utility/SSRF links", async () => {
+  await ensureSigningKeys();
+  const token = await signedToken(validClaims());
+  const sampleHtml = `
+    <html>
+      <head><title>Polity Main Guide</title></head>
+      <body>
+        <nav><a href="/nav-ignored">Menu</a></nav>
+        <article>
+          <h1>Indian Constitution</h1>
+          <p>Explore related articles:</p>
+          <a href="/polity/fundamental-rights?utm_source=x#top">Fundamental Rights</a>
+          <a href="https://www.clearias.com/polity/fundamental-rights/">Fundamental Rights Dup</a>
+          <a href="/polity/dpsp">Directive Principles</a>
+          <a href="/polity/main-guide">Self Link</a>
+          <a href="https://evil.example.com/phish">External Site</a>
+          <a href="http://127.0.0.1/admin">Loopback SSRF</a>
+          <a href="/login">Login Page</a>
+          <a href="/docs/notes.pdf">PDF Download</a>
+          <a href="mailto:test@clearias.com">Email</a>
+        </article>
+        <footer><a href="/privacy-policy">Privacy</a></footer>
+      </body>
+    </html>
+  `;
+  const env = createEnv({
+    fetchImpl: async (url) => {
+      if (String(url).includes("service_accounts")) return jwksResponse();
+      return new Response(sampleHtml, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      });
+    },
+  });
+  const res = await worker.fetch(
+    new Request("https://worker.test/api/articles/fetch", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ url: "https://clearias.com/polity/main-guide" }),
+    }),
+    env
+  );
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.internalLinks.length, 2);
+  assert.deepEqual(
+    data.internalLinks.map((l) => l.path),
+    ["/polity/fundamental-rights", "/polity/dpsp"]
+  );
+  assert.equal(data.internalLinks[0].title, "Fundamental Rights");
 });
 
 function validClaims() {
