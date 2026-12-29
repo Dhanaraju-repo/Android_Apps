@@ -56,12 +56,22 @@ fun ExternalArticleReaderScreen(
     article: CurrentAffair,
     onBack: () -> Unit,
     onHome: () -> Unit,
-    onOpenRelatedArticle: ((CurrentAffair) -> Unit)? = null
+    onOpenRelatedArticle: ((CurrentAffair) -> Unit)? = null,
+    onNavigateToSubscription: () -> Unit = {}
 ) {
     LightStatusBarIcons()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val activeAppId by SampleData.currentActiveAppId
+    val userProfile by SampleData.userProfileState
+    val isVipUser = remember(
+        activeAppId,
+        userProfile.isProSubscribed,
+        userProfile.isSubscriptionCancelled,
+        userProfile.expiresAt,
+        userProfile.firebaseUid,
+        userProfile.targetAppId
+    ) { SampleData.hasPremiumEntitlementForApp(activeAppId) }
 
     val visibilityConfig by MultilingualExamManager.visibilityConfig.collectAsState()
     val scrollState = rememberScrollState()
@@ -544,13 +554,30 @@ fun ExternalArticleReaderScreen(
                                         Text("Loading full article inside app...", fontSize = 12.5.sp, color = CaPalette.InkMuted)
                                     }
                                 } else if (displayContent.isNotBlank()) {
+                                    val shouldGateFullArticle = com.example.ui.components.CurrentAffairsPaywallHelper.shouldGateArticle(
+                                        isVip = isVipUser,
+                                        fullContent = displayContent
+                                    )
+                                    val shownContent = if (shouldGateFullArticle) {
+                                        com.example.ui.components.CurrentAffairsPaywallHelper.buildPreviewContent(displayContent)
+                                    } else {
+                                        displayContent
+                                    }
                                     HorizontalDivider(color = Color(0xFFE2E8F0))
-                                    Box(modifier = Modifier.fillMaxWidth().testTag("ca_external_article_body")) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().testTag("ca_external_article_body"),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         RichFormattedText(
-                                            rawText = displayContent,
+                                            rawText = shownContent,
                                             baseColor = CaPalette.InkPrimary,
                                             languageCode = displayLangCode
                                         )
+                                        if (shouldGateFullArticle) {
+                                            com.example.ui.components.VipUnlockFullArticleCard(
+                                                onUnlockClick = onNavigateToSubscription
+                                            )
+                                        }
                                     }
                                 } else if (!fetchBodyError.isNullOrBlank()) {
                                     TextButton(
@@ -690,11 +717,25 @@ fun ExternalArticleReaderScreen(
                                                 } else {
                                                     sub.content
                                                 }
+                                                val formattedSubBody = ArticleFormatter.formatForArticleDisplay(subBody)
+                                                val gateSub = com.example.ui.components.CurrentAffairsPaywallHelper.shouldGateArticle(
+                                                    isVip = isVipUser,
+                                                    fullContent = formattedSubBody
+                                                )
                                                 RichFormattedText(
-                                                    rawText = ArticleFormatter.formatForArticleDisplay(subBody),
+                                                    rawText = if (gateSub) {
+                                                        com.example.ui.components.CurrentAffairsPaywallHelper.buildPreviewContent(formattedSubBody)
+                                                    } else {
+                                                        formattedSubBody
+                                                    },
                                                     baseColor = CaPalette.InkPrimary,
                                                     languageCode = if (subUseTranslated) displayLangCode else "en"
                                                 )
+                                                if (gateSub) {
+                                                    com.example.ui.components.VipUnlockFullArticleCard(
+                                                        onUnlockClick = onNavigateToSubscription
+                                                    )
+                                                }
                                             }
                                         }
                                     }

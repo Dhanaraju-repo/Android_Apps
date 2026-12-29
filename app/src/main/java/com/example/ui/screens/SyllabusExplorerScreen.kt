@@ -66,8 +66,19 @@ fun SyllabusExplorerScreen(
     val currentSubject = remember(subjectId, SampleData.subjectsState.size, SampleData.subjectUpdateRevision.intValue) {
         SampleData.subjectsState.find { it.id == subjectId } ?: fallbackSubject
     }
-    val isPremium = SampleData.hasPremiumEntitlementForApp(currentSubject?.appId.orEmpty())
-    val isSubjectFree = remember(subjectId) { SampleData.isSubjectCompletelyFree(subjectId) }
+    val userProfile by SampleData.userProfileState
+    val isPremium = remember(
+        currentSubject?.appId,
+        userProfile.isProSubscribed,
+        userProfile.isSubscriptionCancelled,
+        userProfile.expiresAt,
+        userProfile.firebaseUid,
+        userProfile.targetAppId
+    ) { SampleData.hasPremiumEntitlementForApp(currentSubject?.appId.orEmpty()) }
+    val isSubjectFree = remember(subjectId, currentSubject?.appId) {
+        SampleData.isSubjectCompletelyFree(subjectId, currentSubject?.appId.orEmpty())
+    }
+    val canAccessSubject = isSubjectFree || isPremium
     var upgradePromptFeature by remember { mutableStateOf<String?>(null) }
     val unitsListState = androidx.compose.runtime.saveable.rememberSaveable(subjectId, saver = androidx.compose.foundation.lazy.LazyListState.Saver) {
         androidx.compose.foundation.lazy.LazyListState()
@@ -222,7 +233,7 @@ fun SyllabusExplorerScreen(
                             isDownloaded = isSubjectDownloaded,
                             downloadContentDescription = "Download Subject",
                             onDownloadClick = {
-                                if (!SampleData.hasPremiumEntitlementForApp(currentSubject.appId)) {
+                                if (!SampleData.canAccessSubjectContent(currentSubject.id, currentSubject.appId)) {
                                     android.widget.Toast.makeText(context, "Active Subscription required to download MCQs for offline practice.", android.widget.Toast.LENGTH_LONG).show()
                                     onNavigateToSubscription()
                                 } else {
@@ -265,7 +276,7 @@ fun SyllabusExplorerScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clickable {
-                                                if (!isPremium) {
+                                                if (!canAccessSubject) {
                                                     android.widget.Toast.makeText(context, "Active Premium subscription required to practice MCQs.", android.widget.Toast.LENGTH_SHORT).show()
                                                     onNavigateToSubscription()
                                                 } else {
@@ -330,7 +341,7 @@ fun SyllabusExplorerScreen(
                                 subjectUrls.forEach { urlDoc ->
                                     OutlinedButton(
                                         onClick = {
-                                            if (!isPremium) {
+                                            if (!canAccessSubject) {
                                                 android.widget.Toast.makeText(context, "Active Premium subscription required to open this link.", android.widget.Toast.LENGTH_SHORT).show()
                                                 onNavigateToSubscription()
                                             } else if (onNavigateToWebUrl != null) {
@@ -351,7 +362,7 @@ fun SyllabusExplorerScreen(
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f)
                                         )
-                                        if (!isPremium) {
+                                        if (!canAccessSubject) {
                                             Spacer(modifier = Modifier.width(6.dp))
                                             com.example.ui.components.PremiumCornerLockIcon(
                                                 contentDescription = "Premium article locked",
@@ -367,9 +378,9 @@ fun SyllabusExplorerScreen(
                                         pdfDoc = pdfDoc,
                                         appearance = pdfCardAppearance,
                                         levelBadgeLabel = "SUBJECT PDF",
-                                        isLocked = !isPremium,
+                                        isLocked = !canAccessSubject,
                                         onClick = {
-                                            if (!isPremium) {
+                                            if (!canAccessSubject) {
                                                 android.widget.Toast.makeText(context, "Active Premium subscription required to open this PDF.", android.widget.Toast.LENGTH_SHORT).show()
                                                 onNavigateToSubscription()
                                             } else {
@@ -471,7 +482,7 @@ fun SyllabusExplorerScreen(
                                 }
                                 is com.example.util.DirectStudentNavigationTarget.NavigateToDirectMcqPractice -> {
                                     val unitMcqs = SampleData.getDirectUnitQuestions(currentSubject.id, unit.id, currentSubject.appId)
-                                    if (!isPremium && unitMcqs.isNotEmpty()) {
+                                    if (!canAccessSubject && unitMcqs.isNotEmpty()) {
                                         android.widget.Toast.makeText(context, "Active Premium subscription required to practice MCQs.", android.widget.Toast.LENGTH_SHORT).show()
                                         onNavigateToSubscription()
                                     } else {
@@ -624,8 +635,19 @@ fun UnitTopicsScreen(
     val currentUnit = remember(currentSubject, unitId) {
         currentSubject?.units?.find { it.id == unitId } ?: fallbackUnit
     }
-    val isPremium = SampleData.hasPremiumEntitlementForApp(currentSubject?.appId.orEmpty())
-    val isSubjectFree = remember(subjectId) { SampleData.isSubjectCompletelyFree(subjectId) }
+    val userProfile by SampleData.userProfileState
+    val isPremium = remember(
+        currentSubject?.appId,
+        userProfile.isProSubscribed,
+        userProfile.isSubscriptionCancelled,
+        userProfile.expiresAt,
+        userProfile.firebaseUid,
+        userProfile.targetAppId
+    ) { SampleData.hasPremiumEntitlementForApp(currentSubject?.appId.orEmpty()) }
+    val isSubjectFree = remember(subjectId, currentSubject?.appId) {
+        SampleData.isSubjectCompletelyFree(subjectId, currentSubject?.appId.orEmpty())
+    }
+    val canAccessSubject = isSubjectFree || isPremium
     var upgradePromptFeature by remember { mutableStateOf<String?>(null) }
     val topicsListState = androidx.compose.runtime.saveable.rememberSaveable(subjectId, unitId, saver = androidx.compose.foundation.lazy.LazyListState.Saver) {
         androidx.compose.foundation.lazy.LazyListState()
@@ -785,7 +807,7 @@ fun UnitTopicsScreen(
                             isDownloaded = isUnitDownloaded,
                             downloadContentDescription = "Download Unit",
                             onDownloadClick = {
-                                if (!SampleData.hasPremiumEntitlementForApp(currentSubject.appId)) {
+                                if (!SampleData.canAccessSubjectContent(currentSubject.id, currentSubject.appId)) {
                                     android.widget.Toast.makeText(context, "Active Subscription required to download MCQs for offline practice.", android.widget.Toast.LENGTH_LONG).show()
                                     onNavigateToSubscription()
                                 } else {
@@ -819,7 +841,7 @@ fun UnitTopicsScreen(
                                             .fillMaxWidth()
                                             .padding(vertical = 4.dp)
                                             .clickable {
-                                                if (!isPremium) {
+                                                if (!canAccessSubject) {
                                                     android.widget.Toast.makeText(context, "Active Premium subscription required to practice MCQs.", android.widget.Toast.LENGTH_SHORT).show()
                                                     onNavigateToSubscription()
                                                 } else {
@@ -884,7 +906,7 @@ fun UnitTopicsScreen(
                                 unitUrls.forEach { urlDoc ->
                                     OutlinedButton(
                                         onClick = {
-                                            if (!isPremium) {
+                                            if (!canAccessSubject) {
                                                 android.widget.Toast.makeText(context, "Active Premium subscription required to open this link.", android.widget.Toast.LENGTH_SHORT).show()
                                                 onNavigateToSubscription()
                                             } else if (onNavigateToWebUrl != null) {
@@ -905,7 +927,7 @@ fun UnitTopicsScreen(
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f)
                                         )
-                                        if (!isPremium) {
+                                        if (!canAccessSubject) {
                                             Spacer(modifier = Modifier.width(6.dp))
                                             com.example.ui.components.PremiumCornerLockIcon(
                                                 contentDescription = "Premium article locked",
@@ -921,9 +943,9 @@ fun UnitTopicsScreen(
                                         pdfDoc = pdfDoc,
                                         appearance = pdfCardAppearance,
                                         levelBadgeLabel = "UNIT PDF",
-                                        isLocked = !isPremium,
+                                        isLocked = !canAccessSubject,
                                         onClick = {
-                                            if (!isPremium) {
+                                            if (!canAccessSubject) {
                                                 android.widget.Toast.makeText(context, "Active Premium subscription required to open this PDF.", android.widget.Toast.LENGTH_SHORT).show()
                                                 onNavigateToSubscription()
                                             } else {
@@ -990,7 +1012,7 @@ fun UnitTopicsScreen(
                                 )
                             ) {
                                 is com.example.util.DirectStudentNavigationTarget.OpenPdfDirectly -> {
-                                    if (!isPremium) {
+                                    if (!canAccessSubject) {
                                         android.widget.Toast.makeText(context, "Active Premium subscription required to open protected PDF documents.", android.widget.Toast.LENGTH_SHORT).show()
                                         onNavigateToSubscription()
                                     } else {
@@ -1005,7 +1027,7 @@ fun UnitTopicsScreen(
                                     }
                                 }
                                 is com.example.util.DirectStudentNavigationTarget.OpenWebsiteUrlDirectly -> {
-                                    if (!isPremium) {
+                                    if (!canAccessSubject) {
                                         android.widget.Toast.makeText(context, "Active Premium subscription required to open protected URL content.", android.widget.Toast.LENGTH_SHORT).show()
                                         onNavigateToSubscription()
                                     } else if (onNavigateToWebUrl != null) {
@@ -1064,7 +1086,7 @@ fun UnitTopicsScreen(
                                     currentUnit = currentUnit,
                                     topic = topic,
                                     topicIndex = topicIndex,
-                                    isTopicLocked = hasProtectedTopicAssets && !isPremium,
+                                    isTopicLocked = false,
                                     isSubjectFree = isSubjectFree,
                                     onTopicClick = { onRequestTopicClick(topic) },
                                     onNavigateToSubscription = onNavigateToSubscription
@@ -1106,7 +1128,7 @@ fun UnitTopicsScreen(
                                                 currentUnit = currentUnit,
                                                 topic = topic,
                                                 topicIndex = absoluteIndex,
-                                                isTopicLocked = hasProtectedTopicAssets && !isPremium,
+                                                isTopicLocked = false,
                                                 isSubjectFree = isSubjectFree,
                                                 onTopicClick = { onRequestTopicClick(topic) },
                                                 onNavigateToSubscription = onNavigateToSubscription,

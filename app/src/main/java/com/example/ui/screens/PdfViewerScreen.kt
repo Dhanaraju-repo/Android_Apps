@@ -130,7 +130,9 @@ fun PdfViewerScreen(
             ?: matchedPdfRecord?.appId?.takeIf { it.isNotBlank() }
             ?: currentAppId
     }
-    val hasPremiumForPdf = isAdminViewingPdf || SampleData.hasPremiumEntitlementForApp(resolvedPdfAppId)
+    val hasPremiumForPdf = isAdminViewingPdf ||
+        (isSyllabusScopedPdf && SampleData.canAccessSubjectContent(subjectId, resolvedPdfAppId)) ||
+        SampleData.hasPremiumEntitlementForApp(resolvedPdfAppId)
     val requiresPremiumForPdf = isSyllabusScopedPdf || isProtectedR2Url || isFirebaseStoragePdfUrl
     if (requiresPremiumForPdf && !hasPremiumForPdf) {
         androidx.activity.compose.BackHandler { onNavigateBack() }

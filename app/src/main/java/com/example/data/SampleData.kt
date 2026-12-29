@@ -5131,18 +5131,17 @@ object SampleData {
     }
 
     /**
-     * Retrieves the first subject displayed on the Home Screen for the given app.
-     * Kept for legacy compatibility; browsing Subjects, Units, and ordinary Topics is free for all users,
-     * while Sets, Subtopics, and protected Topic URLs/PDFs require an active per-app Premium entitlement.
+     * Retrieves the first academic syllabus Subject displayed on the Home Screen for [appId],
+     * sorted by displayOrder and excluding Current Affairs. Applied strictly per appId.
      */
     fun getFirstSubjectForApp(appId: String = currentActiveAppId.value): Subject? {
-        val subjects = getSubjectsForApp(appId)
-            .filter { it.id != "subj-current-affairs" && !it.id.contains("current-affairs") }
-        return subjects.firstOrNull()
+        return getSyllabusSubjectsForApp(appId).firstOrNull()
     }
 
     /**
-     * Legacy helper retained for compatibility with callers checking first-subject status.
+     * Returns true when [subjectId] is the authoritative first Subject of [appId].
+     * Free users receive complete, unrestricted access to this Subject (all Units, Topics, Sets,
+     * Subtopics, PDFs, URLs, and unlimited mock tests using its unlocked content).
      */
     fun isSubjectCompletelyFree(subjectId: String, appId: String = currentActiveAppId.value): Boolean {
         val firstSubject = getFirstSubjectForApp(appId) ?: return false
@@ -5150,8 +5149,16 @@ object SampleData {
     }
 
     /**
-     * Browsing Subjects is unrestricted for all users. Protected Sets, Subtopics, URLs, and PDFs
-     * are gated individually via [hasPremiumEntitlementForApp].
+     * Authoritative Freemium + VIP check for Subject content within a specific [appId].
+     * First Subject is ALWAYS free; all remaining Subjects require an active per-app VIP entitlement.
+     */
+    fun canAccessSubjectContent(subjectId: String, appId: String = currentActiveAppId.value): Boolean {
+        return isSubjectCompletelyFree(subjectId, appId) || hasPremiumEntitlementForApp(appId)
+    }
+
+    /**
+     * Browsing Subjects & Units is unrestricted for all users (no lock icons on Subject/Unit cards).
+     * Sets and Subtopics under locked Subjects are gated via [canAccessSubjectContent].
      */
     fun hasAccessToSubject(subjectId: String, appId: String = currentActiveAppId.value): Boolean {
         return true
@@ -5169,7 +5176,7 @@ object SampleData {
         return when (override) {
             com.example.model.ContentSubscriptionAccess.FREE -> true
             com.example.model.ContentSubscriptionAccess.SUBSCRIPTION_REQUIRED -> hasPremiumEntitlementForApp(appId)
-            com.example.model.ContentSubscriptionAccess.INHERIT_SUBJECT -> hasPremiumEntitlementForApp(appId)
+            com.example.model.ContentSubscriptionAccess.INHERIT_SUBJECT -> canAccessSubjectContent(subjectId, appId)
         }
     }
 

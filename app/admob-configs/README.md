@@ -1,11 +1,12 @@
-# Learning Academy — Central AdMob Registry (268 Apps)
+# Learning Academy — Central AdMob Registry (264 Apps)
 
-This folder manages production Google AdMob configuration for all 268 Android applications under one central AdMob publisher account (`sobhadhanaraju1@gmail.com`), while keeping the existing Firebase account (`sobhadhanaraju2@gmail.com`), package names, subscriptions, Google Play Billing, and Razorpay integrations unchanged.
+This folder manages production Google AdMob configuration for all 264 Android applications under one central AdMob publisher account (`sobhadhanaraju1@gmail.com`), while keeping the existing Firebase account (`sobhadhanaraju2@gmail.com`), package names, subscriptions, and Google Play Billing integrations unchanged.
 
 ## File Structure
 
-- `admob_registry.json` — Single source of truth for all 268 applications.
-- `scripts/validate_admob_config.py` — Validates uniqueness, publisher ownership, format, demo/placeholder rejection, and generates `app/build/reports/admob-audit-report.csv`.
+- `admob_registry.json` — Single source of truth for all 264 applications.
+- `scripts/validate_admob_config.mjs` — Validates uniqueness, publisher ownership, format, demo/placeholder rejection, 264-app catalog alignment, and generates `app/build/reports/admob-audit-report.csv`.
+- `docs/app-ads.txt` — Authorized Digital Sellers record ready to host on the developer website root.
 
 ## Build Behavior
 
@@ -27,7 +28,7 @@ This folder manages production Google AdMob configuration for all 268 Android ap
    - Format unit IDs you created (`bannerUnitId`, `interstitialUnitId`, `rewardedUnitId`, `nativeUnitId`, `appOpenUnitId`). Leave unused formats blank.
 5. Run:
    ```bash
-   python3 scripts/validate_admob_config.py
+   node scripts/validate_admob_config.mjs
    ./gradlew :app:verifyAdMobConfiguration -PappId=<app-id> -PstrictAdMobValidation=true
    ```
 6. Verify the generated `app-ads.txt` line on your developer website domain:

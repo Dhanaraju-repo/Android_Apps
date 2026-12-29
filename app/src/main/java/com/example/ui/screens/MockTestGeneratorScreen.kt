@@ -326,9 +326,10 @@ fun MockTestGeneratorScreen(
     ) {
         val pool = mutableListOf<Question>()
 
-        // 1. Regular subjects
+        // 1. Regular subjects (strictly enforce Freemium + VIP per-subject access)
         val regularQuestions = allQuestions.filter { it.subjectId != "subj-current-affairs" }
         regularQuestions.forEach { q ->
+            if (!SampleData.canAccessSubjectContent(q.subjectId, activeApp.id)) return@forEach
             if (q.subjectId in selectedSubjectIds.value) {
                 if (q.subjectId in selectedEntireSubjects.value) {
                     pool.add(q)
@@ -1390,7 +1391,14 @@ fun MockTestGeneratorScreen(
                                         Checkbox(
                                             checked = isSubjectSelected,
                                             onCheckedChange = { checked ->
-                                                if (checked) {
+                                                if (checked && !SampleData.canAccessSubjectContent(subject.id, activeApp.id)) {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Upgrade to VIP to include ${subject.name} in custom mock tests. Your first Subject is always free!",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                    onNavigateToSubscription()
+                                                } else if (checked) {
                                                     selectedSubjectIds.value = selectedSubjectIds.value + subject.id
                                                     selectedEntireSubjects.value = selectedEntireSubjects.value + subject.id
                                                 } else {
@@ -1439,12 +1447,21 @@ fun MockTestGeneratorScreen(
                                         ) {
                                             Surface(
                                                 onClick = {
-                                                    selectedSubjectIds.value = selectedSubjectIds.value + subject.id
-                                                    selectedEntireSubjects.value = selectedEntireSubjects.value + subject.id
-                                                    val unitIdsToRemove = subject.units.map { it.id }.toSet()
-                                                    val topicIdsToRemove = subject.units.flatMap { it.topics }.map { it.id }.toSet()
-                                                    selectedUnitIds.value = selectedUnitIds.value - unitIdsToRemove
-                                                    selectedTopicIds.value = selectedTopicIds.value - topicIdsToRemove
+                                                    if (!SampleData.canAccessSubjectContent(subject.id, activeApp.id)) {
+                                                        Toast.makeText(
+                                                            context,
+                                                            "Upgrade to VIP to include ${subject.name} in custom mock tests. Your first Subject is always free!",
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
+                                                        onNavigateToSubscription()
+                                                    } else {
+                                                        selectedSubjectIds.value = selectedSubjectIds.value + subject.id
+                                                        selectedEntireSubjects.value = selectedEntireSubjects.value + subject.id
+                                                        val unitIdsToRemove = subject.units.map { it.id }.toSet()
+                                                        val topicIdsToRemove = subject.units.flatMap { it.topics }.map { it.id }.toSet()
+                                                        selectedUnitIds.value = selectedUnitIds.value - unitIdsToRemove
+                                                        selectedTopicIds.value = selectedTopicIds.value - topicIdsToRemove
+                                                    }
                                                 },
                                                 shape = RoundedCornerShape(8.dp),
                                                 color = if (isEntireSelected) subjTone.accent else MockGenPalette.ChipUnselected,
@@ -1467,8 +1484,17 @@ fun MockTestGeneratorScreen(
 
                                             Surface(
                                                 onClick = {
-                                                    selectedSubjectIds.value = selectedSubjectIds.value + subject.id
-                                                    selectedEntireSubjects.value = selectedEntireSubjects.value - subject.id
+                                                    if (!SampleData.canAccessSubjectContent(subject.id, activeApp.id)) {
+                                                        Toast.makeText(
+                                                            context,
+                                                            "Upgrade to VIP to include ${subject.name} in custom mock tests. Your first Subject is always free!",
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
+                                                        onNavigateToSubscription()
+                                                    } else {
+                                                        selectedSubjectIds.value = selectedSubjectIds.value + subject.id
+                                                        selectedEntireSubjects.value = selectedEntireSubjects.value - subject.id
+                                                    }
                                                 },
                                                 shape = RoundedCornerShape(8.dp),
                                                 color = if (isSubjectSelected && !isEntireSelected) subjTone.accent else MockGenPalette.ChipUnselected,

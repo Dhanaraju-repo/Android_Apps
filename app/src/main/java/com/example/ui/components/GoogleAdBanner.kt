@@ -68,8 +68,19 @@ fun GoogleAdBanner(
     val subscriptionStatus by SubscriptionAdManager.subscriptionStatus.collectAsState()
     val adConfig by SubscriptionAdManager.adConfig.collectAsState()
     val userProfile by SampleData.userProfileState
+    val activeAppId by SampleData.currentActiveAppId
 
-    val unitId = remember(adConfig, shouldShowAds, subscriptionStatus, userProfile.isProSubscribed) {
+    val unitId = remember(
+        adConfig,
+        shouldShowAds,
+        subscriptionStatus,
+        activeAppId,
+        userProfile.isProSubscribed,
+        userProfile.isSubscriptionCancelled,
+        userProfile.expiresAt,
+        userProfile.firebaseUid,
+        userProfile.targetAppId
+    ) {
         if (shouldShowAds &&
             subscriptionStatus == AdSubscriptionStatus.FREE_ADS_ENABLED &&
             !SampleData.isUserPremium() &&
@@ -92,10 +103,21 @@ fun GoogleAdBanner(
         AdMobConsentManager.initializeMobileAdsIfEligible(context)
     }
 
-    val adView = remember(context, unitId, placement) {
+    val adView = remember(context, unitId, placement, adConfig.personalizedAdsConsentGranted) {
         AdView(context).apply {
             setAdSize(AdSize.BANNER)
             adUnitId = unitId
+            setOnPaidEventListener { adValue ->
+                SubscriptionAdManager.recordPaidEvent(
+                    format = AdFormat.BANNER,
+                    placement = placement,
+                    networkName = responseInfo?.loadedAdapterResponseInfo?.adSourceName ?: "Google AdMob",
+                    valueMicros = adValue.valueMicros,
+                    currencyCode = adValue.currencyCode,
+                    precisionType = adValue.precisionType,
+                    appId = activeAppId
+                )
+            }
             adListener = object : AdListener() {
                 override fun onAdLoaded() {
                     isAdLoadedSuccessfully = true
@@ -103,7 +125,13 @@ fun GoogleAdBanner(
                 }
 
                 override fun onAdImpression() {
-                    SubscriptionAdManager.recordAdShown(AdFormat.BANNER, placement, "Google AdMob", 0.02)
+                    val source = responseInfo?.loadedAdapterResponseInfo?.adSourceName ?: "Google AdMob"
+                    SubscriptionAdManager.recordAdImpression(AdFormat.BANNER, placement, source, activeAppId)
+                }
+
+                override fun onAdClicked() {
+                    val source = responseInfo?.loadedAdapterResponseInfo?.adSourceName ?: "Google AdMob"
+                    SubscriptionAdManager.recordAdClick(AdFormat.BANNER, placement, source, activeAppId)
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
@@ -111,7 +139,7 @@ fun GoogleAdBanner(
                     Log.w("GoogleAdBanner", "AdMob Banner load failed for ${placement.key}: ${error.message} (code ${error.code})")
                 }
             }
-            loadAd(AdRequest.Builder().build())
+            loadAd(AdMobConsentManager.buildAdRequest(!adConfig.personalizedAdsConsentGranted))
         }
     }
 
@@ -208,8 +236,19 @@ fun GoogleAdNativeCard(
     val subscriptionStatus by SubscriptionAdManager.subscriptionStatus.collectAsState()
     val adConfig by SubscriptionAdManager.adConfig.collectAsState()
     val userProfile by SampleData.userProfileState
+    val activeAppId by SampleData.currentActiveAppId
 
-    val unitId = remember(adConfig, shouldShowAds, subscriptionStatus, userProfile.isProSubscribed) {
+    val unitId = remember(
+        adConfig,
+        shouldShowAds,
+        subscriptionStatus,
+        activeAppId,
+        userProfile.isProSubscribed,
+        userProfile.isSubscriptionCancelled,
+        userProfile.expiresAt,
+        userProfile.firebaseUid,
+        userProfile.targetAppId
+    ) {
         if (shouldShowAds &&
             subscriptionStatus == AdSubscriptionStatus.FREE_ADS_ENABLED &&
             !SampleData.isUserPremium() &&
@@ -226,7 +265,7 @@ fun GoogleAdNativeCard(
     var loadedNativeAd by remember(unitId, placement) { mutableStateOf<NativeAd?>(null) }
     var isDismissedByUser by remember(placement) { mutableStateOf(false) }
 
-    DisposableEffect(context, unitId, placement) {
+    DisposableEffect(context, unitId, placement, adConfig.personalizedAdsConsentGranted) {
         AdMobConsentManager.initializeMobileAdsIfEligible(context)
         var disposed = false
         val adLoader = AdLoader.Builder(context, unitId)
@@ -234,13 +273,30 @@ fun GoogleAdNativeCard(
                 if (disposed) {
                     nativeAd.destroy()
                 } else {
+                    nativeAd.setOnPaidEventListener { adValue ->
+                        SubscriptionAdManager.recordPaidEvent(
+                            format = AdFormat.NATIVE,
+                            placement = placement,
+                            networkName = nativeAd.responseInfo?.loadedAdapterResponseInfo?.adSourceName ?: "Google AdMob",
+                            valueMicros = adValue.valueMicros,
+                            currencyCode = adValue.currencyCode,
+                            precisionType = adValue.precisionType,
+                            appId = activeAppId
+                        )
+                    }
                     loadedNativeAd?.destroy()
                     loadedNativeAd = nativeAd
                 }
             }
             .withAdListener(object : AdListener() {
                 override fun onAdImpression() {
-                    SubscriptionAdManager.recordAdShown(AdFormat.NATIVE, placement, "Google AdMob", 0.03)
+                    val source = loadedNativeAd?.responseInfo?.loadedAdapterResponseInfo?.adSourceName ?: "Google AdMob"
+                    SubscriptionAdManager.recordAdImpression(AdFormat.NATIVE, placement, source, activeAppId)
+                }
+
+                override fun onAdClicked() {
+                    val source = loadedNativeAd?.responseInfo?.loadedAdapterResponseInfo?.adSourceName ?: "Google AdMob"
+                    SubscriptionAdManager.recordAdClick(AdFormat.NATIVE, placement, source, activeAppId)
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
@@ -250,7 +306,7 @@ fun GoogleAdNativeCard(
             .withNativeAdOptions(NativeAdOptions.Builder().build())
             .build()
 
-        adLoader.loadAd(AdRequest.Builder().build())
+        adLoader.loadAd(AdMobConsentManager.buildAdRequest(!adConfig.personalizedAdsConsentGranted))
 
         onDispose {
             disposed = true

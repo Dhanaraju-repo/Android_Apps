@@ -980,10 +980,10 @@ private fun HomeSubjectCardItem(
         com.example.util.ContentStatisticsEngine.buildSubjectDashboardStats(subject, currentAppId)
     }
     val openSubjectFullScreen = {
-        val isPremiumForApp = SampleData.hasPremiumEntitlementForApp(currentAppId)
+        val canAccessSubject = SampleData.canAccessSubjectContent(subject.id, currentAppId)
         when (val navTarget = com.example.util.ContentStatisticsEngine.resolveSubjectCardNavigation(subject, currentAppId)) {
             is com.example.util.DirectStudentNavigationTarget.OpenPdfDirectly -> {
-                if (!isPremiumForApp) {
+                if (!canAccessSubject) {
                     Toast.makeText(context, "Active Premium subscription required to open this PDF.", Toast.LENGTH_SHORT).show()
                     onNavigateToSubscription()
                 } else if (onNavigateToPdfViewer != null) {
@@ -1000,7 +1000,7 @@ private fun HomeSubjectCardItem(
                 }
             }
             is com.example.util.DirectStudentNavigationTarget.OpenWebsiteUrlDirectly -> {
-                if (!isPremiumForApp) {
+                if (!canAccessSubject) {
                     Toast.makeText(context, "Active Premium subscription required to open this link.", Toast.LENGTH_SHORT).show()
                     onNavigateToSubscription()
                 } else if (onNavigateToWebUrl != null) {
@@ -1014,7 +1014,7 @@ private fun HomeSubjectCardItem(
             }
             is com.example.util.DirectStudentNavigationTarget.NavigateToDirectMcqPractice -> {
                 val subjectDirectMcqs = SampleData.getDirectSubjectQuestions(subject.id, subject.appId)
-                if (!isPremiumForApp && subjectDirectMcqs.isNotEmpty()) {
+                if (!canAccessSubject && subjectDirectMcqs.isNotEmpty()) {
                     Toast.makeText(context, "Active Premium subscription required to practice MCQs.", Toast.LENGTH_SHORT).show()
                     onNavigateToSubscription()
                 } else if (onPracticeDirectMcqs != null && subjectDirectMcqs.isNotEmpty()) {
@@ -1054,7 +1054,7 @@ private fun HomeSubjectCardItem(
     val isPremiumForApp = SampleData.hasPremiumEntitlementForApp(currentAppId)
     val isSubjectDownloaded = com.example.util.OfflineSyncManager.isSubjectDownloaded(subject.id)
     val onDownloadSubjectClick = {
-        if (!SampleData.hasPremiumEntitlementForApp(currentAppId)) {
+        if (!SampleData.canAccessSubjectContent(subject.id, currentAppId)) {
             Toast.makeText(context, "Active Subscription required to download MCQs for offline practice.", Toast.LENGTH_LONG).show()
             onNavigateToSubscription()
         } else {
@@ -2306,7 +2306,7 @@ fun HomeUnitPreviewCard(
                                     topic = topic
                                 )
                             }
-                            val isTopicLocked = hasProtectedTopicAssets && !SampleData.hasPremiumEntitlementForApp(subject.appId)
+                            val isTopicLocked = false // Lock icons appear ONLY on Sets and Subtopics cards of locked Subjects
                             val topicAppearance = com.example.util.UserPersonalSettingsManager.resolveCardAppearance(
                                 context = unitContext,
                                 category = "topic",

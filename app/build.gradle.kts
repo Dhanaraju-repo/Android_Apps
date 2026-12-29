@@ -311,6 +311,21 @@ val generateGooglePlayBillingAdminManifest = if (
     null
 }
 
+val admobAdminRegistryFile = file("admob-configs/admob_registry.json")
+val admobAdminAssetsDirectory =
+    layout.buildDirectory.dir("generated/admobAdminAssets")
+val generateAdMobAdminRegistryAsset = if (
+    selectedTenant.id == "andhra-pradesh-appsc-group-2" && admobAdminRegistryFile.isFile
+) {
+    tasks.register<Copy>("generateAdMobAdminRegistryAsset") {
+        from(admobAdminRegistryFile)
+        into(admobAdminAssetsDirectory)
+        rename { "admob_registry.json" }
+    }
+} else {
+    null
+}
+
 val tenantIconResourceDirectory = file("tenant-icons/${selectedTenant.id}/res")
 val defaultTenantIconResourceDirectory = file("tenant-icons/default/res")
 val selectedTenantIconResourceDirectory =
@@ -969,7 +984,7 @@ fun resolveTenantAdMobConfig(tenant: TenantBuildIdentity): ResolvedAdMobConfig {
         null
     }
 
-    // Check uniqueness across all 270 apps
+    // Check uniqueness across all 264 apps
     val appIdOwners = mutableMapOf<String, MutableList<String>>()
     val unitIdOwners = mutableMapOf<String, MutableList<String>>()
     apps.forEach { a ->
@@ -1538,6 +1553,13 @@ android {
             tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
                 .configureEach {
                     dependsOn(generateGooglePlayBillingAdminManifest)
+                }
+        }
+        if (generateAdMobAdminRegistryAsset != null) {
+            getByName("main").assets.srcDir(admobAdminAssetsDirectory)
+            tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
+                .configureEach {
+                    dependsOn(generateAdMobAdminRegistryAsset)
                 }
         }
         getByName("debug") {

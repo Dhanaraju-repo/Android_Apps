@@ -1073,13 +1073,23 @@ fun CurrentAffairsArticleDetailScreen(
     onHome: () -> Unit,
     onOpenAttachmentPdf: (title: String, pdfUrl: String) -> Unit,
     onListenArticle: (() -> Unit)? = null,
-    onOpenRelatedArticle: ((CurrentAffair) -> Unit)? = null
+    onOpenRelatedArticle: ((CurrentAffair) -> Unit)? = null,
+    onNavigateToSubscription: () -> Unit = {}
 ) {
     LightStatusBarIcons()
     BackHandler { onBack() }
 
     val context = LocalContext.current
     val activeAppId by SampleData.currentActiveAppId
+    val userProfile by SampleData.userProfileState
+    val isVipUser = remember(
+        activeAppId,
+        userProfile.isProSubscribed,
+        userProfile.isSubscriptionCancelled,
+        userProfile.expiresAt,
+        userProfile.firebaseUid,
+        userProfile.targetAppId
+    ) { SampleData.hasPremiumEntitlementForApp(activeAppId) }
     val visibilityConfig by MultilingualExamManager.visibilityConfig.collectAsState()
     var isBookmarked by remember(article.id) { mutableStateOf(false) }
     var openLinkedArticleUrl by remember { mutableStateOf<String?>(null) }
@@ -1516,6 +1526,15 @@ fun CurrentAffairsArticleDetailScreen(
                         }
                     }
 
+                    val shouldGateFullArticle = com.example.ui.components.CurrentAffairsPaywallHelper.shouldGateArticle(
+                        isVip = isVipUser,
+                        fullContent = displayContent
+                    )
+                    val shownContent = if (shouldGateFullArticle) {
+                        com.example.ui.components.CurrentAffairsPaywallHelper.buildPreviewContent(displayContent)
+                    } else {
+                        displayContent
+                    }
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = CaPalette.CardWhite,
@@ -1524,15 +1543,21 @@ fun CurrentAffairsArticleDetailScreen(
                     ) {
                         Box(modifier = Modifier.padding(16.dp)) {
                             RichFormattedText(
-                                rawText = displayContent,
+                                rawText = shownContent,
                                 baseColor = CaPalette.InkPrimary,
                                 languageCode = effectiveLangCode
                             )
                         }
                     }
 
+                    if (shouldGateFullArticle) {
+                        com.example.ui.components.VipUnlockFullArticleCard(
+                            onUnlockClick = onNavigateToSubscription
+                        )
+                    }
+
                     // Inline Editorial Images Gallery with Localized Captions
-                    if (inlineImageItems.isNotEmpty()) {
+                    if (isVipUser && inlineImageItems.isNotEmpty()) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1587,7 +1612,7 @@ fun CurrentAffairsArticleDetailScreen(
                         }
                     }
 
-                    if (displayKeyPoints.isNotEmpty()) {
+                    if (isVipUser && displayKeyPoints.isNotEmpty()) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = CaPalette.MintBg,
@@ -1639,7 +1664,7 @@ fun CurrentAffairsArticleDetailScreen(
                 }
             }
 
-            if (displayExplanation.isNotBlank()) {
+            if (isVipUser && displayExplanation.isNotBlank()) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = CaPalette.LavenderBg,

@@ -265,7 +265,8 @@ fun CurrentAffairsScreen(
                         } else {
                             push(CaDestination.ArticleDetail(related.id))
                         }
-                    }
+                    },
+                    onNavigateToSubscription = onNavigateToSubscription
                 )
             } else {
                 LaunchedEffect(dest) { pop() }
@@ -286,7 +287,8 @@ fun CurrentAffairsScreen(
                         } else {
                             push(CaDestination.ArticleDetail(related.id))
                         }
-                    }
+                    },
+                    onNavigateToSubscription = onNavigateToSubscription
                 )
             } else {
                 LaunchedEffect(dest) { pop() }
@@ -299,7 +301,8 @@ fun CurrentAffairsScreen(
                 isUniversalCa = true,
                 levelLabel = "CURRENT AFFAIRS ARTICLE",
                 onBack = { pop() },
-                onHome = onNavigateToHome
+                onHome = onNavigateToHome,
+                onNavigateToSubscription = onNavigateToSubscription
             )
         }
 

@@ -323,6 +323,20 @@ sealed class AppScreen {
 }
 
 class MainActivity : ComponentActivity() {
+    private var hasCompletedInitialStart = false
+
+    override fun onStart() {
+        super.onStart()
+        if (hasCompletedInitialStart &&
+            com.example.util.SubscriptionAdManager.canShowAppOpenNow()
+        ) {
+            com.example.util.SubscriptionAdManager.showAppOpenAdIfEligible(this) {
+                com.example.util.SubscriptionAdManager.preloadAppOpenAd(this)
+            }
+        }
+        hasCompletedInitialStart = true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -377,7 +391,11 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(shouldShowAds) {
                 if (shouldShowAds && com.example.util.SubscriptionAdManager.canInitializeMobileAds()) {
-                    com.example.util.AdMobConsentManager.gatherConsent(this@MainActivity)
+                    com.example.util.AdMobConsentManager.gatherConsent(this@MainActivity) { allowed ->
+                        if (allowed || com.example.util.AdMobConfigProvider.isDebugBuild()) {
+                            com.example.util.SubscriptionAdManager.preloadAppOpenAd(this@MainActivity)
+                        }
+                    }
                 }
             }
 

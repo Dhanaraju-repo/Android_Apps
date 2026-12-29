@@ -246,7 +246,18 @@ fun TopicSetsScreen(
     ) {
         resolveHierarchyContext(subjectId, unitId, topicId, fallbackSubject, fallbackUnit, fallbackTopic)
     }
-    val isPremiumForApp = SampleData.hasPremiumEntitlementForApp(subject.appId)
+    val userProfile by SampleData.userProfileState
+    val isPremiumForApp = remember(
+        subject.appId,
+        userProfile.isProSubscribed,
+        userProfile.isSubscriptionCancelled,
+        userProfile.expiresAt,
+        userProfile.firebaseUid,
+        userProfile.targetAppId
+    ) { SampleData.hasPremiumEntitlementForApp(subject.appId) }
+    val isSubjectUnlocked = remember(subject.id, subject.appId, isPremiumForApp) {
+        SampleData.canAccessSubjectContent(subject.id, subject.appId)
+    }
     val activeQuestionSig = SampleData.activeQuestionSignature()
     val topicQuestions = remember(activeTopicVal.id, subject.id, unit?.id, activeQuestionSig) {
         resolveTopicQuestions(subject, unit, activeTopicVal)
@@ -589,7 +600,7 @@ fun TopicSetsScreen(
                                 topicTheoryUrls.forEach { urlDoc ->
                                     OutlinedButton(
                                         onClick = {
-                                            if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                            if (!SampleData.canAccessSubjectContent(subject.id, subject.appId)) {
                                                 Toast.makeText(context, "Active Premium subscription required to open this article.", Toast.LENGTH_SHORT).show()
                                                 onNavigateToSubscription()
                                             } else if (onNavigateToWebUrl != null) {
@@ -616,7 +627,7 @@ fun TopicSetsScreen(
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f)
                                         )
-                                        if (!isPremiumForApp) {
+                                        if (!isSubjectUnlocked) {
                                             Spacer(modifier = Modifier.width(6.dp))
                                             com.example.ui.components.PremiumCornerLockIcon(
                                                 contentDescription = "Premium article locked",
@@ -630,7 +641,7 @@ fun TopicSetsScreen(
                                 if (activeTopicVal.theoryUrl.isNotBlank()) {
                                     OutlinedButton(
                                         onClick = {
-                                            if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                            if (!SampleData.canAccessSubjectContent(subject.id, subject.appId)) {
                                                 Toast.makeText(context, "Active Premium subscription required to open this link.", Toast.LENGTH_SHORT).show()
                                                 onNavigateToSubscription()
                                             } else {
@@ -656,7 +667,7 @@ fun TopicSetsScreen(
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.weight(1f)
                                         )
-                                        if (!isPremiumForApp) {
+                                        if (!isSubjectUnlocked) {
                                             Spacer(modifier = Modifier.width(6.dp))
                                             com.example.ui.components.PremiumCornerLockIcon(
                                                 contentDescription = "Premium URL locked",
@@ -731,9 +742,9 @@ fun TopicSetsScreen(
                                         pdfDoc = pdfDoc,
                                         appearance = pdfCardAppearance,
                                         levelBadgeLabel = "TOPIC PDF",
-                                        isLocked = !isPremiumForApp,
+                                        isLocked = !isSubjectUnlocked,
                                         onClick = {
-                                            if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                            if (!SampleData.canAccessSubjectContent(subject.id, subject.appId)) {
                                                 Toast.makeText(context, "Active Premium subscription required to open protected PDF documents.", Toast.LENGTH_SHORT).show()
                                                 onNavigateToSubscription()
                                             } else {
@@ -845,9 +856,9 @@ fun TopicSetsScreen(
                                             cornerRadiusDp = personalSetsDesign?.cardCornerRadiusDp ?: adminBorderConfig.cornerRadiusDp,
                                             appearance = personalSetsDesign,
                                             isDownloaded = isSetDownloaded,
-                                            isLocked = !isPremiumForApp,
+                                            isLocked = !isSubjectUnlocked,
                                             onDownloadClick = {
-                                                if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                                if (!SampleData.canAccessSubjectContent(subject.id, subject.appId)) {
                                                     Toast.makeText(context, "Active Subscription required to download MCQs for offline practice.", Toast.LENGTH_LONG).show()
                                                     onNavigateToSubscription()
                                                 } else {
@@ -864,7 +875,7 @@ fun TopicSetsScreen(
                                                 }
                                             },
                                             onClick = {
-                                                if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                                if (!SampleData.canAccessSubjectContent(subject.id, subject.appId)) {
                                                     Toast.makeText(context, "Active Premium subscription required to access this practice set.", Toast.LENGTH_SHORT).show()
                                                     onNavigateToSubscription()
                                                 } else {
@@ -968,9 +979,9 @@ fun TopicSetsScreen(
                                     cornerRadiusDp = personalSubtopicsDesign?.cardCornerRadiusDp ?: adminBorderConfig.cornerRadiusDp,
                                     appearance = personalSubtopicsDesign,
                                     isDownloaded = isSubtopicDownloaded,
-                                    isLocked = !isPremiumForApp,
+                                    isLocked = !isSubjectUnlocked,
                                     onDownloadClick = {
-                                        if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                        if (!SampleData.canAccessSubjectContent(subject.id, subject.appId)) {
                                             Toast.makeText(context, "Active Subscription required to download MCQs for offline practice.", Toast.LENGTH_LONG).show()
                                             onNavigateToSubscription()
                                         } else {
@@ -994,7 +1005,7 @@ fun TopicSetsScreen(
                                         }
                                     },
                                     onClick = {
-                                        if (!SampleData.hasPremiumEntitlementForApp(subject.appId)) {
+                                        if (!SampleData.canAccessSubjectContent(subject.id, subject.appId)) {
                                             Toast.makeText(context, "Active Premium subscription required to access this subtopic.", Toast.LENGTH_SHORT).show()
                                             onNavigateToSubscription()
                                         } else {
@@ -1100,7 +1111,18 @@ fun SetSubtopicsScreen(
         resolveHierarchyContext(subjectId, unitId, topicId, fallbackSubject, fallbackUnit, fallbackTopic)
     }
 
-    val isPremiumForApp = SampleData.hasPremiumEntitlementForApp(subject.appId)
+    val userProfile by SampleData.userProfileState
+    val isPremiumForApp = remember(
+        subject.appId,
+        userProfile.isProSubscribed,
+        userProfile.isSubscriptionCancelled,
+        userProfile.expiresAt,
+        userProfile.firebaseUid,
+        userProfile.targetAppId
+    ) { SampleData.hasPremiumEntitlementForApp(subject.appId) }
+    val isSubjectUnlocked = remember(subject.id, subject.appId, isPremiumForApp) {
+        SampleData.canAccessSubjectContent(subject.id, subject.appId)
+    }
     val activeQuestionSig = SampleData.activeQuestionSignature()
     val topicQuestions = remember(activeTopicVal.id, subject.id, unit?.id, activeQuestionSig) {
         resolveTopicQuestions(subject, unit, activeTopicVal)

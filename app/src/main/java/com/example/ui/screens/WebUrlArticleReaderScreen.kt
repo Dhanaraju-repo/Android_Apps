@@ -204,7 +204,17 @@ fun WebUrlArticleReaderScreen(
             itemPublished = activeUrlDoc.isPublished
         )
     }
-    if (isSyllabusContent && !isAdminViewingArticle && !SampleData.hasPremiumEntitlementForApp(effectiveAppId)) {
+    val userProfile by SampleData.userProfileState
+    val isVipForApp = remember(
+        effectiveAppId,
+        userProfile.isProSubscribed,
+        userProfile.isSubscriptionCancelled,
+        userProfile.expiresAt,
+        userProfile.firebaseUid,
+        userProfile.targetAppId
+    ) { SampleData.hasPremiumEntitlementForApp(effectiveAppId) }
+    val resolvedSubjectIdForGate = scopeSubjectForUrl?.id ?: activeUrlDoc?.subjectId.orEmpty()
+    if (isSyllabusContent && !isAdminViewingArticle && !SampleData.canAccessSubjectContent(resolvedSubjectIdForGate, effectiveAppId)) {
         BackHandler {
         if (activeSubLinkId != null) {
             activeSubLinkId = null
@@ -883,15 +893,34 @@ fun WebUrlArticleReaderScreen(
                                         }
                                     }
                                     displayContent.isNotBlank() -> {
-                                        Box(modifier = Modifier.fillMaxWidth().testTag("web_url_reader_body")) {
+                                        val gateCaArticle = isCurrentAffairsContent &&
+                                            !isAdminViewingArticle &&
+                                            com.example.ui.components.CurrentAffairsPaywallHelper.shouldGateArticle(
+                                                isVip = isVipForApp,
+                                                fullContent = displayContent
+                                            )
+                                        val visibleContent = if (gateCaArticle) {
+                                            com.example.ui.components.CurrentAffairsPaywallHelper.buildPreviewContent(displayContent)
+                                        } else {
+                                            displayContent
+                                        }
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().testTag("web_url_reader_body"),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
                                             RichFormattedText(
-                                                rawText = displayContent,
+                                                rawText = visibleContent,
                                                 baseColor = designTheme?.let {
                                                     com.example.model.parseHexColor(it.primaryTextHex, CaPalette.InkPrimary)
                                                 } ?: CaPalette.InkPrimary,
                                                 languageCode = displayLangCode,
                                                 designTheme = designTheme
                                             )
+                                            if (gateCaArticle) {
+                                                com.example.ui.components.VipUnlockFullArticleCard(
+                                                    onUnlockClick = onNavigateToSubscription
+                                                )
+                                            }
                                         }
                                     }
                                     else -> {
