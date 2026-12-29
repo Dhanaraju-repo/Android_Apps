@@ -12,11 +12,11 @@ This is a source-manifest audit, **not** a live Google Play Console query.
 - App/plan mappings audited: **1056** (4 prepaid plans/app; legacy `1_day_pass` excluded)
 - Source CSV rows cross-checked: **skipped**
 - Configuration status breakdown:
-  - `CONFIGURED`: **3** (APPSC Group 2 existing 1M, 3M, 6M preserved)
-  - `NOT_CONFIGURED`: **1053** (proposed IDs stored in `*Reference` fields only; purchases disabled)
+  - `CONFIGURED`: **4** (APPSC Group 2 existing 1M, 3M, 6M preserved)
+  - `NOT_CONFIGURED`: **1052** (proposed IDs stored in `*Reference` fields only; purchases disabled)
   - `VERIFIED AGAINST PLAY CONSOLE`: **0** (0 until live Play Developer API verification is run)
-- Active Product IDs configured: **3** | missing: **1053** | Console-verified: **0**
-- Active Base Plan IDs configured: **3** | missing: **1053** | Console-verified: **0**
+- Active Product IDs configured: **4** | missing: **1052** | Console-verified: **0**
+- Active Base Plan IDs configured: **4** | missing: **1052** | Console-verified: **0**
 - Offer IDs configured (optional): **0**
 
 ## Policy Verification
@@ -44,7 +44,7 @@ This is a source-manifest audit, **not** a live Google Play Console query.
 | `1_month` | `appsc_g2_sub_1m` | `monthly-plan` | `appsc_g2_sub_1m` / `monthly-plan` | ₹299 | `CONFIGURED` | `EXISTING – PRESERVE` |
 | `3_months` | `appsc_g2_sub_3m` | `quarterly-plan` | `appsc_g2_sub_3m` / `quarterly-plan` | ₹799 | `CONFIGURED` | `EXISTING – PRESERVE` |
 | `6_months` | `appsc_g2_sub_6m` | `half-yearly-plan` | `appsc_g2_sub_6m` / `half-yearly-plan` | ₹1,499 | `CONFIGURED` | `EXISTING – PRESERVE` |
-| `12_months` | *(blank until registered)* | *(blank until registered)* | `appsc_g2_sub_12m` / `appsc-g2-annual-plan` | ₹2,499 | `NOT_CONFIGURED` | `NEW – ADD` |
+| `12_months` | `appsc_g2_sub_12m` | `appsc-g2-annual-plan` | `appsc_g2_sub_12m` / `appsc-g2-annual-plan` | ₹2,499 | `CONFIGURED` | `REGISTERED – PENDING SERVER VERIFICATION` |
 
 Values present in the source manifest are **never** marked Console-verified.
 No real purchase is enabled for any `NOT_CONFIGURED` plan.

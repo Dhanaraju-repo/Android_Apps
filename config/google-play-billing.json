@@ -452,8 +452,8 @@
           "enabled": true
         },
         "12_months": {
-          "productId": "",
-          "basePlanId": "",
+          "productId": "appsc_g2_sub_12m",
+          "basePlanId": "appsc-g2-annual-plan",
           "offerId": "",
           "productIdReference": "appsc_g2_sub_12m",
           "basePlanIdReference": "appsc-g2-annual-plan",
@@ -470,12 +470,12 @@
           "countryAvailability": "IN",
           "currency": "INR",
           "priceInr": 2499,
-          "consoleAction": "NEW – ADD",
-          "configurationStatus": "NOT_CONFIGURED",
+          "consoleAction": "REGISTERED – PENDING SERVER VERIFICATION",
+          "configurationStatus": "CONFIGURED",
           "productIdVerified": false,
           "basePlanIdVerified": false,
           "offerIdVerified": false,
-          "enabled": false
+          "enabled": true
         }
       }
     },

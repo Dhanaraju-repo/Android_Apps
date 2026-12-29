@@ -130,7 +130,7 @@ class SubscriptionConsistencyTest {
         assertEquals(4, appscPlans.size)
         assertEquals(listOf(299, 799, 1499, 2499), appscPlans.map { it.price })
         assertEquals(
-            listOf("CONFIGURED", "CONFIGURED", "CONFIGURED", "NOT_CONFIGURED"),
+            listOf("CONFIGURED", "CONFIGURED", "CONFIGURED", "CONFIGURED"),
             appscPlans.map { it.configurationStatus }
         )
         assertEquals(listOf("P1M", "P3M", "P6M", "P1Y"), appscPlans.map { it.billingPeriod })

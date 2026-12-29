@@ -285,7 +285,7 @@ object SubscriptionRepository {
             allowPrepaidExtension = false,
             mustRepurchaseAfterExpiry = true,
             countryAvailability = "IN",
-            configurationStatus = "NOT_CONFIGURED",
+            configurationStatus = "CONFIGURED",
             productIdReference = "appsc_g2_sub_12m",
             basePlanIdReference = "appsc-g2-annual-plan",
             isConsoleVerified = false,

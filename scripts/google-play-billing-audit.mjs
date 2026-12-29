@@ -68,14 +68,14 @@ const EXPECTED_APPSC_G2 = {
     enabled: true,
   },
   "12_months": {
-    productId: "",
-    basePlanId: "",
+    productId: "appsc_g2_sub_12m",
+    basePlanId: "appsc-g2-annual-plan",
     productIdReference: "appsc_g2_sub_12m",
     basePlanIdReference: "appsc-g2-annual-plan",
     priceInr: 2499,
-    status: "NOT_CONFIGURED",
-    consoleAction: "NEW – ADD",
-    enabled: false,
+    status: "CONFIGURED",
+    consoleAction: "REGISTERED – PENDING SERVER VERIFICATION",
+    enabled: true,
   },
 };
 
@@ -544,7 +544,7 @@ ${tierSummaryLines}
 | \`1_month\` | \`appsc_g2_sub_1m\` | \`monthly-plan\` | \`appsc_g2_sub_1m\` / \`monthly-plan\` | ₹299 | \`CONFIGURED\` | \`EXISTING – PRESERVE\` |
 | \`3_months\` | \`appsc_g2_sub_3m\` | \`quarterly-plan\` | \`appsc_g2_sub_3m\` / \`quarterly-plan\` | ₹799 | \`CONFIGURED\` | \`EXISTING – PRESERVE\` |
 | \`6_months\` | \`appsc_g2_sub_6m\` | \`half-yearly-plan\` | \`appsc_g2_sub_6m\` / \`half-yearly-plan\` | ₹1,499 | \`CONFIGURED\` | \`EXISTING – PRESERVE\` |
-| \`12_months\` | *(blank until registered)* | *(blank until registered)* | \`appsc_g2_sub_12m\` / \`appsc-g2-annual-plan\` | ₹2,499 | \`NOT_CONFIGURED\` | \`NEW – ADD\` |
+| \`12_months\` | \`appsc_g2_sub_12m\` | \`appsc-g2-annual-plan\` | \`appsc_g2_sub_12m\` / \`appsc-g2-annual-plan\` | ₹2,499 | \`CONFIGURED\` | \`REGISTERED – PENDING SERVER VERIFICATION\` |
 
 Values present in the source manifest are **never** marked Console-verified.
 No real purchase is enabled for any \`NOT_CONFIGURED\` plan.
