@@ -105,7 +105,8 @@ data class Subject(
     val theoryContent: String = "",
     val theoryLocalizedContents: Map<String, String> = emptyMap(),
     val showNameOnHomeCard: Boolean = true,
-    val cardThemeName: String = ""
+    val cardThemeName: String = "",
+    val nameFontSizeSp: Float = 0f
 ) {
     /**
      * Resolves all normalized categories assigned to this subject (prelims, mains, general).
@@ -248,7 +249,8 @@ data class UnitModel(
     val theoryUrl: String = "",
     val theoryLocalizedContents: Map<String, String> = emptyMap(),
     val showNameOnHomeCard: Boolean = true,
-    val cardThemeName: String = ""
+    val cardThemeName: String = "",
+    val nameFontSizeSp: Float = 0f
 ) {
     fun resolvedTranslationStatus(languageCode: String): TranslationWorkflowStatus {
         val norm = normalizeTranslationLanguageCode(languageCode)
@@ -343,7 +345,8 @@ data class TopicModel(
     val theoryLocalizedContents: Map<String, String> = emptyMap(),
     val pdfDocuments: List<PdfDocumentModel> = emptyList(),
     val showNameOnHomeCard: Boolean = true,
-    val cardThemeName: String = ""
+    val cardThemeName: String = "",
+    val nameFontSizeSp: Float = 0f
 ) {
     fun resolvedTranslationStatus(languageCode: String): TranslationWorkflowStatus {
         val norm = normalizeTranslationLanguageCode(languageCode)
@@ -499,7 +502,10 @@ data class Question(
     val explanationHighlights: List<HighlightRange> = emptyList(),
     val languages: Map<String, LocalizedQuestionContent> = emptyMap(),
     val isVerified: Boolean = true,
-    val status: String = "published" // "published", "draft", "archived"
+    val status: String = "published", // "published", "draft", "archived"
+    @get:com.google.firebase.firestore.PropertyName("isFree")
+    @field:com.google.firebase.firestore.PropertyName("isFree")
+    val isFree: Boolean = false // Option 1 server-side Freemium flag for first academic Subject
 ) {
     fun shuffledOptions(): Question {
         val keys = listOf("A", "B", "C", "D").filter { options.containsKey(it) }

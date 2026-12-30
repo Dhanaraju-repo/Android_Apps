@@ -361,23 +361,6 @@ fun defaultDrawerItems(): List<DrawerMenuItemConfig> {
             leftBarColorHex = 0xFF4F46E5,
             order = 16
         ),
-        DrawerMenuItemConfig(
-            id = "legal_help_support",
-            sectionKey = "LEGAL_SUPPORT",
-            title = "Help & Support",
-            subtitle = "FAQs, Contact Us & 24/7 Desk",
-            iconName = "contact_support",
-            badgeText = "24/7",
-            badgeBgColorHex = 0xFF0284C7,
-            badgeTextColorHex = 0xFFFFFFFF,
-            cardBgColorHex = 0xFFF0F9FF,
-            cardBorderColorHex = 0xFFBAE6FD,
-            iconBoxBgColorHex = 0xFFE0F2FE,
-            iconTintHex = 0xFF0284C7,
-            hasLeftBarAccent = true,
-            leftBarColorHex = 0xFF0284C7,
-            order = 19
-        ),
 
         // ACCOUNT
         DrawerMenuItemConfig(

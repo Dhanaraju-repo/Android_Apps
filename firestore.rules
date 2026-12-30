@@ -135,7 +135,8 @@ service cloud.firestore {
     }
 
     function hasActiveEntitlement(appId) {
-      return exists(/databases/$(database)/documents/entitlements/$(appId + "__" + request.auth.token.firebase.tenant + "__" + request.auth.uid)) &&
+      return hasTenantClaim() &&
+        exists(/databases/$(database)/documents/entitlements/$(appId + "__" + request.auth.token.firebase.tenant + "__" + request.auth.uid)) &&
         hasScopedAccountIdentity(
           appId,
           request.auth.uid,
@@ -144,6 +145,58 @@ service cloud.firestore {
         get(/databases/$(database)/documents/entitlements/$(appId + "__" + request.auth.token.firebase.tenant + "__" + request.auth.uid)).data.isVerified == true &&
         get(/databases/$(database)/documents/entitlements/$(appId + "__" + request.auth.token.firebase.tenant + "__" + request.auth.uid)).data.status == 'ACTIVE' &&
         get(/databases/$(database)/documents/entitlements/$(appId + "__" + request.auth.token.firebase.tenant + "__" + request.auth.uid)).data.expiryTimestamp > request.time.toMillis();
+    }
+
+    // Canonical fixed central-identity subscription document path (matches
+    // cloudflare-worker/src/centralAuthorization.js and docs/CENTRAL_IDENTITY_ARCHITECTURE.md).
+    // Firestore rules cannot wildcard-query subscription/{docId}; only `current` is evaluated.
+    function isActiveCentralSubscriptionDoc(appId, sub) {
+      return ('appId' in sub) &&
+        sub.appId == appId &&
+        ('uid' in sub
+          ? sub.uid == request.auth.uid
+          : ('firebaseUid' in sub && sub.firebaseUid == request.auth.uid)) &&
+        ('firebaseAuthTenantId' in sub
+          ? sub.firebaseAuthTenantId == resolvedAppFirebaseTenantId(appId)
+          : ('tenantId' in sub && sub.tenantId == resolvedAppFirebaseTenantId(appId))) &&
+        ('firebaseProjectId' in sub
+          ? sub.firebaseProjectId == resolvedAppFirebaseProjectId(appId)
+          : ('projectId' in sub && sub.projectId == resolvedAppFirebaseProjectId(appId))) &&
+        ('isProSubscribed' in sub) &&
+        sub.isProSubscribed is bool &&
+        sub.isProSubscribed == true &&
+        (!('isSubscriptionCancelled' in sub) || (sub.isSubscriptionCancelled is bool && sub.isSubscriptionCancelled == false)) &&
+        (
+          ('subscriptionStatus' in sub && sub.subscriptionStatus is string && sub.subscriptionStatus.lower() in ['active', 'trialing']) ||
+          (!('subscriptionStatus' in sub) && 'status' in sub && sub.status is string && sub.status.lower() in ['active', 'trialing'])
+        ) &&
+        ('expiresAt' in sub) &&
+        sub.expiresAt is int &&
+        sub.expiresAt > request.time.toMillis();
+    }
+
+    function hasCentralActiveEntitlement(appId) {
+      let subPath = /databases/$(database)/documents/examApps/$(appId)/users/$(request.auth.uid)/subscription/current;
+      return isCentralIdentitySession() &&
+        appId is string &&
+        appId.size() > 1 &&
+        appId.size() < 80 &&
+        appId.matches('^[a-z0-9][a-z0-9_-]*[a-z0-9]$') &&
+        isAuthorizedAppConfig(appId) &&
+        exists(subPath) &&
+        isActiveCentralSubscriptionDoc(appId, get(subPath).data);
+    }
+
+    // Strict server-side Option 1 freemium predicate: only signed-in users
+    // (both tenant and central Project 001 sessions) may read published, active, free questions.
+    function isPublishedFreeQuestion(dataMap) {
+      return isSignedIn() &&
+        ('status' in dataMap) &&
+        dataMap.status == 'published' &&
+        ('active' in dataMap) &&
+        dataMap.active == true &&
+        ('isFree' in dataMap) &&
+        dataMap.isFree == true;
     }
 
     function entitlementFieldsUnchanged() {
@@ -479,7 +532,10 @@ service cloud.firestore {
         allow write: if isAdminForApp(appId);
       }
       match /questions/{docId} {
-        allow read: if isAdminForApp(appId) || hasActiveEntitlement(appId);
+        allow read: if isAdminForApp(appId) ||
+          isPublishedFreeQuestion(resource.data) ||
+          hasActiveEntitlement(appId) ||
+          hasCentralActiveEntitlement(appId);
         allow write: if isAdminForApp(appId);
       }
       match /subscription_plans/{planId} {
@@ -552,7 +608,7 @@ service cloud.firestore {
       }
       match /media_assets/{assetId} {
         allow read: if isAdminForApp(appId) || (
-          hasTenantClaim() &&
+          isAuthorizedAppTenant(appId) &&
           resource.data.appId == appId &&
           resource.data.tenantId == request.auth.token.firebase.tenant
         );
@@ -561,6 +617,7 @@ service cloud.firestore {
           ('tenantId' in request.resource.data) &&
           request.resource.data.tenantId is string &&
           request.resource.data.tenantId != '' &&
+          request.resource.data.tenantId == resolvedAppFirebaseTenantId(appId) &&
           request.resource.data.storagePath is string &&
           request.resource.data.storagePath.matches('^apps/' + appId + '/media_assets/.*');
         allow delete: if isAdminForApp(appId);
@@ -708,13 +765,15 @@ service cloud.firestore {
     }
 
     match /questions/{questionId} {
-      allow read: if isAuthorizedAdmin() || (
-        hasTenantClaim() &&
-        ('appId' in resource.data) &&
-        resource.data.appId is string &&
-        resource.data.appId != '' &&
-        hasActiveEntitlement(resource.data.appId)
-      );
+      allow read: if isAuthorizedAdmin() ||
+        isPublishedFreeQuestion(resource.data) || (
+          ('appId' in resource.data) &&
+          resource.data.appId is string &&
+          resource.data.appId != '' && (
+            hasActiveEntitlement(resource.data.appId) ||
+            hasCentralActiveEntitlement(resource.data.appId)
+          )
+        );
       allow write: if isAuthorizedAdmin();
     }
 

@@ -297,20 +297,6 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     dependsOn("verifySelectedGooglePlayBillingConfiguration")
 }
 
-val googlePlayBillingAdminManifestDirectory =
-    layout.buildDirectory.dir("generated/googlePlayBillingAdminAssets")
-val generateGooglePlayBillingAdminManifest = if (
-    selectedTenant.id == "andhra-pradesh-appsc-group-2"
-) {
-    tasks.register<Copy>("generateGooglePlayBillingAdminManifest") {
-        from(googlePlayBillingManifestFile)
-        into(googlePlayBillingAdminManifestDirectory)
-        rename { "google-play-billing.json" }
-    }
-} else {
-    null
-}
-
 val admobAdminRegistryFile = file("admob-configs/admob_registry.json")
 val admobAdminAssetsDirectory =
     layout.buildDirectory.dir("generated/admobAdminAssets")
@@ -321,6 +307,21 @@ val generateAdMobAdminRegistryAsset = if (
         from(admobAdminRegistryFile)
         into(admobAdminAssetsDirectory)
         rename { "admob_registry.json" }
+    }
+} else {
+    null
+}
+
+val privacyPolicyRegistryFile = rootProject.file("config/privacy-policy-registry.json")
+val privacyPolicyAdminAssetsDirectory =
+    layout.buildDirectory.dir("generated/privacyPolicyAdminAssets")
+val generatePrivacyPolicyAdminRegistryAsset = if (
+    selectedTenant.id == "andhra-pradesh-appsc-group-2" && privacyPolicyRegistryFile.isFile
+) {
+    tasks.register<Copy>("generatePrivacyPolicyAdminRegistryAsset") {
+        from(privacyPolicyRegistryFile)
+        into(privacyPolicyAdminAssetsDirectory)
+        rename { "privacy_policy_registry.json" }
     }
 } else {
     null
@@ -1548,18 +1549,18 @@ android {
     }
 
     sourceSets {
-        if (generateGooglePlayBillingAdminManifest != null) {
-            getByName("main").assets.srcDir(googlePlayBillingAdminManifestDirectory)
-            tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
-                .configureEach {
-                    dependsOn(generateGooglePlayBillingAdminManifest)
-                }
-        }
         if (generateAdMobAdminRegistryAsset != null) {
             getByName("main").assets.srcDir(admobAdminAssetsDirectory)
             tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
                 .configureEach {
                     dependsOn(generateAdMobAdminRegistryAsset)
+                }
+        }
+        if (generatePrivacyPolicyAdminRegistryAsset != null) {
+            getByName("main").assets.srcDir(privacyPolicyAdminAssetsDirectory)
+            tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
+                .configureEach {
+                    dependsOn(generatePrivacyPolicyAdminRegistryAsset)
                 }
         }
         getByName("debug") {

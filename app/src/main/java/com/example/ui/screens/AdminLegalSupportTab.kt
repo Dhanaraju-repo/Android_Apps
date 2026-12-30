@@ -89,8 +89,8 @@ fun AdminLegalSupportTab(
     }
 
     var subTab by remember(initialSubTab, initialLegalDocType) {
-        mutableIntStateOf(if (initialLegalDocType != null) 1 else initialSubTab.coerceIn(0, 2))
-    } // 0: Contact & Channels, 1: Legal Documents, 2: Support FAQs
+        mutableIntStateOf(if (initialLegalDocType != null) 1 else initialSubTab.coerceIn(0, 3))
+    } // 0: Contact & Channels, 1: Legal Documents, 2: Support FAQs, 3: Privacy URLs (264)
     var showEditDocDialog by remember { mutableStateOf<LegalDocument?>(null) }
     var docPendingDelete by remember { mutableStateOf<LegalDocument?>(null) }
     var showEditFaqDialog by remember { mutableStateOf<SupportFaq?>(null) }
@@ -147,6 +147,11 @@ fun AdminLegalSupportTab(
                     onClick = { subTab = 2 },
                     text = { Text("Support FAQs", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, maxLines = 1, softWrap = false) }
                 )
+                Tab(
+                    selected = subTab == 3,
+                    onClick = { subTab = 3 },
+                    text = { Text("Privacy URLs • 264", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, maxLines = 1, softWrap = false) }
+                )
             }
 
             Box(modifier = Modifier.weight(1f)) {
@@ -170,7 +175,7 @@ fun AdminLegalSupportTab(
                             )
                         }
                     )
-                    else -> FaqList(
+                    2 -> FaqList(
                         faqs = allFaqs.sortedBy { it.order },
                         onEdit = { showEditFaqDialog = it },
                         onDelete = {
@@ -179,6 +184,7 @@ fun AdminLegalSupportTab(
                         },
                         onAddNew = { showEditFaqDialog = SupportFaq(question = "", answer = "", order = allFaqs.size) }
                     )
+                    else -> AdminPrivacyPolicyUrlsTab()
                 }
             }
         }

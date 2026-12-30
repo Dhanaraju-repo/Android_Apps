@@ -452,16 +452,6 @@ object AdminSettingsRegistry {
                     icon = Icons.Default.AccountBalanceWallet,
                     description = "Google Play Billing configuration, product mappings & status",
                     keywords = listOf("payment", "payments", "gateway", "play billing", "google play", "billing", "subscription")
-                ),
-                AdminNavDestination(
-                    id = "google_play_billing",
-                    label = "Google Play Billing",
-                    categoryId = AdminCategoryId.SUBS_PAYMENTS,
-                    tabIndex = 29,
-                    icon = Icons.Default.Shop,
-                    description = "Audit and manage app-scoped Play Product IDs, Base Plan IDs and Offers",
-                    requiresSuperAdmin = true,
-                    keywords = listOf("google play", "play billing", "product id", "base plan", "offer id", "billing audit", "subscription product")
                 )
             )
         ),

@@ -117,21 +117,30 @@ class EndToEndAuditVerificationTest {
 
     @Test
     fun defaultPaymentConfigs_doNotEmbedServerSecrets() {
-        val secretNames = setOf(
+        val obsoleteSecretNames = setOf(
             "CASHFREE_SECRET_KEY",
             "RAZORPAY_KEY_SECRET",
-            "RAZORPAY_WEBHOOK_SECRET"
+            "RAZORPAY_WEBHOOK_SECRET",
+            "CASHFREE_APP_ID",
+            "RAZORPAY_KEY_ID"
         )
-        val secrets = AdminApiPaymentConfigManager.getDefaultConfigs()
-            .filter { it.keyName in secretNames }
-
-        assertEquals(secretNames, secrets.map { it.keyName }.toSet())
-        assertTrue(secrets.all { it.keyValue.isBlank() })
+        val defaults = AdminApiPaymentConfigManager.getDefaultConfigs()
+        assertTrue(defaults.none { it.keyName in obsoleteSecretNames })
+        assertTrue(
+            defaults.none {
+                it.keyName.contains("PRIVATE_KEY", ignoreCase = true) ||
+                    it.keyName.contains("SERVICE_ACCOUNT", ignoreCase = true) ||
+                    it.keyName.contains("CLIENT_SECRET", ignoreCase = true) ||
+                    it.keyName.contains("WEBHOOK_SECRET", ignoreCase = true)
+            }
+        )
+        assertTrue(defaults.any { it.keyName == "FIREBASE_PROJECT_ID" && it.keyValue == "android-apps-001" })
+        assertTrue(defaults.any { it.keyName == "PUBLIC_ASSETS_URL" && it.keyValue == "https://app-cdn.learning-academy.in" })
     }
 
     @Test
     fun adminUid_defaultsMatchWorkerAndSecurityRules() {
-        val canonicalUid = "3XhAxWtS5tQcJsST6szBolzWNp42"
+        val canonicalUid = "g8Ze0zZQ43QluZa7wTwARWcmPV33"
         val adminUidConfig = AdminApiPaymentConfigManager.getDefaultConfigs()
             .firstOrNull { it.keyName == "ADMIN_UID" }
         assertEquals(canonicalUid, adminUidConfig?.keyValue)

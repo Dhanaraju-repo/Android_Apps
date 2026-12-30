@@ -100,6 +100,8 @@ object FirebaseSyncManager {
     private var activeAdminConfigAppId: String? = null
     @Volatile
     private var activeAdminConfigIsAdmin: Boolean = false
+    @Volatile
+    private var activeAdminConfigUid: String? = null
 
     data class StorageExceptionDiagnosis(
         val userFriendlyMessage: String,
@@ -1248,10 +1250,21 @@ object FirebaseSyncManager {
     ) {
         masterSyncScope.launch {
             val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
+            val isAdmin = isCurrentSessionSingleAdmin(context ?: SampleData.getAppContext())
+            val hasFullReadAccess = isAdmin || SampleData.hasPremiumEntitlementForApp(cleanAppId)
             try {
-                // Force live server fetch so manual refresh never reports stale cached question documents.
-                val snap = firestore.collection("apps").document(cleanAppId)
+                val questionsBase = firestore.collection("apps").document(cleanAppId)
                     .collection("questions")
+                val questionsQuery = if (hasFullReadAccess) {
+                    questionsBase
+                } else {
+                    questionsBase
+                        .whereEqualTo("status", "published")
+                        .whereEqualTo("active", true)
+                        .whereEqualTo("isFree", true)
+                }
+                // Force live server fetch so manual refresh never reports stale cached question documents.
+                val snap = questionsQuery
                     .get(com.google.firebase.firestore.Source.SERVER)
                     .await()
                 val rawRemoteQuestions = snap.documents.mapNotNull { doc ->
@@ -1285,6 +1298,17 @@ object FirebaseSyncManager {
                 }.getOrNull()
 
                 val remoteQuestions = if (authoritativeSubjects != null) {
+                    // Merge live syllabus FIRST so newly uploaded subjects/units/topics exist locally
+                    // before question index reconciliation runs (prevents silent orphan dropping!).
+                    withContext(Dispatchers.Main) {
+                        if (authoritativeSubjects.isNotEmpty()) {
+                            SampleData.mergeRemoteSubjectsForApp(
+                                appId = cleanAppId,
+                                remoteSubjects = authoritativeSubjects,
+                                preserveLocalDirty = true
+                            )
+                        }
+                    }
                     val subjectsById = authoritativeSubjects.associateBy { it.id }
                     val validQuestions = rawRemoteQuestions.filter { q ->
                         if (q.subjectId.isBlank()) return@filter true
@@ -1308,7 +1332,7 @@ object FirebaseSyncManager {
                         appId = cleanAppId,
                         remoteQuestions = remoteQuestions,
                         context = context,
-                        isAuthoritativeServerSnapshot = true
+                        isAuthoritativeServerSnapshot = hasFullReadAccess
                     )
                     reconcileSubjectsFromRemoteQuestions(cleanAppId, remoteQuestions)
                     SampleData.syncCategoryCountsForApp(cleanAppId)
@@ -1401,6 +1425,7 @@ object FirebaseSyncManager {
         }
         activeAdminConfigAppId = null
         activeAdminConfigIsAdmin = false
+        activeAdminConfigUid = null
         previousAppId?.let { appId ->
             runCatching { AppProfilePictureManager.stopObservingAppDefault(appId) }
             runCatching { FirebaseAdminSettingsStore.stopObservingApp(appId) }
@@ -1416,13 +1441,19 @@ object FirebaseSyncManager {
         if (cleanAppId.isBlank()) return
         val appContext = SampleData.getAppContext()
         val isAdminSession = isCurrentSessionSingleAdmin(appContext)
-        if (activeAdminConfigAppId == cleanAppId && activeAdminConfigIsAdmin == isAdminSession && activeListeners.isNotEmpty()) return
+        val currentUid = runCatching { auth.currentUser?.uid }.getOrNull()
+        if (activeAdminConfigAppId == cleanAppId &&
+            activeAdminConfigIsAdmin == isAdminSession &&
+            activeAdminConfigUid == currentUid &&
+            activeListeners.isNotEmpty()
+        ) return
 
         // The listener callbacks are tenant-specific even for global documents, so all old
         // registrations must be removed before attaching the new tenant's set.
         stopMasterAdminConfigSync()
         activeAdminConfigAppId = cleanAppId
         activeAdminConfigIsAdmin = isAdminSession
+        activeAdminConfigUid = currentUid
 
         // 0. Real-time per-app Admin Default Profile Picture listener
         try {
@@ -1697,7 +1728,11 @@ object FirebaseSyncManager {
             val pdfQuery = if (isAdminSession) pdfCollection else pdfCollection.whereEqualTo("isPublished", true)
             val pdfReg = pdfQuery
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null) return@addSnapshotListener
+                    if (error != null) {
+                        Log.w(TAG, "PDF documents listener error for $cleanAppId (admin=$isAdminSession): ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null) return@addSnapshotListener
                     val docs = snapshot.documents.mapNotNull { doc ->
                         try {
                             doc.toObject(PdfDocumentModel::class.java)?.copy(id = doc.id, appId = cleanAppId)
@@ -1709,18 +1744,21 @@ object FirebaseSyncManager {
                         SampleData.syncPdfDocumentsFromRemote(docs)
                     }
                     if (!snapshot.metadata.isFromCache) {
-                        val serverIds = docs.map { it.id }.toSet()
                         snapshot.documentChanges
                             .filter { it.type == DocumentChange.Type.REMOVED }
                             .forEach { change ->
                                 SampleData.removePdfDocumentFromLocalState(change.document.id)
                             }
-                        SampleData.pdfDocumentsState.toList()
-                            .filter {
-                                TenantAuthManager.normalizeInternalAppId(it.appId) == cleanAppId &&
-                                    it.id !in serverIds
-                            }
-                            .forEach { SampleData.removePdfDocumentFromLocalState(it.id) }
+                        // Only prune missing local docs on full authoritative admin snapshots, never on filtered student queries.
+                        if (isAdminSession) {
+                            val serverIds = docs.map { it.id }.toSet()
+                            SampleData.pdfDocumentsState.toList()
+                                .filter {
+                                    TenantAuthManager.normalizeInternalAppId(it.appId) == cleanAppId &&
+                                        it.id !in serverIds
+                                }
+                                .forEach { SampleData.removePdfDocumentFromLocalState(it.id) }
+                        }
                     }
                 }
             registerAdminListener("admin_pdfs_$cleanAppId", pdfReg)
@@ -1734,7 +1772,11 @@ object FirebaseSyncManager {
                 .document(cleanAppId)
                 .collection("posters")
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null) return@addSnapshotListener
+                    if (error != null) {
+                        Log.w(TAG, "Posters listener error for $cleanAppId: ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null) return@addSnapshotListener
                     snapshot.documents.forEach { doc ->
                         try {
                             doc.toObject(PromotionalPosterModel::class.java)?.copy(id = doc.id)?.let { poster ->
@@ -1761,7 +1803,11 @@ object FirebaseSyncManager {
                 .document(cleanAppId)
                 .collection("card_images")
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null) return@addSnapshotListener
+                    if (error != null) {
+                        Log.w(TAG, "Card images listener error for $cleanAppId: ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null) return@addSnapshotListener
                     snapshot.documents.forEach { doc ->
                         try {
                             doc.toObject(CardImageConfigModel::class.java)?.copy(id = doc.id)?.let { cfg ->
@@ -1788,7 +1834,11 @@ object FirebaseSyncManager {
                 .document(cleanAppId)
                 .collection("wallpapers")
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null) return@addSnapshotListener
+                    if (error != null) {
+                        Log.w(TAG, "Wallpapers listener error for $cleanAppId: ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null) return@addSnapshotListener
                     snapshot.documents.forEach { doc ->
                         try {
                             val wp = AppWallpaperModel.fromFirestoreMap(doc.id, doc.data)
@@ -1810,7 +1860,11 @@ object FirebaseSyncManager {
 
             val globalWallpapersReg = firestore.collection("wallpapers")
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null) return@addSnapshotListener
+                    if (error != null) {
+                        Log.w(TAG, "Global wallpapers listener error: ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null) return@addSnapshotListener
                     snapshot.documents.forEach { doc ->
                         try {
                             val wp = AppWallpaperModel.fromFirestoreMap(doc.id, doc.data)
@@ -1842,7 +1896,11 @@ object FirebaseSyncManager {
                 .document(cleanAppId)
                 .collection("current_affairs_articles")
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null) return@addSnapshotListener
+                    if (error != null) {
+                        Log.w(TAG, "Current affairs articles listener error for $cleanAppId: ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null) return@addSnapshotListener
                     snapshot.documents.forEach { doc ->
                         try {
                             doc.toObject(CurrentAffair::class.java)?.copy(id = doc.id, appId = cleanAppId)?.let { article ->
@@ -1895,7 +1953,11 @@ object FirebaseSyncManager {
                 .document(cleanAppId)
                 .collection("monthly_current_affairs")
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null) return@addSnapshotListener
+                    if (error != null) {
+                        Log.w(TAG, "Monthly current affairs listener error for $cleanAppId: ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null) return@addSnapshotListener
                     snapshot.documents.forEach { doc ->
                         try {
                             doc.toObject(MonthlyCurrentAffairsModel::class.java)?.copy(id = doc.id, appId = cleanAppId)?.let { edition ->
@@ -1916,13 +1978,64 @@ object FirebaseSyncManager {
             Log.w(TAG, "Monthly current affairs realtime listener notice: ${t.message}")
         }
 
-        // 14. Real-time MCQs listener (apps/{cleanAppId}/questions) — non-destructive merge + Room cache persistence
+        // 13b. Real-time Syllabus listener (apps/{cleanAppId}/syllabus) — ensures user devices always
+        // receive newly uploaded Subjects, Units, and Topics before/alongside question snapshots.
         try {
-            val questionsReg = firestore.collection("apps")
+            val syllabusReg = firestore.collection("apps")
+                .document(cleanAppId)
+                .collection("syllabus")
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        Log.w(TAG, "Syllabus listener error for $cleanAppId: ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null) return@addSnapshotListener
+                    val remoteSubjects = snapshot.documents.mapNotNull { doc ->
+                        try {
+                            val parsed = doc.toObject(Subject::class.java) ?: return@mapNotNull null
+                            val sId = if (doc.id.isNotBlank()) doc.id else parsed.id
+                            parsed.copy(id = sId, appId = cleanAppId)
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Failed parsing syllabus doc ${doc.id}: ${e.message}")
+                            null
+                        }
+                    }
+                    if (remoteSubjects.isNotEmpty()) {
+                        SampleData.mergeRemoteSubjectsForApp(
+                            appId = cleanAppId,
+                            remoteSubjects = remoteSubjects,
+                            preserveLocalDirty = true
+                        )
+                    }
+                }
+            registerAdminListener("admin_syllabus_$cleanAppId", syllabusReg)
+        } catch (t: Throwable) {
+            Log.w(TAG, "Syllabus realtime listener notice: ${t.message}")
+        }
+
+        // 14. Real-time MCQs listener (apps/{cleanAppId}/questions) — non-destructive merge + Room cache persistence
+        // Option 1 strict server-side Freemium: non-admin, non-VIP users query only published, active, free-subject MCQs
+        // so Firestore rules never fail with PERMISSION_DENIED on the free first Subject.
+        try {
+            val hasFullReadAccess = isAdminSession || SampleData.hasPremiumEntitlementForApp(cleanAppId)
+            val questionsBase = firestore.collection("apps")
                 .document(cleanAppId)
                 .collection("questions")
+            val questionsQuery = if (hasFullReadAccess) {
+                questionsBase
+            } else {
+                questionsBase
+                    .whereEqualTo("status", "published")
+                    .whereEqualTo("active", true)
+                    .whereEqualTo("isFree", true)
+            }
+            val questionsReg = questionsQuery
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null) return@addSnapshotListener
+                    if (error != null) {
+                        Log.w(TAG, "Questions listener error for $cleanAppId (admin=$isAdminSession, fullAccess=$hasFullReadAccess): ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null) return@addSnapshotListener
                     val remoteQuestions = snapshot.documents.mapNotNull { doc ->
                         try {
                             val parsed = doc.toObject(Question::class.java) ?: return@mapNotNull null
@@ -1935,7 +2048,7 @@ object FirebaseSyncManager {
                     SampleData.reconcileRemoteQuestionsForApp(
                         appId = cleanAppId,
                         remoteQuestions = remoteQuestions,
-                        isAuthoritativeServerSnapshot = true
+                        isAuthoritativeServerSnapshot = hasFullReadAccess && !snapshot.metadata.isFromCache
                     )
                     reconcileSubjectsFromRemoteQuestions(cleanAppId, remoteQuestions)
                     SampleData.syncCategoryCountsForApp(cleanAppId)
@@ -1953,7 +2066,11 @@ object FirebaseSyncManager {
             val webUrlsQuery = if (isAdminSession) webUrlsCollection else webUrlsCollection.whereEqualTo("isPublished", true)
             val webUrlsReg = webUrlsQuery
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null) return@addSnapshotListener
+                    if (error != null) {
+                        Log.w(TAG, "Web URLs listener error for $cleanAppId (admin=$isAdminSession): ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null) return@addSnapshotListener
                     val parsedUrls = snapshot.documents.mapNotNull { doc ->
                         parseWebUrlContentDoc(doc, defaultAppId = cleanAppId)
                     }
@@ -1968,7 +2085,11 @@ object FirebaseSyncManager {
         try {
             val caWebUrlsReg = firestore.collection("universal_ca_web_urls")
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null) return@addSnapshotListener
+                    if (error != null) {
+                        Log.w(TAG, "Universal CA Web URLs listener error: ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null) return@addSnapshotListener
                     val parsedUrls = snapshot.documents.mapNotNull { doc ->
                         parseWebUrlContentDoc(doc, defaultAppId = "ALL")
                     }
@@ -2838,6 +2959,23 @@ object FirebaseSyncManager {
             "fetchedAt" to urlDoc.fetchedAt,
             "hiddenFromAppIds" to (urlDoc.hiddenFromAppIds as List<String>?).orEmpty(),
             "publishedTranslationsAt" to (urlDoc.publishedTranslationsAt as Map<String, Long>?).orEmpty(),
+            "isPartialExtraction" to urlDoc.isPartialExtraction,
+            "extractionWarning" to urlDoc.extractionWarning,
+            "parentUrlId" to urlDoc.parentUrlId,
+            "parentUrl" to urlDoc.parentUrl,
+            "discoveredSubLinks" to urlDoc.discoveredSubLinks.map { link ->
+                mapOf(
+                    "url" to link.url,
+                    "normalizedUrl" to link.normalizedUrl,
+                    "title" to link.title,
+                    "anchorText" to link.anchorText,
+                    "path" to link.path,
+                    "isSelected" to link.isSelected,
+                    "linkedArticleId" to link.linkedArticleId,
+                    "extractionStatus" to link.extractionStatus,
+                    "errorMessage" to link.errorMessage
+                )
+            },
             "reviewStatus" to urlDoc.reviewStatus,
             "versionHistory" to urlDoc.versionHistory.map { version ->
                 mapOf(
@@ -2917,6 +3055,22 @@ object FirebaseSyncManager {
                     )
                 }.orEmpty()
 
+            fun parseDiscoveredSubLinks(): List<com.example.model.DiscoveredSubLink> =
+                (data["discoveredSubLinks"] as? List<*>)?.mapNotNull { raw ->
+                    val m = raw as? Map<*, *> ?: return@mapNotNull null
+                    com.example.model.DiscoveredSubLink(
+                        url = m["url"]?.toString().orEmpty(),
+                        normalizedUrl = m["normalizedUrl"]?.toString().orEmpty(),
+                        title = m["title"]?.toString().orEmpty(),
+                        anchorText = m["anchorText"]?.toString().orEmpty(),
+                        path = m["path"]?.toString().orEmpty(),
+                        isSelected = m["isSelected"] as? Boolean ?: true,
+                        linkedArticleId = m["linkedArticleId"]?.toString().orEmpty(),
+                        extractionStatus = m["extractionStatus"]?.toString().orEmpty().ifBlank { "DISCOVERED" },
+                        errorMessage = m["errorMessage"]?.toString().orEmpty()
+                    )
+                }.orEmpty()
+
             val publicationStatus = (data["publicationStatus"] as? String).orEmpty()
             val isPub = (data["isPublished"] as? Boolean)
                 ?: publicationStatus.equals("PUBLISHED", ignoreCase = true)
@@ -2956,8 +3110,13 @@ object FirebaseSyncManager {
                 fetchedAt = (data["fetchedAt"] as? Number)?.toLong() ?: 0L,
                 hiddenFromAppIds = strList("hiddenFromAppIds"),
                 publishedTranslationsAt = longMap("publishedTranslationsAt"),
+                isPartialExtraction = (data["isPartialExtraction"] as? Boolean) ?: false,
+                extractionWarning = (data["extractionWarning"] as? String).orEmpty(),
                 reviewStatus = (data["reviewStatus"] as? String).orEmpty().ifBlank { "APPROVED" },
-                versionHistory = parseVersionHistory()
+                versionHistory = parseVersionHistory(),
+                parentUrlId = (data["parentUrlId"] as? String).orEmpty(),
+                parentUrl = (data["parentUrl"] as? String).orEmpty(),
+                discoveredSubLinks = parseDiscoveredSubLinks()
             )
         } catch (_: Exception) {
             null

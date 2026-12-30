@@ -87,6 +87,15 @@ object CdnConfigManager {
         "graph.facebook.com"
     )
 
+    // SPA / static website hosts serve index.html (HTTP 200 text/html) for missing paths and MUST
+    // never be used as the R2 public asset CDN base URL.
+    private val NON_ASSET_SPA_HOSTS = setOf(
+        "learning-academy.in",
+        "www.learning-academy.in",
+        "privacy.learning-academy.in"
+    )
+    private const val LEGACY_MISCONFIGURED_SPA_BASE_URL = "https://learning-academy.in"
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _configFlow = MutableStateFlow(CdnStorageConfig.defaultFallback())
@@ -106,6 +115,7 @@ object CdnConfigManager {
     private val knownBaseUrls = CopyOnWriteArraySet<String>().apply {
         add(CdnStorageConfig.DEFAULT_CDN_BASE_URL)
         add(CdnStorageConfig.LEGACY_R2_DEV_BASE_URL)
+        add(LEGACY_MISCONFIGURED_SPA_BASE_URL)
     }
 
     private fun getPrefs(context: Context): SharedPreferences {
@@ -154,6 +164,7 @@ object CdnConfigManager {
         knownBaseUrls.clear()
         knownBaseUrls.add(CdnStorageConfig.DEFAULT_CDN_BASE_URL)
         knownBaseUrls.add(CdnStorageConfig.LEGACY_R2_DEV_BASE_URL)
+        knownBaseUrls.add(LEGACY_MISCONFIGURED_SPA_BASE_URL)
         isInitialized = false
         applyConfigInMemory(config)
     }
@@ -214,6 +225,11 @@ object CdnConfigManager {
         }
         if (isDisallowedHost(host)) {
             return CdnUrlValidationResult.Invalid("Localhost, loopback, and private network hosts are not allowed.")
+        }
+        if (host in NON_ASSET_SPA_HOSTS) {
+            return CdnUrlValidationResult.Invalid(
+                "Website domain '$host' serves HTML pages, not R2 media assets. Use ${CdnStorageConfig.DEFAULT_CDN_BASE_URL}."
+            )
         }
 
         val port = uri.port
@@ -640,10 +656,18 @@ object CdnConfigManager {
     private fun applyConfigInMemory(config: CdnStorageConfig) {
         knownBaseUrls.add(CdnStorageConfig.DEFAULT_CDN_BASE_URL)
         knownBaseUrls.add(CdnStorageConfig.LEGACY_R2_DEV_BASE_URL)
+        knownBaseUrls.add(LEGACY_MISCONFIGURED_SPA_BASE_URL)
         if (config.cdnBaseUrl.isNotBlank()) {
             knownBaseUrls.add(config.cdnBaseUrl.trim().trimEnd('/'))
         }
-        activeEffectiveBaseUrl = config.effectiveBaseUrl
+        val effectiveCandidate = config.effectiveBaseUrl
+        val candidateHost = try { URI(effectiveCandidate).host?.lowercase(Locale.ROOT).orEmpty() } catch (_: Exception) { "" }
+        activeEffectiveBaseUrl = if (candidateHost in NON_ASSET_SPA_HOSTS) {
+            Log.w(TAG, "Ignoring SPA host '$candidateHost' as active CDN base URL; falling back to ${CdnStorageConfig.DEFAULT_CDN_BASE_URL}")
+            CdnStorageConfig.DEFAULT_CDN_BASE_URL
+        } else {
+            effectiveCandidate
+        }
         _configFlow.value = config
         _configState.value = config
     }

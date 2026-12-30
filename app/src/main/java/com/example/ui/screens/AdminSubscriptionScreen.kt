@@ -120,11 +120,6 @@ fun AdminSubscriptionTab() {
                 onClick = { selectedTab = 4 },
                 text = { Text("Ad Management", fontWeight = if(selectedTab == 4) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false) }
             )
-            Tab(
-                selected = selectedTab == 5,
-                onClick = { selectedTab = 5 },
-                text = { Text("App Plans • 264", fontWeight = if(selectedTab == 5) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false) }
-            )
         }
         
         Spacer(modifier = Modifier.height(8.dp))
@@ -163,9 +158,6 @@ fun AdminSubscriptionTab() {
             }
             4 -> {
                 AdminAdMonetizationTabContent()
-            }
-            5 -> {
-                AdminGooglePlayBillingTab()
             }
         }
     }

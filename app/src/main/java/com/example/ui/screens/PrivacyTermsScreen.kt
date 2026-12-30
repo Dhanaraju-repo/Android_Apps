@@ -591,7 +591,7 @@ private fun DedicatedLegalDocumentView(
                         text = when (doc.type) {
                             LegalDocType.REFUND_CANCELLATION -> "Digital packages (Mock Tests & Current Affairs) are activated instantly and are non-refundable. Exception reviews are strictly processed for double transactions within 24 hours."
                             LegalDocType.PRIVACY_POLICY -> "Your data security is our top priority. We encrypt progress reports, study preferences, and contact metrics. We never sell your personal information to third-party brokers."
-                            LegalDocType.TERMS_CONDITIONS -> "Your access to Infinity mocks and notes constitutes a binding agreement. redistribution or bulk scraping of our exam databases is strictly illegal."
+                            LegalDocType.TERMS_CONDITIONS -> "Your access to Learning Academy mocks and notes constitutes a binding agreement. Redistribution or bulk scraping of our exam databases is strictly prohibited."
                             LegalDocType.SHIPPING_DELIVERY -> "Digital educational subscriptions are purchased through Google Play Billing and activated in the app after the purchase is verified. No physical shipping applies."
                             else -> "Our policies are designed to maintain academic integrity, transparent billing, and user security. If you have inquiries, write to support."
                         },
@@ -632,7 +632,7 @@ private fun DedicatedLegalDocumentView(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = section.content.replace("{{APP_NAME}}", "Infinity"),
+                            text = section.content.replace("{{APP_NAME}}", "Learning Academy"),
                             fontSize = 13.sp,
                             color = Color(0xFF334155),
                             lineHeight = 20.sp
@@ -2101,7 +2101,7 @@ private fun DedicatedAboutUsView(
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Interactive Infinity Logo
+                // Learning Academy Logo
                 Box(
                     modifier = Modifier
                         .size(60.dp)
@@ -2118,11 +2118,20 @@ private fun DedicatedAboutUsView(
                 }
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "INFINITY",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Black,
-                    color = Color(0xFF1E293B),
-                    letterSpacing = 1.sp
+                    text = "LEARNING ACADEMY",
+                    style = LocalTextStyle.current.copy(
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.2.sp,
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xFF6D28D9), // Royal Purple
+                                Color(0xFFDB2777), // Rose Pink
+                                Color(0xFFEA580C)  // Warm Orange
+                            )
+                        )
+                    ),
+                    textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -2169,7 +2178,7 @@ private fun DedicatedAboutUsView(
                 Text("What We Offer", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Infinity delivers high-quality interactive test environments, realistic full-length and topic-wise mock sets, instant timing marking systems, streak analysis, and daily curated syllabus guidelines.",
+                    text = "Learning Academy delivers high-quality interactive test environments, realistic full-length and topic-wise mock sets, instant timing marking systems, streak analysis, and daily curated syllabus guidelines.",
                     fontSize = 12.5.sp,
                     color = Color(0xFF334155),
                     lineHeight = 19.sp
@@ -2190,7 +2199,7 @@ private fun DedicatedAboutUsView(
                 Text("Why We Built This", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Traditional competitive testing systems are often too rigid, expensive, and out of touch. We designed Infinity as a real-time, responsive, auto-saving exam companion built purely around the candidate's custom requirements.",
+                    text = "Traditional competitive testing systems are often too rigid, expensive, and out of touch. We designed Learning Academy as a real-time, responsive, auto-saving exam companion built purely around the candidate's custom requirements.",
                     fontSize = 12.5.sp,
                     color = Color(0xFF334155),
                     lineHeight = 19.sp
@@ -2213,7 +2222,7 @@ private fun DedicatedAboutUsView(
         // Footer version details
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "App Version 1.0.0 (Release Build)\nCopyright © 2026 Infinity Systems. All Rights Reserved.",
+            text = "App Version 1.0.0 (Release Build)\nCopyright © 2026 Learning Academy. All Rights Reserved.",
             color = Color(0xFF94A3B8),
             fontSize = 10.sp,
             textAlign = TextAlign.Center,

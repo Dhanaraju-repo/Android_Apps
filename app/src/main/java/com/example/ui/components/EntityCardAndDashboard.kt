@@ -56,9 +56,9 @@ fun UploadedEntityImageOnly(
 }
 
 /**
- * Renders an uploaded-image Subject, Unit, or Topic card with:
- * 1. Top enlarged edge-to-edge admin-uploaded image filling the full card width without gaps
- * 2. Bottom compact 40.dp statistics footer strip honoring Design Studio appearance colors
+ * Renders an uploaded-image Subject, Unit, or Topic card matching the unified Ancient History card layout:
+ * 1. Full-card edge-to-edge admin-uploaded image with NO separate bottom backing bar
+ * 2. Clean statistics pills overlaid directly inside the bottom of the main card on a transparent strip
  */
 @Composable
 fun UploadedEntityCardLayout(
@@ -76,7 +76,7 @@ fun UploadedEntityCardLayout(
     category: String = "SUBJECT"
 ) {
     val categoryPalette = EntityColorScheme.paletteForCategory(category)
-    val footerBrush = remember(
+    val fallbackBrush = remember(
         appearance?.useCustomBackground,
         appearance?.cardBackgroundColorHex,
         appearance?.cardGradientEndHex,
@@ -86,44 +86,33 @@ fun UploadedEntityCardLayout(
     ) {
         buildEntityAppearanceBrush(appearance, categoryPalette)
     }
-    val statisticsBackgroundColor = appearance?.statisticsBackgroundColorHex
-        ?.takeIf { it.isNotBlank() }
-        ?.let { com.example.model.parseHexColor(it, Color.Transparent) }
-    Column(modifier = modifier.fillMaxSize()) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(fallbackBrush)
+    ) {
+        UploadedEntityImageOnly(
+            imageUrl = imageUrl,
+            contentDescription = contentDescription,
+            cacheBustKey = cacheBustKey,
+            contentScale = contentScale,
+            modifier = Modifier.fillMaxSize()
+        )
+        UploadedImageCornerActionIcon(
+            isLocked = isLocked,
+            isDownloaded = isDownloaded,
+            onDownloadClick = onDownloadClick,
+            downloadContentDescription = downloadContentDescription,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(10.dp)
+        )
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(SubjectCardDesignTokens.ImageHeight)
-                .background(footerBrush)
-        ) {
-            UploadedEntityImageOnly(
-                imageUrl = imageUrl,
-                contentDescription = contentDescription,
-                cacheBustKey = cacheBustKey,
-                contentScale = contentScale,
-                modifier = Modifier.fillMaxSize()
-            )
-            UploadedImageCornerActionIcon(
-                isLocked = isLocked,
-                isDownloaded = isDownloaded,
-                onDownloadClick = onDownloadClick,
-                downloadContentDescription = downloadContentDescription,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(10.dp)
-            )
-        }
-        Box(
-            modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(SubjectCardDesignTokens.FooterHeight)
-                .then(
-                    if (statisticsBackgroundColor != null) {
-                        Modifier.background(statisticsBackgroundColor)
-                    } else {
-                        Modifier.background(footerBrush)
-                    }
-                )
+                .background(Color.Transparent)
                 .padding(horizontal = SubjectCardDesignTokens.FooterHorizontalPadding),
             contentAlignment = Alignment.Center
         ) {
@@ -313,37 +302,35 @@ fun UniqueSolidEntityContainer(
                 cacheBustKey = "entity_bg_${entityId}_${categoryBgImage.hashCode()}",
                 modifier = Modifier.fillMaxSize()
             )
-            // Keep title/stat overlays legible over custom category background images
-            val overlayAlpha = (1f - (appearance?.cardBackgroundOpacity ?: 1f) * 0.65f).coerceIn(0.18f, 0.55f)
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = overlayAlpha))
-            )
         }
     }
 }
 
 /**
- * Ensures crisp high-contrast white titles on rich premium gradient cards without unwanted text patches.
+ * Ensures crisp, clean Subject, Unit, and Topic card titles matching the Ancient History Unit card layout:
+ * - Zero unwanted background box, gradient strip, border, highlight, or drop shadow behind names.
+ * - Preserves all Admin colour selections for the card itself and text ink.
  */
 fun resolveGradientCardTitleAppearance(
     appearance: com.example.model.CardTypeAppearanceConfig,
     hasUploadedImage: Boolean,
     selectedGradientThemeName: String?
 ): com.example.model.CardTypeAppearanceConfig {
-    if (hasUploadedImage) return appearance
+    val cleanAppearance = appearance.copy(
+        titleBackgroundEnabled = false,
+        titleBackgroundShadowEnabled = false,
+        titleBorderEnabled = false,
+        textHighlightEnabled = false,
+        shadowEnabled = false
+    )
+    if (hasUploadedImage) return cleanAppearance
     val explicitPreset = com.example.util.ContentDesignStudioManager.findPremiumGradientPreset(selectedGradientThemeName)
     val usesRichGradient = explicitPreset != null ||
         !(appearance.useCustomBackground && appearance.cardBackgroundColorHex.isNotBlank())
     return if (usesRichGradient) {
-        appearance.copy(
-            fontColorHex = "#FFFFFF",
-            titleBackgroundEnabled = false,
-            shadowEnabled = false
-        )
+        cleanAppearance.copy(fontColorHex = "#FFFFFF")
     } else {
-        appearance
+        cleanAppearance
     }
 }
 

@@ -371,6 +371,8 @@ data class SubjectEntity(
     val showNameOnHomeCard: Boolean = true,
     @ColumnInfo(defaultValue = "''")
     val cardThemeName: String = "",
+    @ColumnInfo(defaultValue = "0")
+    val nameFontSizeSp: Float = 0f,
     val lastUpdated: Long = System.currentTimeMillis()
 )
 
@@ -491,7 +493,8 @@ fun SubjectEntity.toDomain(): com.example.model.Subject {
         theoryContent = theoryContent,
         theoryLocalizedContents = theoryLocalizedContents,
         showNameOnHomeCard = showNameOnHomeCard,
-        cardThemeName = cardThemeName
+        cardThemeName = cardThemeName,
+        nameFontSizeSp = nameFontSizeSp
     )
 }
 
@@ -519,6 +522,7 @@ fun com.example.model.Subject.toEntity(): SubjectEntity {
         theoryLocalizedContents = theoryLocalizedContents,
         showNameOnHomeCard = showNameOnHomeCard,
         cardThemeName = cardThemeName,
+        nameFontSizeSp = nameFontSizeSp,
         lastUpdated = System.currentTimeMillis()
     )
 }

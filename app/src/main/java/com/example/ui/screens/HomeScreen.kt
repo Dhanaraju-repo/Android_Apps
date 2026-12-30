@@ -1156,31 +1156,7 @@ private fun HomeSubjectCardItem(
                                 horizontalArrangement = Arrangement.End,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    if (isPremiumForApp) {
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = Color(0xFF2563EB)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text(
-                                                    text = "PRO UNLOCKED",
-                                                    color = Color.White,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 10.sp
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                // Clean unified header matching Ancient History Unit card layout
                             }
 
                             if (subject.showNameOnHomeCard) {
@@ -1196,23 +1172,19 @@ private fun HomeSubjectCardItem(
                                     appearance = effectiveSubjectTitleAppearance,
                                     maxLines = 2,
                                     typographyCategory = com.example.util.FontCustomizationCategory.SUBJECTS,
-                                    allowTextShadow = true
+                                    allowTextShadow = false,
+                                    overrideFontSizeSp = subject.nameFontSizeSp
                                 )
                             }
                         }
                     }
 
-                    // 2. Compact Bottom Statistics Strip matching SubjectCardDesignTokens.FooterHeight (40.dp)
+                    // 2. Compact Bottom Statistics Strip matching SubjectCardDesignTokens.FooterHeight (40.dp) — no separate backing bar
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(com.example.ui.components.SubjectCardDesignTokens.FooterHeight)
-                            .background(
-                                subjectAppearance.statisticsBackgroundColorHex.orEmpty()
-                                    .takeIf { it.isNotBlank() }
-                                    ?.let { com.example.model.parseHexColor(it, Color.Transparent) }
-                                    ?: Color.Transparent
-                            )
+                            .background(Color.Transparent)
                             .padding(horizontal = com.example.ui.components.SubjectCardDesignTokens.FooterHorizontalPadding),
                         contentAlignment = Alignment.Center
                     ) {
@@ -2232,7 +2204,8 @@ fun HomeUnitPreviewCard(
                                         appearance = effectiveUnitTitleAppearance,
                                         maxLines = 2,
                                         typographyCategory = com.example.util.FontCustomizationCategory.UNITS,
-                                        allowTextShadow = true
+                                        allowTextShadow = false,
+                                        overrideFontSizeSp = unit.nameFontSizeSp
                                     )
                                 }
                             }
@@ -2456,7 +2429,8 @@ fun HomeUnitPreviewCard(
                                                                 appearance = effectiveTopicTitleAppearance,
                                                                 maxLines = 2,
                                                                 typographyCategory = com.example.util.FontCustomizationCategory.TOPICS,
-                                                                allowTextShadow = true
+                                                                allowTextShadow = false,
+                                                                overrideFontSizeSp = topic.nameFontSizeSp
                                                             )
                                                         }
                                                     }

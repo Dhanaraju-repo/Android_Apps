@@ -1249,11 +1249,13 @@ object SampleData {
         val dirtyMap = if (ctx != null && preserveLocalDirty) CatalogPersistenceStore.loadDirtySubjectTimestamps(ctx) else emptyMap()
 
         val incomingSafe = remoteSubjects.map { subject ->
-            if (subject.appId.isBlank()) subject.copy(appId = normalizedAppId) else subject
+            if (subject.appId.isBlank()) subject.copy(appId = normalizedAppId)
+            else if (matchesStrictAppId(subject.appId, normalizedAppId)) subject.copy(appId = normalizedAppId)
+            else subject
         }.distinctBy { it.id }
-            .filter { it.appId == normalizedAppId && it.id !in deletedIds }
+            .filter { matchesStrictAppId(it.appId, normalizedAppId) && it.id !in deletedIds }
 
-        val existingForApp = subjectsState.filter { it.appId == normalizedAppId && it.id !in deletedIds }
+        val existingForApp = subjectsState.filter { matchesStrictAppId(it.appId, normalizedAppId) && it.id !in deletedIds }
         val existingById = existingForApp.associateBy { it.id }
         val mergedById = LinkedHashMap<String, Subject>()
 
@@ -1909,8 +1911,15 @@ object SampleData {
         }
 
         val seenIdsByApp = HashSet<String>(size.coerceAtLeast(16))
+        var droppedInvalid = 0
+        var droppedMissingUnit = 0
+        var droppedMissingTopic = 0
+        var droppedMissingSubject = 0
         for (q in snapshotList) {
-            if (!isValidActiveQuestion(q)) continue
+            if (!isValidActiveQuestion(q)) {
+                droppedInvalid++
+                continue
+            }
             val appKey = q.appId
             val normAppKey = com.example.util.TenantAuthManager.normalizeInternalAppId(appKey)
             val dedupKey = "${normAppKey.ifBlank { appKey }}|${q.id.trim()}"
@@ -1920,13 +1929,21 @@ object SampleData {
                 ?: unitsByAppSubject["$normAppKey|${q.subjectId}"]
             if (unitMap != null) {
                 if (q.unitId.isNotBlank()) {
-                    val topicIds = unitMap[q.unitId] ?: continue
-                    if (q.topicId.isNotBlank() && q.topicId !in topicIds) continue
+                    val topicIds = unitMap[q.unitId]
+                    if (topicIds == null) {
+                        droppedMissingUnit++
+                        continue
+                    }
+                    if (q.topicId.isNotBlank() && q.topicId !in topicIds) {
+                        droppedMissingTopic++
+                        continue
+                    }
                 }
             } else if (q.subjectId.isNotBlank() &&
                 q.subjectId != "subj-current-affairs" &&
                 (normAppKey in appsWithSubjects || subjMap.containsKey(q.subjectId))
             ) {
+                droppedMissingSubject++
                 continue
             }
 
@@ -1971,6 +1988,15 @@ object SampleData {
         val distinctSubtopicsByTopic = HashMap<String, List<String>>(subtopicsSetByTopic.size)
         for ((k, mapVal) in subtopicsSetByTopic) {
             distinctSubtopicsByTopic[k] = mapVal.values.toList()
+        }
+
+        if (droppedMissingSubject > 0 || droppedMissingUnit > 0 || droppedMissingTopic > 0 || droppedInvalid > 0) {
+            android.util.Log.w(
+                "SampleData",
+                "QuestionIndex dropped questions: invalid/tombstoned=$droppedInvalid, " +
+                    "missingSubject=$droppedMissingSubject, missingUnit=$droppedMissingUnit, " +
+                    "missingTopic=$droppedMissingTopic (totalIndexed=${seenIdsByApp.size}, subjects=$subjCount)"
+            )
         }
 
         return QuestionHierarchyIndex(
@@ -3284,7 +3310,7 @@ object SampleData {
         return pdfDocumentsState.filter { doc ->
             val matchApp = doc.appId.isBlank() || doc.appId.equals("ALL", ignoreCase = true) ||
                     cleanAppId.isBlank() || cleanAppId.equals("ALL", ignoreCase = true) ||
-                    doc.appId.trim().equals(cleanAppId, ignoreCase = true)
+                    matchesStrictAppId(doc.appId, cleanAppId)
             val matchSubject = doc.subjectId.trim().equals(cleanSubjId, ignoreCase = true)
             val matchPublished = doc.isPublished || isAdmin
             matchApp && matchSubject && doc.isSubjectLevel && matchPublished
@@ -3300,7 +3326,7 @@ object SampleData {
         return pdfDocumentsState.filter { doc ->
             val matchApp = doc.appId.isBlank() || doc.appId.equals("ALL", ignoreCase = true) ||
                     cleanAppId.isBlank() || cleanAppId.equals("ALL", ignoreCase = true) ||
-                    doc.appId.trim().equals(cleanAppId, ignoreCase = true)
+                    matchesStrictAppId(doc.appId, cleanAppId)
             val matchSubject = doc.subjectId.trim().equals(cleanSubjId, ignoreCase = true)
             val matchUnit = doc.unitId.trim().equals(cleanUnitId, ignoreCase = true)
             val isUnitDoc = doc.isUnitLevel
@@ -3318,7 +3344,7 @@ object SampleData {
         return pdfDocumentsState.filter { doc ->
             val matchApp = doc.appId.isBlank() || doc.appId.equals("ALL", ignoreCase = true) ||
                     cleanAppId.isBlank() || cleanAppId.equals("ALL", ignoreCase = true) ||
-                    doc.appId.trim().equals(cleanAppId, ignoreCase = true)
+                    matchesStrictAppId(doc.appId, cleanAppId)
             val matchSubject = doc.subjectId.trim().equals(cleanSubjId, ignoreCase = true)
             val matchUnit = doc.unitId.trim().equals(cleanUnitId, ignoreCase = true)
             val matchTopic = doc.topicId.trim().equals(cleanTopicId, ignoreCase = true)
@@ -3496,7 +3522,7 @@ object SampleData {
         return webUrlContentsState.filter { item ->
             val matchApp = item.appId.isBlank() || item.appId.equals("ALL", ignoreCase = true) ||
                 cleanAppId.isBlank() || cleanAppId.equals("ALL", ignoreCase = true) ||
-                item.appId.trim().equals(cleanAppId, ignoreCase = true)
+                matchesStrictAppId(item.appId, cleanAppId)
             val matchSubject = item.subjectId.trim().equals(cleanSubjId, ignoreCase = true)
             val matchPublished = item.isPublished || isAdmin
             val notLinkedOnly = isAdmin || !item.id.startsWith("linked_article_", ignoreCase = true)
@@ -3519,7 +3545,7 @@ object SampleData {
         return webUrlContentsState.filter { item ->
             val matchApp = item.appId.isBlank() || item.appId.equals("ALL", ignoreCase = true) ||
                 cleanAppId.isBlank() || cleanAppId.equals("ALL", ignoreCase = true) ||
-                item.appId.trim().equals(cleanAppId, ignoreCase = true)
+                matchesStrictAppId(item.appId, cleanAppId)
             val matchSubject = item.subjectId.trim().equals(cleanSubjId, ignoreCase = true)
             val matchUnit = item.unitId.trim().equals(cleanUnitId, ignoreCase = true)
             val matchPublished = item.isPublished || isAdmin
@@ -3545,7 +3571,7 @@ object SampleData {
         return webUrlContentsState.filter { item ->
             val matchApp = item.appId.isBlank() || item.appId.equals("ALL", ignoreCase = true) ||
                 cleanAppId.isBlank() || cleanAppId.equals("ALL", ignoreCase = true) ||
-                item.appId.trim().equals(cleanAppId, ignoreCase = true)
+                matchesStrictAppId(item.appId, cleanAppId)
             val matchSubject = item.subjectId.trim().equals(cleanSubjId, ignoreCase = true)
             val matchUnit = item.unitId.trim().equals(cleanUnitId, ignoreCase = true)
             val matchTopic = item.topicId.trim().equals(cleanTopicId, ignoreCase = true)
@@ -6460,9 +6486,11 @@ object SampleData {
             val seenBatchKeys = mutableSetOf<String>()
 
             questionsToInsert.forEach { rawBoundQ ->
+                val isFreeSubjectQ = isSubjectCompletelyFree(rawBoundQ.subjectId, rawBoundQ.appId)
                 val withBatch = rawBoundQ.copy(
                     importBatchId = importBatchId.ifBlank { rawBoundQ.importBatchId },
-                    source = rawBoundQ.source?.takeIf { it.isNotBlank() } ?: fileName.takeIf { it.isNotBlank() }
+                    source = rawBoundQ.source?.takeIf { it.isNotBlank() } ?: fileName.takeIf { it.isNotBlank() },
+                    isFree = isFreeSubjectQ || rawBoundQ.isFree
                 )
                 val boundQ = com.example.util.MultilingualExamManager.ensureMultilingualDraftForUploadedQuestion(withBatch)
                 val keyById = "${boundQ.appId}|${boundQ.subjectId}|${boundQ.unitId}|${boundQ.topicId}|${boundQ.id}"

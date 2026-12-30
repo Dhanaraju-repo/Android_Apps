@@ -1201,9 +1201,7 @@ fun AdminDashboardScreen(
         // 27: Subjects, Units & Topics Content Design Studio
         "Content Design Studio",
         // 28: Independent Multi-Format Content Visibility Settings
-        "Content Visibility",
-        // 29: Verified app-scoped Google Play Billing configuration
-        "Google Play Billing"
+        "Content Visibility"
     )
 
     val tabIcons = listOf(
@@ -1235,8 +1233,7 @@ fun AdminDashboardScreen(
         Icons.Default.SettingsApplications, // 25: Firebase Multi-Project Management
         Icons.Default.AppShortcut,         // 26: App Icon Management
         Icons.Default.AutoAwesome,         // 27: Content Design Studio
-        Icons.Default.Visibility,           // 28: Content Visibility Settings
-        Icons.Default.Shop                  // 29: Google Play Billing
+        Icons.Default.Visibility            // 28: Content Visibility Settings
     )
 
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -2176,7 +2173,6 @@ fun AdminDashboardScreen(
                         26 -> AdminAppIconManagementTab()
                         27 -> AdminContentDesignStudioTab()
                         28 -> AdminContentVisibilityTab()
-                        29 -> AdminGooglePlayBillingTab()
                         else -> AdminDashboardTab(
                             onSwitchToUser = onSwitchToUserPage,
                             onLogoutClick = { showLogoutDialog = true },

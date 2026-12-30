@@ -482,13 +482,13 @@ fun PracticeArenaScreen(
                 ) {
                 val isCompactHeader = maxWidth < 520.dp
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1E293B) else Color.White),
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 1260.dp)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     border = BorderStroke(1.dp, Lavender.copy(alpha = 0.5f))
                 ) {
                     val isBookmarked = activeQuestions.getOrNull(currentIndex)?.id in bookmarkedQuestionIds
@@ -499,8 +499,7 @@ fun PracticeArenaScreen(
                                 color = Color(0xFFF3ECFF),
                                 border = BorderStroke(1.dp, Color(0xFFC4B5FD)),
                                 modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .size(34.dp)
+                                    .size(30.dp)
                                     .clickable {
                                         activeQuestions.getOrNull(currentIndex)?.let { q ->
                                             onAskAiVoiceTutor(q)
@@ -513,7 +512,7 @@ fun PracticeArenaScreen(
                                         imageVector = Icons.Default.GraphicEq,
                                         contentDescription = "Ask AI Voice Tutor",
                                         tint = Color(0xFF7C3AED),
-                                        modifier = Modifier.size(17.dp)
+                                        modifier = Modifier.size(15.dp)
                                     )
                                 }
                             }
@@ -525,8 +524,7 @@ fun PracticeArenaScreen(
                             color = if (isBookmarked) Color(0xFFFEF3C7) else if (isDarkMode) Color(0xFF334155) else Color(0xFFF1F5F9),
                             border = BorderStroke(1.dp, if (isBookmarked) Color(0xFFF59E0B) else if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1)),
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .size(34.dp)
+                                .size(30.dp)
                                 .clickable {
                                     val currentQ = activeQuestions.getOrNull(currentIndex)
                                     if (currentQ != null) {
@@ -546,7 +544,7 @@ fun PracticeArenaScreen(
                                     imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
                                     contentDescription = "Bookmark Question",
                                     tint = if (isBookmarked) Color(0xFFD97706) else if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF475569),
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                             }
                         }
@@ -560,8 +558,7 @@ fun PracticeArenaScreen(
                                 color = if (isDarkMode) Color(0xFF334155) else Color(0xFFF1F5F9),
                                 border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1)),
                                 modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .size(34.dp)
+                                    .size(30.dp)
                                     .clickable { showAppearanceSettings = true }
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -569,7 +566,7 @@ fun PracticeArenaScreen(
                                         imageVector = Icons.Default.Palette,
                                         contentDescription = "Appearance Settings",
                                         tint = if (isDarkMode) Color(0xFF38BDF8) else Color(0xFF2563EB),
-                                        modifier = Modifier.size(17.dp)
+                                        modifier = Modifier.size(15.dp)
                                     )
                                 }
                             }
@@ -581,8 +578,7 @@ fun PracticeArenaScreen(
                             color = if (isDarkMode) Color(0xFF334155) else Color(0xFFF1F5F9),
                             border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1)),
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .size(34.dp)
+                                .size(30.dp)
                                 .clickable { isDarkMode = !isDarkMode }
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -590,7 +586,7 @@ fun PracticeArenaScreen(
                                     imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
                                     contentDescription = "Toggle Dark/Light Mode",
                                     tint = if (isDarkMode) Color(0xFFFDE047) else Color(0xFF475569),
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                             }
                         }
@@ -599,8 +595,8 @@ fun PracticeArenaScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         // Row 1: Primary Controls Header (Back, Home, Title, Actions, Submit)
                         Row(
@@ -611,12 +607,12 @@ fun PracticeArenaScreen(
                             // Left: Consistent Back + Home buttons + Title
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(0.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     // 1. Back Button: Return to immediately previous screen
                                     Surface(
@@ -625,8 +621,7 @@ fun PracticeArenaScreen(
                                         shadowElevation = 2.dp,
                                         border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1)),
                                         modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .size(40.dp)
+                                            .size(32.dp)
                                             .testTag("practice_back_button")
                                             .clickable {
                                                 pendingExitDestination = "previous"
@@ -638,7 +633,7 @@ fun PracticeArenaScreen(
                                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                                 contentDescription = "Back",
                                                 tint = if (isDarkMode) Color.White else Color(0xFF0F172A),
-                                                modifier = Modifier.size(20.dp)
+                                                modifier = Modifier.size(17.dp)
                                             )
                                         }
                                     }
@@ -651,8 +646,7 @@ fun PracticeArenaScreen(
                                             shadowElevation = 2.dp,
                                             border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFDBEAFE)),
                                             modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .size(40.dp)
+                                                .size(32.dp)
                                                 .testTag("practice_home_button")
                                                 .clickable {
                                                     pendingExitDestination = "home"
@@ -664,7 +658,7 @@ fun PracticeArenaScreen(
                                                     imageVector = Icons.Default.Home,
                                                     contentDescription = "Go to Home",
                                                     tint = Color(0xFF2563EB),
-                                                    modifier = Modifier.size(20.dp)
+                                                    modifier = Modifier.size(17.dp)
                                                 )
                                             }
                                         }
@@ -673,8 +667,9 @@ fun PracticeArenaScreen(
 
                                 Text(
                                     text = title,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.ExtraBold
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 14.sp
                                     ),
                                     color = if (isDarkMode) Color.White else Color(0xFF0F172A),
                                     maxLines = 1,
@@ -701,15 +696,15 @@ fun PracticeArenaScreen(
                                         containerColor = Color.White,
                                         contentColor = Color.Black
                                     ),
-                                    shape = RoundedCornerShape(10.dp),
-                                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                    modifier = Modifier.heightIn(min = 38.dp)
+                                    shape = RoundedCornerShape(8.dp),
+                                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 1.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                    modifier = Modifier.heightIn(min = 32.dp)
                                 ) {
                                     Text(
                                         text = "Submit",
                                         color = Color.Black,
-                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.ExtraBold)
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold)
                                     )
                                 }
                             }
@@ -717,7 +712,7 @@ fun PracticeArenaScreen(
 
                         HorizontalDivider(
                             color = if (isDarkMode) Color(0xFF334155).copy(alpha = 0.5f) else Color(0xFFE2E8F0),
-                            thickness = 0.8.dp
+                            thickness = 0.6.dp
                         )
 
                         // Row 2: Exam Metrics & Practice Controls Bar
@@ -726,7 +721,7 @@ fun PracticeArenaScreen(
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             if (isCompactHeader) {
                                 utilityActions()
@@ -748,20 +743,20 @@ fun PracticeArenaScreen(
                                     border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1))
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         PremiumRainbowLoader(
                                             size = RainbowLoaderSize.SMALL,
-                                            customDiameter = 16.dp,
+                                            customDiameter = 14.dp,
                                             showHaloBackdrop = false,
                                             contentDesc = "Restoring MCQ session",
                                             testTag = "practice_session_loading_spinner"
                                         )
                                         Text(
                                             text = "Syncing...",
-                                            fontSize = 11.sp,
+                                            fontSize = 10.5.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B)
                                         )
@@ -776,19 +771,19 @@ fun PracticeArenaScreen(
                                 border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1))
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.FormatListNumbered,
                                         contentDescription = "Progress",
                                         tint = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B),
-                                        modifier = Modifier.size(13.dp)
+                                        modifier = Modifier.size(12.dp)
                                     )
                                     Text(
                                         text = "${currentIndex + 1}/${activeQuestions.size}",
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                         color = if (isDarkMode) Color(0xFFF1F5F9) else Color(0xFF0F172A)
                                     )
                                 }
@@ -802,14 +797,14 @@ fun PracticeArenaScreen(
                                 modifier = Modifier.clickable { shuffleQuestions() }
                             ) {
                                 Box(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Shuffle,
                                         contentDescription = "Randomize questions",
                                         tint = if (isShuffled) Color(0xFF4F46E5) else if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B),
-                                        modifier = Modifier.size(14.dp)
+                                        modifier = Modifier.size(13.dp)
                                     )
                                 }
                             }
@@ -837,21 +832,21 @@ fun PracticeArenaScreen(
                                         }
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
                                         Icon(
                                             imageVector = if (isTestModeEnabled) Icons.Default.VisibilityOff else Icons.Default.FactCheck,
                                             contentDescription = if (isTestModeEnabled) "Test Mode ON" else "Test Mode OFF",
                                             tint = if (isTestModeEnabled) Color.White else if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF475569),
-                                            modifier = Modifier.size(13.dp)
+                                            modifier = Modifier.size(12.dp)
                                         )
                                         Text(
                                             text = if (isTestModeEnabled) "Test ON" else "Test OFF",
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 10.5.sp
+                                                fontSize = 10.sp
                                             ),
                                             color = if (isTestModeEnabled) Color.White else if (isDarkMode) Color(0xFFF1F5F9) else Color(0xFF0F172A),
                                             maxLines = 1
@@ -867,23 +862,23 @@ fun PracticeArenaScreen(
                                 border = BorderStroke(1.dp, if (isDarkMode) Color(0xFF475569) else Color(0xFFCBD5E1))
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Text(
                                         text = "+${positiveMarks}",
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                                         color = Color(0xFF16A34A)
                                     )
                                     Text(
                                         text = "/",
-                                        fontSize = 11.sp,
+                                        fontSize = 10.sp,
                                         color = Color.Gray
                                     )
                                     Text(
                                         text = "-${negativeMarks}",
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                                         color = Color(0xFFDC2626)
                                     )
                                 }
@@ -915,8 +910,8 @@ fun PracticeArenaScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 // Left Question Details (65%)
                                 val tabletScrollState = rememberScrollState()
@@ -1012,8 +1007,8 @@ fun PracticeArenaScreen(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .verticalScroll(scrollState)
-                                    .padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 AnimatedContent(
                                     targetState = currentIndex,
@@ -1099,14 +1094,14 @@ fun PracticeArenaScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(12.dp),
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
                             contentAlignment = Alignment.TopCenter
                         ) {
                             Column(
                                 modifier = Modifier
                                     .widthIn(max = 680.dp)
                                     .verticalScroll(scrollState),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 AnimatedContent(
                                     targetState = currentIndex,
@@ -1184,7 +1179,7 @@ fun PracticeArenaScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1200,7 +1195,7 @@ fun PracticeArenaScreen(
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .height(40.dp)
                                     .buttonBounce(),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Color(0xFFE2E8F0),
@@ -1241,7 +1236,7 @@ fun PracticeArenaScreen(
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .weight(1.2f)
-                                    .height(48.dp)
+                                    .height(40.dp)
                                     .buttonBounce(),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isMarkedForReview) Color(0xFFEDE9FE) else Color(0xFFF8FAFC),
@@ -1279,7 +1274,7 @@ fun PracticeArenaScreen(
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .height(40.dp)
                                     .buttonBounce(),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Color(0xFFFEF3C7),
@@ -1315,7 +1310,7 @@ fun PracticeArenaScreen(
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .weight(1.3f)
-                                    .height(48.dp)
+                                    .height(40.dp)
                                     .buttonBounce(),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isLastQuestion) Color(0xFF16A34A) else Color(0xFF2563EB),
@@ -1346,8 +1341,8 @@ fun PracticeArenaScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             // Previous Button
@@ -1359,10 +1354,10 @@ fun PracticeArenaScreen(
                                     }
                                 },
                                 enabled = currentIndex > 0,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .height(42.dp)
                                     .buttonBounce(),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Color(0xFFE2E8F0),
@@ -1402,10 +1397,10 @@ fun PracticeArenaScreen(
                                         visitedIndices = visitedIndices + currentIndex
                                     }
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .height(42.dp)
                                     .buttonBounce(),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isLastQ) Color(0xFF16A34A) else Color(0xFF2563EB),
@@ -1654,12 +1649,12 @@ fun QuestionDetailPanel(
     }
 
     Card(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = containerBg),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+            .padding(vertical = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         border = BorderStroke(1.dp, Color(0XFFF3E8FF)) // Light lavender border
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -1667,7 +1662,7 @@ fun QuestionDetailPanel(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
+                    .height(4.dp)
                     .background(
                         Brush.linearGradient(
                             listOf(
@@ -1683,27 +1678,27 @@ fun QuestionDetailPanel(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 18.dp)
+                    .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)
             ) {
                 // Instant 1-Tap Language Switcher Row (displays ONLY the 2 supported languages for active exam)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 12.dp),
+                        .padding(bottom = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = Color(activeExamConfig.accentColorHex).copy(alpha = 0.10f),
                         border = BorderStroke(1.dp, Color(activeExamConfig.accentColorHex).copy(alpha = 0.25f))
                     ) {
                         Text(
                             text = "Q${currentIndex + 1} • ${activeExamConfig.shortName}",
-                            fontSize = 11.sp,
+                            fontSize = 10.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(activeExamConfig.accentColorHex),
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
 
@@ -1731,10 +1726,10 @@ fun QuestionDetailPanel(
                         border = BorderStroke(1.dp, Color(0xFFFDE68A)),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 10.dp)
+                            .padding(bottom = 6.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -1791,13 +1786,13 @@ fun QuestionDetailPanel(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 18.dp),
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Orange "Q" badge matching reference image
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(30.dp)
                                 .background(
                                     Brush.linearGradient(
                                         listOf(Color(0xFFFF9800), Color(0xFFF57C00))
@@ -1810,21 +1805,21 @@ fun QuestionDetailPanel(
                                 text = "Q",
                                 color = Color.White,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 17.sp
+                                fontSize = 14.sp
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         // Vertical Divider
                         Box(
                             modifier = Modifier
                                 .width(1.5.dp)
-                                .height(30.dp)
+                                .height(22.dp)
                                 .background(Color(0xFFF59E0B).copy(alpha = 0.4f))
                         )
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         MathAndHighlightText(
                             text = resolvedMcq.questionText,
@@ -1844,7 +1839,7 @@ fun QuestionDetailPanel(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 // Options List
                 val optionKeys = remember { listOf("A", "B", "C", "D") }
@@ -1859,7 +1854,7 @@ fun QuestionDetailPanel(
                 } else 0
                 val optionColorEasing = com.example.ui.components.PremiumAnimationEngine.resolveEasing(optionSpec.easingCurve)
 
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     optionKeys.forEachIndexed { optIdx, key ->
                         val optionText = resolvedMcq.options[key] ?: currentQuestion.options[key] ?: ""
                         if (optionText.isNotEmpty()) {
@@ -1982,13 +1977,13 @@ fun QuestionDetailPanel(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            .padding(horizontal = 11.dp, vertical = 7.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         // Option Badge (A, B, C, D)
                                         Box(
                                             modifier = Modifier
-                                                .size(38.dp)
+                                                .size(30.dp)
                                                 .background(
                                                     when {
                                                         !hideFeedback && hasAnswered && isCorrectOption -> Brush.linearGradient(listOf(Color(0xFF16A34A), Color(0xFF15803D)))
@@ -2004,21 +1999,21 @@ fun QuestionDetailPanel(
                                                 text = "$key)",
                                                 color = Color.White,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 14.sp
+                                                fontSize = 12.5.sp
                                             )
                                         }
 
-                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Spacer(modifier = Modifier.width(9.dp))
 
                                         // Vertical Divider
                                         Box(
                                             modifier = Modifier
                                                 .width(1.5.dp)
-                                                .height(28.dp)
+                                                .height(20.dp)
                                                 .background(Color(0xFF38BDF8).copy(alpha = 0.4f))
                                         )
 
-                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Spacer(modifier = Modifier.width(9.dp))
 
                                         Box(modifier = Modifier.weight(1f)) {
                                             MathAndHighlightText(
@@ -2041,25 +2036,25 @@ fun QuestionDetailPanel(
                                             )
                                         }
 
-                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
 
-                                        // Right indicator matching reference in fixed 26.dp container
+                                        // Right indicator matching reference in fixed 22.dp container
                                         Box(
-                                            modifier = Modifier.size(26.dp),
+                                            modifier = Modifier.size(22.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (rightIcon != null) {
                                                 if (isCorrectOption && !hideFeedback) {
                                                     com.example.ui.components.ElegantAnimatedCheckmark(
                                                         visible = true,
-                                                        size = 26.dp,
+                                                        size = 22.dp,
                                                         badgeColor = Color(0xFF16A34A),
                                                         checkmarkColor = Color.White
                                                     )
                                                 } else {
                                                     Box(
                                                         modifier = Modifier
-                                                            .size(26.dp)
+                                                            .size(22.dp)
                                                             .background(
                                                                 Color(0xFFDC2626),
                                                                 CircleShape
@@ -2070,14 +2065,14 @@ fun QuestionDetailPanel(
                                                             imageVector = rightIcon,
                                                             contentDescription = null,
                                                             tint = Color.White,
-                                                            modifier = Modifier.size(16.dp)
+                                                            modifier = Modifier.size(14.dp)
                                                         )
                                                     }
                                                 }
                                             } else {
                                                 Box(
                                                     modifier = Modifier
-                                                        .size(22.dp)
+                                                        .size(19.dp)
                                                         .border(2.dp, Color(0xFF0284C7), CircleShape)
                                                 )
                                             }
@@ -2098,7 +2093,7 @@ fun QuestionDetailPanel(
                         resolvedExplanation.trim().lowercase() != "no explanation available."
 
                 if (!hideFeedback && hasAnswered && autoShowExplanation && hasValidExplanation) {
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     var isExplanationVisible by remember { mutableStateOf(true) }
 
@@ -2109,7 +2104,7 @@ fun QuestionDetailPanel(
                             width = 1.5.dp,
                             brush = Brush.linearGradient(listOf(Color(0xFF10B981), Color(0xFF059669), Color(0xFFF59E0B)))
                         ),
-                        shadowElevation = 3.dp,
+                        shadowElevation = 2.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .premiumTargetAnimation(
@@ -2119,7 +2114,7 @@ fun QuestionDetailPanel(
                                 index = 0
                             )
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -2131,7 +2126,7 @@ fun QuestionDetailPanel(
                                     // Orange document/bulb badge
                                     Box(
                                         modifier = Modifier
-                                            .size(38.dp)
+                                            .size(30.dp)
                                             .background(
                                                 Brush.linearGradient(
                                                     listOf(Color(0xFFFF9800), Color(0xFFF57C00))
@@ -2144,26 +2139,26 @@ fun QuestionDetailPanel(
                                             imageVector = Icons.Outlined.Lightbulb,
                                             contentDescription = null,
                                             tint = Color.White,
-                                            modifier = Modifier.size(20.dp)
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
 
-                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
 
                                     // Vertical Divider
                                     Box(
                                         modifier = Modifier
                                             .width(1.5.dp)
-                                            .height(28.dp)
+                                            .height(20.dp)
                                             .background(Color(0xFFF59E0B).copy(alpha = 0.4f))
                                     )
 
-                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
 
                                     val resolvedExplanationFontFamily = getFontFamily(pa.explanationFontFamily)
                                     Text(
                                         text = "Explanation:",
-                                        style = MaterialTheme.typography.titleMedium.copy(
+                                        style = MaterialTheme.typography.titleSmall.copy(
                                             fontWeight = FontWeight.ExtraBold
                                         ),
                                         fontFamily = resolvedExplanationFontFamily,
@@ -2215,7 +2210,7 @@ fun QuestionDetailPanel(
                             }
 
                             if (isExplanationVisible) {
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
                                 RichVisualExplanationView(
                                     explanationText = resolvedExplanation ?: "No explanation available for this question.",
                                     highlights = currentQuestion.explanationHighlights,
@@ -2233,7 +2228,7 @@ fun QuestionDetailPanel(
                         }
                     }
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 } // End CompositionLocalProvider(LocalLayoutDirection)
 
                 // Links Row at bottom of question card
@@ -2304,19 +2299,19 @@ private fun QuizTimerPill(
         modifier = Modifier.clickable { onToggleTimer() }
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Icon(
                 imageVector = if (isTimerRunning) Icons.Outlined.AccessTime else Icons.Default.PlayArrow,
                 contentDescription = "Timer",
                 tint = if (remainingSeconds < 120 && remainingSeconds > 0) Color(0xFFDC2626) else if (isDarkMode) Color(0xFF38BDF8) else Color(0xFF2563EB),
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(13.dp)
             )
             Text(
                 text = String.format("%02d:%02d:%02d", remainingSeconds / 3600, (remainingSeconds % 3600) / 60, remainingSeconds % 60),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = if (remainingSeconds < 120 && remainingSeconds > 0) Color(0xFF991B1B) else if (isDarkMode) Color(0xFFF1F5F9) else Color(0xFF0F172A)
             )
         }

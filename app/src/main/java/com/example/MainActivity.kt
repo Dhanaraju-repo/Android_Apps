@@ -696,12 +696,20 @@ fun AppNavigationHost() {
         }
     }
 
-    LaunchedEffect(activeAppId) {
+    val currentUserEmail = SampleData.userProfileState.value.email
+    val isUserLoggedIn = SampleData.userProfileState.value.isLoggedIn
+    val isUserPro = SampleData.userProfileState.value.isProSubscribed
+    LaunchedEffect(activeAppId, isAdminPortalActive, isUserLoggedIn, currentUserEmail, isUserPro) {
         try {
             com.example.util.FirebaseSyncManager.startMasterAdminConfigSync(
                 appId = activeAppId,
                 coroutineScope = coroutineScope
             )
+            // Re-fetch authoritative syllabus + questions when auth/admin/VIP state changes
+            if (hasSyncedQuestionsForApp) {
+                hasSyncedQuestionsForApp = false
+                questionFetchRetry = 0
+            }
         } catch (e: Exception) {
             android.util.Log.e("MainActivity", "Failed to start tenant data synchronization for $activeAppId", e)
         }

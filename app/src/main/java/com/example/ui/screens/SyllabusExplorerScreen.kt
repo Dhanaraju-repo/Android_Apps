@@ -1345,23 +1345,19 @@ private fun SyllabusUnitCardItem(
                                     appearance = effectiveUnitTitleAppearance,
                                     maxLines = 2,
                                     typographyCategory = com.example.util.FontCustomizationCategory.UNITS,
-                                    allowTextShadow = true
+                                    allowTextShadow = false,
+                                    overrideFontSizeSp = unit.nameFontSizeSp
                                 )
                             }
                         }
                     }
 
-                    // 2. Compact Footer Strip matching SubjectCardDesignTokens.FooterHeight (40.dp)
+                    // 2. Compact Footer Strip matching SubjectCardDesignTokens.FooterHeight (40.dp) — no separate backing bar
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(SubjectCardDesignTokens.FooterHeight)
-                            .background(
-                                unitAppearance.statisticsBackgroundColorHex.orEmpty()
-                                    .takeIf { it.isNotBlank() }
-                                    ?.let { com.example.model.parseHexColor(it, Color.Transparent) }
-                                    ?: Color.Transparent
-                            )
+                            .background(Color.Transparent)
                             .padding(horizontal = SubjectCardDesignTokens.FooterHorizontalPadding),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1578,23 +1574,19 @@ private fun UnitTopicCardItem(
                                     appearance = effectiveTopicTitleAppearance,
                                     maxLines = 2,
                                     typographyCategory = com.example.util.FontCustomizationCategory.TOPICS,
-                                    allowTextShadow = true
+                                    allowTextShadow = false,
+                                    overrideFontSizeSp = topic.nameFontSizeSp
                                 )
                             }
                         }
                     }
 
-                    // 2. Compact Footer Strip matching SubjectCardDesignTokens.FooterHeight (40.dp)
+                    // 2. Compact Footer Strip matching SubjectCardDesignTokens.FooterHeight (40.dp) — no separate backing bar
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(SubjectCardDesignTokens.FooterHeight)
-                            .background(
-                                topicAppearance.statisticsBackgroundColorHex.orEmpty()
-                                    .takeIf { it.isNotBlank() }
-                                    ?.let { com.example.model.parseHexColor(it, Color.Transparent) }
-                                    ?: Color.Transparent
-                            )
+                            .background(Color.Transparent)
                             .padding(horizontal = SubjectCardDesignTokens.FooterHorizontalPadding),
                         contentAlignment = Alignment.Center
                     ) {

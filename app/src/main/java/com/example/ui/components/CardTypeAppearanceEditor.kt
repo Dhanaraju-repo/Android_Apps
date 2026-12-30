@@ -65,22 +65,25 @@ fun CardTitleBadge(
     subtitle: String? = null,
     maxLines: Int = 2,
     typographyCategory: FontCustomizationCategory? = null,
-    allowTextShadow: Boolean = true
+    allowTextShadow: Boolean = true,
+    overrideFontSizeSp: Float = 0f
 ) {
     val typographyConfig by TypographyStudioManager.config.collectAsState()
     val customCategoryStyle = remember(typographyConfig, typographyCategory) {
         typographyCategory?.let { TypographyStudioManager.customizedCategoryStyleOrNull(typographyConfig, it) }
     }
 
-    // Strict Shadow Restriction:
-    // - Sets & Subtopics names MUST remain completely shadow-free at all times.
-    // - Subjects, Units, and Topics cards honor ALL Admin Design Studio customizations
-    //   (colours, title backgrounds, borders, highlights, shadows, and typography).
-    val isShadowRestrictedCategory =
-        typographyCategory == FontCustomizationCategory.SETS ||
-        typographyCategory == FontCustomizationCategory.SUBTOPICS
-    val effectiveTitleBackgroundEnabled = appearance.titleBackgroundEnabled && !isShadowRestrictedCategory
-    val effectiveShadowAllowed = allowTextShadow && !isShadowRestrictedCategory
+    // Unified clean card layout (matching Ancient History Unit card):
+    // Remove extra background boxes, gradients, borders, highlights, and shadows behind
+    // Subject, Unit, Topic, Sets, and Subtopics names while preserving all card & ink colours.
+    val isCleanCardCategory = typographyCategory == FontCustomizationCategory.SETS ||
+        typographyCategory == FontCustomizationCategory.SUBTOPICS ||
+        typographyCategory == FontCustomizationCategory.SUBJECTS ||
+        typographyCategory == FontCustomizationCategory.UNITS ||
+        typographyCategory == FontCustomizationCategory.TOPICS
+    val isShadowRestrictedCategory = isCleanCardCategory
+    val effectiveTitleBackgroundEnabled = appearance.titleBackgroundEnabled && !isCleanCardCategory
+    val effectiveShadowAllowed = allowTextShadow && !isCleanCardCategory
 
     val styleKey = appearance.titleBackgroundStyle.uppercase()
     val effectiveRadiusDp = when (styleKey) {
@@ -117,7 +120,11 @@ fun CardTitleBadge(
         TypographyStudioManager.resolveFontStyle(it.isItalic)
     } ?: if (appearance.isItalic) FontStyle.Italic else FontStyle.Normal
 
-    val resolvedFontSizeSp = customCategoryStyle?.fontSizeSp ?: appearance.fontSizeSp.coerceIn(10f, 34f)
+    val resolvedFontSizeSp = if (overrideFontSizeSp > 0f) {
+        overrideFontSizeSp.coerceIn(12f, 32f)
+    } else {
+        customCategoryStyle?.fontSizeSp ?: appearance.fontSizeSp.coerceIn(10f, 34f)
+    }
     val resolvedLetterSpacingSp = customCategoryStyle?.letterSpacingSp ?: appearance.letterSpacingSp
     val resolvedLineHeightSp = (resolvedFontSizeSp * appearance.lineHeightMultiplier.coerceIn(1.0f, 1.8f)).sp
 
