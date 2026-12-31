@@ -741,12 +741,20 @@ fun NotificationListTab(
             confirmButton = {
                 Button(
                     onClick = {
-                        SampleData.adminNotificationsState.remove(notif)
-                        try {
+                        val deleteError = try {
                             com.example.util.FirebaseSyncManager.deleteNotificationFromFirestore(notif.id)
-                        } catch (_: Exception) {}
-                        notificationToDelete = null
-                        Toast.makeText(context, "Notification deleted", Toast.LENGTH_SHORT).show()
+                            null
+                        } catch (e: Exception) {
+                            e.message ?: "Cloud delete failed"
+                        }
+                        if (deleteError == null) {
+                            SampleData.adminNotificationsState.remove(notif)
+                            notificationToDelete = null
+                            Toast.makeText(context, "Notification deletion requested", Toast.LENGTH_SHORT).show()
+                        } else {
+                            notificationToDelete = null
+                            Toast.makeText(context, "Could not delete notification: $deleteError", Toast.LENGTH_LONG).show()
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444))
                 ) {
@@ -773,14 +781,22 @@ fun NotificationListTab(
                 Button(
                     onClick = {
                         val toRemove = filteredNotifications.toList()
-                        SampleData.adminNotificationsState.removeAll(toRemove)
+                        var failedCount = 0
                         toRemove.forEach { n ->
                             try {
                                 com.example.util.FirebaseSyncManager.deleteNotificationFromFirestore(n.id)
-                            } catch (_: Exception) {}
+                                SampleData.adminNotificationsState.remove(n)
+                            } catch (_: Exception) {
+                                failedCount++
+                            }
                         }
                         showBulkDeleteConfirmation = false
-                        Toast.makeText(context, "Removed ${toRemove.size} notifications", Toast.LENGTH_SHORT).show()
+                        val msg = if (failedCount == 0) {
+                            "Deletion requested for ${toRemove.size} notification(s)"
+                        } else {
+                            "Requested ${toRemove.size - failedCount} delete(s); $failedCount failed"
+                        }
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
                 ) {

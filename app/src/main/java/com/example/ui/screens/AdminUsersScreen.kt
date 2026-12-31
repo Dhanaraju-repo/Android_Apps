@@ -68,13 +68,18 @@ fun AdminUsersListScreen(onUserSelect: (AdminUserModel) -> Unit) {
     var backendError by remember(selectedAppId) { mutableStateOf<String?>(null) }
     var backendSummary by remember(selectedAppId) { mutableStateOf<com.example.repository.PlatformAnalyticsSummary?>(null) }
     var backendUsers by remember(selectedAppId) { mutableStateOf<List<AdminUserModel>>(emptyList()) }
+    var backendDirectoryLoaded by remember(selectedAppId) { mutableStateOf(false) }
+    var loadGeneration by remember { mutableIntStateOf(0) }
     var reloadNonce by remember { mutableIntStateOf(0) }
     val tabs = listOf("All Users", "Active", "Premium", "Blocked")
 
     LaunchedEffect(selectedAppId, reloadNonce) {
+        val currentGen = ++loadGeneration
+        val requestedAppNorm = com.example.util.TenantAuthManager.normalizeInternalAppId(selectedAppId)
         isBackendLoading = true
         backendError = null
         val summaryRes = com.example.repository.AdminAnalyticsRepository.fetchSummary(selectedAppId)
+        if (currentGen != loadGeneration) return@LaunchedEffect
         summaryRes.onSuccess { summary ->
             backendSummary = summary
             if (!summary.available && !summary.error.isNullOrBlank()) {
@@ -87,11 +92,18 @@ fun AdminUsersListScreen(onUserSelect: (AdminUserModel) -> Unit) {
             appId = selectedAppId,
             pageSize = 50
         )
+        if (currentGen != loadGeneration) return@LaunchedEffect
         usersRes.onSuccess { page ->
             if (page.available) {
+                backendDirectoryLoaded = true
                 backendUsers = page.users
                 page.users.forEach { remoteUser ->
-                    if (SampleData.adminUsersState.none { it.id == remoteUser.id && it.appId == remoteUser.appId }) {
+                    if (SampleData.adminUsersState.none {
+                            it.id == remoteUser.id &&
+                                com.example.util.TenantAuthManager.normalizeInternalAppId(it.appId) ==
+                                com.example.util.TenantAuthManager.normalizeInternalAppId(remoteUser.appId)
+                        }
+                    ) {
                         SampleData.adminUsersState.add(remoteUser)
                     }
                 }
@@ -101,12 +113,17 @@ fun AdminUsersListScreen(onUserSelect: (AdminUserModel) -> Unit) {
         }.onFailure { err ->
             backendError = backendError ?: (err.message ?: "Unable to load user directory.")
         }
-        isBackendLoading = false
+        if (currentGen == loadGeneration) {
+            isBackendLoading = false
+        }
     }
 
-    val allAdminUsers = if (backendUsers.isNotEmpty()) backendUsers else SampleData.adminUsersState
-    // Strict App Isolation: Filter users strictly by the active appId.
-    val appUsers = allAdminUsers.filter { it.appId == selectedAppId }
+    val selectedAppNorm = com.example.util.TenantAuthManager.normalizeInternalAppId(selectedAppId)
+    val allAdminUsers = if (backendDirectoryLoaded) backendUsers else SampleData.adminUsersState
+    // Strict App Isolation: Filter users strictly by normalized immutable appId.
+    val appUsers = allAdminUsers.filter {
+        com.example.util.TenantAuthManager.normalizeInternalAppId(it.appId) == selectedAppNorm
+    }
 
     val tabFilteredUsers = remember(appUsers, selectedTabIndex) {
         when (selectedTabIndex) {
@@ -818,7 +835,7 @@ fun UserDetailsScreen(user: AdminUserModel, onBack: () -> Unit) {
             com.example.data.SubscriptionRepository.getAuthoritativePlansForApp(
                 appId = currentUser.appId,
                 includeInactive = false,
-                includeOneDayPass = true
+                includeOneDayPass = false
             )
         }
         val appDisplayName = remember(currentUser.appId) {

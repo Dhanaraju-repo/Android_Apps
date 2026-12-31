@@ -162,7 +162,7 @@ private fun AdminPaymentGatewayWorkspaceContent(
         mutableStateOf<com.example.ui.components.AdminSaveState>(com.example.ui.components.AdminSaveState.Idle)
     }
 
-    val adminEmail = AdminSessionManager.getAdminEmail(context).ifBlank { "superadmin@appscprep.com" }
+    val adminEmail = AdminSessionManager.getAdminEmail(context).ifBlank { "sobhadhanaraju2@gmail.com" }
     val allApps = SampleData.appsListState
 
     val filteredApps = remember(appSearchQuery, allApps) {
@@ -3213,31 +3213,20 @@ fun GatewayCustomizationDialog(
                                 item {
                                     Card(
                                         shape = RoundedCornerShape(10.dp),
-                                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FDF4)),
-                                        border = BorderStroke(1.dp, Color(0xFF86EFAC)),
+                                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
+                                        border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(10.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text("🎟 1-Day VIP Pass (24 Hours)", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = Color(0xFF166534))
-                                                Text("Micro-pass for urgent exam revision", fontSize = 10.5.sp, color = Color(0xFF15803D))
+                                                Text("Legacy 1-Day VIP Pass Retired", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF475569))
+                                                Text("Removed from all 264 apps; only 1M / 3M / 6M / 12M prepaid plans are active.", fontSize = 10.5.sp, color = Color(0xFF64748B))
                                             }
-                                            OutlinedTextField(
-                                                value = oneDayPassPriceText,
-                                                onValueChange = { oneDayPassPriceText = it.filter { ch -> ch.isDigit() } },
-                                                label = { Text("Pass ₹") },
-                                                colors = adminOutlinedTextFieldColors(focusedBorderColor = Color(0xFF166534)),
-                                                modifier = Modifier.width(96.dp),
-                                                singleLine = true
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Switch(checked = oneDayPassEnabled, onCheckedChange = { oneDayPassEnabled = it })
                                         }
                                     }
                                 }

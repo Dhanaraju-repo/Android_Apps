@@ -483,7 +483,7 @@ fun GatewayFullScreenPreviewDialog(
                                                         }
                                                     }
                                                 }
-                                                if (activeGateway.oneDayPassEnabled) {
+                                                if (false && activeGateway.oneDayPassEnabled) {
                                                     Surface(
                                                         shape = RoundedCornerShape(12.dp),
                                                         color = Color(0xFFF0FDF4),

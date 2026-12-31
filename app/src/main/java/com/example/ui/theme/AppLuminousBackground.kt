@@ -232,7 +232,7 @@ fun AppLuminousBackground(
                     imageUrl = wallpaperModel.toString(),
                     contentDescription = "Background Wallpaper",
                     contentScale = ContentScale.Crop,
-                    cacheBustKey = "screen_wp_${activeWallpaper?.id ?: "default"}_${wallpaperModel.hashCode()}",
+                    cacheBustKey = "screen_wp_${activeWallpaper?.id ?: "default"}_${activeWallpaper?.updatedAt ?: 0L}_${wallpaperModel.hashCode()}",
                     modifier = Modifier.fillMaxSize()
                 )
             }

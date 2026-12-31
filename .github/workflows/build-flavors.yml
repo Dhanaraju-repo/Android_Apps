@@ -221,13 +221,13 @@ jobs:
               "-PgoogleServicesFile=app/firebase-configs/${FIREBASE_PROJECT_ID}/google-services.json"
             )
 
-            if ! ./gradlew :app:verifyFirebaseConfiguration "${GRADLE_ARGS[@]}" --no-daemon --max-workers=2; then
+            if ! ./gradlew :app:verifyFirebaseConfiguration "${GRADLE_ARGS[@]}" --no-daemon --max-workers=1; then
               echo "| \`$APP_ID\` | FAILED | Firebase verification failed |" >> "$SUMMARY_FILE"
               FAILED_COUNT=$((FAILED_COUNT + 1))
               continue
             fi
 
-            if ! ./gradlew :app:verifyAppVersionConfiguration "${GRADLE_ARGS[@]}" --no-daemon --max-workers=2; then
+            if ! ./gradlew :app:verifyAppVersionConfiguration "${GRADLE_ARGS[@]}" --no-daemon --max-workers=1; then
               echo "| \`$APP_ID\` | FAILED | App version verification failed |" >> "$SUMMARY_FILE"
               FAILED_COUNT=$((FAILED_COUNT + 1))
               continue
@@ -248,7 +248,7 @@ jobs:
             esac
 
             rm -rf "app/build/outputs/apk/${MODE_TASK_SUFFIX,,}" "app/build/outputs/bundle/${MODE_TASK_SUFFIX,,}"
-            if ! ./gradlew "${TASKS[@]/#/:app:}" "${GRADLE_ARGS[@]}" --no-daemon --max-workers=2; then
+            if ! ./gradlew "${TASKS[@]/#/:app:}" "${GRADLE_ARGS[@]}" --no-daemon --max-workers=1; then
               echo "| \`$APP_ID\` | FAILED | Gradle build failed |" >> "$SUMMARY_FILE"
               FAILED_COUNT=$((FAILED_COUNT + 1))
               continue

@@ -1501,13 +1501,11 @@ fun PracticeArenaScreen(
                     options = question.options,
                     correctOption = question.correctOption,
                     reportReason = reason,
-                    reporterEmail = com.example.data.SampleData.sampleUserProfile.email
+                    reporterEmail = com.example.data.SampleData.userProfileState.value.email
+                        .ifBlank { com.example.data.SampleData.sampleUserProfile.email }
                 )
                 com.example.data.SampleData.questionReportsState.add(report)
-                
-                // Simulate notification to Admin Login Email
-                val adminEmail = "sobhadhanaraju1@gmail.com"
-                Toast.makeText(context, "Report submitted! Notification sent to $adminEmail", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, "Question report saved for Admin review.", Toast.LENGTH_LONG).show()
                 showFlagDialog = null
             }
         )
