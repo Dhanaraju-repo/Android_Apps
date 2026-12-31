@@ -195,11 +195,36 @@ class AdsMonetizationAuditTest {
         assertEquals("pub-3955274649048436", snapshot.publisherId)
         val appsc = snapshot.findByAppId("andhra-pradesh-appsc-group-2")
         assertNotNull(appsc)
-        assertEquals("PARTIAL", appsc!!.status)
+        assertEquals("CONFIGURED", appsc!!.status)
         assertTrue(appsc.adsEnabled)
         assertEquals("ca-app-pub-3955274649048436~5487222121", appsc.admobAppId)
         assertEquals("ca-app-pub-3955274649048436/8097977553", appsc.interstitialUnitId)
         assertEquals("ca-app-pub-3955274649048436/2107284271", appsc.rewardedUnitId)
         assertEquals(2, appsc.configuredFormatsCount)
+        assertEquals("CONFIGURED", snapshot.registrationStatus(appsc))
+        assertEquals("ADS_ENABLED", appsc.adsStatus)
+    }
+
+    @Test
+    fun registeredIdsRemainConfiguredWhenAdsAreDisabled() {
+        val registryFile = listOf(
+            File("admob-configs/admob_registry.json"),
+            File("app/admob-configs/admob_registry.json")
+        ).first { it.isFile }
+        val snapshot = AdMobRegistryAssetLoader.parseJson(registryFile.readText(Charsets.UTF_8))
+        val mpesbGroup4 = snapshot.findByAppId("madhya-pradesh-mpesb-group-4")
+        assertNotNull(mpesbGroup4)
+        assertFalse(mpesbGroup4!!.adsEnabled)
+        assertEquals("CONFIGURED", snapshot.registrationStatus(mpesbGroup4))
+        assertEquals("ADS_DISABLED", mpesbGroup4.adsStatus)
+        assertEquals("PARTIAL", mpesbGroup4.copy(rewardedUnitId = "").registrationStatus(snapshot.publisherId))
+        assertEquals(
+            "PARTIAL",
+            mpesbGroup4.copy(interstitialUnitId = "invalid-unit-id").registrationStatus(snapshot.publisherId)
+        )
+        val duplicateSnapshot = snapshot.copy(
+            apps = snapshot.apps + mpesbGroup4.copy(id = "${mpesbGroup4.id}-duplicate")
+        )
+        assertEquals("PARTIAL", duplicateSnapshot.registrationStatus(mpesbGroup4))
     }
 }

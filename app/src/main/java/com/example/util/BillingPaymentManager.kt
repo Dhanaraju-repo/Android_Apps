@@ -97,6 +97,7 @@ object BillingPaymentManager {
                     .enablePendingPurchases(
                         PendingPurchasesParams.newBuilder()
                             .enableOneTimeProducts()
+                            .enablePrepaidPlans()
                             .build()
                     )
                     .build()
@@ -168,7 +169,6 @@ object BillingPaymentManager {
                         "Your Google Play purchase is pending. Premium access will activate after payment completes."
                     )
                 )
-                clearPending()
             }
             else -> {
                 Log.w(TAG, "Google Play purchase has an unsupported state")
@@ -390,6 +390,120 @@ object BillingPaymentManager {
         }
     }
 
+    fun queryPlayPlanPrices(
+        context: Context,
+        appId: String,
+        expectations: Map<String, GooglePlayPriceExpectation>,
+        onComplete: (Map<String, GooglePlayPlanPriceQuote?>) -> Unit
+    ) {
+        if (expectations.isEmpty()) {
+            onComplete(emptyMap())
+            return
+        }
+
+        CoroutineScope(Dispatchers.IO).launch {
+            val configurationsResult =
+                GooglePlayBillingConfig.getPublishedPlanConfigurations(appId)
+            val configurations = configurationsResult.getOrElse {
+                Log.e(TAG, "Unable to load Google Play plan pricing configuration.", it)
+                withContext(Dispatchers.Main) {
+                    onComplete(expectations.keys.associateWith { null })
+                }
+                return@launch
+            }
+            val planConfigurations = expectations.keys.mapNotNull { planId ->
+                configurations[planId]?.let { planId to it }
+            }.toMap()
+            val productDetailsPlans = planConfigurations.values.distinctBy { it.productId }
+            if (productDetailsPlans.isEmpty()) {
+                Log.w(TAG, "No published Google Play plans are available for price lookup.")
+                withContext(Dispatchers.Main) {
+                    onComplete(expectations.keys.associateWith { null })
+                }
+                return@launch
+            }
+
+            withContext(Dispatchers.Main) {
+                initializePlayBilling(context) { ready ->
+                    val client = billingClient
+                    if (!ready || client == null) {
+                        Log.w(TAG, "Google Play Billing is unavailable for plan price lookup.")
+                        onComplete(expectations.keys.associateWith { null })
+                        return@initializePlayBilling
+                    }
+
+                    val params = QueryProductDetailsParams.newBuilder()
+                        .setProductList(
+                            productDetailsPlans.map { plan ->
+                                QueryProductDetailsParams.Product.newBuilder()
+                                    .setProductId(plan.productId)
+                                    .setProductType(BillingClient.ProductType.SUBS)
+                                    .build()
+                            }
+                        )
+                        .build()
+                    client.queryProductDetailsAsync(params) { billingResult, productDetailsResult ->
+                        if (billingResult.responseCode != BillingClient.BillingResponseCode.OK) {
+                            Log.e(
+                                TAG,
+                                "Google Play price lookup failed (${billingResult.responseCode}): " +
+                                    billingResult.debugMessage
+                            )
+                            onComplete(expectations.keys.associateWith { null })
+                            return@queryProductDetailsAsync
+                        }
+
+                        val productsById = productDetailsResult.productDetailsList
+                            .associateBy { it.productId }
+                        val quotes = expectations.mapValues { (planId, expectation) ->
+                            val plan = planConfigurations[planId]
+                            val details = plan?.let { productsById[it.productId] }
+                            if (plan == null || details == null) {
+                                Log.w(TAG, "Google Play ProductDetails are unavailable for plan '$planId'.")
+                                null
+                            } else {
+                                val candidates = details.subscriptionOfferDetails.orEmpty()
+                                    .mapNotNull { offer ->
+                                        val phase = offer.pricingPhases.pricingPhaseList.lastOrNull()
+                                            ?: return@mapNotNull null
+                                        GooglePlayOfferPriceCandidate(
+                                            basePlanId = offer.basePlanId,
+                                            offerId = offer.offerId.orEmpty(),
+                                            offerToken = offer.offerToken,
+                                            formattedPrice = phase.formattedPrice,
+                                            priceAmountMicros = phase.priceAmountMicros,
+                                            currencyCode = phase.priceCurrencyCode
+                                        )
+                                    }
+                                resolveGooglePlayPlanPrice(
+                                    expectedProductId = plan.productId,
+                                    actualProductId = details.productId,
+                                    expectedBasePlanId = plan.basePlanId,
+                                    expectedOfferId = plan.offerId,
+                                    expectation = expectation,
+                                    offers = candidates
+                                ).also { quote ->
+                                    if (quote == null) {
+                                        Log.w(
+                                            TAG,
+                                            "Matching Google Play Base Plan pricing is unavailable for '$planId'."
+                                        )
+                                    } else if (!quote.matchesConfiguredPrice) {
+                                        Log.w(
+                                            TAG,
+                                            "Google Play price differs from the configured amount for '$planId'."
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        onComplete(quotes)
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * Triggers Google Play Billing subscription checkout flow.
      */
@@ -415,6 +529,11 @@ object BillingPaymentManager {
                     onStatusChange?.invoke(PaymentCheckoutStatus.Failed(message))
                     return@withContext
                 }
+                if (amountRupees <= 0) {
+                    val message = "The configured Google Play plan price is invalid."
+                    onStatusChange?.invoke(PaymentCheckoutStatus.Failed(message))
+                    return@withContext
+                }
                 pendingContext = context
                 pendingPaymentSuccess = onSuccess
                 pendingStatusCallback = onStatusChange
@@ -437,6 +556,8 @@ object BillingPaymentManager {
                         productId = planConfig.productId,
                         basePlanId = planConfig.basePlanId,
                         offerId = planConfig.offerId,
+                        expectedPriceRupees = amountRupees,
+                        expectedCurrencyCode = planConfig.currency,
                         retryAttempt = 0
                     )
                 }
@@ -449,6 +570,8 @@ object BillingPaymentManager {
         productId: String,
         basePlanId: String,
         offerId: String,
+        expectedPriceRupees: Int,
+        expectedCurrencyCode: String,
         retryAttempt: Int
     ) {
         val client = billingClient
@@ -456,7 +579,15 @@ object BillingPaymentManager {
             if (retryAttempt < 3) {
                 CoroutineScope(Dispatchers.Main).launch {
                     delay(500L * (retryAttempt + 1))
-                    queryPlayProductDetails(context, productId, basePlanId, offerId, retryAttempt + 1)
+                    queryPlayProductDetails(
+                        context,
+                        productId,
+                        basePlanId,
+                        offerId,
+                        expectedPriceRupees,
+                        expectedCurrencyCode,
+                        retryAttempt + 1
+                    )
                 }
             } else {
                 pendingStatusCallback?.invoke(
@@ -485,7 +616,15 @@ object BillingPaymentManager {
                 if (transient && retryAttempt < 3) {
                     CoroutineScope(Dispatchers.Main).launch {
                         delay(500L * (retryAttempt + 1))
-                        queryPlayProductDetails(context, productId, basePlanId, offerId, retryAttempt + 1)
+                        queryPlayProductDetails(
+                            context,
+                            productId,
+                            basePlanId,
+                            offerId,
+                            expectedPriceRupees,
+                            expectedCurrencyCode,
+                            retryAttempt + 1
+                        )
                     }
                 } else {
                     pendingStatusCallback?.invoke(
@@ -514,6 +653,42 @@ object BillingPaymentManager {
                 pendingStatusCallback?.invoke(
                     PaymentCheckoutStatus.Failed(
                         "Google Play base plan or offer is unavailable."
+                    )
+                )
+                clearPending()
+                return@queryProductDetailsAsync
+            }
+            val phase = offer.pricingPhases.pricingPhaseList.lastOrNull()
+            val quote = phase?.let {
+                resolveGooglePlayPlanPrice(
+                    expectedProductId = productId,
+                    actualProductId = details.productId,
+                    expectedBasePlanId = basePlanId,
+                    expectedOfferId = offerId,
+                    expectation = GooglePlayPriceExpectation(
+                        amountRupees = expectedPriceRupees,
+                        currencyCode = expectedCurrencyCode
+                    ),
+                    offers = listOf(
+                        GooglePlayOfferPriceCandidate(
+                            basePlanId = offer.basePlanId,
+                            offerId = offer.offerId.orEmpty(),
+                            offerToken = offer.offerToken,
+                            formattedPrice = it.formattedPrice,
+                            priceAmountMicros = it.priceAmountMicros,
+                            currencyCode = it.priceCurrencyCode
+                        )
+                    )
+                )
+            }
+            if (quote == null || !quote.matchesConfiguredPrice) {
+                pendingStatusCallback?.invoke(
+                    PaymentCheckoutStatus.Failed(
+                        if (quote == null) {
+                            "Google Play pricing for the selected Base Plan is unavailable."
+                        } else {
+                            "Google Play price differs from the configured plan. Refresh pricing before checkout."
+                        }
                     )
                 )
                 clearPending()

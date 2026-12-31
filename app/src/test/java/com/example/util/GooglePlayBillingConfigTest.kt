@@ -34,6 +34,69 @@ class GooglePlayBillingConfigTest {
     """.trimIndent()
 
     @Test
+    fun `Play price requires exact product base plan and offer and exposes configured price mismatches`() {
+        val expectation = GooglePlayPriceExpectation(299, "INR")
+        val offers = listOf(
+            GooglePlayOfferPriceCandidate(
+                basePlanId = "other-base-plan",
+                offerId = "",
+                offerToken = "other-token",
+                formattedPrice = "₹299.00",
+                priceAmountMicros = 299_000_000L,
+                currencyCode = "INR"
+            ),
+            GooglePlayOfferPriceCandidate(
+                basePlanId = "test-only-monthly",
+                offerId = "",
+                offerToken = "monthly-token",
+                formattedPrice = "₹299.00",
+                priceAmountMicros = 299_000_000L,
+                currencyCode = "INR"
+            )
+        )
+
+        val matching = resolveGooglePlayPlanPrice(
+            expectedProductId = "expected-product",
+            actualProductId = "expected-product",
+            expectedBasePlanId = "test-only-monthly",
+            expectedOfferId = "",
+            expectation = expectation,
+            offers = offers
+        )
+        val missing = resolveGooglePlayPlanPrice(
+            expectedProductId = "expected-product",
+            actualProductId = "expected-product",
+            expectedBasePlanId = "missing-base-plan",
+            expectedOfferId = "",
+            expectation = expectation,
+            offers = offers
+        )
+        val mismatchedProduct = resolveGooglePlayPlanPrice(
+            expectedProductId = "expected-product",
+            actualProductId = "another-product",
+            expectedBasePlanId = "test-only-monthly",
+            expectedOfferId = "",
+            expectation = expectation,
+            offers = offers
+        )
+        val mismatchedPrice = resolveGooglePlayPlanPrice(
+            expectedProductId = "expected-product",
+            actualProductId = "expected-product",
+            expectedBasePlanId = "test-only-monthly",
+            expectedOfferId = "",
+            expectation = GooglePlayPriceExpectation(300, "INR"),
+            offers = offers
+        )
+
+        assertEquals("₹299.00", matching?.formattedPrice)
+        assertTrue(matching?.matchesConfiguredPrice == true)
+        assertEquals(null, missing)
+        assertEquals(null, mismatchedProduct)
+        assertEquals("₹299.00", mismatchedPrice?.formattedPrice)
+        assertFalse(mismatchedPrice?.matchesConfiguredPrice == true)
+    }
+
+    @Test
     fun `product and base plan mappings resolve only for the selected app`() {
         val result = GooglePlayBillingConfig.resolvePlanConfiguration(
             rawConfig = config,

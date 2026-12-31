@@ -336,14 +336,8 @@ function createTenantPaymentFunctions({
         continue;
       }
       let product;
-      let basePlan;
       try {
         product = await api.getSubscriptionProduct(packageName, plan.productId);
-        basePlan = await api.getSubscriptionBasePlan(
-          packageName,
-          plan.productId,
-          plan.basePlanId
-        );
       } catch (error) {
         const status = error && (
           error.code === 404 ||
@@ -355,15 +349,20 @@ function createTenantPaymentFunctions({
           `Google Play Product ID/Base Plan ID for '${planId}' ${status} for package '${packageName}'.`
         );
       }
-      if (!product || typeof product !== "object" || !basePlan || typeof basePlan !== "object") {
+      if (!product || typeof product !== "object") {
         fail(
           "failed-precondition",
           `Google Play returned an invalid Product ID/Base Plan ID response for '${planId}'.`
         );
       }
+      const basePlan = Array.isArray(product.basePlans)
+        ? product.basePlans.find((candidate) =>
+          candidate && candidate.basePlanId === plan.basePlanId
+        )
+        : null;
       if (
         product.productId !== plan.productId ||
-        basePlan.basePlanId !== plan.basePlanId ||
+        !basePlan ||
         basePlan.state !== "ACTIVE"
       ) {
         fail(
@@ -788,7 +787,7 @@ function createTenantPaymentFunctions({
     });
 
     return {
-      success: true,
+      success: state === "ACTIVE",
       transactionId,
       planId: plan.planId,
       planTitle: plan.planTitle,
@@ -799,6 +798,7 @@ function createTenantPaymentFunctions({
       productId,
       basePlanId,
       offerId,
+      status: storedEntitlement.status,
       subscriptionState,
       autoRenew,
       firebaseProjectId: scope.projectId,

@@ -97,12 +97,13 @@
     "andhra-pradesh-appsc-group-2": {
       "package": "com.independent.examapps.andhrapradesh.appscgroup2",
       "appSlot": 10,
-      "versionCode": 100002,
-      "versionName": "1.0.1",
-      "lastUploadedVersionCode": 100001,
+      "versionCode": 100003,
+      "versionName": "1.0.2",
+      "lastUploadedVersionCode": 100002,
       "usedVersionCodes": [
         1,
-        100001
+        100001,
+        100002
       ]
     },
     "andhra-pradesh-appsc-group-3": {

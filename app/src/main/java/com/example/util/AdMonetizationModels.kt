@@ -227,6 +227,27 @@ data class AdMobRegistryEntry(
     val appOpenUnitId: String,
     val notes: String = ""
 ) {
+    val adsStatus: String
+        get() = if (adsEnabled) "ADS_ENABLED" else "ADS_DISABLED"
+
+    fun registrationStatus(publisherId: String): String {
+        val appValid = AdMobConfigProvider.validateAppId(
+            admobAppId,
+            expectedPublisherId = publisherId
+        ).isValid
+        val interstitialValid = AdMobConfigProvider.validateUnitId(
+            interstitialUnitId,
+            expectedPublisherId = publisherId,
+            expectedAppId = admobAppId
+        ).isValid
+        val rewardedValid = AdMobConfigProvider.validateUnitId(
+            rewardedUnitId,
+            expectedPublisherId = publisherId,
+            expectedAppId = admobAppId
+        ).isValid
+        return if (appValid && interstitialValid && rewardedValid) "CONFIGURED" else "PARTIAL"
+    }
+
     val configuredFormatsCount: Int
         get() = listOf(bannerUnitId, interstitialUnitId, rewardedUnitId, nativeUnitId, appOpenUnitId)
             .count { it.isNotBlank() }
@@ -239,6 +260,22 @@ data class AdMobRegistrySnapshot(
 ) {
     fun findByAppId(appId: String): AdMobRegistryEntry? =
         apps.firstOrNull { it.id == appId }
+
+    fun registrationStatus(entry: AdMobRegistryEntry): String {
+        if (entry.registrationStatus(publisherId) != "CONFIGURED") return "PARTIAL"
+        val idCounts = apps.flatMap { app ->
+            listOf(
+                app.admobAppId,
+                app.bannerUnitId,
+                app.interstitialUnitId,
+                app.rewardedUnitId,
+                app.nativeUnitId,
+                app.appOpenUnitId
+            ).filter { it.isNotBlank() }
+        }.groupingBy { it }.eachCount()
+        val requiredIds = listOf(entry.admobAppId, entry.interstitialUnitId, entry.rewardedUnitId)
+        return if (requiredIds.all { idCounts[it] == 1 }) "CONFIGURED" else "PARTIAL"
+    }
 }
 
 object AdMobRegistryAssetLoader {

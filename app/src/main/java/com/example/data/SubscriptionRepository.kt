@@ -42,6 +42,7 @@ object SubscriptionRepository {
 
     private data class CompactPlanPricing(
         val priceInr: Int,
+        val listPriceInr: Int,
         val billingPeriod: String,
         val status: String
     )
@@ -62,10 +63,10 @@ object SubscriptionRepository {
             id = "1_month",
             name = "1 Month",
             subtitle = "Starter Pass",
-            price = 199,
-            originalPrice = 399,
-            effectiveMonthly = "₹199 / month",
-            discountText = "50% OFF",
+            price = 299,
+            originalPrice = 299,
+            effectiveMonthly = "₹299 / month",
+            discountText = "",
             iconEmoji = "⚡",
             features = listOf(
                 "All Subjects Unlocked",
@@ -86,10 +87,10 @@ object SubscriptionRepository {
             id = "3_months",
             name = "3 Months",
             subtitle = "Booster Plan",
-            price = 349,
-            originalPrice = 699,
-            effectiveMonthly = "₹116 / month",
-            discountText = "50% OFF",
+            price = 799,
+            originalPrice = 897,
+            effectiveMonthly = "₹266 / month",
+            discountText = "11% OFF",
             iconEmoji = "🚀",
             features = listOf(
                 "Everything in Starter",
@@ -110,10 +111,10 @@ object SubscriptionRepository {
             id = "6_months",
             name = "6 Months",
             subtitle = "Achiever Plan",
-            price = 499,
-            originalPrice = 999,
-            effectiveMonthly = "₹83 / month",
-            discountText = "50% OFF",
+            price = 1499,
+            originalPrice = 1794,
+            effectiveMonthly = "₹250 / month",
+            discountText = "16% OFF",
             iconEmoji = "🎯",
             features = listOf(
                 "All Subjects Unlocked",
@@ -134,10 +135,10 @@ object SubscriptionRepository {
             id = "12_months",
             name = "12 Months",
             subtitle = "Complete Mastery",
-            price = 799,
-            originalPrice = 1999,
-            effectiveMonthly = "₹66 / month",
-            discountText = "60% OFF",
+            price = 2499,
+            originalPrice = 3588,
+            effectiveMonthly = "₹208 / month",
+            discountText = "30% OFF",
             iconEmoji = "👑",
             features = listOf(
                 "Everything in Achiever",
@@ -162,9 +163,9 @@ object SubscriptionRepository {
             name = "1 Month",
             subtitle = "Starter Pass",
             price = 299,
-            originalPrice = 499,
+            originalPrice = 299,
             effectiveMonthly = "₹299 / month",
-            discountText = "40% OFF",
+            discountText = "",
             iconEmoji = "⚡",
             features = listOf(
                 "All Subjects Unlocked",
@@ -175,7 +176,7 @@ object SubscriptionRepository {
             durationDays = 30,
             currency = "INR",
             currencySymbol = "₹",
-            pricingTier = "Premium",
+            pricingTier = "Tier 2",
             billingPeriod = "P1M",
             planType = "PREPAID",
             autoRenewal = false,
@@ -196,9 +197,9 @@ object SubscriptionRepository {
             name = "3 Months",
             subtitle = "Booster Plan",
             price = 799,
-            originalPrice = 1299,
+            originalPrice = 897,
             effectiveMonthly = "₹266 / month",
-            discountText = "38% OFF",
+            discountText = "11% OFF",
             iconEmoji = "🚀",
             features = listOf(
                 "Everything in Starter",
@@ -209,7 +210,7 @@ object SubscriptionRepository {
             durationDays = 90,
             currency = "INR",
             currencySymbol = "₹",
-            pricingTier = "Premium",
+            pricingTier = "Tier 2",
             billingPeriod = "P3M",
             planType = "PREPAID",
             autoRenewal = false,
@@ -230,9 +231,9 @@ object SubscriptionRepository {
             name = "6 Months",
             subtitle = "Achiever Plan",
             price = 1499,
-            originalPrice = 2499,
+            originalPrice = 1794,
             effectiveMonthly = "₹250 / month",
-            discountText = "40% OFF",
+            discountText = "16% OFF",
             iconEmoji = "🎯",
             features = listOf(
                 "All Subjects Unlocked",
@@ -243,7 +244,7 @@ object SubscriptionRepository {
             durationDays = 180,
             currency = "INR",
             currencySymbol = "₹",
-            pricingTier = "Premium",
+            pricingTier = "Tier 2",
             billingPeriod = "P6M",
             planType = "PREPAID",
             autoRenewal = false,
@@ -264,9 +265,9 @@ object SubscriptionRepository {
             name = "12 Months",
             subtitle = "Complete Mastery",
             price = 2499,
-            originalPrice = 2499,
+            originalPrice = 3588,
             effectiveMonthly = "₹208 / month",
-            discountText = "",
+            discountText = "30% OFF",
             iconEmoji = "👑",
             features = listOf(
                 "Everything in Achiever",
@@ -278,7 +279,7 @@ object SubscriptionRepository {
             durationDays = 365,
             currency = "INR",
             currencySymbol = "₹",
-            pricingTier = "Premium",
+            pricingTier = "Tier 2",
             billingPeriod = "P1Y",
             planType = "PREPAID",
             autoRenewal = false,
@@ -391,6 +392,7 @@ object SubscriptionRepository {
                     if (price > 0) {
                         planMap[planId] = CompactPlanPricing(
                             priceInr = price,
+                            listPriceInr = planObj.optInt("lp", price).coerceAtLeast(price),
                             billingPeriod = planObj.optString("bp").trim(),
                             status = planObj.optString("st", "NOT_CONFIGURED").trim()
                         )
@@ -1205,7 +1207,7 @@ object SubscriptionRepository {
                 currency = "INR"
             )
         }
-        val orig = plan.originalPrice.coerceAtLeast(entry.priceInr)
+        val orig = entry.listPriceInr.coerceAtLeast(entry.priceInr)
         return plan.copy(
             price = entry.priceInr,
             originalPrice = orig,

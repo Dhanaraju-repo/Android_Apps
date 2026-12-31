@@ -40,6 +40,60 @@ data class GooglePlayPlanConfiguration(
     val manifestBasePlanId: String = ""
 )
 
+data class GooglePlayPriceExpectation(
+    val amountRupees: Int,
+    val currencyCode: String
+)
+
+data class GooglePlayPlanPriceQuote(
+    val formattedPrice: String,
+    val priceAmountMicros: Long,
+    val currencyCode: String,
+    val offerToken: String,
+    val matchesConfiguredPrice: Boolean
+)
+
+internal data class GooglePlayOfferPriceCandidate(
+    val basePlanId: String,
+    val offerId: String,
+    val offerToken: String,
+    val formattedPrice: String,
+    val priceAmountMicros: Long,
+    val currencyCode: String
+)
+
+internal fun resolveGooglePlayPlanPrice(
+    expectedProductId: String,
+    actualProductId: String,
+    expectedBasePlanId: String,
+    expectedOfferId: String,
+    expectation: GooglePlayPriceExpectation,
+    offers: List<GooglePlayOfferPriceCandidate>
+): GooglePlayPlanPriceQuote? {
+    if (expectedProductId != actualProductId) return null
+    val offer = offers.firstOrNull {
+        it.basePlanId == expectedBasePlanId && it.offerId == expectedOfferId
+    } ?: return null
+    if (
+        offer.offerToken.isBlank() ||
+        offer.formattedPrice.isBlank() ||
+        offer.priceAmountMicros <= 0 ||
+        offer.currencyCode.isBlank()
+    ) {
+        return null
+    }
+
+    return GooglePlayPlanPriceQuote(
+        formattedPrice = offer.formattedPrice,
+        priceAmountMicros = offer.priceAmountMicros,
+        currencyCode = offer.currencyCode,
+        offerToken = offer.offerToken,
+        matchesConfiguredPrice = expectation.amountRupees > 0 &&
+            expectation.currencyCode == offer.currencyCode &&
+            expectation.amountRupees.toLong() * 1_000_000L == offer.priceAmountMicros
+    )
+}
+
 object GooglePlayBillingConfig {
     private const val CONFIG_DOCUMENT_PREFIX = "google_play_billing__"
     val supportedPlanIds = setOf("1_month", "3_months", "6_months", "12_months")
@@ -61,6 +115,11 @@ object GooglePlayBillingConfig {
                 )
             )
     }
+
+    suspend fun getPublishedPlanConfigurations(
+        appId: String
+    ): Result<Map<String, GooglePlayPlanConfiguration>> =
+        getPublishedAppConfiguration(appId)
 
     suspend fun getPublishedPlanIdForProductId(
         productId: String,

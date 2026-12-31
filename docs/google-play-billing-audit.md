@@ -12,7 +12,7 @@ This is a source-manifest audit, **not** a live Google Play Console query.
 - App/plan mappings audited: **1056** (4 prepaid plans/app; legacy `1_day_pass` excluded)
 - Source CSV rows cross-checked: **skipped**
 - Configuration status breakdown:
-  - `CONFIGURED`: **0** (APPSC Group 2 existing 1M, 3M, 6M preserved)
+  - `CONFIGURED`: **0**
   - `NOT_CONFIGURED`: **1052** (proposed IDs stored in `*Reference` fields only; purchases disabled)
   - `VERIFIED AGAINST PLAY CONSOLE`: **4** (persisted API verification metadata; this audit does not query Play)
 - Active Product IDs configured: **4** | missing: **1052** | Console-verified: **4**
@@ -32,10 +32,10 @@ This is a source-manifest audit, **not** a live Google Play Console query.
 
 ## Pricing Tier Distribution
 
-- **High Demand**: 92 apps (368 plans)
-- **Premium**: 1 apps (4 plans)
-- **Specialist**: 93 apps (372 plans)
-- **Standard**: 78 apps (312 plans)
+- **Tier 1**: 28 apps (112 plans)
+- **Tier 2**: 48 apps (192 plans)
+- **Tier 3**: 117 apps (468 plans)
+- **Tier 4**: 71 apps (284 plans)
 
 ## APPSC Group 2 Verification
 
@@ -44,7 +44,7 @@ This is a source-manifest audit, **not** a live Google Play Console query.
 | `1_month` | `appsc_g2_sub_1m` | `monthly-plan` | `appsc_g2_sub_1m` / `monthly-plan` | ₹299 | `VERIFIED AGAINST PLAY CONSOLE` | `EXISTING – PRESERVE` |
 | `3_months` | `appsc_g2_sub_3m` | `quarterly-plan` | `appsc_g2_sub_3m` / `quarterly-plan` | ₹799 | `VERIFIED AGAINST PLAY CONSOLE` | `EXISTING – PRESERVE` |
 | `6_months` | `appsc_g2_sub_6m` | `half-yearly-plan` | `appsc_g2_sub_6m` / `half-yearly-plan` | ₹1,499 | `VERIFIED AGAINST PLAY CONSOLE` | `EXISTING – PRESERVE` |
-| `12_months` | `appsc_g2_sub_12m` | `appsc-g2-annual-plan` | `appsc_g2_sub_12m` / `appsc-g2-annual-plan` | ₹2,499 | `VERIFIED AGAINST PLAY CONSOLE` | `REGISTERED – PENDING SERVER VERIFICATION` |
+| `12_months` | `appsc_g2_sub_12m` | `appsc-g2-annual-plan` | `appsc_g2_sub_12m` / `appsc-g2-annual-plan` | ₹2,499 | `VERIFIED AGAINST PLAY CONSOLE` | `VERIFIED AGAINST PLAY CONSOLE` |
 
 Only explicit `productIdVerified` and `basePlanIdVerified` flags are counted as
 Console-verified. This audit validates persisted metadata; it does not query

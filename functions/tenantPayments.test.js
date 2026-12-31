@@ -213,10 +213,13 @@ function createHarness(initialDocuments = {}, providers = {}) {
         getSubscriptionProduct: async (packageName, productId) => ({
           packageName,
           productId,
-        }),
-        getSubscriptionBasePlan: async (_packageName, _productId, basePlanId) => ({
-          basePlanId,
-          state: "ACTIVE",
+          basePlans: [
+            { basePlanId: "unrelated-base-plan", state: "ACTIVE" },
+            ...Object.values(completeGooglePlayPlans()).map(({ basePlanId }) => ({
+              basePlanId,
+              state: "ACTIVE",
+            })),
+          ],
         }),
         getSubscriptionOffer: async (_packageName, _productId, _basePlanId, offerId) => ({
           offerId,
@@ -369,10 +372,16 @@ function completeGooglePlayPlans() {
 function fakeGooglePlayApiClient() {
   return {
     getSubscription: async () => ({ subscriptionState: "SUBSCRIPTION_STATE_PENDING" }),
-    getSubscriptionProduct: async (packageName, productId) => ({ packageName, productId }),
-    getSubscriptionBasePlan: async (_packageName, _productId, basePlanId) => ({
-      basePlanId,
-      state: "ACTIVE",
+    getSubscriptionProduct: async (packageName, productId) => ({
+      packageName,
+      productId,
+      basePlans: [
+        { basePlanId: "unrelated-base-plan", state: "ACTIVE" },
+        ...Object.values(completeGooglePlayPlans()).map(({ basePlanId }) => ({
+          basePlanId,
+          state: "ACTIVE",
+        })),
+      ],
     }),
     getSubscriptionOffer: async (_packageName, _productId, _basePlanId, offerId) => ({
       offerId,
@@ -514,7 +523,7 @@ test("publishing deactivates disabled duration plans without verifying their bla
   const { documents, functions } = createHarness(scopeDocuments(), {
     googlePlayApiClientFactory: () => {
       const api = fakeGooglePlayApiClient();
-      for (const method of ["getSubscriptionProduct", "getSubscriptionBasePlan", "getSubscriptionOffer"]) {
+      for (const method of ["getSubscriptionProduct", "getSubscriptionOffer"]) {
         const original = api[method];
         api[method] = async (...args) => {
           publisherCalls++;
@@ -537,7 +546,7 @@ test("publishing deactivates disabled duration plans without verifying their bla
     plans,
   }));
 
-  assert.equal(publisherCalls, 7);
+  assert.equal(publisherCalls, 4);
   assert.equal(
     documents.get(`global_admin_configs/google_play_billing__${APP_ID}`)
       .publishedPlans["12_months"].productIdVerified,
@@ -655,7 +664,6 @@ test("Google Play billing publication requires Play Console product, base plan, 
       const api = fakeGooglePlayApiClient();
       for (const method of [
         "getSubscriptionProduct",
-        "getSubscriptionBasePlan",
         "getSubscriptionOffer",
       ]) {
         const original = api[method];
@@ -676,7 +684,7 @@ test("Google Play billing publication requires Play Console product, base plan, 
   assert.equal(published.plans["1_month"].productIdVerified, true);
   assert.equal(published.plans["1_month"].basePlanIdVerified, true);
   assert.equal(published.plans["1_month"].offerIdVerified, true);
-  assert.equal(apiCalls, 9);
+  assert.equal(apiCalls, 5);
   const config = documents.get(`global_admin_configs/google_play_billing__${APP_ID}`);
   assert.equal(config.publishedPlans["1_month"].offerId, "test-offer-monthly");
   assert.equal(config.verificationSource, "androidpublisher_api");
@@ -705,7 +713,6 @@ test("Google Play billing publication rejects malformed Publisher API responses"
   const { documents, functions } = createHarness(scopeDocuments(), {
     googlePlayApiClientFactory: () => ({
       getSubscriptionProduct: async () => null,
-      getSubscriptionBasePlan: async () => ({ basePlanId: "test-base-plan", state: "ACTIVE" }),
       getSubscriptionOffer: async () => ({ offerId: "test-offer-monthly", state: "ACTIVE" }),
     }),
   });
@@ -723,6 +730,34 @@ test("Google Play billing publication rejects malformed Publisher API responses"
   assert.equal(documents.get(configPath).isPublished, true);
   assert.deepEqual(documents.get(configPath).publishedPlans, originalPublishedPlans);
   assert.equal(documents.get(configPath).verificationCompletedAt, undefined);
+});
+
+test("Google Play billing publication requires an exact ACTIVE Base Plan from subscriptions.get", async () => {
+  for (const [label, basePlans] of [
+    ["missing", [{ basePlanId: "another-base-plan", state: "ACTIVE" }]],
+    ["inactive", [{ basePlanId: "test-base-monthly", state: "INACTIVE" }]],
+  ]) {
+    const { functions } = createHarness(scopeDocuments(), {
+      googlePlayApiClientFactory: () => ({
+        ...fakeGooglePlayApiClient(),
+        getSubscriptionProduct: async (packageName, productId) => ({
+          packageName,
+          productId,
+          basePlans,
+        }),
+      }),
+    });
+    await assert.rejects(
+      functions.publishGooglePlayBillingConfig(superAdminCallable({
+        appId: APP_ID,
+        packageName: "com.example.testapp",
+        plans: completeGooglePlayPlans(),
+      })),
+      (error) => error.code === "failed-precondition" &&
+        error.message.includes("inactive or mismatched mapping"),
+      `${label} Base Plan must fail verification`,
+    );
+  }
 });
 
 test("Google Play billing can be unpublished without changing the saved IDs", async () => {
@@ -829,6 +864,7 @@ test("Google Play invalid tokens, pending purchases, and cancelled purchases are
   };
   const cancelled = await functions.verifyGooglePlayPurchase(googlePlayRequest());
   assert.equal(cancelled.success, true);
+  assert.equal(cancelled.status, "ACTIVE");
   assert.equal(cancelled.autoRenew, false);
   assert.equal(acknowledgements, 1);
 
@@ -850,6 +886,42 @@ test("Google Play invalid tokens, pending purchases, and cancelled purchases are
     invalidHarness.functions.verifyGooglePlayPurchase(googlePlayRequest()),
     (error) => error.code === "failed-precondition",
   );
+});
+
+test("Google Play non-active verified states do not report an active entitlement", async () => {
+  for (const [subscriptionState, expectedStatus] of [
+    ["SUBSCRIPTION_STATE_ON_HOLD", "ON_HOLD"],
+    ["SUBSCRIPTION_STATE_PAUSED", "PAUSED"],
+    ["SUBSCRIPTION_STATE_REVOKED", "REVOKED"],
+    ["SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED", "CANCELLED"],
+  ]) {
+    const { functions } = createHarness(scopeDocuments({
+      [`apps/${APP_ID}/subscription_plans/1_month`]: {
+        isActive: true,
+        amountPaise: AMOUNT_PAISE,
+        durationDays: 30,
+        currency: "INR",
+        name: "Monthly",
+      },
+    }), {
+      googlePlayApiClientFactory: () => ({
+        getSubscription: async () => ({
+          packageName: "com.example.testapp",
+          subscriptionState,
+          lineItems: [{
+            productId: "test_app_sub_1month",
+            offerDetails: { basePlanId: "monthly" },
+            expiryTime: new Date(Date.now() + 86400000).toISOString(),
+          }],
+        }),
+        acknowledgeSubscription: async () => {},
+      }),
+    });
+
+    const result = await functions.verifyGooglePlayPurchase(googlePlayRequest());
+    assert.equal(result.success, false, `${subscriptionState} must not grant entitlement`);
+    assert.equal(result.status, expectedStatus);
+  }
 });
 
 test("Google Play cross-tenant rejection and renewal expiration synchronization", async () => {

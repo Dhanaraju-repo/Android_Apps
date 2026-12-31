@@ -20,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,10 +28,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.data.SampleData
 import com.example.ui.theme.AdminPastelTokens
+import com.example.util.PrivacyPolicyUrls
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.CancellationException
+import android.util.Log
 import org.json.JSONObject
 import java.util.Locale
 
@@ -42,7 +46,8 @@ data class PrivacyPolicyRegistryEntry(
     val category: String,
     val languages: String,
     val firebaseProjectId: String,
-    val admobStatus: String,
+    val admobRegistrationStatus: String,
+    val adsStatus: String,
     val privacyPolicyUrl: String,
     val effectiveDate: String,
     val privacyEmail: String,
@@ -63,7 +68,7 @@ data class PrivacyPolicyOverride(
 
 object PrivacyPolicyRegistryHelper {
     const val ASSET_FILE_NAME = "privacy_policy_registry.json"
-    const val BASE_URL = "https://privacy.learning-academy.in/privacy"
+    const val BASE_URL = PrivacyPolicyUrls.BASE_URL
     const val OVERRIDE_DOC_PREFIX = "privacy_policy_override__"
     private val EMAIL_RE = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
     private val FORBIDDEN = listOf("[insert", "todo", "fixme", "{{", "razorpay", "cashfree", "urdu")
@@ -82,7 +87,11 @@ object PrivacyPolicyRegistryHelper {
                 category = o.optString("category", "").trim(),
                 languages = o.optString("languages", "").trim(),
                 firebaseProjectId = o.optString("firebaseProjectId", "android-apps-001").trim(),
-                admobStatus = o.optString("admobStatus", "AWAITING_REGISTRATION").trim(),
+                admobRegistrationStatus = o.optString(
+                    "admobRegistrationStatus",
+                    o.optString("admobStatus", "PARTIAL")
+                ).trim(),
+                adsStatus = o.optString("adsStatus", "ADS_DISABLED").trim(),
                 privacyPolicyUrl = o.optString("privacyPolicyUrl", "").trim(),
                 effectiveDate = o.optString("effectiveDate", "").trim(),
                 privacyEmail = o.optString("privacyEmail", "sobhadhanaraju1@gmail.com").trim(),
@@ -104,17 +113,22 @@ object PrivacyPolicyRegistryHelper {
 
     fun validateEntry(entry: PrivacyPolicyRegistryEntry, override: PrivacyPolicyOverride?): List<String> {
         val issues = mutableListOf<String>()
-        val expectedUrl = "$BASE_URL/${entry.appId}"
+        val expectedUrl = PrivacyPolicyUrls.forApp(entry.appId)
         if (entry.appId.isBlank()) issues += "Missing appId"
         if (entry.appName.isBlank()) issues += "Missing appName"
         if (entry.packageName.isBlank()) issues += "Missing packageName"
-        if (entry.privacyPolicyUrl != expectedUrl) issues += "URL mismatch (expected $expectedUrl)"
+        if (expectedUrl == null || entry.privacyPolicyUrl != expectedUrl) {
+            issues += "URL mismatch (expected ${expectedUrl ?: "a valid app-specific HTTPS URL"})"
+        }
         if (!entry.privacyPolicyUrl.startsWith("https://")) issues += "URL must use HTTPS"
 
         val effPrivacyEmail = override?.privacyEmail?.ifBlank { entry.privacyEmail } ?: entry.privacyEmail
         val effGrievanceEmail = override?.grievanceEmail?.ifBlank { entry.grievanceEmail } ?: entry.grievanceEmail
         if (!EMAIL_RE.matches(effPrivacyEmail)) issues += "Invalid privacy email"
         if (!EMAIL_RE.matches(effGrievanceEmail)) issues += "Invalid grievance email"
+        if ((override?.customIntro?.length ?: 0) > 4000) issues += "Custom intro exceeds 4,000 characters"
+        if ((override?.customRetentionNote?.length ?: 0) > 4000) issues += "Retention note exceeds 4,000 characters"
+        if ((override?.supportPhone?.length ?: 0) > 40) issues += "Support phone exceeds 40 characters"
 
         val combinedText = listOf(
             entry.appName,
@@ -131,11 +145,12 @@ object PrivacyPolicyRegistryHelper {
 
 /**
  * Centralized Admin Panel sub-tab for previewing, editing, publishing, and validating
- * all 264 app-specific permanent Privacy Policy URLs under `https://learning-academy.in/privacy/{appId}`.
+ * all 264 app-specific permanent Privacy Policy URLs under `https://privacy.learning-academy.in/privacy/{appId}`.
  */
 @Composable
 fun AdminPrivacyPolicyUrlsTab() {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val registry = remember(context) { PrivacyPolicyRegistryHelper.loadFromAssets(context) }
 
@@ -171,8 +186,9 @@ fun AdminPrivacyPolicyUrlsTab() {
                     )
                 }
             }
-        } catch (_: Throwable) {
-            // Silent offline fallback; registry remains viewable
+        } catch (e: Exception) {
+            Log.e("AdminPrivacyPolicies", "Unable to load saved privacy-policy overrides.", e)
+            validationBanner = "Saved policy updates could not be loaded. Check your connection and reopen this panel."
         }
     }
 
@@ -239,7 +255,7 @@ fun AdminPrivacyPolicyUrlsTab() {
                                     PrivacyPolicyRegistryHelper.validateEntry(it, overrides[it.appId]).isNotEmpty()
                                 }
                                 validationBanner = if (invalidCount == 0) {
-                                    "PASS: All ${registry.size} Privacy Policy URLs validated cleanly (HTTPS, package, emails, zero placeholders)."
+                                    "PASS: All ${registry.size} registry entries have valid app mappings, HTTPS URLs, contact emails, and no disallowed placeholders."
                                 } else {
                                     "WARNING: $invalidCount app(s) have validation issues. Inspect highlighted entries."
                                 }
@@ -462,13 +478,17 @@ fun AdminPrivacyPolicyUrlsTab() {
                     Text("URL: ${entry.privacyPolicyUrl}", fontSize = 11.5.sp, color = AdminPastelTokens.SkyAccent)
                     Text("Package: ${entry.packageName} • Languages: ${entry.languages}", fontSize = 11.5.sp, color = AdminPastelTokens.InkSecondary)
                     Text("Firebase Project: ${entry.firebaseProjectId} (Central Auth: android-apps-001)", fontSize = 11.5.sp, color = AdminPastelTokens.InkSecondary)
-                    Text("AdMob Status: ${entry.admobStatus} • Billing: Google Play Billing v8.0.0", fontSize = 11.5.sp, color = AdminPastelTokens.InkSecondary)
+                    Text(
+                        "AdMob IDs: ${entry.admobRegistrationStatus} • Ads: ${entry.adsStatus} • Billing: Google Play Billing v8.0.0",
+                        fontSize = 11.5.sp,
+                        color = AdminPastelTokens.InkSecondary
+                    )
                     HorizontalDivider(color = AdminPastelTokens.LavenderBorder)
                     if (!ov?.customIntro.isNullOrBlank()) {
                         Text(ov!!.customIntro, fontSize = 12.5.sp, color = AdminPastelTokens.InkPrimary)
                     } else {
                         Text(
-                            "Covers Firebase Authentication, Cloud Firestore, Cloudflare Workers & R2, Google Play Billing, Google Mobile Ads (AdMob) & UMP consent, security safeguards, retention, and in-app/email account deletion.",
+                            "The app and public URL display the same hosted policy. Published Admin Panel contact, introductory, and retention updates are synchronized automatically.",
                             fontSize = 12.sp,
                             color = AdminPastelTokens.InkMuted
                         )
@@ -482,11 +502,28 @@ fun AdminPrivacyPolicyUrlsTab() {
                         color = AdminPastelTokens.InkSecondary
                     )
                     Text(
-                        text = if (issues.isEmpty()) "Validation: PASS (ready for public hosting)" else "Validation Issues: ${issues.joinToString("; ")}",
+                        text = if (issues.isEmpty()) {
+                            "Validation: PASS (registry and policy metadata are valid; public reachability is checked separately)"
+                        } else {
+                            "Validation Issues: ${issues.joinToString("; ")}"
+                        },
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (issues.isEmpty()) AdminPastelTokens.MintAccent else AdminPastelTokens.PeachAccent
                     )
+                    TextButton(
+                        onClick = {
+                            try {
+                                uriHandler.openUri(entry.privacyPolicyUrl)
+                            } catch (e: Exception) {
+                                Log.e("AdminPrivacyPolicies", "Unable to open the published policy URL.", e)
+                                Toast.makeText(context, "Could not open the published policy URL.", Toast.LENGTH_LONG).show()
+                            }
+                        },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Open Published Policy")
+                    }
                     TextButton(onClick = { previewTarget = null }, modifier = Modifier.align(Alignment.End)) {
                         Text("Close")
                     }
@@ -603,21 +640,35 @@ fun AdminPrivacyPolicyUrlsTab() {
                                         "updatedAtMs" to nextOverride.updatedAtMs,
                                         "updatedBy" to SampleData.userProfileState.value.email.ifBlank { "super-admin" }
                                     )
-                                    val res = runCatching {
+                                    try {
                                         FirebaseFirestore.getInstance()
                                             .collection("global_admin_configs")
                                             .document("${PrivacyPolicyRegistryHelper.OVERRIDE_DOC_PREFIX}${entry.appId}")
                                             .set(payload, SetOptions.merge())
                                             .await()
+                                        overrides[entry.appId] = nextOverride
+                                        editTarget = null
+                                        Toast.makeText(
+                                            context,
+                                            if (nextOverride.isPublished) {
+                                                "Published ${entry.appName}; its public URL and in-app screen use the same policy page."
+                                            } else {
+                                                "Saved ${entry.appName} as a draft; the published policy remains available."
+                                            },
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        Log.e("AdminPrivacyPolicies", "Unable to save privacy policy for ${entry.appId}.", e)
+                                        Toast.makeText(
+                                            context,
+                                            "Policy update failed and was not published. ${e.localizedMessage ?: "Check your connection and try again."}",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    } finally {
+                                        isSaving = false
                                     }
-                                    overrides[entry.appId] = nextOverride
-                                    isSaving = false
-                                    editTarget = null
-                                    Toast.makeText(
-                                        context,
-                                        if (res.isSuccess) "Saved & synced ${entry.appName} policy!" else "Saved locally; cloud sync pending.",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
                                 }
                             }
                         ) {

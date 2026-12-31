@@ -25,11 +25,25 @@ binds the app to its package name and maps each plan ID to both Console IDs:
 ```
 
 The checked-in manifest lists all 264 registered apps. APPSC Group 2 has four
-preserved Product ID/Base Plan ID pairs. Their `productIdVerified` and
-`basePlanIdVerified` flags remain false until the Android Publisher API confirms
-the exact IDs and an `ACTIVE` Base Plan. Product IDs and Base Plan IDs for other
-apps remain explicit placeholders until verified. Do not replace a placeholder
-with a guessed value.
+preserved Product ID/Base Plan ID pairs. The checked-in manifest records all
+four as verified, based on persisted Android Publisher API verification
+metadata; this documentation and the local audit do not make a fresh API query.
+Product IDs and Base Plan IDs for other apps remain references until verified.
+Do not replace a reference with a guessed value.
+
+Subscription prices and exam/job-level tiers are maintained per app in this
+manifest and the compact Android pricing asset. The reviewed tier schedule and
+Console-ready reference files can be regenerated with:
+
+```text
+node scripts/generate-learning-academy-subscription-pricing.mjs
+node scripts/google-play-billing-audit.mjs
+```
+
+The generated CSV/Markdown/JSON files are local preparation artifacts only.
+They do not change Google Play Console. Product ID/Base Plan ID reference values
+must be checked against the exact app in Play Console before use; existing
+configured IDs are preserved.
 
 The Gradle build validates registry coverage, app IDs, package names and
 required plan mappings. By default, it embeds only the selected app's entry in

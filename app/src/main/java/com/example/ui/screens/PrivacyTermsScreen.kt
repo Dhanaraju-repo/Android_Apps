@@ -4,6 +4,10 @@ import androidx.activity.compose.BackHandler
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
@@ -37,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.SampleData
 import com.example.db.AppDatabase
@@ -47,6 +52,7 @@ import com.example.repository.AppRepository
 import com.example.ui.theme.LocalAppConfig
 import com.example.ui.components.LightStatusBarIcons
 import com.example.ui.components.UnifiedLuxuryScreenTopBar
+import com.example.util.PrivacyPolicyUrls
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.text.SimpleDateFormat
@@ -202,6 +208,8 @@ fun LegalSupportCenterScreen(
 
     val config = LocalAppConfig.current
     val context = LocalContext.current
+    var publishedPolicyWebView by remember { mutableStateOf<WebView?>(null) }
+    val publishedPolicyUrl = remember(config.appId) { PrivacyPolicyUrls.forApp(config.appId) }
     val database = remember { AppDatabase.getDatabase(context) }
     val repository = remember(config.appId) { AppRepository(database, config.appId) }
     val uriHandler = LocalUriHandler.current
@@ -259,7 +267,11 @@ fun LegalSupportCenterScreen(
 
     LaunchedEffect(appDocs, initialSection) {
         val initialType = parseSection(initialSection)
-        if (initialType != null && appDocs.none { it.type == initialType }) {
+        if (
+            initialType != null &&
+            initialType != LegalDocType.PRIVACY_POLICY &&
+            appDocs.none { it.type == initialType }
+        ) {
             currentSection = null
         }
     }
@@ -267,7 +279,9 @@ fun LegalSupportCenterScreen(
     val accentColor = getScreenAccentColor(currentSection)
 
     val handleBack: () -> Unit = {
-        if (sectionHistory.isNotEmpty()) {
+        if (currentSection == LegalDocType.PRIVACY_POLICY && publishedPolicyWebView?.canGoBack() == true) {
+            publishedPolicyWebView?.goBack()
+        } else if (sectionHistory.isNotEmpty()) {
             isPoppingSection = true
             currentSection = sectionHistory.removeAt(sectionHistory.lastIndex)
         } else if (initialSection == null && currentSection != null) {
@@ -367,6 +381,12 @@ fun LegalSupportCenterScreen(
                 label = "LegalSupportTransition"
             ) { targetSection ->
                 when (targetSection) {
+                    LegalDocType.PRIVACY_POLICY -> {
+                        PublishedPrivacyPolicyView(
+                            url = publishedPolicyUrl,
+                            onWebViewCreated = { publishedPolicyWebView = it }
+                        )
+                    }
                     LegalDocType.FAQ -> {
                         DedicatedFaqView(
                             faqs = appFaqs,
@@ -426,6 +446,143 @@ fun LegalSupportCenterScreen(
 }
 
 @Composable
+private fun PublishedPrivacyPolicyView(
+    url: String?,
+    onWebViewCreated: (WebView?) -> Unit
+) {
+    val context = LocalContext.current
+    var isLoading by remember(url) { mutableStateOf(url != null) }
+    var loadFailed by remember(url) { mutableStateOf(url == null) }
+    var webView by remember(url) { mutableStateOf<WebView?>(null) }
+    val currentWebView = rememberUpdatedState(webView)
+
+    DisposableEffect(url) {
+        onDispose {
+            currentWebView.value?.apply {
+                stopLoading()
+                loadUrl("about:blank")
+                removeAllViews()
+                destroy()
+            }
+            webView = null
+            onWebViewCreated(null)
+        }
+    }
+
+    if (url == null) {
+        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Text(
+                "A valid app-specific Privacy Policy URL is not configured. Please contact Learning Academy support.",
+                color = Color(0xFF475569),
+                textAlign = TextAlign.Center
+            )
+        }
+        return
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { viewContext ->
+                WebView(viewContext).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = false
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
+                    settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView?,
+                            request: WebResourceRequest
+                        ): Boolean {
+                            val uri = request.url
+                            if (
+                                uri.scheme == "https" &&
+                                uri.host.equals(Uri.parse(PrivacyPolicyUrls.BASE_URL).host, ignoreCase = true)
+                            ) {
+                                return false
+                            }
+                            if (uri.scheme !in setOf("https", "mailto", "tel")) return true
+                            return try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                true
+                            } catch (e: Exception) {
+                                android.util.Log.w("PrivacyTermsScreen", "Unable to open policy link: ${uri.scheme}", e)
+                                Toast.makeText(context, "Could not open this link.", Toast.LENGTH_SHORT).show()
+                                true
+                            }
+                        }
+
+                        override fun onPageStarted(view: WebView?, pageUrl: String?, favicon: android.graphics.Bitmap?) {
+                            isLoading = true
+                            loadFailed = false
+                        }
+
+                        override fun onPageFinished(view: WebView?, pageUrl: String?) {
+                            isLoading = false
+                        }
+
+                        override fun onReceivedError(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                            error: WebResourceError?
+                        ) {
+                            if (request?.isForMainFrame == true) {
+                                isLoading = false
+                                loadFailed = true
+                            }
+                        }
+                    }
+                    webView = this
+                    onWebViewCreated(this)
+                    loadUrl(url)
+                }
+            },
+            update = { view ->
+                if (view.url != url) view.loadUrl(url)
+            }
+        )
+
+        if (isLoading) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+        }
+        if (loadFailed) {
+            Card(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "The published Privacy Policy could not be loaded. Check your connection and try again.",
+                        color = Color(0xFF334155),
+                        textAlign = TextAlign.Center
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { webView?.reload() }) { Text("Retry") }
+                        TextButton(
+                            onClick = {
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                } catch (e: Exception) {
+                                    android.util.Log.w("PrivacyTermsScreen", "Unable to open the public policy URL.", e)
+                                    Toast.makeText(context, "Could not open the public policy URL.", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        ) {
+                            Text("Open in browser")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun DedicatedLegalDocumentView(
     doc: LegalDocument,
     appName: String,
@@ -461,19 +618,6 @@ private fun DedicatedLegalDocumentView(
                 DocSection("ref_5", "5. Google Play Refund Process", "Refund requests for Android app subscriptions follow applicable Google Play policies and procedures. Eligibility, request options and processing details depend on the purchase and the rules that apply."),
                 DocSection("ref_6", "6. Payment Disputes", "We review payment disputes fairly and handle them in accordance with applicable Google Play procedures and law."),
                 DocSection("ref_7", "7. Dedicated Billing Support Helpdesk", "Need clarification regarding a billing deduction? Reach out directly to our official candidate support desk at sobhadhanaraju1@gmail.com or WhatsApp +91 94935 12768.")
-            )
-            LegalDocType.PRIVACY_POLICY -> listOf(
-                DocSection("priv_1", "1. Information We Collect", "We gather specific data including your display name, registered email address, mobile number, and chosen state/exam filters to set up your account profile."),
-                DocSection("priv_2", "2. Academic Performance Tracking", "To generate premium mock insights, dynamic score grids, and daily streaks, we record and store your answered question histories."),
-                DocSection("priv_3", "3. Device Logs & Unique ID", "To prevent subscription abuse (such as sharing login details with unentitled users), we lock registration logs to your primary active device ID."),
-                DocSection("priv_4", "4. Bank-Grade Encryption Security", "All data transfer between your smartphone and our cloud databases is shielded using AES-256 and HTTPS secure network protocols."),
-                DocSection("priv_5", "5. No Third-Party Selling or Trading", "We adhere to a strict policy: we never sell, rent, lease, or trade your personal email, profile details, or phone contact lists to advertising brokers."),
-                DocSection("priv_6", "6. System Cookie Storage usage", "We utilize small secure session keys local to your device to preserve login states and specific dark/light theme choices."),
-                DocSection("priv_7", "7. Your Access & Rectification Rights", "You retain absolute control to view, correct, update, export, or permanently erase your user credentials directly from our profile control panel."),
-                DocSection("priv_8", "8. Specific Data Retention Guidelines", "We retain mock performance databases as long as your candidate account remains registered and active to keep analytics charts accurate."),
-                DocSection("priv_9", "9. Safety of Candidate Children", "Our educational materials are engineered exclusively for adult candidates preparing for governmental recruitment examinations."),
-                DocSection("priv_10", "10. Major Policy Revision Notifications", "Whenever we revise privacy steps, we notify you transparently via high-priority push messages or dynamic main screen pop-up notifications."),
-                DocSection("priv_11", "11. Dedicated Privacy Support Desk", "For privacy inquiries or data assistance, reach our official support desk at sobhadhanaraju1@gmail.com or WhatsApp +91 94935 12768.")
             )
             LegalDocType.TERMS_CONDITIONS -> listOf(
                 DocSection("t_1", "1. Binding Agreement Acceptance", "By downloading, registering, or using $resolvedAppName, you agree to comply with and be bound by these legal, governing terms."),
@@ -590,7 +734,6 @@ private fun DedicatedLegalDocumentView(
                     Text(
                         text = when (doc.type) {
                             LegalDocType.REFUND_CANCELLATION -> "Digital packages (Mock Tests & Current Affairs) are activated instantly and are non-refundable. Exception reviews are strictly processed for double transactions within 24 hours."
-                            LegalDocType.PRIVACY_POLICY -> "Your data security is our top priority. We encrypt progress reports, study preferences, and contact metrics. We never sell your personal information to third-party brokers."
                             LegalDocType.TERMS_CONDITIONS -> "Your access to Learning Academy mocks and notes constitutes a binding agreement. Redistribution or bulk scraping of our exam databases is strictly prohibited."
                             LegalDocType.SHIPPING_DELIVERY -> "Digital educational subscriptions are purchased through Google Play Billing and activated in the app after the purchase is verified. No physical shipping applies."
                             else -> "Our policies are designed to maintain academic integrity, transparent billing, and user security. If you have inquiries, write to support."

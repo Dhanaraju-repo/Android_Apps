@@ -60,6 +60,8 @@ import com.example.data.SampleData
 import com.example.data.SubscriptionRepository
 import com.example.util.BillingPaymentManager
 import com.example.util.GatewayConfig
+import com.example.util.GooglePlayPlanPriceQuote
+import com.example.util.GooglePlayPriceExpectation
 import com.example.util.PaymentCheckoutStatus
 import com.example.util.PaymentGatewayManagementManager
 
@@ -130,12 +132,66 @@ fun PaymentGatewayScreen(
     }
 
     var checkoutStatus by remember { mutableStateOf<PaymentCheckoutStatus>(PaymentCheckoutStatus.Idle) }
+    var playPriceQuote by remember(activeAppId, planSummary.planId) {
+        mutableStateOf<GooglePlayPlanPriceQuote?>(null)
+    }
+    var playPriceLoaded by remember(activeAppId, planSummary.planId) {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(activeAppId, planSummary, authoritativePlansForApp) {
+        playPriceQuote = null
+        playPriceLoaded = false
+        if (!planSummary.isValid || planSummary.isOneDayPass) return@LaunchedEffect
+
+        val selectedPlan = authoritativePlansForApp.firstOrNull { it.id == planSummary.planId }
+        if (selectedPlan == null) {
+            playPriceLoaded = true
+            return@LaunchedEffect
+        }
+        BillingPaymentManager.queryPlayPlanPrices(
+            context = context,
+            appId = activeAppId,
+            expectations = mapOf(
+                planSummary.planId to GooglePlayPriceExpectation(
+                    amountRupees = planSummary.payableAmount,
+                    currencyCode = selectedPlan.currency
+                )
+            )
+        ) { quotes ->
+            playPriceQuote = quotes[planSummary.planId]
+            playPriceLoaded = true
+        }
+    }
+
+    val playPriceMatches = planSummary.isOneDayPass ||
+        playPriceQuote?.matchesConfiguredPrice == true
+    val playPriceMatchesConfigured = playPriceQuote?.matchesConfiguredPrice == true
+    val playPriceLabel = if (planSummary.isOneDayPass) {
+        null
+    } else {
+        playPriceQuote?.formattedPrice
+            ?: if (playPriceLoaded) "Google Play price unavailable" else "Checking Google Play price…"
+    }
+    val playPriceStatusMessage = when {
+        planSummary.isOneDayPass -> null
+        playPriceQuote != null && !playPriceMatchesConfigured ->
+            "Google Play price differs from the configured amount. Checkout is disabled."
+        playPriceQuote == null && playPriceLoaded ->
+            "Google Play pricing could not be verified. Checkout is disabled."
+        else -> null
+    }
 
     val handleProceedPayment: () -> Unit = {
         val chosenGateway = selectedGatewayItem
         when {
             !planSummary.isValid || planSummary.payableAmount <= 0 -> {
                 val msg = "The selected subscription plan is currently unavailable. Please choose a valid plan."
+                checkoutStatus = PaymentCheckoutStatus.Failed(msg)
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            }
+            !playPriceMatches -> {
+                val msg = "Google Play pricing is unavailable or differs from the configured plan."
                 checkoutStatus = PaymentCheckoutStatus.Failed(msg)
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             }
@@ -188,6 +244,9 @@ fun PaymentGatewayScreen(
         availableGateways = availableGateways,
         selectedGatewayKey = selectedGatewayKey,
         checkoutStatus = checkoutStatus,
+        googlePlayPriceLabel = playPriceLabel,
+        googlePlayPriceStatusMessage = playPriceStatusMessage,
+        isGooglePlayPriceConfirmed = playPriceMatches,
         onSelectGateway = { key ->
             selectedGatewayKey = key
             if (checkoutStatus is PaymentCheckoutStatus.Failed ||
@@ -208,6 +267,9 @@ fun PaymentGatewayScreenContent(
     availableGateways: List<ResolvedGatewayItem>,
     selectedGatewayKey: String?,
     checkoutStatus: PaymentCheckoutStatus,
+    googlePlayPriceLabel: String? = null,
+    googlePlayPriceStatusMessage: String? = null,
+    isGooglePlayPriceConfirmed: Boolean = true,
     onSelectGateway: (String) -> Unit,
     onDismissStatus: () -> Unit,
     onBack: () -> Unit,
@@ -226,6 +288,7 @@ fun PaymentGatewayScreenContent(
         planSummary.payableAmount > 0 &&
         selectedGatewayKey != null &&
         subscriptionGateways.any { it.selectionKey == selectedGatewayKey } &&
+        isGooglePlayPriceConfirmed &&
         !isProcessing
 
     val showStatusBanner = checkoutStatus != PaymentCheckoutStatus.Idle &&
@@ -242,7 +305,15 @@ fun PaymentGatewayScreenContent(
                     isEnabled = canProceed,
                     isProcessing = isProcessing,
                     processingLabel = processingLabel,
-                    onProceedClick = onProceedClick
+                    onProceedClick = onProceedClick,
+                    priceLabel = when {
+                        googlePlayPriceLabel == null -> null
+                        isGooglePlayPriceConfirmed -> "Proceed to Pay $googlePlayPriceLabel"
+                        googlePlayPriceLabel.startsWith("Checking") -> googlePlayPriceLabel
+                        googlePlayPriceLabel == "Google Play price unavailable" ->
+                            googlePlayPriceLabel
+                        else -> "Price mismatch: $googlePlayPriceLabel"
+                    }
                 )
             }
         ) { innerPadding ->
@@ -277,7 +348,12 @@ fun PaymentGatewayScreenContent(
 
                     // 3. Dynamic Selected Plan Luxury Card
                     item(key = "selected_plan") {
-                        SelectedPlanLuxuryCard(plan = planSummary)
+                        SelectedPlanLuxuryCard(
+                            plan = planSummary,
+                            googlePlayPriceLabel = googlePlayPriceLabel,
+                            priceStatusMessage = googlePlayPriceStatusMessage,
+                            showConfiguredPriceDetails = googlePlayPriceLabel == null
+                        )
                     }
 
                     // 4. Live Transaction Feedback (Verifying / Pending / Cancelled / Failed / Duplicate / Success)

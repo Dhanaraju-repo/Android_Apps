@@ -20,6 +20,10 @@
 
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import {
+  classifyPricingTier,
+  getPlanPricing,
+} from "./subscription-pricing-policy.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const MANIFEST_PATH = resolve(ROOT, "config/google-play-billing.json");
@@ -44,6 +48,7 @@ const APPSC_G2_PRESERVED = {
   "1_month": { productId: "appsc_g2_sub_1m", basePlanId: "monthly-plan", priceInr: 299 },
   "3_months": { productId: "appsc_g2_sub_3m", basePlanId: "quarterly-plan", priceInr: 799 },
   "6_months": { productId: "appsc_g2_sub_6m", basePlanId: "half-yearly-plan", priceInr: 1499 },
+  "12_months": { productId: "appsc_g2_sub_12m", basePlanId: "appsc-g2-annual-plan", priceInr: 2499 },
 };
 
 function parseArgs(argv) {
@@ -70,6 +75,10 @@ function parseArgs(argv) {
 function validateApp(appId, entry) {
   const errors = [];
   if (!entry || typeof entry !== "object") return [`Missing entry for ${appId}`];
+  const expectedTier = classifyPricingTier({ id: appId, name: entry.appName });
+  if (entry.pricingTier !== expectedTier) {
+    errors.push(`${appId}: pricingTier must be ${expectedTier} for its exam/job level`);
+  }
   if (!entry.packageName || typeof entry.packageName !== "string") {
     errors.push(`${appId}: missing packageName`);
   }
@@ -96,6 +105,13 @@ function validateApp(appId, entry) {
     }
     if (!Number.isFinite(Number(plan.priceInr)) || Number(plan.priceInr) <= 0) {
       errors.push(`${appId}.${planId}: invalid priceInr (${plan.priceInr})`);
+    }
+    const expectedPricing = getPlanPricing(expectedTier, planId);
+    if (Number(plan.priceInr) !== expectedPricing.priceInr) {
+      errors.push(`${appId}.${planId}: priceInr must be ${expectedPricing.priceInr} for ${expectedTier}`);
+    }
+    if (Number(plan.listPriceInr) !== expectedPricing.listPriceInr) {
+      errors.push(`${appId}.${planId}: listPriceInr must be ${expectedPricing.listPriceInr} for ${expectedTier}`);
     }
   }
   if (appId === APPSC_G2_ID) {

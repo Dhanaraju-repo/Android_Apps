@@ -824,7 +824,8 @@ tasks.register("verifyFirebaseConfiguration") {
 // Central AdMob Configuration (264 Apps, Single Publisher Account)
 // ============================================================================
 data class ResolvedAdMobConfig(
-    val status: String, // "VERIFIED", "PARTIAL", "AWAITING_REGISTRATION", "INVALID"
+    val registrationStatus: String,
+    val adsStatus: String,
     val publisherId: String,
     val appId: String,
     val bannerUnitId: String,
@@ -882,7 +883,8 @@ fun resolveTenantAdMobConfig(tenant: TenantBuildIdentity): ResolvedAdMobConfig {
 
     if (!registryFile.isFile) {
         return ResolvedAdMobConfig(
-            status = "AWAITING_REGISTRATION",
+            registrationStatus = "PARTIAL",
+            adsStatus = "ADS_DISABLED",
             publisherId = "",
             appId = "",
             bannerUnitId = "",
@@ -900,7 +902,8 @@ fun resolveTenantAdMobConfig(tenant: TenantBuildIdentity): ResolvedAdMobConfig {
         groovy.json.JsonSlurper().parse(registryFile) as? Map<String, Any?>
     } catch (e: Exception) {
         return ResolvedAdMobConfig(
-            status = "INVALID",
+            registrationStatus = "PARTIAL",
+            adsStatus = "ADS_DISABLED",
             publisherId = "",
             appId = "",
             bannerUnitId = "",
@@ -926,7 +929,8 @@ fun resolveTenantAdMobConfig(tenant: TenantBuildIdentity): ResolvedAdMobConfig {
 
     if (entry == null) {
         return ResolvedAdMobConfig(
-            status = "AWAITING_REGISTRATION",
+            registrationStatus = "PARTIAL",
+            adsStatus = "ADS_DISABLED",
             publisherId = publisherId,
             appId = "",
             bannerUnitId = "",
@@ -954,22 +958,6 @@ fun resolveTenantAdMobConfig(tenant: TenantBuildIdentity): ResolvedAdMobConfig {
     val rawNative = (entry["nativeUnitId"] as? String)?.trim().orEmpty()
     val rawAppOpen = (entry["appOpenUnitId"] as? String)?.trim().orEmpty()
 
-    if (!adsEnabledFlag && rawAppId.isEmpty()) {
-        return ResolvedAdMobConfig(
-            status = "AWAITING_REGISTRATION",
-            publisherId = publisherId,
-            appId = "",
-            bannerUnitId = "",
-            interstitialUnitId = "",
-            rewardedUnitId = "",
-            nativeUnitId = "",
-            appOpenUnitId = "",
-            adsConfigured = false,
-            testDeviceIds = allTestDevices,
-            issues = issues
-        )
-    }
-
     val expectedPubDigits = if (publisherId.isNotEmpty()) {
         val m = admobPublisherRegex.matchEntire(publisherId)
         if (m == null) {
@@ -982,6 +970,7 @@ fun resolveTenantAdMobConfig(tenant: TenantBuildIdentity): ResolvedAdMobConfig {
             m.groupValues[1]
         }
     } else {
+        issues += "Central publisherId is blank"
         null
     }
 
@@ -1021,31 +1010,53 @@ fun resolveTenantAdMobConfig(tenant: TenantBuildIdentity): ResolvedAdMobConfig {
     }
 
     val validBanner = validateUnitOrBlank("bannerUnitId", rawBanner)
-    val validInterstitial = validateUnitOrBlank("interstitialUnitId", rawInterstitial)
-    val validRewarded = validateUnitOrBlank("rewardedUnitId", rawRewarded)
+    fun validateRequiredUnit(fieldName: String, value: String): String {
+        if (value.isBlank()) {
+            issues += "$fieldName is blank"
+            return ""
+        }
+        return validateUnitOrBlank(fieldName, value)
+    }
+
+    val validInterstitial = validateRequiredUnit("interstitialUnitId", rawInterstitial)
+    val validRewarded = validateRequiredUnit("rewardedUnitId", rawRewarded)
     val validNative = validateUnitOrBlank("nativeUnitId", rawNative)
     val validAppOpen = validateUnitOrBlank("appOpenUnitId", rawAppOpen)
 
-    val appConfigured = adsEnabledFlag && appIdErr == null && (appIdOwners[rawAppId]?.size ?: 0) <= 1 && issues.none { it.startsWith("Package mismatch") || it.startsWith("Invalid central") || it.startsWith("Central publisherId") }
-    val coreFormatsCount = listOf(validBanner, validInterstitial, validRewarded, validNative).count { it.isNotEmpty() }
-    val status = when {
-        issues.isNotEmpty() -> "INVALID"
-        !adsEnabledFlag -> "AWAITING_REGISTRATION"
-        appConfigured && coreFormatsCount == 4 -> "VERIFIED"
-        appConfigured -> "PARTIAL"
-        else -> "AWAITING_REGISTRATION"
+    val registrationStatus = if (
+        appIdErr == null &&
+        validInterstitial.isNotBlank() &&
+        validRewarded.isNotBlank() &&
+        (appIdOwners[rawAppId]?.size ?: 0) == 1 &&
+        issues.none {
+            it.startsWith("Package mismatch") ||
+                it.startsWith("Invalid central") ||
+                it.startsWith("Central publisherId")
+        }
+    ) {
+        "CONFIGURED"
+    } else {
+        "PARTIAL"
     }
+    val adsConfigured = adsEnabledFlag &&
+        registrationStatus == "CONFIGURED" &&
+        issues.none {
+            it.startsWith("Package mismatch") ||
+                it.startsWith("Invalid central") ||
+                it.startsWith("Central publisherId")
+        }
 
     return ResolvedAdMobConfig(
-        status = status,
+        registrationStatus = registrationStatus,
+        adsStatus = if (adsEnabledFlag) "ADS_ENABLED" else "ADS_DISABLED",
         publisherId = publisherId,
-        appId = if (appConfigured) rawAppId else "",
-        bannerUnitId = if (appConfigured) validBanner else "",
-        interstitialUnitId = if (appConfigured) validInterstitial else "",
-        rewardedUnitId = if (appConfigured) validRewarded else "",
-        nativeUnitId = if (appConfigured) validNative else "",
-        appOpenUnitId = if (appConfigured) validAppOpen else "",
-        adsConfigured = appConfigured,
+        appId = if (appIdErr == null) rawAppId else "",
+        bannerUnitId = validBanner,
+        interstitialUnitId = validInterstitial,
+        rewardedUnitId = validRewarded,
+        nativeUnitId = validNative,
+        appOpenUnitId = validAppOpen,
+        adsConfigured = adsConfigured,
         testDeviceIds = allTestDevices,
         issues = issues
     )
@@ -1062,7 +1073,7 @@ fun generateAdMobManifestOverlay(buildType: String, appId: String): File {
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="$appId" />"""
     } else {
-        "        <!-- AdMob awaiting registration: APPLICATION_ID intentionally omitted for Release safety -->"
+        "        <!-- AdMob ads disabled or required IDs unavailable: APPLICATION_ID omitted for Release safety -->"
     }
     val content = """<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -1093,8 +1104,10 @@ tasks.register("verifyAdMobConfiguration") {
         println("App ID:          ${selectedTenant.id}")
         println("Package Name:    ${selectedTenant.packageName}")
         println("Publisher ID:    ${selectedAdMobConfig.publisherId.ifBlank { "(not configured yet)" }}")
-        println("AdMob Status:    ${selectedAdMobConfig.status}")
-        println("Release App ID:  ${selectedAdMobConfig.appId.ifBlank { "(none — ads safely disabled)" }}")
+        println("Registration:    ${selectedAdMobConfig.registrationStatus}")
+        println("Ads Status:      ${selectedAdMobConfig.adsStatus}")
+        println("Registered App:  ${selectedAdMobConfig.appId.ifBlank { "(missing or invalid)" }}")
+        println("Release App ID:  ${if (selectedAdMobConfig.adsConfigured) selectedAdMobConfig.appId else "(none — ads safely disabled)"}")
         println("Banner Unit:     ${selectedAdMobConfig.bannerUnitId.ifBlank { "(disabled)" }}")
         println("Interstitial:    ${selectedAdMobConfig.interstitialUnitId.ifBlank { "(disabled)" }}")
         println("Rewarded Unit:   ${selectedAdMobConfig.rewardedUnitId.ifBlank { "(disabled)" }}")
@@ -1105,9 +1118,9 @@ tasks.register("verifyAdMobConfiguration") {
             selectedAdMobConfig.issues.forEach { println(" - $it") }
         }
         val strict = providers.gradleProperty("strictAdMobValidation").orNull == "true"
-        if (strict && selectedAdMobConfig.status != "VERIFIED" && selectedAdMobConfig.status != "PARTIAL") {
+        if (strict && selectedAdMobConfig.registrationStatus != "CONFIGURED") {
             throw GradleException(
-                "FATAL (Strict AdMob): ${selectedTenant.id} is ${selectedAdMobConfig.status}. " +
+                "FATAL (Strict AdMob): ${selectedTenant.id} is ${selectedAdMobConfig.registrationStatus}. " +
                     selectedAdMobConfig.issues.joinToString("; ")
             )
         }
@@ -1516,6 +1529,8 @@ android {
             // Debug/Dev builds ALWAYS use official Google demo IDs and test devices
             buildConfigField("boolean", "ADMOB_USE_TEST_MODE", "true")
             buildConfigField("boolean", "ADMOB_ADS_CONFIGURED", "true")
+            buildConfigField("String", "ADMOB_REGISTRATION_STATUS", "\"${selectedAdMobConfig.registrationStatus}\"")
+            buildConfigField("String", "ADMOB_ADS_STATUS", "\"${selectedAdMobConfig.adsStatus}\"")
             buildConfigField("String", "ADMOB_PUBLISHER_ID", "\"pub-$admobDemoPublisherDigits\"")
             buildConfigField("String", "ADMOB_APP_ID", "\"$admobDemoAppId\"")
             buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"$admobDemoBannerUnitId\"")
@@ -1537,13 +1552,15 @@ android {
             // Release builds use ONLY verified, unique, non-demo app-specific IDs (or "" when disabled)
             buildConfigField("boolean", "ADMOB_USE_TEST_MODE", "false")
             buildConfigField("boolean", "ADMOB_ADS_CONFIGURED", "${selectedAdMobConfig.adsConfigured}")
+            buildConfigField("String", "ADMOB_REGISTRATION_STATUS", "\"${selectedAdMobConfig.registrationStatus}\"")
+            buildConfigField("String", "ADMOB_ADS_STATUS", "\"${selectedAdMobConfig.adsStatus}\"")
             buildConfigField("String", "ADMOB_PUBLISHER_ID", "\"${selectedAdMobConfig.publisherId}\"")
-            buildConfigField("String", "ADMOB_APP_ID", "\"${selectedAdMobConfig.appId}\"")
-            buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"${selectedAdMobConfig.bannerUnitId}\"")
-            buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT_ID", "\"${selectedAdMobConfig.interstitialUnitId}\"")
-            buildConfigField("String", "ADMOB_REWARDED_UNIT_ID", "\"${selectedAdMobConfig.rewardedUnitId}\"")
-            buildConfigField("String", "ADMOB_NATIVE_UNIT_ID", "\"${selectedAdMobConfig.nativeUnitId}\"")
-            buildConfigField("String", "ADMOB_APP_OPEN_UNIT_ID", "\"${selectedAdMobConfig.appOpenUnitId}\"")
+            buildConfigField("String", "ADMOB_APP_ID", "\"${if (selectedAdMobConfig.adsConfigured) selectedAdMobConfig.appId else ""}\"")
+            buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"${if (selectedAdMobConfig.adsConfigured) selectedAdMobConfig.bannerUnitId else ""}\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT_ID", "\"${if (selectedAdMobConfig.adsConfigured) selectedAdMobConfig.interstitialUnitId else ""}\"")
+            buildConfigField("String", "ADMOB_REWARDED_UNIT_ID", "\"${if (selectedAdMobConfig.adsConfigured) selectedAdMobConfig.rewardedUnitId else ""}\"")
+            buildConfigField("String", "ADMOB_NATIVE_UNIT_ID", "\"${if (selectedAdMobConfig.adsConfigured) selectedAdMobConfig.nativeUnitId else ""}\"")
+            buildConfigField("String", "ADMOB_APP_OPEN_UNIT_ID", "\"${if (selectedAdMobConfig.adsConfigured) selectedAdMobConfig.appOpenUnitId else ""}\"")
             buildConfigField("String", "ADMOB_TEST_DEVICE_IDS", "\"${selectedAdMobConfig.testDeviceIds}\"")
         }
     }

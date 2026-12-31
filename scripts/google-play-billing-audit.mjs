@@ -1,6 +1,10 @@
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import {
+  classifyPricingTier,
+  getPlanPricing,
+} from "./subscription-pricing-policy.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const manifestPath = resolve(root, "config/google-play-billing.json");
@@ -74,7 +78,7 @@ const EXPECTED_APPSC_G2 = {
     basePlanIdReference: "appsc-g2-annual-plan",
     priceInr: 2499,
     status: "CONFIGURED",
-    consoleAction: "REGISTERED – PENDING SERVER VERIFICATION",
+    consoleAction: "VERIFIED AGAINST PLAY CONSOLE",
     enabled: true,
   },
 };
@@ -234,6 +238,10 @@ for (const app of catalog) {
 
   const tier = appConfig.pricingTier || "UNKNOWN";
   tierCounts.set(tier, (tierCounts.get(tier) || 0) + 1);
+  const expectedTier = classifyPricingTier(app);
+  if (tier !== expectedTier) {
+    errors.push(`App '${app.id}' pricing tier '${tier}' does not match exam/job-level classification '${expectedTier}'.`);
+  }
 
   const appPlanKeys = Object.keys(appConfig.plans || {});
   if (appPlanKeys.includes("1_day_pass")) {
@@ -270,6 +278,16 @@ for (const app of catalog) {
     if (plan.currency !== "INR") errors.push(`${appPlanKey}: currency must be INR.`);
     if (!Number.isInteger(plan.priceInr) || plan.priceInr <= 0) {
       errors.push(`${appPlanKey}: invalid priceInr '${plan.priceInr}'.`);
+    }
+    const expectedPricing = getPlanPricing(tier, planId);
+    if (plan.priceInr !== expectedPricing.priceInr) {
+      errors.push(`${appPlanKey}: priceInr ${plan.priceInr} !== tier price ${expectedPricing.priceInr}.`);
+    }
+    if (plan.listPriceInr !== expectedPricing.listPriceInr) {
+      errors.push(`${appPlanKey}: listPriceInr ${plan.listPriceInr} !== tier list price ${expectedPricing.listPriceInr}.`);
+    }
+    if (!Number.isSafeInteger(plan.previousPriceInr) || plan.previousPriceInr <= 0) {
+      errors.push(`${appPlanKey}: missing or invalid previousPriceInr.`);
     }
 
     const status = plan.configurationStatus;
@@ -337,7 +355,12 @@ for (const app of catalog) {
         if (compactApp.tier !== tier) {
           errors.push(`${appPlanKey}: asset catalog tier mismatch (${compactApp.tier} vs ${tier}).`);
         }
-        if (compactPlan.p !== plan.priceInr || compactPlan.bp !== plan.billingPeriod || compactPlan.st !== status) {
+        if (
+          compactPlan.p !== plan.priceInr ||
+          compactPlan.lp !== plan.listPriceInr ||
+          compactPlan.bp !== plan.billingPeriod ||
+          compactPlan.st !== status
+        ) {
           errors.push(`${appPlanKey}: asset catalog mismatch vs config/google-play-billing.json.`);
         }
       }
@@ -524,7 +547,7 @@ This is a source-manifest audit, **not** a live Google Play Console query.
 - App/plan mappings audited: **${rows.length}** (4 prepaid plans/app; legacy \`1_day_pass\` excluded)
 - Source CSV rows cross-checked: **${sourceCsvByKey ? `${csvMatches} / ${EXPECTED_PLAN_COUNT}` : "skipped"}**
 - Configuration status breakdown:
-  - \`CONFIGURED\`: **${configuredStatusCount}** (APPSC Group 2 existing 1M, 3M, 6M preserved)
+  - \`CONFIGURED\`: **${configuredStatusCount}**
   - \`NOT_CONFIGURED\`: **${notConfiguredStatusCount}** (proposed IDs stored in \`*Reference\` fields only; purchases disabled)
   - \`VERIFIED AGAINST PLAY CONSOLE\`: **${verifiedStatusCount}** (persisted API verification metadata; this audit does not query Play)
 - Active Product IDs configured: **${configuredProductIds}** | missing: **${missingProductIds}** | Console-verified: **${verifiedProductIds}**

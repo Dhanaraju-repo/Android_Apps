@@ -31,6 +31,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
+internal fun isActiveGooglePlayEntitlement(status: String): Boolean =
+    status == "ACTIVE"
+
 /**
  * Subscription & Payment Verification Service.
  *
@@ -183,6 +186,14 @@ class SubscriptionPaymentVerificationService private constructor(
             return PaymentVerificationResult.Failed(
                 errorCode = "PAYMENT_NOT_VERIFIED",
                 technicalReason = "The Google Play backend did not confirm the purchase."
+            )
+        }
+        val entitlementStatus = response.string("status")
+        if (!isActiveGooglePlayEntitlement(entitlementStatus)) {
+            return PaymentVerificationResult.Failed(
+                errorCode = "SUBSCRIPTION_NOT_ACTIVE",
+                userMessage = "Google Play did not confirm an active subscription. No Premium access was granted.",
+                technicalReason = "Google Play returned subscription status '$entitlementStatus'."
             )
         }
         val transactionId = response.string("transactionId")

@@ -56,16 +56,6 @@ function createGooglePlayApiClient(serviceAccountJson) {
       return response.data;
     },
 
-    async getSubscriptionBasePlan(packageName, productId, basePlanId) {
-      const client = await auth.getClient();
-      const url =
-        `${ANDROID_PUBLISHER_BASE}/applications/${encodeURIComponent(packageName)}` +
-        `/subscriptions/${encodeURIComponent(productId)}` +
-        `/basePlans/${encodeURIComponent(basePlanId)}`;
-      const response = await client.request({ url, method: "GET" });
-      return response.data;
-    },
-
     async getSubscriptionOffer(packageName, productId, basePlanId, offerId) {
       const client = await auth.getClient();
       const url =

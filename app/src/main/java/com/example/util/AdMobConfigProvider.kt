@@ -240,11 +240,11 @@ object AdMobConfigProvider {
     }
 
     fun statusSummary(): String {
-        return when {
-            isDebugBuild() -> "DEBUG TEST MODE (Official Google Demo IDs Only)"
-            isBuildConfiguredForAds() && resolveEffectiveAppId().isNotBlank() ->
-                "PRODUCTION VERIFIED (${resolveEffectiveAppId()})"
-            else -> "AWAITING ADMOB REGISTRATION (Ads Safely Disabled)"
+        val statuses = "AdMob IDs: ${BuildConfig.ADMOB_REGISTRATION_STATUS} • ${BuildConfig.ADMOB_ADS_STATUS}"
+        return if (isDebugBuild()) {
+            "DEBUG TEST MODE (Official Google Demo IDs Only) • $statuses"
+        } else {
+            statuses
         }
     }
 }

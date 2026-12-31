@@ -628,6 +628,9 @@ fun GoldenCrownIcon(
 @Composable
 fun SelectedPlanLuxuryCard(
     plan: ResolvedPlanSummary,
+    googlePlayPriceLabel: String? = null,
+    priceStatusMessage: String? = null,
+    showConfiguredPriceDetails: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val goldBorder = Brush.linearGradient(
@@ -744,7 +747,7 @@ fun SelectedPlanLuxuryCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "₹ ${plan.payableAmount}",
+                        text = googlePlayPriceLabel ?: "₹ ${plan.payableAmount}",
                         fontSize = 34.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = PaymentGatewayPalette.RichPlum,
@@ -752,7 +755,7 @@ fun SelectedPlanLuxuryCard(
                         modifier = Modifier.testTag("selected_plan_price")
                     )
 
-                    if (plan.originalPrice > plan.payableAmount) {
+                    if (showConfiguredPriceDetails && plan.originalPrice > plan.payableAmount) {
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = "₹${plan.originalPrice}",
@@ -764,7 +767,7 @@ fun SelectedPlanLuxuryCard(
                         )
                     }
 
-                    if (plan.discountPercentage > 0) {
+                    if (showConfiguredPriceDetails && plan.discountPercentage > 0) {
                         Spacer(modifier = Modifier.width(10.dp))
                         Surface(
                             shape = RoundedCornerShape(50.dp),
@@ -793,6 +796,18 @@ fun SelectedPlanLuxuryCard(
                         .fillMaxWidth()
                         .padding(vertical = 8.dp)
                         .testTag("selected_plan_unavailable")
+                )
+            }
+
+            priceStatusMessage?.let { message ->
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = message,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PaymentGatewayPalette.SlateMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
@@ -1451,6 +1466,7 @@ fun ProceedToPayBottomBar(
     isProcessing: Boolean,
     processingLabel: String,
     onProceedClick: () -> Unit,
+    priceLabel: String? = null,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -1547,7 +1563,9 @@ fun ProceedToPayBottomBar(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = if (payableAmount > 0) "Proceed to Pay ₹ $payableAmount" else "Select a Valid Plan",
+                            text = priceLabel
+                                ?: if (payableAmount > 0) "Proceed to Pay ₹ $payableAmount"
+                                else "Select a Valid Plan",
                             color = Color.White,
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Bold,

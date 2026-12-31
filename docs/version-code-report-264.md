@@ -19,7 +19,7 @@
 | `andhra-pradesh-ap-police-si` | `com.independent.examapps.andhrapradesh.appolicesi` | 1 | 70001 | 70002 | `1.0.0` |
 | `andhra-pradesh-ap-tet` | `com.independent.examapps.andhrapradesh.aptet` | 1 | 80001 | 80002 | `1.0.0` |
 | `andhra-pradesh-appsc-group-1` | `com.independent.examapps.andhrapradesh.appscgroup1` | 1 | 90001 | 90002 | `1.0.0` |
-| `andhra-pradesh-appsc-group-2` | `com.independent.examapps.andhrapradesh.appscgroup2` | 1 | 100001 | 100002 | `1.0.0` |
+| `andhra-pradesh-appsc-group-2` | `com.independent.examapps.andhrapradesh.appscgroup2` | 1 | 100002 | 100003 | `1.0.2` |
 | `andhra-pradesh-appsc-group-3` | `com.independent.examapps.andhrapradesh.appscgroup3` | 1 | 110001 | 110002 | `1.0.0` |
 | `andhra-pradesh-appsc-group-4` | `com.independent.examapps.andhrapradesh.appscgroup4` | 1 | 120001 | 120002 | `1.0.0` |
 | `arunachal-pradesh-appsc-civil-services` | `com.independent.examapps.arunachalpradesh.appsccivilservices` | 1 | 130001 | 130002 | `1.0.0` |

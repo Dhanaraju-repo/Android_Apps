@@ -11,6 +11,7 @@ const { createTenantPaymentFunctions } = require("./tenantPayments");
 const { createSuperAdminAuthFunctions } = require("./superAdminAuth");
 const { createCentralizedConfigFunctions } = require("./centralizedConfigs");
 const { createAdminAnalyticsFunctions } = require("./adminAnalytics");
+const { createPrivacyPolicyOverrideHandler } = require("./privacyPolicyOverrides");
 
 const app = initializeApp();
 const DEFAULT_FIRESTORE_DB_ID = "(default)";
@@ -60,4 +61,8 @@ Object.assign(
     onCall,
     HttpsError
   })
+);
+
+exports.getPrivacyPolicyOverride = onRequest(
+  createPrivacyPolicyOverrideHandler({ db })
 );

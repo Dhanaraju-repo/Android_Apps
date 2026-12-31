@@ -329,28 +329,43 @@ internal fun AdminAdMobRegistryTab(
     onSelectAppForEditing: (String) -> Unit
 ) {
     var search by remember { mutableStateOf("") }
-    var statusFilter by remember { mutableStateOf("ALL") } // ALL, CONFIGURED, AWAITING_REGISTRATION
+    var registrationFilter by remember { mutableStateOf("ALL") }
+    var adsFilter by remember { mutableStateOf("ALL") }
     var projectFilter by remember { mutableStateOf("ALL") }
     var showCount by remember { mutableIntStateOf(30) }
 
     val customOverrides by SubscriptionAdManager.appAdConfigs.collectAsState()
 
-    val configuredCount = remember(registry.apps) {
-        registry.apps.count { it.status == "VERIFIED" || it.status == "PARTIAL" || it.adsEnabled }
+    val registrationStatuses = remember(registry.apps, registry.publisherId) {
+        registry.apps.associate { it.id to registry.registrationStatus(it) }
     }
-    val awaitingCount = remember(registry.apps) {
-        registry.apps.count { it.status == "AWAITING_REGISTRATION" && !it.adsEnabled }
+    val configuredCount = remember(registrationStatuses) {
+        registrationStatuses.values.count { it == "CONFIGURED" }
+    }
+    val partialCount = remember(registrationStatuses) {
+        registrationStatuses.values.count { it == "PARTIAL" }
+    }
+    val adsEnabledCount = remember(registry.apps) {
+        registry.apps.count { it.adsEnabled }
+    }
+    val adsDisabledCount = remember(registry.apps) {
+        registry.apps.size - adsEnabledCount
     }
     val projects = remember(registry.apps) {
         listOf("ALL") + registry.apps.map { it.firebaseProjectId }.distinct().sorted()
     }
 
-    val filtered = remember(registry.apps, search, statusFilter, projectFilter) {
+    val filtered = remember(registry.apps, search, registrationFilter, adsFilter, projectFilter, registrationStatuses) {
         val q = search.trim().lowercase(Locale.US)
         registry.apps.filter { entry ->
-            val matchStatus = when (statusFilter) {
-                "CONFIGURED" -> entry.adsEnabled || entry.status == "VERIFIED" || entry.status == "PARTIAL"
-                "AWAITING_REGISTRATION" -> !entry.adsEnabled && entry.status == "AWAITING_REGISTRATION"
+            val matchRegistration = when (registrationFilter) {
+                "CONFIGURED" -> registrationStatuses[entry.id] == "CONFIGURED"
+                "PARTIAL" -> registrationStatuses[entry.id] == "PARTIAL"
+                else -> true
+            }
+            val matchAds = when (adsFilter) {
+                "ADS_ENABLED" -> entry.adsEnabled
+                "ADS_DISABLED" -> !entry.adsEnabled
                 else -> true
             }
             val matchProject = projectFilter == "ALL" || entry.firebaseProjectId == projectFilter
@@ -358,7 +373,7 @@ internal fun AdminAdMobRegistryTab(
                 entry.name.lowercase(Locale.US).contains(q) ||
                 entry.id.lowercase(Locale.US).contains(q) ||
                 entry.packageName.lowercase(Locale.US).contains(q)
-            matchStatus && matchProject && matchQuery
+            matchRegistration && matchAds && matchProject && matchQuery
         }
     }
 
@@ -377,7 +392,7 @@ internal fun AdminAdMobRegistryTab(
                     color = AdminPastelTokens.InkPrimary
                 )
                 Text(
-                    text = "Publisher: ${registry.publisherId.ifBlank { "Not bundled in this app" }} • Total: ${registry.apps.size} apps • Configured/Partial: $configuredCount • Awaiting: $awaitingCount",
+                    text = "Publisher: ${registry.publisherId.ifBlank { "Not bundled in this app" }} • Total: ${registry.apps.size} • IDs configured: $configuredCount • IDs partial: $partialCount • Ads enabled: $adsEnabledCount • Ads disabled: $adsDisabledCount",
                     fontSize = 11.5.sp,
                     color = AdminPastelTokens.InkSecondary
                 )
@@ -402,16 +417,36 @@ internal fun AdminAdMobRegistryTab(
                     )
 
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("ALL" to "All (${registry.apps.size})", "CONFIGURED" to "Configured ($configuredCount)", "AWAITING_REGISTRATION" to "Awaiting ($awaitingCount)")
+                        listOf(
+                            "ALL" to "All ID states (${registry.apps.size})",
+                            "CONFIGURED" to "Configured ($configuredCount)",
+                            "PARTIAL" to "Partial ($partialCount)"
+                        )
                             .forEach { (key, label) ->
                                 item {
                                     FilterChip(
-                                        selected = statusFilter == key,
-                                        onClick = { statusFilter = key; showCount = 30 },
+                                        selected = registrationFilter == key,
+                                        onClick = { registrationFilter = key; showCount = 30 },
                                         label = { Text(label, fontSize = 11.sp, maxLines = 1, softWrap = false) }
                                     )
                                 }
                             }
+                    }
+
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            "ALL" to "All ad states",
+                            "ADS_ENABLED" to "Ads enabled ($adsEnabledCount)",
+                            "ADS_DISABLED" to "Ads disabled ($adsDisabledCount)"
+                        ).forEach { (key, label) ->
+                            item {
+                                FilterChip(
+                                    selected = adsFilter == key,
+                                    onClick = { adsFilter = key; showCount = 30 },
+                                    label = { Text(label, fontSize = 11.sp, maxLines = 1, softWrap = false) }
+                                )
+                            }
+                        }
                     }
 
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -440,16 +475,17 @@ internal fun AdminAdMobRegistryTab(
         visible.forEach { entry ->
             val hasOverride = customOverrides.containsKey(entry.id)
             val isSelected = entry.id == selectedAppId
-            val badgeBg = when (entry.status) {
-                "VERIFIED" -> AdminPastelTokens.MintBg
-                "PARTIAL" -> AdminPastelTokens.ButterBg
-                else -> AdminPastelTokens.SurfaceSoftCard
+            val registrationStatus = registrationStatuses[entry.id] ?: "PARTIAL"
+            val registrationBadgeBg = when (registrationStatus) {
+                "CONFIGURED" -> AdminPastelTokens.MintBg
+                else -> AdminPastelTokens.ButterBg
             }
-            val badgeFg = when (entry.status) {
-                "VERIFIED" -> AdminPastelTokens.MintAccent
-                "PARTIAL" -> AdminPastelTokens.ButterAccent
-                else -> AdminPastelTokens.InkMuted
+            val registrationBadgeFg = when (registrationStatus) {
+                "CONFIGURED" -> AdminPastelTokens.MintAccent
+                else -> AdminPastelTokens.ButterAccent
             }
+            val adsBadgeBg = if (entry.adsEnabled) AdminPastelTokens.SkyBg else AdminPastelTokens.SurfaceSoftCard
+            val adsBadgeFg = if (entry.adsEnabled) AdminPastelTokens.SkyAccent else AdminPastelTokens.InkMuted
             Card(
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(
@@ -478,16 +514,29 @@ internal fun AdminAdMobRegistryTab(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).padding(end = 6.dp)
                         )
-                        Surface(shape = RoundedCornerShape(6.dp), color = badgeBg) {
-                            Text(
-                                text = entry.status,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = badgeFg,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Surface(shape = RoundedCornerShape(6.dp), color = registrationBadgeBg) {
+                                Text(
+                                    text = "IDs $registrationStatus",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = registrationBadgeFg,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                            Surface(shape = RoundedCornerShape(6.dp), color = adsBadgeBg) {
+                                Text(
+                                    text = entry.adsStatus,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = adsBadgeFg,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
                     Text(

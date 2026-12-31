@@ -13,6 +13,15 @@
     "public": "public",
     "cleanUrls": true,
     "trailingSlash": false,
+    "rewrites": [
+      {
+        "source": "/api/privacy-policy-overrides/**",
+        "function": {
+          "functionId": "getPrivacyPolicyOverride",
+          "region": "us-central1"
+        }
+      }
+    ],
     "ignore": [
       "firebase.json",
       "**/.*",

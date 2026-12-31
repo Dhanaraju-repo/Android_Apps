@@ -41,6 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import com.example.data.SampleData
+import com.example.util.BillingPaymentManager
+import com.example.util.GooglePlayPlanPriceQuote
+import com.example.util.GooglePlayPriceExpectation
 import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.luminance
 
@@ -228,7 +231,6 @@ fun SubscriptionScreen(
 
     // Initialize Play Billing connection, real-time PurchaseObserver & fresh authoritative fetch
     LaunchedEffect(activeAppId, userProfile.isLoggedIn, userProfile.firebaseUid) {
-        com.example.util.BillingPaymentManager.initializePlayBilling(context)
         com.example.util.PurchaseObserver.initialize(context, activeAppId)
         runCatching {
             com.example.service.SubscriptionPaymentVerificationService.getInstance(context)
@@ -290,6 +292,26 @@ fun SubscriptionScreen(
                 configurationStatus = plan.configurationStatus,
                 billingPeriod = plan.billingPeriod
             )
+        }
+    }
+
+    var playPlanPrices by remember(activeAppId) {
+        mutableStateOf<Map<String, GooglePlayPlanPriceQuote?>>(emptyMap())
+    }
+    LaunchedEffect(activeAppId, plans) {
+        playPlanPrices = emptyMap()
+        if (plans.isEmpty()) return@LaunchedEffect
+        BillingPaymentManager.queryPlayPlanPrices(
+            context = context,
+            appId = activeAppId,
+            expectations = plans.associate { plan ->
+                plan.id to GooglePlayPriceExpectation(
+                    amountRupees = plan.price,
+                    currencyCode = plan.currency
+                )
+            }
+        ) { quotes ->
+            playPlanPrices = quotes
         }
     }
 
@@ -378,8 +400,13 @@ fun SubscriptionScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     val isSelectedPlanConfigured = currentPlan.configurationStatus != "NOT_CONFIGURED"
+                    val selectedPlayPrice = playPlanPrices[currentPlan.id]
+                    val selectedPlayPriceConfirmed =
+                        enableOneDayPass || selectedPlayPrice?.matchesConfiguredPrice == true
                     Button(
-                        enabled = finalPrice > 0 && (enableOneDayPass || (currentPlan.id != "fallback" && isSelectedPlanConfigured)),
+                        enabled = finalPrice > 0 &&
+                            (enableOneDayPass || (currentPlan.id != "fallback" && isSelectedPlanConfigured)) &&
+                            selectedPlayPriceConfirmed,
                         onClick = {
                             if (!enableOneDayPass && !isSelectedPlanConfigured) return@Button
                             val targetPlanId = currentPlan.id
@@ -422,12 +449,23 @@ fun SubscriptionScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = if (!enableOneDayPass && currentPlan.configurationStatus == "NOT_CONFIGURED")
-                                    "Not Yet Configured in Play Console"
-                                else
-                                    "Continue with Google Play Billing →",
+                                text = when {
+                                    !enableOneDayPass && currentPlan.configurationStatus == "NOT_CONFIGURED" ->
+                                        "Not Yet Configured in Play Console"
+                                    !enableOneDayPass && !playPlanPrices.containsKey(currentPlan.id) ->
+                                        "Checking Google Play price…"
+                                    !enableOneDayPass && selectedPlayPrice == null ->
+                                        "Google Play price unavailable"
+                                    !enableOneDayPass && !selectedPlayPriceConfirmed ->
+                                        "Google Play price mismatch"
+                                    else -> "Continue with Google Play Billing →"
+                                },
                                 color = Color.White,
-                                fontSize = if (!enableOneDayPass && currentPlan.configurationStatus == "NOT_CONFIGURED") 13.5.sp else 15.sp,
+                                fontSize = if (
+                                    !enableOneDayPass &&
+                                    (currentPlan.configurationStatus == "NOT_CONFIGURED" ||
+                                        !selectedPlayPriceConfirmed)
+                                ) 13.5.sp else 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -939,6 +977,8 @@ fun SubscriptionScreen(
             // =========================================================================
             items(plans, key = { it.id }) { plan ->
                 val isSelected = selectedPlanId == plan.id && !enableOneDayPass
+                val planPriceQuote = playPlanPrices[plan.id]
+                val planPriceLoaded = playPlanPrices.containsKey(plan.id)
                 val validityDays = plan.durationDays.takeIf { it > 0 }
                     ?: com.example.data.SubscriptionRepository.calculateValidityDays(plan.id, plan.durationLabel)
                 val cardInteractionSource = remember(plan.id) { MutableInteractionSource() }
@@ -1209,25 +1249,22 @@ fun SubscriptionScreen(
                         ) {
                             Row(verticalAlignment = Alignment.Bottom) {
                                 Text(
-                                    text = "${plan.currencySymbol}${plan.price}",
+                                    text = planPriceQuote?.formattedPrice
+                                        ?: if (planPriceLoaded) {
+                                            "Google Play price unavailable"
+                                        } else {
+                                            "Checking Google Play price…"
+                                        },
                                     fontSize = 25.sp,
                                     fontWeight = FontWeight.Black,
                                     color = Color(0xFF1E1B4B)
                                 )
-                                if (plan.originalPrice > plan.price) {
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "${plan.currencySymbol}${plan.originalPrice}",
-                                        fontSize = 13.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF64748B),
-                                        textDecoration = TextDecoration.LineThrough,
-                                        modifier = Modifier.padding(bottom = 3.dp)
-                                    )
-                                }
                             }
 
-                            if (plan.effectiveMonthly.isNotBlank()) {
+                            if (
+                                planPriceQuote?.matchesConfiguredPrice == true &&
+                                plan.effectiveMonthly.isNotBlank()
+                            ) {
                                 Text(
                                     text = plan.effectiveMonthly,
                                     fontSize = 11.5.sp,
@@ -1235,6 +1272,23 @@ fun SubscriptionScreen(
                                     color = Color(0xFF334155)
                                 )
                             }
+                        }
+
+                        if (
+                            planPriceLoaded &&
+                            (planPriceQuote == null || !planPriceQuote.matchesConfiguredPrice)
+                        ) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = if (planPriceQuote == null) {
+                                    "Google Play pricing could not be verified. Checkout is disabled."
+                                } else {
+                                    "Google Play price differs from the configured amount. Checkout is disabled."
+                                },
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFFB91C1C)
+                            )
                         }
 
                         if (plan.configurationStatus == "NOT_CONFIGURED") {
