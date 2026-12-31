@@ -118,6 +118,7 @@ fun AdminCaExternalArticlesSection() {
     var bulkTranslationStatusMessage by remember { mutableStateOf<String?>(null) }
     var pendingDeleteTarget by remember { mutableStateOf<CurrentAffair?>(null) }
     var fullReviewArticle by remember { mutableStateOf<CurrentAffair?>(null) }
+    var showGuidedStudio by remember { mutableStateOf(false) }
 
     val motherLang = remember(activeAppId) {
         val code = LanguagePolicyEngine.resolveSecondaryLanguageCode(activeAppId)
@@ -258,6 +259,25 @@ fun AdminCaExternalArticlesSection() {
             .testTag("admin_ca_external_articles_section"),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        if (showGuidedStudio) {
+            GuidedMobileContentStudioDialog(
+                initialMode = GuidedStudioMode.CURRENT_AFFAIRS,
+                initialAppId = activeAppId,
+                onDismiss = { showGuidedStudio = false }
+            )
+        }
+        Button(
+            onClick = { showGuidedStudio = true },
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4F46E5)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 44.dp)
+                .testTag("ca_open_guided_studio_btn")
+        ) {
+            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Open Mobile Guided Current Affairs Studio", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+        }
         // Compliance & Tenant Scope Banner
         Surface(
             shape = RoundedCornerShape(12.dp),
@@ -792,9 +812,33 @@ fun AdminCaExternalArticlesSection() {
                         onClick = {
                             val resolvedCategory = customCategory.trim().ifBlank { category.trim() }
                             val existingArticle = editingId?.let { id -> externalArticles.find { it.id == id } }
-                            val sanitizedBody = UrlArticleContentEngine.sanitizeRichArticleHtml(
-                                extractedContent.ifBlank { existingArticle?.content.orEmpty() }
-                            )
+                            val rawBody = extractedContent.ifBlank { existingArticle?.content.orEmpty() }
+                            // Preserve Markdown inline links [label](url) at their original positions while stripping unsafe HTML
+                            val sanitizedBody = if (rawBody.contains("<script", ignoreCase = true) ||
+                                rawBody.contains("<iframe", ignoreCase = true) ||
+                                rawBody.contains("onerror=", ignoreCase = true) ||
+                                rawBody.contains("onload=", ignoreCase = true)
+                            ) {
+                                UrlArticleContentEngine.sanitizeRichArticleHtml(rawBody)
+                            } else {
+                                rawBody.trim()
+                            }
+                            val resolvedFetchedAt = when {
+                                importedFetchedAt > 0L -> importedFetchedAt
+                                (existingArticle?.fetchedAt ?: 0L) > 0L -> existingArticle!!.fetchedAt
+                                sanitizedBody.isNotBlank() && ExternalArticleUtils.isValidHttpUrl(externalUrl) -> System.currentTimeMillis()
+                                else -> 0L
+                            }
+                            val resolvedHash = importedSourceContentHash.ifBlank {
+                                existingArticle?.sourceContentHash.orEmpty()
+                            }.ifBlank {
+                                if (sanitizedBody.isNotBlank() && ExternalArticleUtils.isValidHttpUrl(externalUrl)) {
+                                    java.security.MessageDigest.getInstance("SHA-256")
+                                        .digest("${externalUrl.trim()}|$sanitizedBody".toByteArray(Charsets.UTF_8))
+                                        .joinToString("") { "%02x".format(it) }
+                                        .take(32)
+                                } else ""
+                            }
                             val candidate = ExternalArticleUtils.buildExternalArticleRecord(
                                 id = editingId ?: "ext-${UUID.randomUUID().toString().take(10)}",
                                 appId = activeAppId,
@@ -821,8 +865,8 @@ fun AdminCaExternalArticlesSection() {
                                 articleImages = inlineImageItems.map { it.url }.ifEmpty { existingArticle?.articleImages.orEmpty() }.distinct(),
                                 translationHidden = existingArticle?.translationHidden ?: false,
                                 hiddenAppIdsForTranslation = existingArticle?.hiddenAppIdsForTranslation.orEmpty(),
-                                sourceContentHash = importedSourceContentHash.ifBlank { existingArticle?.sourceContentHash.orEmpty() },
-                                fetchedAt = if (importedFetchedAt > 0L) importedFetchedAt else (existingArticle?.fetchedAt ?: 0L),
+                                sourceContentHash = resolvedHash,
+                                fetchedAt = resolvedFetchedAt,
                                 publishedTranslationsAt = existingArticle?.publishedTranslationsAt.orEmpty()
                             ).copy(
                                 authorName = authorName.trim(),

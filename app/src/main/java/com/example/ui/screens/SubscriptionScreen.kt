@@ -194,21 +194,47 @@ fun SubscriptionScreen(
     var selectedPaymentMode by remember { mutableStateOf("upi") }
     var upiIdInput by remember { mutableStateOf("") }
 
+    val activeAppId = SampleData.currentActiveAppId.value
+    val userProfile by SampleData.userProfileState
+
     // Active verified entitlement & detected installed UPI apps
     val activeEntitlement by com.example.service.SubscriptionPaymentVerificationService.getInstance(context)
-        .getActiveSubscriptionFlow(SampleData.currentActiveAppId.value)
+        .getActiveSubscriptionFlow(activeAppId)
         .collectAsState(initial = null)
+    val observedActiveEntitlement by com.example.util.PurchaseObserver.activeEntitlement.collectAsState()
+    val effectiveActiveEntitlement = remember(activeEntitlement, observedActiveEntitlement, activeAppId) {
+        val now = System.currentTimeMillis()
+        listOfNotNull(activeEntitlement, observedActiveEntitlement)
+            .filter {
+                it.appId == activeAppId &&
+                    it.isVerified &&
+                    it.status.equals("ACTIVE", ignoreCase = true) &&
+                    it.expiryTimestamp > now
+            }
+            .maxByOrNull { it.expiryTimestamp }
+    }
+    val nowMs = System.currentTimeMillis()
+    val isProfilePremiumActive = userProfile.isLoggedIn &&
+        userProfile.isProSubscribed &&
+        !userProfile.isSubscriptionCancelled &&
+        userProfile.expiresAt > nowMs &&
+        com.example.util.TenantAuthManager.normalizeInternalAppId(userProfile.targetAppId) ==
+            com.example.util.TenantAuthManager.normalizeInternalAppId(activeAppId)
+    val isPremiumActive = effectiveActiveEntitlement != null || isProfilePremiumActive
+
     val detectedUpiApps = remember(context) { com.example.model.UpiAppDetector.getInstalledUpiApps(context) }
     var showLegalDialog by remember { mutableStateOf<String?>(null) }
     var showSupportDialog by remember { mutableStateOf(false) }
 
-    // Initialize Play Billing connection & PurchaseObserver
-    LaunchedEffect(Unit) {
+    // Initialize Play Billing connection, real-time PurchaseObserver & fresh authoritative fetch
+    LaunchedEffect(activeAppId, userProfile.isLoggedIn, userProfile.firebaseUid) {
         com.example.util.BillingPaymentManager.initializePlayBilling(context)
-        com.example.util.PurchaseObserver.initialize(context)
+        com.example.util.PurchaseObserver.initialize(context, activeAppId)
+        runCatching {
+            com.example.service.SubscriptionPaymentVerificationService.getInstance(context)
+                .getActiveSubscriptionDirect(activeAppId)
+        }
     }
-
-    val activeAppId = SampleData.currentActiveAppId.value
     val repoPlans by com.example.data.SubscriptionRepository.plans.collectAsState()
     val oneDayPassPrices by com.example.data.SubscriptionRepository.oneDayPassPriceByApp.collectAsState()
     val gatewayConfigs by com.example.util.PaymentGatewayManagementManager.gateways.collectAsState()
@@ -641,9 +667,19 @@ fun SubscriptionScreen(
             }
 
             // =========================================================================
-            // 2. FREE ASPIRANT TIER CARD (HIDDEN IF USER IS SUBSCRIBED)
+            // 2. ACTIVE PREMIUM CARD OR FREE ASPIRANT TIER CARD
             // =========================================================================
-            if (activeEntitlement == null) {
+            if (isPremiumActive) {
+                item {
+                    CurrentSubscriptionStatusCard(
+                        activeEntitlement = effectiveActiveEntitlement,
+                        fallbackPlanTitle = userProfile.proPlanName,
+                        fallbackActivatedAt = userProfile.activatedAt,
+                        fallbackExpiresAt = userProfile.expiresAt,
+                        onManageClick = { showSupportDialog = true }
+                    )
+                }
+            } else {
                 item {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
@@ -1515,92 +1551,166 @@ private fun ExactCrownBadge(modifier: Modifier = Modifier) {
 @Composable
 private fun CurrentSubscriptionStatusCard(
     activeEntitlement: com.example.db.UserEntitlementEntity?,
+    fallbackPlanTitle: String = "",
+    fallbackActivatedAt: Long = 0L,
+    fallbackExpiresAt: Long = 0L,
     onManageClick: () -> Unit
 ) {
-    val isPremium = activeEntitlement != null && activeEntitlement.status == "ACTIVE" && activeEntitlement.expiryTimestamp > System.currentTimeMillis()
+    val nowMs = System.currentTimeMillis()
+    val expiryMs = activeEntitlement?.expiryTimestamp?.takeIf { it > 0L } ?: fallbackExpiresAt
+    val activatedMs = activeEntitlement?.startDate?.takeIf { it > 0L }
+        ?: activeEntitlement?.purchaseTimestamp?.takeIf { it > 0L }
+        ?: fallbackActivatedAt
+    val planTitle = activeEntitlement?.planTitle?.takeIf { it.isNotBlank() }
+        ?: fallbackPlanTitle.ifBlank { "Premium Aspirant Pass" }
+    val isPremium = (activeEntitlement != null &&
+        activeEntitlement.status.equals("ACTIVE", ignoreCase = true) &&
+        activeEntitlement.expiryTimestamp > nowMs) ||
+        (expiryMs > nowMs && planTitle.isNotBlank())
+
+    val goldBorderBrush = Brush.linearGradient(
+        colors = listOf(Color(0xFFFDE68A), Color(0xFFD4AF37), Color(0xFFF59E0B), Color(0xFFFEF08A))
+    )
+    val premiumGradient = Brush.linearGradient(
+        colors = listOf(Color(0xFF0B1F4B), Color(0xFF241C5E), Color(0xFF4C1D6E))
+    )
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = if (isPremium) Color(0xFF0284C7) else Color(0xFFD1FAE5),
+        shape = RoundedCornerShape(18.dp),
+        color = if (isPremium) Color(0xFF0B1F4B) else Color(0xFFD1FAE5),
         border = BorderStroke(
-            width = 1.5.dp,
-            color = if (isPremium) Color(0xFF0D9488) else Color(0xFF38BDF8)
+            width = if (isPremium) 1.6.dp else 1.5.dp,
+            color = if (isPremium) Color(0xFFD4AF37) else Color(0xFF38BDF8)
         ),
-        shadowElevation = 3.dp,
+        shadowElevation = if (isPremium) 6.dp else 3.dp,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp)
+            .testTag(if (isPremium) "subscription_active_premium_card" else "subscription_free_tier_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    if (isPremium) SubscriptionPalette.VipPassCardBrush
+                    if (isPremium) premiumGradient
                     else SubscriptionPalette.FreeTierBrush
                 )
-                .padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .border(
+                    width = if (isPremium) 0.5.dp else 0.dp,
+                    brush = if (isPremium) goldBorderBrush else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)),
+                    shape = RoundedCornerShape(18.dp)
+                )
+                .padding(horizontal = 15.dp, vertical = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
-                            .background(if (isPremium) Color(0xFFFDE68A) else Color(0xFF0D9488)),
+                            .background(
+                                if (isPremium) Brush.linearGradient(listOf(Color(0xFFFEF08A), Color(0xFFD4AF37)))
+                                else Brush.linearGradient(listOf(Color(0xFF0D9488), Color(0xFF0891B2)))
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = if (isPremium) Icons.Default.WorkspacePremium else Icons.Default.Lock,
                             contentDescription = null,
-                            tint = if (isPremium) Color(0xFF1D4ED8) else Color.White,
-                            modifier = Modifier.size(20.dp)
+                            tint = if (isPremium) Color(0xFF1E1B4B) else Color.White,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = if (isPremium) (activeEntitlement?.planTitle ?: "Premium Aspirant") else "Free Aspirant Tier",
+                            text = if (isPremium) planTitle else "Free Aspirant Tier",
                             fontWeight = FontWeight.Black,
-                            fontSize = 15.sp,
+                            fontSize = 16.sp,
                             color = if (isPremium) Color.White else Color(0xFF134E4A)
                         )
                         Text(
-                            text = if (isPremium) "Unified Verified Premium Entitlement" else "Basic access only",
-                            fontSize = 11.5.sp,
-                            color = if (isPremium) Color(0xFFE0F2FE) else Color(0xFF0F766E)
+                            text = if (isPremium) "Gold VIP • Verified Premium Membership" else "Basic access only",
+                            fontSize = 11.sp,
+                            color = if (isPremium) Color(0xFFFDE68A) else Color(0xFF0F766E)
                         )
                     }
                 }
 
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (isPremium) Color(0xFFA7F3D0) else Color(0xFF0891B2)
+                    color = if (isPremium) Color(0xFF065F46) else Color(0xFF0891B2),
+                    border = if (isPremium) BorderStroke(1.dp, Color(0xFF34D399)) else null
                 ) {
-                    Text(
-                        text = if (isPremium) "ACTIVE PREMIUM" else "FREE",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Black,
-                        color = if (isPremium) Color(0xFF065F46) else Color.White,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (isPremium) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF34D399))
+                            )
+                        }
+                        Text(
+                            text = if (isPremium) "ACTIVE" else "FREE",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color.White,
+                            letterSpacing = 0.5.sp
+                        )
+                    }
                 }
             }
 
-            if (isPremium && activeEntitlement != null) {
-                HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+            if (isPremium) {
+                HorizontalDivider(color = Color(0xFFFDE68A).copy(alpha = 0.25f))
 
-                val dateFormat = java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a", java.util.Locale.getDefault())
-                val expiryFormatted = dateFormat.format(java.util.Date(activeEntitlement.expiryTimestamp))
-                val providerLabel = when (activeEntitlement.provider) {
+                val dateFormat = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())
+                val activatedFormatted = if (activatedMs > 0L) dateFormat.format(java.util.Date(activatedMs)) else "Active"
+                val expiryFormatted = if (expiryMs > 0L) dateFormat.format(java.util.Date(expiryMs)) else "—"
+                val remainingText = com.example.ui.components.formatRemainingValidity(expiryMs, nowMs)
+                val providerLabel = when (activeEntitlement?.provider) {
                     "GOOGLE_PLAY" -> "Google Play Billing"
                     "CASHFREE", "RAZORPAY" -> "Legacy verified subscription"
                     "ADMIN_GRANTED" -> "Admin Granted Subscription"
                     else -> "Verified Subscription"
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("ACTIVATED", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFFCBD5E1), letterSpacing = 0.6.sp)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(activatedFormatted, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("VALID UNTIL", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFFCBD5E1), letterSpacing = 0.6.sp)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(expiryFormatted, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("REMAINING", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFDE68A), letterSpacing = 0.6.sp)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(remainingText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFFDE68A))
+                    }
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1608,34 +1718,29 @@ private fun CurrentSubscriptionStatusCard(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Subscription source:", fontSize = 11.5.sp, color = Color(0xFF94A3B8))
-                        Text(providerLabel, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6EE7B7))
+                        Text("Subscription source:", fontSize = 11.sp, color = Color(0xFFCBD5E1))
+                        Text(providerLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6EE7B7))
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Valid Until:", fontSize = 11.5.sp, color = Color(0xFF94A3B8))
-                        Text(expiryFormatted, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Renewal Status:", fontSize = 11.5.sp, color = Color(0xFF94A3B8))
-                        Text(
-                            if (activeEntitlement.autoRenew) "Auto-Renew Active" else "One-Time Validity Pass",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFFCBD5E1)
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Transaction ID:", fontSize = 11.sp, color = Color(0xFF94A3B8))
-                        Text(activeEntitlement.transactionId.take(20), fontSize = 11.sp, color = Color(0xFF94A3B8))
+                    if (activeEntitlement != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Renewal Status:", fontSize = 11.sp, color = Color(0xFFCBD5E1))
+                            Text(
+                                if (activeEntitlement.autoRenew) "Auto-Renew Active" else "Prepaid Validity Pass",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFFE2E8F0)
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Reference ID:", fontSize = 10.5.sp, color = Color(0xFF94A3B8))
+                            Text(activeEntitlement.transactionId.take(22), fontSize = 10.5.sp, color = Color(0xFFCBD5E1))
+                        }
                     }
                 }
             } else {

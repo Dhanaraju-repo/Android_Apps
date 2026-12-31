@@ -146,7 +146,7 @@ object SubscriptionRepository {
                 "Monthly PDF Bundles",
                 "Unlimited Re-attempts"
             ),
-            durationDays = 360,
+            durationDays = 365,
             currency = "INR",
             currencySymbol = "₹",
             isBestValue = true,
@@ -275,7 +275,7 @@ object SubscriptionRepository {
                 "Monthly PDF Bundles",
                 "Unlimited Re-attempts"
             ),
-            durationDays = 360,
+            durationDays = 365,
             currency = "INR",
             currencySymbol = "₹",
             pricingTier = "Premium",
@@ -1055,10 +1055,10 @@ object SubscriptionRepository {
         val yearMatch = Regex("""(\d+)\s*_?\s*year""").find(combined)
         if (yearMatch != null) {
             val years = yearMatch.groupValues[1].toIntOrNull() ?: 1
-            return (years * 12 * 30).coerceAtLeast(360)
+            return (years * 365).coerceAtLeast(365)
         }
         if (combined.contains("annual") || combined.contains("yearly")) {
-            return 360
+            return 365
         }
         val dayMatch = Regex("""(\d+)\s*_?\s*day""").find(combined)
         if (dayMatch != null) {

@@ -57,7 +57,31 @@ function createHarness(initialDocuments = {}, providers = {}) {
   }
 
   function collection(path) {
-    return { doc: (id) => document(`${path}/${id}`) };
+    function makeQuery(filters = []) {
+      return {
+        where: (field, op, value) => makeQuery([...filters, { field, op, value }]),
+        get: async () => {
+          const docs = [];
+          for (const [docPath, data] of documents) {
+            const parts = docPath.split("/");
+            if (parts.slice(0, -1).join("/") !== path) continue;
+            const matches = filters.every(({ field, op, value }) =>
+              op === "==" ? data[field] === value : false
+            );
+            if (!matches) continue;
+            docs.push({
+              ...snapshot(docPath),
+              ref: document(docPath),
+            });
+          }
+          return { size: docs.length, docs };
+        },
+      };
+    }
+    return {
+      doc: (id) => document(`${path}/${id}`),
+      where: (field, op, value) => makeQuery([{ field, op, value }]),
+    };
   }
 
   const db = {
@@ -152,9 +176,10 @@ function createHarness(initialDocuments = {}, providers = {}) {
     },
   };
   const auth = {
+    getUser: providers.rootGetUser || (async () => ({ uid: UID })),
     tenantManager: () => ({
       authForTenant: () => ({
-        getUser: async () => ({ uid: UID }),
+        getUser: providers.tenantGetUser || (async () => ({ uid: UID })),
         setCustomUserClaims: async () => {},
       }),
     }),
@@ -891,6 +916,7 @@ test("Google Play RTDN synchronizes an existing purchase", async () => {
   const hash = purchaseTokenHash(token);
   const existingExpiry = Date.now() + 86400000;
   const renewedExpiry = existingExpiry + 30 * 24 * 60 * 60 * 1000;
+  let acknowledgementArgs;
   const { documents, functions } = createHarness(scopeDocuments({
     [`apps/${APP_ID}/subscription_plans/1_month`]: {
       isActive: true,
@@ -926,7 +952,7 @@ test("Google Play RTDN synchronizes an existing purchase", async () => {
           expiryTime: new Date(renewedExpiry).toISOString(),
         }],
       }),
-      acknowledgeSubscription: async () => {},
+      acknowledgeSubscription: async (...args) => { acknowledgementArgs = args; },
     }),
   });
 
@@ -946,6 +972,11 @@ test("Google Play RTDN synchronizes an existing purchase", async () => {
   }, response);
 
   assert.equal(response.statusCode, 200);
+  assert.deepEqual(acknowledgementArgs, [
+    "com.example.testapp",
+    "test_app_sub_1month",
+    token,
+  ]);
   assert.equal(
     documents.get(`apps/${APP_ID}/payment_transactions/${hash}`).expiryTimestamp,
     renewedExpiry,
@@ -971,4 +1002,191 @@ test("Google Play billing rejects legacy 1_day_pass plan ID", async () => {
     })),
     (error) => error.code === "invalid-argument" && error.message.includes("1_day_pass"),
   );
+});
+
+test("manageTenantSubscription GRANT, EXTEND, and REVOKE mirror to Central Identity subscription/current and support root Auth lookup", async () => {
+  const { documents, functions } = createHarness(
+    scopeDocuments({
+      [`tenant_auth_configs/${APP_ID}`]: {
+        internalAppTenantId: APP_ID,
+        firebaseProjectId: "android-apps-001",
+        firebaseAuthTenantId: TENANT_ID,
+        packageName: "com.example.testapp",
+        isIdentityPlatformEnabled: true,
+        isTenantAuthEnabled: true,
+      },
+    }),
+    {
+      projectId: "android-apps-001",
+      tenantGetUser: async () => {
+        const err = new Error("User not found in tenant");
+        err.code = "auth/user-not-found";
+        throw err;
+      },
+      rootGetUser: async (uid) => ({ uid }),
+    },
+  );
+
+  // 1. GRANT Admin Premium for Central Identity user
+  const grantRes = await functions.manageTenantSubscription({
+    auth: {
+      uid: "verified-super-admin",
+      token: {
+        sub: "verified-super-admin",
+        admin: true,
+        superAdmin: true,
+        email: "sobhadhanaraju2@gmail.com",
+        email_verified: true,
+        aud: "android-apps-001",
+        firebase: { tenant: "APPSC-Group-2-ll5o9" },
+      },
+    },
+    data: {
+      appId: APP_ID,
+      targetUid: UID,
+      action: "GRANT",
+      planId: "3_months",
+      planTitle: "3 Months Pro",
+      durationDays: 90,
+      expectedPriceRupees: 799,
+      reason: "Manual VIP assignment test",
+    },
+  });
+
+  assert.equal(grantRes.success, true);
+  assert.equal(grantRes.planTitle, "3 Months Pro");
+  assert.equal(grantRes.amountRupees, 799);
+  assert.ok(grantRes.startDate > 0);
+  assert.ok(grantRes.expiryTimestamp > grantRes.startDate);
+
+  const centralPath = `examApps/${APP_ID}/users/${UID}/subscription/current`;
+  const centralDoc = documents.get(centralPath);
+  assert.ok(centralDoc, "Central Identity subscription/current must be written");
+  assert.equal(centralDoc.appId, APP_ID);
+  assert.equal(centralDoc.uid, UID);
+  assert.equal(centralDoc.firebaseProjectId, "android-apps-001");
+  assert.equal(centralDoc.firebaseAuthTenantId, TENANT_ID);
+  assert.equal(centralDoc.isProSubscribed, true);
+  assert.equal(centralDoc.isSubscriptionCancelled, false);
+  assert.equal(centralDoc.subscriptionStatus, "ACTIVE");
+  assert.equal(centralDoc.proPlanName, "3 Months Pro");
+  assert.equal(centralDoc.expiresAt, grantRes.expiryTimestamp);
+  assert.equal(centralDoc.startDate, grantRes.startDate);
+  assert.equal(centralDoc.isAdminGranted, true);
+
+  // 2. EXTEND preserves original startDate and extends expiry
+  const extendRes = await functions.manageTenantSubscription({
+    auth: {
+      uid: "verified-super-admin",
+      token: {
+        sub: "verified-super-admin",
+        admin: true,
+        superAdmin: true,
+        email: "sobhadhanaraju2@gmail.com",
+        email_verified: true,
+        aud: "android-apps-001",
+        firebase: { tenant: "APPSC-Group-2-ll5o9" },
+      },
+    },
+    data: {
+      appId: APP_ID,
+      targetUid: UID,
+      action: "EXTEND",
+      planTitle: "3 Months Pro",
+      durationDays: 30,
+      reason: "Bonus extension",
+    },
+  });
+
+  assert.equal(extendRes.success, true);
+  assert.equal(extendRes.startDate, grantRes.startDate);
+  assert.ok(extendRes.expiryTimestamp > grantRes.expiryTimestamp);
+  assert.equal(documents.get(centralPath).expiresAt, extendRes.expiryTimestamp);
+  assert.equal(documents.get(centralPath).amountRupees, 799);
+
+  // 3. getCurrentTenantEntitlement works for Central Identity session (no tenant claim)
+  const centralEntitlement = await functions.getCurrentTenantEntitlement({
+    auth: {
+      uid: UID,
+      token: { aud: "android-apps-001" },
+    },
+    data: { appId: APP_ID },
+  });
+  assert.equal(centralEntitlement.isActive, true);
+  assert.equal(centralEntitlement.entitlement.planTitle, "3 Months Pro");
+  assert.equal(centralEntitlement.entitlement.expiryTimestamp, extendRes.expiryTimestamp);
+  assert.equal(centralEntitlement.entitlement.isAdminGranted, true);
+
+  // 4. REVOKE clears Premium on Central Identity doc and callable returns inactive
+  const revokeRes = await functions.manageTenantSubscription({
+    auth: {
+      uid: "verified-super-admin",
+      token: {
+        sub: "verified-super-admin",
+        admin: true,
+        superAdmin: true,
+        email: "sobhadhanaraju2@gmail.com",
+        email_verified: true,
+        aud: "android-apps-001",
+        firebase: { tenant: "APPSC-Group-2-ll5o9" },
+      },
+    },
+    data: {
+      appId: APP_ID,
+      targetUid: UID,
+      action: "REVOKE",
+      reason: "Revoke test",
+    },
+  });
+
+  assert.equal(revokeRes.success, true);
+  const revokedDoc = documents.get(centralPath);
+  assert.equal(revokedDoc.isProSubscribed, false);
+  assert.equal(revokedDoc.isSubscriptionCancelled, true);
+  assert.equal(revokedDoc.subscriptionStatus, "REVOKED");
+  assert.equal(revokedDoc.expiresAt, 0);
+
+  const afterRevoke = await functions.getCurrentTenantEntitlement({
+    auth: {
+      uid: UID,
+      token: { aud: "android-apps-001" },
+    },
+    data: { appId: APP_ID },
+  });
+  assert.equal(afterRevoke.isActive, false);
+});
+
+test("Google Play verification also mirrors active subscription onto examApps/{appId}/users/{uid}/subscription/current", async () => {
+  const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  const { documents, functions } = createHarness(scopeDocuments({
+    [`apps/${APP_ID}/subscription_plans/1_month`]: {
+      isActive: true,
+      amountPaise: AMOUNT_PAISE,
+      durationDays: 30,
+      currency: "INR",
+      name: "Monthly",
+    },
+  }), {
+    googlePlayApiClientFactory: () => ({
+      getSubscription: async () => ({
+        packageName: "com.example.testapp",
+        subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+        lineItems: [{
+          productId: "test_app_sub_1month",
+          offerDetails: { basePlanId: "monthly" },
+          expiryTime: new Date(expiry).toISOString(),
+        }],
+      }),
+      acknowledgeSubscription: async () => {},
+    }),
+  });
+
+  const res = await functions.verifyGooglePlayPurchase(googlePlayRequest());
+  assert.equal(res.success, true);
+  const centralDoc = documents.get(`examApps/${APP_ID}/users/${UID}/subscription/current`);
+  assert.ok(centralDoc, "Google Play verification must mirror to central subscription/current");
+  assert.equal(centralDoc.isProSubscribed, true);
+  assert.equal(centralDoc.provider, "GOOGLE_PLAY");
+  assert.equal(centralDoc.planTitle, "Monthly");
+  assert.equal(centralDoc.expiresAt, res.expiryTimestamp);
 });

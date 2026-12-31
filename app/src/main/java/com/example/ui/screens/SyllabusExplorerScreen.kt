@@ -335,6 +335,45 @@ fun SyllabusExplorerScreen(
                                             if (currentSubject.theoryContent.isNotBlank()) {
                                                 Text(currentSubject.theoryContent, fontSize = 12.5.sp, color = Color(0xFF334155))
                                             }
+                                            if (currentSubject.theoryUrl.isNotBlank() &&
+                                                subjectUrls.none {
+                                                    com.example.util.ExternalArticleUtils.normalizeExternalArticleUrl(it.normalizedUrl.ifBlank { it.url })
+                                                        .equals(com.example.util.ExternalArticleUtils.normalizeExternalArticleUrl(currentSubject.theoryUrl), ignoreCase = true)
+                                                }
+                                            ) {
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        if (!canAccessSubject) {
+                                                            android.widget.Toast.makeText(context, "Active Premium subscription required to open this link.", android.widget.Toast.LENGTH_SHORT).show()
+                                                            onNavigateToSubscription()
+                                                        } else {
+                                                            val theoryDoc = SampleData.resolveOrCreateTheoryUrlDoc(
+                                                                appId = currentSubject.appId,
+                                                                subjectId = currentSubject.id,
+                                                                title = currentSubject.theoryTitle.ifBlank { "${currentSubject.name} Theory" },
+                                                                theoryUrl = currentSubject.theoryUrl,
+                                                                theoryContent = currentSubject.theoryContent
+                                                            )
+                                                            if (onNavigateToWebUrl != null) {
+                                                                onNavigateToWebUrl(theoryDoc, "SUBJECT ARTICLE")
+                                                            } else {
+                                                                com.example.util.ContentStatisticsEngine.openExternalUrlSafely(context, currentSubject.theoryUrl)
+                                                            }
+                                                        }
+                                                    },
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                                ) {
+                                                    Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = currentSubject.theoryTitle.ifBlank { "Read Subject Theory (In-App)" },
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -899,6 +938,46 @@ fun UnitTopicsScreen(
                                             Text(currentUnit.theoryTitle.ifBlank { "${currentUnit.name} Theory Notes" }, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
                                             if (currentUnit.theoryContent.isNotBlank()) {
                                                 Text(currentUnit.theoryContent, fontSize = 12.5.sp, color = Color(0xFF334155))
+                                            }
+                                            if (currentUnit.theoryUrl.isNotBlank() &&
+                                                unitUrls.none {
+                                                    com.example.util.ExternalArticleUtils.normalizeExternalArticleUrl(it.normalizedUrl.ifBlank { it.url })
+                                                        .equals(com.example.util.ExternalArticleUtils.normalizeExternalArticleUrl(currentUnit.theoryUrl), ignoreCase = true)
+                                                }
+                                            ) {
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        if (!canAccessSubject) {
+                                                            android.widget.Toast.makeText(context, "Active Premium subscription required to open this link.", android.widget.Toast.LENGTH_SHORT).show()
+                                                            onNavigateToSubscription()
+                                                        } else {
+                                                            val theoryDoc = SampleData.resolveOrCreateTheoryUrlDoc(
+                                                                appId = currentSubject.appId,
+                                                                subjectId = currentSubject.id,
+                                                                unitId = currentUnit.id,
+                                                                title = currentUnit.theoryTitle.ifBlank { "${currentUnit.name} Theory" },
+                                                                theoryUrl = currentUnit.theoryUrl,
+                                                                theoryContent = currentUnit.theoryContent
+                                                            )
+                                                            if (onNavigateToWebUrl != null) {
+                                                                onNavigateToWebUrl(theoryDoc, "UNIT ARTICLE")
+                                                            } else {
+                                                                com.example.util.ContentStatisticsEngine.openExternalUrlSafely(context, currentUnit.theoryUrl)
+                                                            }
+                                                        }
+                                                    },
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                                ) {
+                                                    Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = currentUnit.theoryTitle.ifBlank { "Read Unit Theory (In-App)" },
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                }
                                             }
                                         }
                                     }

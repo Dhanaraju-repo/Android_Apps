@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -36,6 +37,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,6 +85,7 @@ fun SubLinksManagerCard(
     subLinks: List<DiscoveredSubLink>,
     onSubLinksChanged: (List<DiscoveredSubLink>) -> Unit,
     onPreviewSubLink: ((WebUrlContentModel) -> Unit)? = null,
+    enableNestedTheoryMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -93,7 +96,9 @@ fun SubLinksManagerCard(
     }
 
     var isBatchFetching by remember { mutableStateOf(false) }
+    var isBatchTranslating by remember { mutableStateOf(false) }
     var editingSubLinkDoc by remember { mutableStateOf<WebUrlContentModel?>(null) }
+    var translatingEditDoc by remember { mutableStateOf<WebUrlContentModel?>(null) }
     var statusBanner by remember { mutableStateOf<String?>(null) }
     var translatingSubLinkId by remember { mutableStateOf<String?>(null) }
 
@@ -142,7 +147,10 @@ fun SubLinksManagerCard(
                         unitId = unitId,
                         topicId = topicId,
                         snapshot = snap,
-                        isPublished = publishAfterFetch
+                        isPublished = publishAfterFetch,
+                        depth = link.depth.coerceAtLeast(1),
+                        discoveredFromUrl = link.discoveredFromUrl.ifBlank { parentUrl },
+                        discoveredFromTitle = link.discoveredFromTitle
                     )
                     if (idx >= 0) {
                         working[idx] = working[idx].copy(
@@ -274,6 +282,109 @@ fun SubLinksManagerCard(
                     Text("Publish Selected", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
 
+                if (enableNestedTheoryMode) {
+                    Button(
+                        onClick = {
+                            if (parentId.isBlank() || parentUrl.isBlank()) return@Button
+                            isBatchFetching = true
+                            statusBanner = "Crawling nested/inherited theory links (depth 2)..."
+                            scope.launch {
+                                val res = UrlArticleContentEngine.extractTheoryUrlWithInheritedSubLinks(
+                                    context = context,
+                                    mainUrl = parentUrl,
+                                    existingSeedSubLinks = subLinks,
+                                    maxDepth = 2,
+                                    onProgress = { msg -> statusBanner = msg }
+                                )
+                                if (res.isSuccess) {
+                                    val report = res.getOrThrow()
+                                    val updatedLinks = report.discoveredLinks.map { discovered ->
+                                        val normKey = discovered.normalizedUrl.lowercase()
+                                        val snap = report.extractedSnapshotsByNormUrl[normKey]
+                                        if (snap != null) {
+                                            val saved = SampleData.saveSubLinkArticle(
+                                                appId = activeAppId,
+                                                parentId = parentId,
+                                                parentUrl = parentUrl,
+                                                subjectId = subjectId,
+                                                unitId = unitId,
+                                                topicId = topicId,
+                                                snapshot = snap,
+                                                isPublished = false,
+                                                depth = discovered.depth,
+                                                discoveredFromUrl = discovered.discoveredFromUrl,
+                                                discoveredFromTitle = discovered.discoveredFromTitle
+                                            )
+                                            discovered.copy(
+                                                title = saved.title.ifBlank { discovered.title },
+                                                linkedArticleId = saved.id,
+                                                extractionStatus = if (saved.isPublished) "PUBLISHED" else "DRAFT"
+                                            )
+                                        } else discovered
+                                    }
+                                    onSubLinksChanged(updatedLinks)
+                                    val d2Count = updatedLinks.count { it.depth >= 2 }
+                                    statusBanner = "Crawled ${report.extractedSnapshotsByNormUrl.size} link(s) ($d2Count nested), ${report.failedLinkErrors.size} failed."
+                                } else {
+                                    statusBanner = "Nested crawl failed: ${res.exceptionOrNull()?.message}"
+                                }
+                                isBatchFetching = false
+                                Toast.makeText(context, statusBanner, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        enabled = !isBatchFetching && !isBatchTranslating && parentId.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED)),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 36.dp).testTag("theory_crawl_nested_btn")
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Crawl Nested (D2)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Button(
+                        onClick = {
+                            val docsToTranslate = childDocsByUrl.values.toList()
+                            if (docsToTranslate.isEmpty()) {
+                                Toast.makeText(context, "Extract sub-links first before translating.", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            isBatchTranslating = true
+                            scope.launch {
+                                var okCount = 0
+                                var failCount = 0
+                                docsToTranslate.forEachIndexed { i, doc ->
+                                    statusBanner = "Translating ${i + 1}/${docsToTranslate.size} into ${motherLang.englishName}..."
+                                    val (_, outcome) = UrlArticleContentEngine.fetchAndPrepareTranslationsForWebUrl(
+                                        context = context,
+                                        urlModel = doc,
+                                        targetLanguageCodes = listOf(motherLang.code),
+                                        isUniversalCa = false
+                                    )
+                                    if (outcome.failedLanguages.isEmpty()) okCount++ else failCount++
+                                }
+                                isBatchTranslating = false
+                                statusBanner = "Translated $okCount/${docsToTranslate.size} sub-link(s) into ${motherLang.englishName}. ($failCount failed — English retained)"
+                                Toast.makeText(context, statusBanner, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        enabled = !isBatchFetching && !isBatchTranslating && childDocsByUrl.isNotEmpty(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 36.dp).testTag("theory_translate_all_sublinks_btn")
+                    ) {
+                        Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            if (isBatchTranslating) "Translating..." else "Translate All (${motherLang.code.uppercase()})",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
                 if (failedLinks.isNotEmpty()) {
                     OutlinedButton(
                         onClick = { fetchSubLinkBatch(failedLinks, publishAfterFetch = false) },
@@ -323,11 +434,15 @@ fun SubLinksManagerCard(
                     else -> Color(0xFFE2E8F0) to Color(0xFF334155)
                 }
 
+                val isNested = enableNestedTheoryMode && link.depth >= 2
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE0F2FE)),
-                    modifier = Modifier.fillMaxWidth().testTag("admin_sublink_row_$idx")
+                    border = BorderStroke(1.dp, if (isNested) Color(0xFFDDD6FE) else Color(0xFFE0F2FE)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = if (isNested) 18.dp else 0.dp)
+                        .testTag("admin_sublink_row_$idx")
                 ) {
                     Column(
                         modifier = Modifier.padding(8.dp),
@@ -347,6 +462,43 @@ fun SubLinksManagerCard(
                                 modifier = Modifier.size(32.dp)
                             )
                             Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                                if (enableNestedTheoryMode) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(4.dp),
+                                            color = if (isNested) Color(0xFFEDE9FE) else Color(0xFFE0F2FE)
+                                        ) {
+                                            Text(
+                                                text = if (isNested) "D${link.depth} NESTED" else "D1 DIRECT",
+                                                fontSize = 8.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = if (isNested) Color(0xFF6D28D9) else Color(0xFF0369A1),
+                                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                        if (isNested && link.discoveredFromTitle.isNotBlank()) {
+                                            Text(
+                                                text = "From: ${link.discoveredFromTitle}",
+                                                fontSize = 9.sp,
+                                                color = Color(0xFF64748B),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        val langStatus = savedDoc?.translationStatuses?.get(motherLang.code).orEmpty()
+                                        if (langStatus.isNotBlank()) {
+                                            Text(
+                                                text = "${motherLang.code.uppercase()}:$langStatus",
+                                                fontSize = 8.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (langStatus.contains("FAIL", true)) Color(0xFFB91C1C) else Color(0xFF0F766E)
+                                            )
+                                        }
+                                    }
+                                }
                                 Text(
                                     text = savedDoc?.title?.ifBlank { link.title } ?: link.title.ifBlank { link.path },
                                     fontSize = 12.sp,
@@ -472,6 +624,16 @@ fun SubLinksManagerCard(
                                         fontSize = 10.5.sp
                                     )
                                 }
+                                if (enableNestedTheoryMode) {
+                                    TextButton(
+                                        onClick = { translatingEditDoc = savedDoc },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(13.dp))
+                                        Spacer(Modifier.width(3.dp))
+                                        Text("Edit ${motherLang.code.uppercase()}", fontSize = 10.5.sp)
+                                    }
+                                }
                             }
                             IconButton(
                                 onClick = {
@@ -543,6 +705,78 @@ fun SubLinksManagerCard(
                 )
                 editingSubLinkDoc = null
                 Toast.makeText(context, "Sub-link published.", Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
+    translatingEditDoc?.let { doc ->
+        var manualTitle by remember(doc.id) { mutableStateOf(doc.localizedTitles[motherLang.code].orEmpty()) }
+        var manualSummary by remember(doc.id) { mutableStateOf(doc.localizedSummaries[motherLang.code].orEmpty()) }
+        var manualContent by remember(doc.id) { mutableStateOf(doc.localizedContents[motherLang.code].orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { translatingEditDoc = null },
+            title = {
+                Text(
+                    "Manual Translation (${motherLang.englishName})",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "App: $activeAppId • Source: ${doc.title}",
+                        fontSize = 11.sp,
+                        color = Color(0xFF64748B)
+                    )
+                    OutlinedTextField(
+                        value = manualTitle,
+                        onValueChange = { manualTitle = it },
+                        label = { Text("Translated Title (${motherLang.code.uppercase()})") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = manualSummary,
+                        onValueChange = { manualSummary = it },
+                        label = { Text("Translated Summary") },
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = manualContent,
+                        onValueChange = { manualContent = it },
+                        label = { Text("Translated Body") },
+                        modifier = Modifier.fillMaxWidth().height(160.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        SampleData.updateWebUrlContentInPlace(
+                            doc.copy(
+                                appId = activeAppId,
+                                localizedTitles = doc.localizedTitles + (motherLang.code to manualTitle.trim()),
+                                localizedSummaries = doc.localizedSummaries + (motherLang.code to manualSummary.trim()),
+                                localizedContents = doc.localizedContents + (motherLang.code to manualContent.trim()),
+                                approvedLanguages = doc.approvedLanguages + (motherLang.code to true),
+                                translationStatuses = doc.translationStatuses + (motherLang.code to "APPROVED"),
+                                translationErrors = doc.translationErrors - motherLang.code,
+                                updatedAt = System.currentTimeMillis()
+                            )
+                        )
+                        translatingEditDoc = null
+                        Toast.makeText(context, "Saved manual ${motherLang.englishName} translation for $activeAppId.", Toast.LENGTH_SHORT).show()
+                    }
+                ) {
+                    Text("Save & Approve")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { translatingEditDoc = null }) {
+                    Text("Cancel")
+                }
             }
         )
     }

@@ -363,19 +363,9 @@ object AdminContentLifecycleService {
                     .get()
                     .await()
                     .documents.forEach { qIds.add(it.id) }
-                if (fileName.isNotBlank()) {
-                    db.collection("apps").document(targetApp)
-                        .collection("questions")
-                        .whereEqualTo("source", fileName)
-                        .get()
-                        .await()
-                        .documents.forEach { qIds.add(it.id) }
-                }
                 SampleData.questionsState.forEach { q ->
-                    if (TenantAuthManager.normalizeInternalAppId(q.appId) == targetApp && (
-                            q.importBatchId?.trim().equals(cleanResourceId, ignoreCase = true) ||
-                                (fileName.isNotBlank() && q.source?.trim().equals(fileName, ignoreCase = true))
-                            )
+                    if (TenantAuthManager.normalizeInternalAppId(q.appId) == targetApp &&
+                        q.importBatchId?.trim().equals(cleanResourceId, ignoreCase = true)
                     ) {
                         qIds.add(q.id)
                     }
@@ -995,9 +985,16 @@ object AdminContentLifecycleService {
             "correct_option",
             "correctAnswer",
             "correct_answer",
+            "correct_answer_text",
             "answer",
+            "rightAnswer",
             "right_answer",
-            "correct"
+            "correct",
+            "key",
+            "correct_option_index",
+            "correctOptionIndex",
+            "right_answer_index",
+            "answerIndex"
         )
 
         fun visit(node: Any?) {
@@ -1014,6 +1011,8 @@ object AdminContentLifecycleService {
                     if (qKey != null) {
                         val questionText = node.optString(qKey, "").trim()
                         val optionsVal = node.opt("options")
+                            ?: node.opt("choices")
+                            ?: node.opt("answers")
                         val hasOptions = when {
                             optionsVal is JSONArray -> optionsVal.length() >= 2
                             optionsVal is JSONObject -> optionsVal.length() >= 2

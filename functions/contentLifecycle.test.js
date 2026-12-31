@@ -364,3 +364,149 @@ test("translateEducationalContent validates auth, rejects legacy ur, passes en, 
     global.fetch = originalFetch;
   }
 });
+
+function mockWorkerFetch(payload) {
+  return async (url) => {
+    if (String(url).includes("/api/object/meta?")) {
+      return new Response(JSON.stringify({
+        sizeBytes: Buffer.byteLength(payload),
+        contentType: "application/json",
+        customMetadata: { appId, tenantId }
+      }), { status: 200 });
+    }
+    if (String(url).includes("/content/")) {
+      return new Response(payload, { status: 200 });
+    }
+    throw new Error(`Unexpected Worker request: ${url}`);
+  };
+}
+
+test("validateStagedJsonPackage supports new IVC format with 1-based shuffled correct_option_index and shuffle_info", async (t) => {
+  const payload = JSON.stringify({
+    topic: "Indus Valley Civilization / Harappan Civilization",
+    questions: [
+      {
+        id: "IVC-HQ-001",
+        question: "The mature phase of the Harappan urban civilization is generally dated to",
+        options: [
+          "c. 2600–1900 BCE",
+          "c. 3200–2800 BCE",
+          "c. 1500–600 BCE",
+          "c. 600–300 BCE"
+        ],
+        correct_answer: "c. 2600–1900 BCE",
+        correct_option_index: 1,
+        explanation: "The commonly used archaeological range for the Mature Harappan phase is about 2600–1900 BCE.",
+        category: "Chronology",
+        difficulty: "Highly Important"
+      },
+      {
+        id: "IVC-HQ-005",
+        question: "Which site is famous for the Great Bath?",
+        options: ["Lothal", "Kalibangan", "Dholavira", "Mohenjo-daro"],
+        correct_answer: "Mohenjo-daro",
+        correct_option_index: 4,
+        explanation: "Mohenjo-daro contains the Great Bath.",
+        category: "Sites",
+        difficulty: "Easy"
+      }
+    ],
+    shuffle_info: {
+      options_shuffled: true,
+      answer_indices_recalculated: true,
+      indexing: "0-based"
+    }
+  });
+  const { lifecycle, restoreFetch } = createFunctions(mockWorkerFetch(payload));
+  t.after(restoreFetch);
+  const result = await lifecycle.validateStagedJsonPackage({ appId, storagePath }, contextWithToken());
+  assert.equal(result.success, true);
+  assert.equal(result.questionCount, 2);
+});
+
+test("validateStagedJsonPackage supports 0-based correct_option_index", async (t) => {
+  const payload = JSON.stringify({
+    topic: "Ancient India",
+    questions: [
+      {
+        id: "Q-001",
+        question: "Which metal was NOT known to the Harappans?",
+        options: ["Copper", "Bronze", "Iron", "Gold"],
+        correct_answer: "Iron",
+        correct_option_index: 2
+      }
+    ]
+  });
+  const { lifecycle, restoreFetch } = createFunctions(mockWorkerFetch(payload));
+  t.after(restoreFetch);
+  const result = await lifecycle.validateStagedJsonPackage({ appId, storagePath }, contextWithToken());
+  assert.equal(result.success, true);
+  assert.equal(result.questionCount, 1);
+});
+
+test("validateStagedJsonPackage rejects mismatched and non-integer correct_option_index with exact question ID", async (t) => {
+  const mismatchedPayload = JSON.stringify({
+    topic: "Mismatch Test",
+    questions: [
+      {
+        id: "IVC-BAD-007",
+        question: "Which site is a dockyard?",
+        options: ["Harappa", "Lothal", "Banawali", "Ropar"],
+        correct_answer: "Lothal",
+        correct_option_index: 4
+      }
+    ]
+  });
+  const { lifecycle: lc1, restoreFetch: r1 } = createFunctions(mockWorkerFetch(mismatchedPayload));
+  t.after(r1);
+  await assert.rejects(
+    () => lc1.validateStagedJsonPackage({ appId, storagePath }, contextWithToken()),
+    /IVC-BAD-007/
+  );
+
+  const nonIntPayload = JSON.stringify({
+    topic: "Non-int Test",
+    questions: [
+      {
+        id: "IVC-FLOAT-009",
+        question: "Sample?",
+        options: ["A", "B", "C", "D"],
+        correct_answer: "B",
+        correct_option_index: 1.5
+      }
+    ]
+  });
+  const { lifecycle: lc2, restoreFetch: r2 } = createFunctions(mockWorkerFetch(nonIntPayload));
+  t.after(r2);
+  await assert.rejects(
+    () => lc2.validateStagedJsonPackage({ appId, storagePath }, contextWithToken()),
+    /IVC-FLOAT-009.*non-integer/i
+  );
+
+  const malformedPayload = '{\n  "topic": "Broken",\n  },\n  "questions": []\n}';
+  const { lifecycle: lc3, restoreFetch: r3 } = createFunctions(mockWorkerFetch(malformedPayload));
+  t.after(r3);
+  await assert.rejects(
+    () => lc3.validateStagedJsonPackage({ appId, storagePath }, contextWithToken()),
+    /JSON Syntax Error:/i
+  );
+
+  const boolPayload = JSON.stringify({
+    topic: "Bool Test",
+    questions: [
+      {
+        id: "IVC-BOOL-010",
+        question: "Sample?",
+        options: ["A", "B", "C", "D"],
+        correct_answer: "B",
+        correct_option_index: true
+      }
+    ]
+  });
+  const { lifecycle: lc4, restoreFetch: r4 } = createFunctions(mockWorkerFetch(boolPayload));
+  t.after(r4);
+  await assert.rejects(
+    () => lc4.validateStagedJsonPackage({ appId, storagePath }, contextWithToken()),
+    /IVC-BOOL-010.*non-integer/i
+  );
+});

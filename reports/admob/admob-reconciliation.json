@@ -1,0 +1,4284 @@
+{
+  "generatedAt": "2026-12-30T16:15:42.788Z",
+  "publisherId": "pub-3955274649048436",
+  "registryTotal": 264,
+  "remoteAdmobApps": 8,
+  "remoteAdUnits": 16,
+  "exactAppIdMatches": 4,
+  "appsWithoutRegistryAppId": 260,
+  "appsWithPossibleNameMatches": 8,
+  "results": [
+    {
+      "appId": "andhra-pradesh-ap-tet",
+      "appName": "AP TET",
+      "packageName": "com.independent.examapps.andhrapradesh.aptet",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [
+        {
+          "appId": "ca-app-pub-3955274649048436~4562570576",
+          "resourceName": "accounts/pub-3955274649048436/apps/4562570576",
+          "displayName": "AP TET"
+        }
+      ],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "andhra-pradesh-ap-dsc",
+      "appName": "AP DSC",
+      "packageName": "com.independent.examapps.andhrapradesh.apdsc",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "ca-app-pub-3955274649048436~5630536825",
+      "exactIdMatch": true,
+      "possibleNameMatches": [
+        {
+          "appId": "ca-app-pub-3955274649048436~5630536825",
+          "resourceName": "accounts/pub-3955274649048436/apps/5630536825",
+          "displayName": "AP DSC"
+        }
+      ],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "ca-app-pub-3955274649048436/3769137733",
+        "rewarded": "ca-app-pub-3955274649048436/4808409744",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "andhra-pradesh-appsc-group-1",
+      "appName": "APPSC Group 1",
+      "packageName": "com.independent.examapps.andhrapradesh.appscgroup1",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [
+        {
+          "appId": "ca-app-pub-3955274649048436~8865611813",
+          "resourceName": "accounts/pub-3955274649048436/apps/8865611813",
+          "displayName": "APPSC Group 1"
+        }
+      ],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "andhra-pradesh-appsc-group-2",
+      "appName": "APPSC Group 2",
+      "packageName": "com.independent.examapps.andhrapradesh.appscgroup2",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "ca-app-pub-3955274649048436~5487222121",
+      "exactIdMatch": true,
+      "possibleNameMatches": [
+        {
+          "appId": "ca-app-pub-3955274649048436~5487222121",
+          "resourceName": "accounts/pub-3955274649048436/apps/5487222121",
+          "displayName": "APPSC GROUP 2"
+        }
+      ],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "ca-app-pub-3955274649048436/8097977553",
+        "rewarded": "ca-app-pub-3955274649048436/2107284271",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "andhra-pradesh-appsc-group-3",
+      "appName": "APPSC Group 3",
+      "packageName": "com.independent.examapps.andhrapradesh.appscgroup3",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [
+        {
+          "appId": "ca-app-pub-3955274649048436~4119204098",
+          "resourceName": "accounts/pub-3955274649048436/apps/4119204098",
+          "displayName": "APPSC Group 3"
+        }
+      ],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "andhra-pradesh-appsc-group-4",
+      "appName": "APPSC Group 4",
+      "packageName": "com.independent.examapps.andhrapradesh.appscgroup4",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [
+        {
+          "appId": "ca-app-pub-3955274649048436~3927632401",
+          "resourceName": "accounts/pub-3955274649048436/apps/3927632401",
+          "displayName": "APPSC Group 4"
+        }
+      ],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "andhra-pradesh-ap-police-constable",
+      "appName": "AP Police Constable",
+      "packageName": "com.independent.examapps.andhrapradesh.appoliceconstable",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "ca-app-pub-3955274649048436~5762398762",
+      "exactIdMatch": true,
+      "possibleNameMatches": [
+        {
+          "appId": "ca-app-pub-3955274649048436~5762398762",
+          "resourceName": "accounts/pub-3955274649048436/apps/5762398762",
+          "displayName": "AP Police Constable"
+        }
+      ],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "ca-app-pub-3955274649048436/7699753235",
+        "rewarded": "ca-app-pub-3955274649048436/9759831014",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "andhra-pradesh-ap-police-si",
+      "appName": "AP Police SI",
+      "packageName": "com.independent.examapps.andhrapradesh.appolicesi",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "ca-app-pub-3955274649048436~4964322417",
+      "exactIdMatch": true,
+      "possibleNameMatches": [
+        {
+          "appId": "ca-app-pub-3955274649048436~4964322417",
+          "resourceName": "accounts/pub-3955274649048436/apps/4964322417",
+          "displayName": "AP Police SI"
+        }
+      ],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "ca-app-pub-3955274649048436/9745875808",
+        "rewarded": "ca-app-pub-3955274649048436/3838254643",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "andhra-pradesh-ap-forest-beat-officer",
+      "appName": "AP Forest Beat Officer",
+      "packageName": "com.independent.examapps.andhrapradesh.apforestbeatofficer",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "andhra-pradesh-ap-forest-section-officer",
+      "appName": "AP Forest Section Officer",
+      "packageName": "com.independent.examapps.andhrapradesh.apforestsectionofficer",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "andhra-pradesh-ap-grama-ward-sachivalayam",
+      "appName": "AP Grama/Ward Sachivalayam",
+      "packageName": "com.independent.examapps.andhrapradesh.apgramawardsachivalayam",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "andhra-pradesh-ap-panchayat-secretary",
+      "appName": "AP Panchayat Development Officer (PDO)",
+      "packageName": "com.independent.examapps.andhrapradesh.appanchayatsecretary",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "telangana-tg-tet",
+      "appName": "TG TET",
+      "packageName": "com.independent.examapps.telangana.tgtet",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "telangana-tg-dsc",
+      "appName": "TG DSC",
+      "packageName": "com.independent.examapps.telangana.tgdsc",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "telangana-tgpsc-group-1",
+      "appName": "TGPSC Group 1",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup1",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "telangana-tgpsc-group-2",
+      "appName": "TGPSC Group 2",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup2",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "telangana-tgpsc-group-3",
+      "appName": "TGPSC Group 3",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup3",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "telangana-tgpsc-group-4",
+      "appName": "TGPSC Group 4",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup4",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "telangana-telangana-police-constable",
+      "appName": "Telangana Police Constable",
+      "packageName": "com.independent.examapps.telangana.telanganapoliceconstable",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "telangana-telangana-police-si",
+      "appName": "Telangana Police SI",
+      "packageName": "com.independent.examapps.telangana.telanganapolicesi",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "telangana-telangana-forest-beat-officer",
+      "appName": "Telangana Forest Beat Officer",
+      "packageName": "com.independent.examapps.telangana.telanganaforestbeatofficer",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "telangana-telangana-forest-section-officer",
+      "appName": "Telangana Forest Section Officer",
+      "packageName": "com.independent.examapps.telangana.telanganaforestsectionofficer",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "karnataka-kartet",
+      "appName": "KARTET",
+      "packageName": "com.independent.examapps.karnataka.kartet",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "karnataka-karnataka-teacher-recruitment",
+      "appName": "Karnataka Teacher Recruitment",
+      "packageName": "com.independent.examapps.karnataka.karnatakateacherrecruitment",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "karnataka-kpsc-group-a",
+      "appName": "KPSC Group A",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupa",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "karnataka-kpsc-group-b",
+      "appName": "KPSC Group B",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupb",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "karnataka-kpsc-group-c",
+      "appName": "KPSC Group C",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupc",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "karnataka-karnataka-police-constable",
+      "appName": "Karnataka Police Constable",
+      "packageName": "com.independent.examapps.karnataka.karnatakapoliceconstable",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "karnataka-karnataka-police-si",
+      "appName": "Karnataka Police SI",
+      "packageName": "com.independent.examapps.karnataka.karnatakapolicesi",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "karnataka-karnataka-forest-guard",
+      "appName": "Karnataka Forest Guard",
+      "packageName": "com.independent.examapps.karnataka.karnatakaforestguard",
+      "firebaseProjectId": "android-apps-001",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "karnataka-karnataka-forest-officer",
+      "appName": "Karnataka Forest Officer",
+      "packageName": "com.independent.examapps.karnataka.karnatakaforestofficer",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "karnataka-karnataka-pdo",
+      "appName": "Karnataka PDO",
+      "packageName": "com.independent.examapps.karnataka.karnatakapdo",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "karnataka-karnataka-fda",
+      "appName": "Karnataka FDA",
+      "packageName": "com.independent.examapps.karnataka.karnatakafda",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "karnataka-karnataka-sda",
+      "appName": "Karnataka SDA",
+      "packageName": "com.independent.examapps.karnataka.karnatakasda",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tamil-nadu-tntet",
+      "appName": "TNTET",
+      "packageName": "com.independent.examapps.tamilnadu.tntet",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tamil-nadu-tn-trb",
+      "appName": "TN TRB",
+      "packageName": "com.independent.examapps.tamilnadu.tntrb",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tamil-nadu-tnpsc-group-1",
+      "appName": "TNPSC Group 1",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup1",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tamil-nadu-tnpsc-group-2",
+      "appName": "TNPSC Group II & IIA – Combined Civil Services Examination",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup2",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tamil-nadu-tnpsc-group-4",
+      "appName": "TNPSC Group 4",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup4",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tamil-nadu-tnusrb-police-constable",
+      "appName": "TNUSRB Police Constable",
+      "packageName": "com.independent.examapps.tamilnadu.tnusrbpoliceconstable",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tamil-nadu-tnusrb-police-si",
+      "appName": "TNUSRB Police SI",
+      "packageName": "com.independent.examapps.tamilnadu.tnusrbpolicesi",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tamil-nadu-tamil-nadu-forest-guard",
+      "appName": "Tamil Nadu Forest Guard",
+      "packageName": "com.independent.examapps.tamilnadu.tamilnaduforestguard",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tamil-nadu-tamil-nadu-forest-watcher",
+      "appName": "Tamil Nadu Forest Watcher",
+      "packageName": "com.independent.examapps.tamilnadu.tamilnaduforestwatcher",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "kerala-ktet",
+      "appName": "KTET",
+      "packageName": "com.independent.examapps.kerala.ktet",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "kerala-kerala-psc-degree",
+      "appName": "Kerala PSC Degree",
+      "packageName": "com.independent.examapps.kerala.keralapscdegree",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "kerala-kerala-psc-plus-two",
+      "appName": "Kerala PSC Plus Two",
+      "packageName": "com.independent.examapps.kerala.keralapscplustwo",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "kerala-kerala-psc-10th-level",
+      "appName": "Kerala PSC 10th Level",
+      "packageName": "com.independent.examapps.kerala.keralapsc10thlevel",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "kerala-kerala-psc-ldc",
+      "appName": "Kerala PSC LDC",
+      "packageName": "com.independent.examapps.kerala.keralapscldc",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "kerala-kerala-psc-lgs",
+      "appName": "Kerala PSC LGS",
+      "packageName": "com.independent.examapps.kerala.keralapsclgs",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "kerala-kerala-police-constable",
+      "appName": "Kerala Police Constable",
+      "packageName": "com.independent.examapps.kerala.keralapoliceconstable",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "kerala-kerala-police-si",
+      "appName": "Kerala Police SI",
+      "packageName": "com.independent.examapps.kerala.keralapolicesi",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "kerala-kerala-forest-guard",
+      "appName": "Kerala Forest Guard",
+      "packageName": "com.independent.examapps.kerala.keralaforestguard",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "kerala-kerala-excise-officer",
+      "appName": "Kerala Excise Officer",
+      "packageName": "com.independent.examapps.kerala.keralaexciseofficer",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "maharashtra-maha-tet",
+      "appName": "MAHA TET",
+      "packageName": "com.independent.examapps.maharashtra.mahatet",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "maharashtra-tait",
+      "appName": "TAIT",
+      "packageName": "com.independent.examapps.maharashtra.tait",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "maharashtra-maharashtra-teacher-recruitment",
+      "appName": "Maharashtra Teacher Recruitment",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrateacherrecruitment",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "maharashtra-mpsc-rajyaseva",
+      "appName": "MPSC Rajyaseva",
+      "packageName": "com.independent.examapps.maharashtra.mpscrajyaseva",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "maharashtra-mpsc-group-b",
+      "appName": "MPSC Group B",
+      "packageName": "com.independent.examapps.maharashtra.mpscgroupb",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "maharashtra-mpsc-group-c",
+      "appName": "MPSC Group C",
+      "packageName": "com.independent.examapps.maharashtra.mpscgroupc",
+      "firebaseProjectId": "android-apps-002",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "maharashtra-maharashtra-police-constable",
+      "appName": "Maharashtra Police Constable",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrapoliceconstable",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "maharashtra-maharashtra-police-si",
+      "appName": "Maharashtra Police SI",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrapolicesi",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "maharashtra-maharashtra-talathi",
+      "appName": "Maharashtra Talathi",
+      "packageName": "com.independent.examapps.maharashtra.maharashtratalathi",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "maharashtra-maharashtra-forest-guard",
+      "appName": "Maharashtra Forest Guard",
+      "packageName": "com.independent.examapps.maharashtra.maharashtraforestguard",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "gujarat-gujarat-tet",
+      "appName": "Gujarat TET",
+      "packageName": "com.independent.examapps.gujarat.gujarattet",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "gujarat-gujarat-tat",
+      "appName": "Gujarat TAT",
+      "packageName": "com.independent.examapps.gujarat.gujarattat",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "gujarat-gpsc-class-1",
+      "appName": "GPSC Class 1",
+      "packageName": "com.independent.examapps.gujarat.gpscclass1",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "gujarat-gpsc-class-2",
+      "appName": "GPSC Class 2",
+      "packageName": "com.independent.examapps.gujarat.gpscclass2",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "gujarat-gsssb",
+      "appName": "GSSSB",
+      "packageName": "com.independent.examapps.gujarat.gsssb",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "gujarat-gpssb",
+      "appName": "GPSSB",
+      "packageName": "com.independent.examapps.gujarat.gpssb",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "gujarat-gujarat-police-constable",
+      "appName": "Gujarat Police Constable",
+      "packageName": "com.independent.examapps.gujarat.gujaratpoliceconstable",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "gujarat-gujarat-psi",
+      "appName": "Gujarat PSI",
+      "packageName": "com.independent.examapps.gujarat.gujaratpsi",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "gujarat-gujarat-forest-guard",
+      "appName": "Gujarat Forest Guard",
+      "packageName": "com.independent.examapps.gujarat.gujaratforestguard",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "gujarat-gujarat-revenue-talati",
+      "appName": "Gujarat Revenue Talati",
+      "packageName": "com.independent.examapps.gujarat.gujaratrevenuetalati",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "rajasthan-reet",
+      "appName": "REET",
+      "packageName": "com.independent.examapps.rajasthan.reet",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "rajasthan-rajasthan-teacher-recruitment",
+      "appName": "Rajasthan Teacher Recruitment",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanteacherrecruitment",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "rajasthan-rpsc-ras",
+      "appName": "RPSC RAS",
+      "packageName": "com.independent.examapps.rajasthan.rpscras",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "rajasthan-rpsc-school-lecturer",
+      "appName": "RPSC School Lecturer",
+      "packageName": "com.independent.examapps.rajasthan.rpscschoollecturer",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "rajasthan-rpsc-senior-teacher",
+      "appName": "RPSC Senior Teacher",
+      "packageName": "com.independent.examapps.rajasthan.rpscseniorteacher",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "rajasthan-rpsc-assistant-professor",
+      "appName": "RPSC Assistant Professor",
+      "packageName": "com.independent.examapps.rajasthan.rpscassistantprofessor",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "rajasthan-rssb-cet",
+      "appName": "RSSB CET",
+      "packageName": "com.independent.examapps.rajasthan.rssbcet",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "rajasthan-rajasthan-patwari",
+      "appName": "Rajasthan Patwari",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpatwari",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "rajasthan-rajasthan-police-constable",
+      "appName": "Rajasthan Police Constable",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpoliceconstable",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "rajasthan-rajasthan-police-si",
+      "appName": "Rajasthan Police SI",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpolicesi",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "rajasthan-rajasthan-forest-guard",
+      "appName": "Rajasthan Forest Guard",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanforestguard",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttar-pradesh-uptet",
+      "appName": "UPTET",
+      "packageName": "com.independent.examapps.uttarpradesh.uptet",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttar-pradesh-up-teacher-recruitment",
+      "appName": "UP Teacher Recruitment",
+      "packageName": "com.independent.examapps.uttarpradesh.upteacherrecruitment",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttar-pradesh-uppsc-pcs",
+      "appName": "UPPSC PCS",
+      "packageName": "com.independent.examapps.uttarpradesh.uppscpcs",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttar-pradesh-uppsc-ro-aro",
+      "appName": "UPPSC RO/ARO",
+      "packageName": "com.independent.examapps.uttarpradesh.uppscroaro",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttar-pradesh-upsssc-pet",
+      "appName": "UPSSSC PET",
+      "packageName": "com.independent.examapps.uttarpradesh.upssscpet",
+      "firebaseProjectId": "android-apps-003",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttar-pradesh-upsssc-junior-assistant",
+      "appName": "UPSSSC Junior Assistant",
+      "packageName": "com.independent.examapps.uttarpradesh.upssscjuniorassistant",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttar-pradesh-upsssc-lekhpal",
+      "appName": "UPSSSC Lekhpal",
+      "packageName": "com.independent.examapps.uttarpradesh.upsssclekhpal",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttar-pradesh-up-police-constable",
+      "appName": "UP Police Constable",
+      "packageName": "com.independent.examapps.uttarpradesh.uppoliceconstable",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttar-pradesh-up-police-si",
+      "appName": "UP Police SI",
+      "packageName": "com.independent.examapps.uttarpradesh.uppolicesi",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttar-pradesh-up-forest-guard",
+      "appName": "UP Forest Guard",
+      "packageName": "com.independent.examapps.uttarpradesh.upforestguard",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "bihar-stet",
+      "appName": "STET",
+      "packageName": "com.independent.examapps.bihar.stet",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "bihar-bpsc-tre",
+      "appName": "BPSC TRE (Teacher Recruitment)",
+      "packageName": "com.independent.examapps.bihar.bpsctre",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "bihar-bpsc-cce",
+      "appName": "BPSC CCE",
+      "packageName": "com.independent.examapps.bihar.bpsccce",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "bihar-bssc-cgl",
+      "appName": "BSSC CGL",
+      "packageName": "com.independent.examapps.bihar.bssccgl",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "bihar-bssc-inter-level",
+      "appName": "BSSC Inter Level",
+      "packageName": "com.independent.examapps.bihar.bsscinterlevel",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "bihar-bihar-police-constable",
+      "appName": "Bihar Police Constable",
+      "packageName": "com.independent.examapps.bihar.biharpoliceconstable",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "bihar-bihar-police-si",
+      "appName": "Bihar Police SI",
+      "packageName": "com.independent.examapps.bihar.biharpolicesi",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "bihar-bihar-forest-guard",
+      "appName": "Bihar Forest Guard",
+      "packageName": "com.independent.examapps.bihar.biharforestguard",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "odisha-otet",
+      "appName": "OTET",
+      "packageName": "com.independent.examapps.odisha.otet",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "odisha-osstet",
+      "appName": "OSSTET",
+      "packageName": "com.independent.examapps.odisha.osstet",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "odisha-odisha-teacher-recruitment",
+      "appName": "Odisha Teacher Recruitment",
+      "packageName": "com.independent.examapps.odisha.odishateacherrecruitment",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "odisha-ossc-cgl",
+      "appName": "OSSC CGL",
+      "packageName": "com.independent.examapps.odisha.ossccgl",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "odisha-opsc-ocs",
+      "appName": "Odisha OPSC OCS",
+      "packageName": "com.independent.examapps.odisha.opscoas",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "odisha-ossc-chsl",
+      "appName": "OSSC CHSL",
+      "packageName": "com.independent.examapps.odisha.osscchsl",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "odisha-os-osssc-cre-ri-ari-amin",
+      "appName": "Odisha OSSSC CRE (RI, ARI & Amin)",
+      "packageName": "com.independent.examapps.odisha.ossscri",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "odisha-odisha-police-constable",
+      "appName": "Odisha Police Constable",
+      "packageName": "com.independent.examapps.odisha.odishapoliceconstable",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "odisha-odisha-police-si",
+      "appName": "Odisha Police SI",
+      "packageName": "com.independent.examapps.odisha.odishapolicesi",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "odisha-odisha-forest-guard",
+      "appName": "Odisha Forest Guard",
+      "packageName": "com.independent.examapps.odisha.odishaforestguard",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "odisha-odisha-forest-ranger",
+      "appName": "Odisha Forest Ranger",
+      "packageName": "com.independent.examapps.odisha.odishaforestranger",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "west-bengal-wb-tet",
+      "appName": "WB TET",
+      "packageName": "com.independent.examapps.westbengal.wbtet",
+      "firebaseProjectId": "android-apps-004",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "west-bengal-wb-primary-teacher",
+      "appName": "WB Primary Teacher",
+      "packageName": "com.independent.examapps.westbengal.wbprimaryteacher",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "west-bengal-wb-slst",
+      "appName": "WB SLST",
+      "packageName": "com.independent.examapps.westbengal.wbslst",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "west-bengal-wbpsc-wbcs",
+      "appName": "WBPSC WBCS",
+      "packageName": "com.independent.examapps.westbengal.wbpscwbcs",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "west-bengal-wbpsc-miscellaneous",
+      "appName": "WBPSC Miscellaneous",
+      "packageName": "com.independent.examapps.westbengal.wbpscmiscellaneous",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "west-bengal-wbpsc-clerkship",
+      "appName": "WBPSC Clerkship",
+      "packageName": "com.independent.examapps.westbengal.wbpscclerkship",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "west-bengal-west-bengal-police-constable",
+      "appName": "West Bengal Police Constable",
+      "packageName": "com.independent.examapps.westbengal.westbengalpoliceconstable",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "west-bengal-west-bengal-police-si",
+      "appName": "West Bengal Police SI",
+      "packageName": "com.independent.examapps.westbengal.westbengalpolicesi",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "west-bengal-west-bengal-forest-guard",
+      "appName": "West Bengal Forest Guard",
+      "packageName": "com.independent.examapps.westbengal.westbengalforestguard",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "west-bengal-west-bengal-excise-constable",
+      "appName": "West Bengal Excise Constable",
+      "packageName": "com.independent.examapps.westbengal.westbengalexciseconstable",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "madhya-pradesh-mp-tet",
+      "appName": "MP TET",
+      "packageName": "com.independent.examapps.madhyapradesh.mptet",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "madhya-pradesh-mp-teacher-recruitment",
+      "appName": "MP Teacher Recruitment",
+      "packageName": "com.independent.examapps.madhyapradesh.mpteacherrecruitment",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "madhya-pradesh-mppsc-state-service",
+      "appName": "MPPSC State Service",
+      "packageName": "com.independent.examapps.madhyapradesh.mppscstateservice",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "madhya-pradesh-mppsc-forest-service",
+      "appName": "MPPSC Forest Service",
+      "packageName": "com.independent.examapps.madhyapradesh.mppscforestservice",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "madhya-pradesh-mpesb-group-1",
+      "appName": "MPESB Group 1",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup1",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "madhya-pradesh-mpesb-group-2",
+      "appName": "MPESB Group 2",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup2",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "madhya-pradesh-mpesb-group-4",
+      "appName": "MPESB Group 4",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup4",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "madhya-pradesh-mp-police-constable",
+      "appName": "MP Police Constable",
+      "packageName": "com.independent.examapps.madhyapradesh.mppoliceconstable",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "madhya-pradesh-mp-police-si",
+      "appName": "MP Police SI",
+      "packageName": "com.independent.examapps.madhyapradesh.mppolicesi",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "madhya-pradesh-mp-patwari",
+      "appName": "MP Patwari",
+      "packageName": "com.independent.examapps.madhyapradesh.mppatwari",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "madhya-pradesh-mp-forest-guard",
+      "appName": "MP Forest Guard",
+      "packageName": "com.independent.examapps.madhyapradesh.mpforestguard",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "chhattisgarh-cg-tet",
+      "appName": "CG TET",
+      "packageName": "com.independent.examapps.chhattisgarh.cgtet",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "chhattisgarh-chhattisgarh-teacher-recruitment",
+      "appName": "Chhattisgarh Teacher Recruitment",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhteacherrecruitment",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "chhattisgarh-cgpsc-state-service",
+      "appName": "CGPSC State Service",
+      "packageName": "com.independent.examapps.chhattisgarh.cgpscstateservice",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "chhattisgarh-cg-vyapam",
+      "appName": "CGSSB – Chhattisgarh Staff Selection Board",
+      "packageName": "com.independent.examapps.chhattisgarh.cgvyapam",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "chhattisgarh-chhattisgarh-police-constable",
+      "appName": "Chhattisgarh Police Constable",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpoliceconstable",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "chhattisgarh-chhattisgarh-police-si",
+      "appName": "Chhattisgarh Police SI",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpolicesi",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "chhattisgarh-chhattisgarh-forest-guard",
+      "appName": "Chhattisgarh Forest Guard",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhforestguard",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "chhattisgarh-chhattisgarh-patwari",
+      "appName": "Chhattisgarh Patwari",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpatwari",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "jharkhand-jtet",
+      "appName": "JTET",
+      "packageName": "com.independent.examapps.jharkhand.jtet",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "jharkhand-jharkhand-teacher-recruitment",
+      "appName": "Jharkhand Teacher Recruitment",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandteacherrecruitment",
+      "firebaseProjectId": "android-apps-005",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "jharkhand-jpsc-civil-services",
+      "appName": "JPSC Civil Services",
+      "packageName": "com.independent.examapps.jharkhand.jpsccivilservices",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "jharkhand-jssc-cgl",
+      "appName": "JSSC CGL",
+      "packageName": "com.independent.examapps.jharkhand.jssccgl",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "jharkhand-jssc-inter-level",
+      "appName": "JSSC Inter Level",
+      "packageName": "com.independent.examapps.jharkhand.jsscinterlevel",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "jharkhand-jharkhand-police-constable",
+      "appName": "Jharkhand Police Constable",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandpoliceconstable",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "jharkhand-jharkhand-police-si",
+      "appName": "Jharkhand Police SI",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandpolicesi",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "jharkhand-jharkhand-forest-guard",
+      "appName": "Jharkhand Forest Guard",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandforestguard",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "haryana-htet",
+      "appName": "HTET",
+      "packageName": "com.independent.examapps.haryana.htet",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "haryana-haryana-teacher-recruitment",
+      "appName": "Haryana Teacher Recruitment",
+      "packageName": "com.independent.examapps.haryana.haryanateacherrecruitment",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "haryana-hpsc-hcs",
+      "appName": "HPSC HCS",
+      "packageName": "com.independent.examapps.haryana.hpschcs",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "haryana-hssc-cet",
+      "appName": "HSSC CET",
+      "packageName": "com.independent.examapps.haryana.hssccet",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "haryana-hssc-group-c",
+      "appName": "HSSC Group C",
+      "packageName": "com.independent.examapps.haryana.hsscgroupc",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "haryana-hssc-group-d",
+      "appName": "HSSC Group D",
+      "packageName": "com.independent.examapps.haryana.hsscgroupd",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "haryana-haryana-police-constable",
+      "appName": "Haryana Police Constable",
+      "packageName": "com.independent.examapps.haryana.haryanapoliceconstable",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "haryana-haryana-police-si",
+      "appName": "Haryana Police SI",
+      "packageName": "com.independent.examapps.haryana.haryanapolicesi",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "haryana-haryana-patwari",
+      "appName": "Haryana Patwari",
+      "packageName": "com.independent.examapps.haryana.haryanapatwari",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "haryana-haryana-forest-guard",
+      "appName": "Haryana Forest Guard",
+      "packageName": "com.independent.examapps.haryana.haryanaforestguard",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "punjab-pstet",
+      "appName": "PSTET",
+      "packageName": "com.independent.examapps.punjab.pstet",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "punjab-punjab-teacher-recruitment",
+      "appName": "Punjab Teacher Recruitment",
+      "packageName": "com.independent.examapps.punjab.punjabteacherrecruitment",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "punjab-ppsc-pcs",
+      "appName": "PPSC PCS",
+      "packageName": "com.independent.examapps.punjab.ppscpcs",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "punjab-psssb",
+      "appName": "PSSSB",
+      "packageName": "com.independent.examapps.punjab.psssb",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "punjab-punjab-police-constable",
+      "appName": "Punjab Police Constable",
+      "packageName": "com.independent.examapps.punjab.punjabpoliceconstable",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "punjab-punjab-police-si",
+      "appName": "Punjab Police SI",
+      "packageName": "com.independent.examapps.punjab.punjabpolicesi",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "punjab-punjab-patwari",
+      "appName": "Punjab Patwari",
+      "packageName": "com.independent.examapps.punjab.punjabpatwari",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "punjab-punjab-forest-guard",
+      "appName": "Punjab Forest Guard",
+      "packageName": "com.independent.examapps.punjab.punjabforestguard",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "himachal-pradesh-hp-tet",
+      "appName": "HP TET",
+      "packageName": "com.independent.examapps.himachalpradesh.hptet",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "himachal-pradesh-himachal-pradesh-teacher-recruitment",
+      "appName": "Himachal Pradesh Teacher Recruitment",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshteacherrecruitment",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "himachal-pradesh-hppsc-hpas",
+      "appName": "HPPSC HPAS",
+      "packageName": "com.independent.examapps.himachalpradesh.hppschpas",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "himachal-pradesh-hpssc",
+      "appName": "HPRCA – Himachal Pradesh Rajya Chayan Aayog",
+      "packageName": "com.independent.examapps.himachalpradesh.hpssc",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "himachal-pradesh-himachal-pradesh-police-constable",
+      "appName": "Himachal Pradesh Police Constable",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshpoliceconstable",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "himachal-pradesh-himachal-pradesh-police-si",
+      "appName": "Himachal Pradesh Police SI",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshpolicesi",
+      "firebaseProjectId": "android-apps-006",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "himachal-pradesh-himachal-pradesh-forest-guard",
+      "appName": "Himachal Pradesh Forest Guard",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshforestguard",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttarakhand-utet",
+      "appName": "UTET",
+      "packageName": "com.independent.examapps.uttarakhand.utet",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttarakhand-uttarakhand-teacher-recruitment",
+      "appName": "Uttarakhand Teacher Recruitment",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandteacherrecruitment",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttarakhand-ukpsc-pcs",
+      "appName": "UKPSC PCS",
+      "packageName": "com.independent.examapps.uttarakhand.ukpscpcs",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttarakhand-uksssc",
+      "appName": "UKSSSC",
+      "packageName": "com.independent.examapps.uttarakhand.uksssc",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttarakhand-uttarakhand-police-constable",
+      "appName": "Uttarakhand Police Constable",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpoliceconstable",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttarakhand-uttarakhand-police-si",
+      "appName": "Uttarakhand Police SI",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpolicesi",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttarakhand-uttarakhand-patwari",
+      "appName": "Uttarakhand Patwari",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpatwari",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttarakhand-uttarakhand-lekhpal",
+      "appName": "Uttarakhand Lekhpal",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandlekhpal",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "uttarakhand-uttarakhand-forest-guard",
+      "appName": "Uttarakhand Forest Guard",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandforestguard",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "goa-goa-tet",
+      "appName": "Goa TET",
+      "packageName": "com.independent.examapps.goa.goatet",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "goa-goa-teacher-recruitment",
+      "appName": "Goa Teacher Recruitment",
+      "packageName": "com.independent.examapps.goa.goateacherrecruitment",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "goa-gpsc",
+      "appName": "GPSC",
+      "packageName": "com.independent.examapps.goa.gpsc",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "goa-goa-police-constable",
+      "appName": "Goa Police Constable",
+      "packageName": "com.independent.examapps.goa.goapoliceconstable",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "goa-goa-police-si",
+      "appName": "Goa Police SI",
+      "packageName": "com.independent.examapps.goa.goapolicesi",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "goa-goa-forest-guard",
+      "appName": "Goa Forest Guard",
+      "packageName": "com.independent.examapps.goa.goaforestguard",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "assam-assam-tet",
+      "appName": "Assam TET",
+      "packageName": "com.independent.examapps.assam.assamtet",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "assam-assam-teacher-recruitment",
+      "appName": "Assam Teacher Recruitment",
+      "packageName": "com.independent.examapps.assam.assamteacherrecruitment",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "assam-apsc-cce",
+      "appName": "APSC CCE",
+      "packageName": "com.independent.examapps.assam.apsccce",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "assam-assam-direct-recruitment",
+      "appName": "Assam Direct Recruitment",
+      "packageName": "com.independent.examapps.assam.assamdirectrecruitment",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "assam-assam-police-constable",
+      "appName": "Assam Police Constable",
+      "packageName": "com.independent.examapps.assam.assampoliceconstable",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "assam-assam-police-si",
+      "appName": "Assam Police SI",
+      "packageName": "com.independent.examapps.assam.assampolicesi",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "assam-assam-forest-guard",
+      "appName": "Assam Forest Guard",
+      "packageName": "com.independent.examapps.assam.assamforestguard",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "assam-assam-forest-ranger",
+      "appName": "Assam Forest Ranger",
+      "packageName": "com.independent.examapps.assam.assamforestranger",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "arunachal-pradesh-arunachal-pradesh-tet",
+      "appName": "Arunachal Pradesh TET",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshtet",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "arunachal-pradesh-arunachal-pradesh-teacher-recruitment",
+      "appName": "Arunachal Pradesh Teacher Recruitment",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshteacherrecruitment",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "arunachal-pradesh-appsc-civil-services",
+      "appName": "APPSC Civil Services",
+      "packageName": "com.independent.examapps.arunachalpradesh.appsccivilservices",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "arunachal-pradesh-arunachal-pradesh-police-constable",
+      "appName": "Arunachal Pradesh Police Constable",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshpoliceconstable",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "arunachal-pradesh-arunachal-pradesh-police-si",
+      "appName": "Arunachal Pradesh Police SI",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshpolicesi",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "arunachal-pradesh-arunachal-pradesh-forest-guard",
+      "appName": "Arunachal Pradesh Forest Guard",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshforestguard",
+      "firebaseProjectId": "android-apps-007",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "manipur-manipur-tet",
+      "appName": "Manipur TET",
+      "packageName": "com.independent.examapps.manipur.manipurtet",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "manipur-manipur-teacher-recruitment",
+      "appName": "Manipur Teacher Recruitment",
+      "packageName": "com.independent.examapps.manipur.manipurteacherrecruitment",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "manipur-manipur-psc",
+      "appName": "Manipur PSC",
+      "packageName": "com.independent.examapps.manipur.manipurpsc",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "manipur-manipur-police-constable",
+      "appName": "Manipur Police Constable",
+      "packageName": "com.independent.examapps.manipur.manipurpoliceconstable",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "manipur-manipur-police-si",
+      "appName": "Manipur Police SI",
+      "packageName": "com.independent.examapps.manipur.manipurpolicesi",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "manipur-manipur-forest-guard",
+      "appName": "Manipur Forest Guard",
+      "packageName": "com.independent.examapps.manipur.manipurforestguard",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "meghalaya-meghalaya-tet",
+      "appName": "Meghalaya TET",
+      "packageName": "com.independent.examapps.meghalaya.meghalayatet",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "meghalaya-meghalaya-teacher-recruitment",
+      "appName": "Meghalaya Teacher Recruitment",
+      "packageName": "com.independent.examapps.meghalaya.meghalayateacherrecruitment",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "meghalaya-meghalaya-psc",
+      "appName": "Meghalaya PSC",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapsc",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "meghalaya-meghalaya-police-constable",
+      "appName": "Meghalaya Police Constable",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapoliceconstable",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "meghalaya-meghalaya-police-si",
+      "appName": "Meghalaya Police SI",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapolicesi",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "meghalaya-meghalaya-forest-guard",
+      "appName": "Meghalaya Forest Guard",
+      "packageName": "com.independent.examapps.meghalaya.meghalayaforestguard",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "mizoram-mizoram-tet",
+      "appName": "Mizoram TET",
+      "packageName": "com.independent.examapps.mizoram.mizoramtet",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "mizoram-mizoram-teacher-recruitment",
+      "appName": "Mizoram Teacher Recruitment",
+      "packageName": "com.independent.examapps.mizoram.mizoramteacherrecruitment",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "mizoram-mizoram-psc",
+      "appName": "Mizoram PSC",
+      "packageName": "com.independent.examapps.mizoram.mizorampsc",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "mizoram-mizoram-police-constable",
+      "appName": "Mizoram Police Constable",
+      "packageName": "com.independent.examapps.mizoram.mizorampoliceconstable",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "mizoram-mizoram-police-si",
+      "appName": "Mizoram Police SI",
+      "packageName": "com.independent.examapps.mizoram.mizorampolicesi",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "mizoram-mizoram-forest-guard",
+      "appName": "Mizoram Forest Guard",
+      "packageName": "com.independent.examapps.mizoram.mizoramforestguard",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "nagaland-n-tet",
+      "appName": "N-TET",
+      "packageName": "com.independent.examapps.nagaland.ntet",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "nagaland-nagaland-teacher-recruitment",
+      "appName": "Nagaland Teacher Recruitment",
+      "packageName": "com.independent.examapps.nagaland.nagalandteacherrecruitment",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "nagaland-npsc",
+      "appName": "NPSC",
+      "packageName": "com.independent.examapps.nagaland.npsc",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "nagaland-nagaland-police-constable",
+      "appName": "Nagaland Police Constable",
+      "packageName": "com.independent.examapps.nagaland.nagalandpoliceconstable",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "nagaland-nagaland-police-si",
+      "appName": "Nagaland Police SI",
+      "packageName": "com.independent.examapps.nagaland.nagalandpolicesi",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "nagaland-nagaland-forest-guard",
+      "appName": "Nagaland Forest Guard",
+      "packageName": "com.independent.examapps.nagaland.nagalandforestguard",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tripura-tripura-tet",
+      "appName": "Tripura TET",
+      "packageName": "com.independent.examapps.tripura.tripuratet",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tripura-tripura-teacher-recruitment",
+      "appName": "Tripura Teacher Recruitment",
+      "packageName": "com.independent.examapps.tripura.tripurateacherrecruitment",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tripura-tpsc",
+      "appName": "TPSC",
+      "packageName": "com.independent.examapps.tripura.tpsc",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tripura-tripura-police-constable",
+      "appName": "Tripura Police Constable",
+      "packageName": "com.independent.examapps.tripura.tripurapoliceconstable",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tripura-tripura-police-si",
+      "appName": "Tripura Police SI",
+      "packageName": "com.independent.examapps.tripura.tripurapolicesi",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "tripura-tripura-forest-guard",
+      "appName": "Tripura Forest Guard",
+      "packageName": "com.independent.examapps.tripura.tripuraforestguard",
+      "firebaseProjectId": "android-apps-008",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "sikkim-sikkim-tet",
+      "appName": "Sikkim TET",
+      "packageName": "com.independent.examapps.sikkim.sikkimtet",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "sikkim-sikkim-teacher-recruitment",
+      "appName": "Sikkim Teacher Recruitment",
+      "packageName": "com.independent.examapps.sikkim.sikkimteacherrecruitment",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "sikkim-spsc",
+      "appName": "SPSC",
+      "packageName": "com.independent.examapps.sikkim.spsc",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "sikkim-sikkim-police-constable",
+      "appName": "Sikkim Police Constable",
+      "packageName": "com.independent.examapps.sikkim.sikkimpoliceconstable",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "sikkim-sikkim-police-si",
+      "appName": "Sikkim Police SI",
+      "packageName": "com.independent.examapps.sikkim.sikkimpolicesi",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "sikkim-sikkim-forest-guard",
+      "appName": "Sikkim Forest Guard",
+      "packageName": "com.independent.examapps.sikkim.sikkimforestguard",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-ssc-ssc-cgl",
+      "appName": "SSC CGL",
+      "packageName": "com.independent.examapps.centralssc.ssccgl",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-ssc-ssc-chsl",
+      "appName": "SSC CHSL",
+      "packageName": "com.independent.examapps.centralssc.sscchsl",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-ssc-ssc-mts",
+      "appName": "SSC MTS",
+      "packageName": "com.independent.examapps.centralssc.sscmts",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-ssc-ssc-gd-constable",
+      "appName": "SSC GD Constable",
+      "packageName": "com.independent.examapps.centralssc.sscgdconstable",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-ssc-ssc-cpo",
+      "appName": "SSC CPO",
+      "packageName": "com.independent.examapps.centralssc.ssccpo",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-ssc-ssc-je",
+      "appName": "SSC JE",
+      "packageName": "com.independent.examapps.centralssc.sscje",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-rrb-rrb-ntpc-graduate",
+      "appName": "RRB NTPC Graduate",
+      "packageName": "com.independent.examapps.centralrrb.rrbntpcgraduate",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-rrb-rrb-ntpc-undergraduate",
+      "appName": "RRB NTPC Undergraduate",
+      "packageName": "com.independent.examapps.centralrrb.rrbntpcundergraduate",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-rrb-rrb-group-d",
+      "appName": "RRB Group D",
+      "packageName": "com.independent.examapps.centralrrb.rrbgroupd",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-rrb-rrb-alp",
+      "appName": "RRB ALP",
+      "packageName": "com.independent.examapps.centralrrb.rrbalp",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-rrb-rrb-technician",
+      "appName": "RRB Technician",
+      "packageName": "com.independent.examapps.centralrrb.rrbtechnician",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-rrb-rrb-je",
+      "appName": "RRB JE",
+      "packageName": "com.independent.examapps.centralrrb.rrbje",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-rrb-rpf-constable",
+      "appName": "RPF Constable",
+      "packageName": "com.independent.examapps.centralrrb.rpfconstable",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-rrb-rpf-si",
+      "appName": "RPF SI",
+      "packageName": "com.independent.examapps.centralrrb.rpfsi",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-upsc-upsc-civil-services",
+      "appName": "UPSC Civil Services",
+      "packageName": "com.independent.examapps.centralupsc.upsccivilservices",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-central-teaching-kvs-teacher-recruitment",
+      "appName": "KVS Teacher Recruitment",
+      "packageName": "com.independent.examapps.centralcentralteaching.kvsteacherrecruitment",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-central-teaching-nvs-teacher-recruitment",
+      "appName": "NVS Teacher Recruitment",
+      "packageName": "com.independent.examapps.centralcentralteaching.nvsteacherrecruitment",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-other-central-epfo",
+      "appName": "EPFO",
+      "packageName": "com.independent.examapps.centralothercentral.epfo",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-other-central-esic",
+      "appName": "ESIC",
+      "packageName": "com.independent.examapps.centralothercentral.esic",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-other-central-india-post-postal-assistant",
+      "appName": "India Post Postal Assistant",
+      "packageName": "com.independent.examapps.centralothercentral.indiapostpostalassistant",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-other-central-delhi-police-constable",
+      "appName": "Delhi Police Constable",
+      "packageName": "com.independent.examapps.centralothercentral.delhipoliceconstable",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-other-central-delhi-police-si",
+      "appName": "Delhi Police SI",
+      "packageName": "com.independent.examapps.centralothercentral.delhipolicesi",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-other-central-delhi-police-head-constable",
+      "appName": "Delhi Police Head Constable",
+      "packageName": "com.independent.examapps.centralothercentral.delhipoliceheadconstable",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    },
+    {
+      "appId": "central-other-central-cbi-sub-inspector",
+      "appName": "CBI Sub Inspector",
+      "packageName": "com.independent.examapps.centralothercentral.cbisubinspector",
+      "firebaseProjectId": "android-apps-009",
+      "registryAppId": "",
+      "exactIdMatch": false,
+      "possibleNameMatches": [],
+      "registryUnits": {
+        "banner": "",
+        "interstitial": "",
+        "rewarded": "",
+        "native": "",
+        "appOpen": ""
+      }
+    }
+  ]
+}

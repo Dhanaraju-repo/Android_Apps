@@ -11,5 +11,10 @@
   },
   "overrides": {
     "@grpc/grpc-js": "^1.13.6"
+  },
+  "dependencies": {
+    "@google-cloud/local-auth": "^3.0.1",
+    "dotenv": "^18.0.10",
+    "googleapis": "^191.0.0"
   }
 }

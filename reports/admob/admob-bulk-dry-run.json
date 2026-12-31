@@ -1,0 +1,4882 @@
+{
+  "generatedAt": "2026-12-30T16:28:09.479Z",
+  "mode": "DRY_RUN_ONLY_NO_ADMOB_API_WRITES",
+  "publisherId": "pub-3955274649048436",
+  "registry": "app/admob-configs/admob_registry.json",
+  "totalApps": 264,
+  "existingAppIds": 8,
+  "plannedAppCreations": 256,
+  "existingInterstitialIds": 8,
+  "plannedInterstitialUnits": 256,
+  "existingRewardedIds": 8,
+  "plannedRewardedUnits": 256,
+  "plannedAppCreationsList": [
+    {
+      "name": "AP Forest Beat Officer",
+      "packageName": "com.independent.examapps.andhrapradesh.apforestbeatofficer",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "AP Forest Section Officer",
+      "packageName": "com.independent.examapps.andhrapradesh.apforestsectionofficer",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "AP Grama/Ward Sachivalayam",
+      "packageName": "com.independent.examapps.andhrapradesh.apgramawardsachivalayam",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "AP Panchayat Development Officer (PDO)",
+      "packageName": "com.independent.examapps.andhrapradesh.appanchayatsecretary",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TG TET",
+      "packageName": "com.independent.examapps.telangana.tgtet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TG DSC",
+      "packageName": "com.independent.examapps.telangana.tgdsc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TGPSC Group 1",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup1",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TGPSC Group 2",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup2",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TGPSC Group 3",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup3",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TGPSC Group 4",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup4",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Telangana Police Constable",
+      "packageName": "com.independent.examapps.telangana.telanganapoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Telangana Police SI",
+      "packageName": "com.independent.examapps.telangana.telanganapolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Telangana Forest Beat Officer",
+      "packageName": "com.independent.examapps.telangana.telanganaforestbeatofficer",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Telangana Forest Section Officer",
+      "packageName": "com.independent.examapps.telangana.telanganaforestsectionofficer",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "KARTET",
+      "packageName": "com.independent.examapps.karnataka.kartet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Karnataka Teacher Recruitment",
+      "packageName": "com.independent.examapps.karnataka.karnatakateacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "KPSC Group A",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupa",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "KPSC Group B",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupb",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "KPSC Group C",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Karnataka Police Constable",
+      "packageName": "com.independent.examapps.karnataka.karnatakapoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Karnataka Police SI",
+      "packageName": "com.independent.examapps.karnataka.karnatakapolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Karnataka Forest Guard",
+      "packageName": "com.independent.examapps.karnataka.karnatakaforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Karnataka Forest Officer",
+      "packageName": "com.independent.examapps.karnataka.karnatakaforestofficer",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Karnataka PDO",
+      "packageName": "com.independent.examapps.karnataka.karnatakapdo",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Karnataka FDA",
+      "packageName": "com.independent.examapps.karnataka.karnatakafda",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Karnataka SDA",
+      "packageName": "com.independent.examapps.karnataka.karnatakasda",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TNTET",
+      "packageName": "com.independent.examapps.tamilnadu.tntet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TN TRB",
+      "packageName": "com.independent.examapps.tamilnadu.tntrb",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TNPSC Group 1",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup1",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TNPSC Group II & IIA – Combined Civil Services Examination",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup2",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TNPSC Group 4",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup4",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TNUSRB Police Constable",
+      "packageName": "com.independent.examapps.tamilnadu.tnusrbpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TNUSRB Police SI",
+      "packageName": "com.independent.examapps.tamilnadu.tnusrbpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Tamil Nadu Forest Guard",
+      "packageName": "com.independent.examapps.tamilnadu.tamilnaduforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Tamil Nadu Forest Watcher",
+      "packageName": "com.independent.examapps.tamilnadu.tamilnaduforestwatcher",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "KTET",
+      "packageName": "com.independent.examapps.kerala.ktet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Kerala PSC Degree",
+      "packageName": "com.independent.examapps.kerala.keralapscdegree",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Kerala PSC Plus Two",
+      "packageName": "com.independent.examapps.kerala.keralapscplustwo",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Kerala PSC 10th Level",
+      "packageName": "com.independent.examapps.kerala.keralapsc10thlevel",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Kerala PSC LDC",
+      "packageName": "com.independent.examapps.kerala.keralapscldc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Kerala PSC LGS",
+      "packageName": "com.independent.examapps.kerala.keralapsclgs",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Kerala Police Constable",
+      "packageName": "com.independent.examapps.kerala.keralapoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Kerala Police SI",
+      "packageName": "com.independent.examapps.kerala.keralapolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Kerala Forest Guard",
+      "packageName": "com.independent.examapps.kerala.keralaforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Kerala Excise Officer",
+      "packageName": "com.independent.examapps.kerala.keralaexciseofficer",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MAHA TET",
+      "packageName": "com.independent.examapps.maharashtra.mahatet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TAIT",
+      "packageName": "com.independent.examapps.maharashtra.tait",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Maharashtra Teacher Recruitment",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrateacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MPSC Rajyaseva",
+      "packageName": "com.independent.examapps.maharashtra.mpscrajyaseva",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MPSC Group B",
+      "packageName": "com.independent.examapps.maharashtra.mpscgroupb",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MPSC Group C",
+      "packageName": "com.independent.examapps.maharashtra.mpscgroupc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Maharashtra Police Constable",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrapoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Maharashtra Police SI",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrapolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Maharashtra Talathi",
+      "packageName": "com.independent.examapps.maharashtra.maharashtratalathi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Maharashtra Forest Guard",
+      "packageName": "com.independent.examapps.maharashtra.maharashtraforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Gujarat TET",
+      "packageName": "com.independent.examapps.gujarat.gujarattet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Gujarat TAT",
+      "packageName": "com.independent.examapps.gujarat.gujarattat",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "GPSC Class 1",
+      "packageName": "com.independent.examapps.gujarat.gpscclass1",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "GPSC Class 2",
+      "packageName": "com.independent.examapps.gujarat.gpscclass2",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "GSSSB",
+      "packageName": "com.independent.examapps.gujarat.gsssb",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "GPSSB",
+      "packageName": "com.independent.examapps.gujarat.gpssb",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Gujarat Police Constable",
+      "packageName": "com.independent.examapps.gujarat.gujaratpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Gujarat PSI",
+      "packageName": "com.independent.examapps.gujarat.gujaratpsi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Gujarat Forest Guard",
+      "packageName": "com.independent.examapps.gujarat.gujaratforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Gujarat Revenue Talati",
+      "packageName": "com.independent.examapps.gujarat.gujaratrevenuetalati",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "REET",
+      "packageName": "com.independent.examapps.rajasthan.reet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Rajasthan Teacher Recruitment",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RPSC RAS",
+      "packageName": "com.independent.examapps.rajasthan.rpscras",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RPSC School Lecturer",
+      "packageName": "com.independent.examapps.rajasthan.rpscschoollecturer",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RPSC Senior Teacher",
+      "packageName": "com.independent.examapps.rajasthan.rpscseniorteacher",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RPSC Assistant Professor",
+      "packageName": "com.independent.examapps.rajasthan.rpscassistantprofessor",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RSSB CET",
+      "packageName": "com.independent.examapps.rajasthan.rssbcet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Rajasthan Patwari",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpatwari",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Rajasthan Police Constable",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Rajasthan Police SI",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Rajasthan Forest Guard",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UPTET",
+      "packageName": "com.independent.examapps.uttarpradesh.uptet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UP Teacher Recruitment",
+      "packageName": "com.independent.examapps.uttarpradesh.upteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UPPSC PCS",
+      "packageName": "com.independent.examapps.uttarpradesh.uppscpcs",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UPPSC RO/ARO",
+      "packageName": "com.independent.examapps.uttarpradesh.uppscroaro",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UPSSSC PET",
+      "packageName": "com.independent.examapps.uttarpradesh.upssscpet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UPSSSC Junior Assistant",
+      "packageName": "com.independent.examapps.uttarpradesh.upssscjuniorassistant",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UPSSSC Lekhpal",
+      "packageName": "com.independent.examapps.uttarpradesh.upsssclekhpal",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UP Police Constable",
+      "packageName": "com.independent.examapps.uttarpradesh.uppoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UP Police SI",
+      "packageName": "com.independent.examapps.uttarpradesh.uppolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UP Forest Guard",
+      "packageName": "com.independent.examapps.uttarpradesh.upforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "STET",
+      "packageName": "com.independent.examapps.bihar.stet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "BPSC TRE (Teacher Recruitment)",
+      "packageName": "com.independent.examapps.bihar.bpsctre",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "BPSC CCE",
+      "packageName": "com.independent.examapps.bihar.bpsccce",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "BSSC CGL",
+      "packageName": "com.independent.examapps.bihar.bssccgl",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "BSSC Inter Level",
+      "packageName": "com.independent.examapps.bihar.bsscinterlevel",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Bihar Police Constable",
+      "packageName": "com.independent.examapps.bihar.biharpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Bihar Police SI",
+      "packageName": "com.independent.examapps.bihar.biharpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Bihar Forest Guard",
+      "packageName": "com.independent.examapps.bihar.biharforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "OTET",
+      "packageName": "com.independent.examapps.odisha.otet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "OSSTET",
+      "packageName": "com.independent.examapps.odisha.osstet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Odisha Teacher Recruitment",
+      "packageName": "com.independent.examapps.odisha.odishateacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "OSSC CGL",
+      "packageName": "com.independent.examapps.odisha.ossccgl",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Odisha OPSC OCS",
+      "packageName": "com.independent.examapps.odisha.opscoas",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "OSSC CHSL",
+      "packageName": "com.independent.examapps.odisha.osscchsl",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Odisha OSSSC CRE (RI, ARI & Amin)",
+      "packageName": "com.independent.examapps.odisha.ossscri",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Odisha Police Constable",
+      "packageName": "com.independent.examapps.odisha.odishapoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Odisha Police SI",
+      "packageName": "com.independent.examapps.odisha.odishapolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Odisha Forest Guard",
+      "packageName": "com.independent.examapps.odisha.odishaforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Odisha Forest Ranger",
+      "packageName": "com.independent.examapps.odisha.odishaforestranger",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "WB TET",
+      "packageName": "com.independent.examapps.westbengal.wbtet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "WB Primary Teacher",
+      "packageName": "com.independent.examapps.westbengal.wbprimaryteacher",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "WB SLST",
+      "packageName": "com.independent.examapps.westbengal.wbslst",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "WBPSC WBCS",
+      "packageName": "com.independent.examapps.westbengal.wbpscwbcs",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "WBPSC Miscellaneous",
+      "packageName": "com.independent.examapps.westbengal.wbpscmiscellaneous",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "WBPSC Clerkship",
+      "packageName": "com.independent.examapps.westbengal.wbpscclerkship",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "West Bengal Police Constable",
+      "packageName": "com.independent.examapps.westbengal.westbengalpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "West Bengal Police SI",
+      "packageName": "com.independent.examapps.westbengal.westbengalpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "West Bengal Forest Guard",
+      "packageName": "com.independent.examapps.westbengal.westbengalforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "West Bengal Excise Constable",
+      "packageName": "com.independent.examapps.westbengal.westbengalexciseconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MP TET",
+      "packageName": "com.independent.examapps.madhyapradesh.mptet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MP Teacher Recruitment",
+      "packageName": "com.independent.examapps.madhyapradesh.mpteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MPPSC State Service",
+      "packageName": "com.independent.examapps.madhyapradesh.mppscstateservice",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MPPSC Forest Service",
+      "packageName": "com.independent.examapps.madhyapradesh.mppscforestservice",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MPESB Group 1",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup1",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MPESB Group 2",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup2",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MPESB Group 4",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup4",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MP Police Constable",
+      "packageName": "com.independent.examapps.madhyapradesh.mppoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MP Police SI",
+      "packageName": "com.independent.examapps.madhyapradesh.mppolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MP Patwari",
+      "packageName": "com.independent.examapps.madhyapradesh.mppatwari",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "MP Forest Guard",
+      "packageName": "com.independent.examapps.madhyapradesh.mpforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "CG TET",
+      "packageName": "com.independent.examapps.chhattisgarh.cgtet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Chhattisgarh Teacher Recruitment",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "CGPSC State Service",
+      "packageName": "com.independent.examapps.chhattisgarh.cgpscstateservice",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "CGSSB – Chhattisgarh Staff Selection Board",
+      "packageName": "com.independent.examapps.chhattisgarh.cgvyapam",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Chhattisgarh Police Constable",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Chhattisgarh Police SI",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Chhattisgarh Forest Guard",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Chhattisgarh Patwari",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpatwari",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "JTET",
+      "packageName": "com.independent.examapps.jharkhand.jtet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Jharkhand Teacher Recruitment",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "JPSC Civil Services",
+      "packageName": "com.independent.examapps.jharkhand.jpsccivilservices",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "JSSC CGL",
+      "packageName": "com.independent.examapps.jharkhand.jssccgl",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "JSSC Inter Level",
+      "packageName": "com.independent.examapps.jharkhand.jsscinterlevel",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Jharkhand Police Constable",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Jharkhand Police SI",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Jharkhand Forest Guard",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "HTET",
+      "packageName": "com.independent.examapps.haryana.htet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Haryana Teacher Recruitment",
+      "packageName": "com.independent.examapps.haryana.haryanateacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "HPSC HCS",
+      "packageName": "com.independent.examapps.haryana.hpschcs",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "HSSC CET",
+      "packageName": "com.independent.examapps.haryana.hssccet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "HSSC Group C",
+      "packageName": "com.independent.examapps.haryana.hsscgroupc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "HSSC Group D",
+      "packageName": "com.independent.examapps.haryana.hsscgroupd",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Haryana Police Constable",
+      "packageName": "com.independent.examapps.haryana.haryanapoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Haryana Police SI",
+      "packageName": "com.independent.examapps.haryana.haryanapolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Haryana Patwari",
+      "packageName": "com.independent.examapps.haryana.haryanapatwari",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Haryana Forest Guard",
+      "packageName": "com.independent.examapps.haryana.haryanaforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "PSTET",
+      "packageName": "com.independent.examapps.punjab.pstet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Punjab Teacher Recruitment",
+      "packageName": "com.independent.examapps.punjab.punjabteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "PPSC PCS",
+      "packageName": "com.independent.examapps.punjab.ppscpcs",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "PSSSB",
+      "packageName": "com.independent.examapps.punjab.psssb",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Punjab Police Constable",
+      "packageName": "com.independent.examapps.punjab.punjabpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Punjab Police SI",
+      "packageName": "com.independent.examapps.punjab.punjabpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Punjab Patwari",
+      "packageName": "com.independent.examapps.punjab.punjabpatwari",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Punjab Forest Guard",
+      "packageName": "com.independent.examapps.punjab.punjabforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "HP TET",
+      "packageName": "com.independent.examapps.himachalpradesh.hptet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Himachal Pradesh Teacher Recruitment",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "HPPSC HPAS",
+      "packageName": "com.independent.examapps.himachalpradesh.hppschpas",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "HPRCA – Himachal Pradesh Rajya Chayan Aayog",
+      "packageName": "com.independent.examapps.himachalpradesh.hpssc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Himachal Pradesh Police Constable",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Himachal Pradesh Police SI",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Himachal Pradesh Forest Guard",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UTET",
+      "packageName": "com.independent.examapps.uttarakhand.utet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Uttarakhand Teacher Recruitment",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UKPSC PCS",
+      "packageName": "com.independent.examapps.uttarakhand.ukpscpcs",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UKSSSC",
+      "packageName": "com.independent.examapps.uttarakhand.uksssc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Uttarakhand Police Constable",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Uttarakhand Police SI",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Uttarakhand Patwari",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpatwari",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Uttarakhand Lekhpal",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandlekhpal",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Uttarakhand Forest Guard",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Goa TET",
+      "packageName": "com.independent.examapps.goa.goatet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Goa Teacher Recruitment",
+      "packageName": "com.independent.examapps.goa.goateacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "GPSC",
+      "packageName": "com.independent.examapps.goa.gpsc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Goa Police Constable",
+      "packageName": "com.independent.examapps.goa.goapoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Goa Police SI",
+      "packageName": "com.independent.examapps.goa.goapolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Goa Forest Guard",
+      "packageName": "com.independent.examapps.goa.goaforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Assam TET",
+      "packageName": "com.independent.examapps.assam.assamtet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Assam Teacher Recruitment",
+      "packageName": "com.independent.examapps.assam.assamteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "APSC CCE",
+      "packageName": "com.independent.examapps.assam.apsccce",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Assam Direct Recruitment",
+      "packageName": "com.independent.examapps.assam.assamdirectrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Assam Police Constable",
+      "packageName": "com.independent.examapps.assam.assampoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Assam Police SI",
+      "packageName": "com.independent.examapps.assam.assampolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Assam Forest Guard",
+      "packageName": "com.independent.examapps.assam.assamforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Assam Forest Ranger",
+      "packageName": "com.independent.examapps.assam.assamforestranger",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Arunachal Pradesh TET",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshtet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Arunachal Pradesh Teacher Recruitment",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "APPSC Civil Services",
+      "packageName": "com.independent.examapps.arunachalpradesh.appsccivilservices",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Arunachal Pradesh Police Constable",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Arunachal Pradesh Police SI",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Arunachal Pradesh Forest Guard",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Manipur TET",
+      "packageName": "com.independent.examapps.manipur.manipurtet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Manipur Teacher Recruitment",
+      "packageName": "com.independent.examapps.manipur.manipurteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Manipur PSC",
+      "packageName": "com.independent.examapps.manipur.manipurpsc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Manipur Police Constable",
+      "packageName": "com.independent.examapps.manipur.manipurpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Manipur Police SI",
+      "packageName": "com.independent.examapps.manipur.manipurpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Manipur Forest Guard",
+      "packageName": "com.independent.examapps.manipur.manipurforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Meghalaya TET",
+      "packageName": "com.independent.examapps.meghalaya.meghalayatet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Meghalaya Teacher Recruitment",
+      "packageName": "com.independent.examapps.meghalaya.meghalayateacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Meghalaya PSC",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapsc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Meghalaya Police Constable",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Meghalaya Police SI",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Meghalaya Forest Guard",
+      "packageName": "com.independent.examapps.meghalaya.meghalayaforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Mizoram TET",
+      "packageName": "com.independent.examapps.mizoram.mizoramtet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Mizoram Teacher Recruitment",
+      "packageName": "com.independent.examapps.mizoram.mizoramteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Mizoram PSC",
+      "packageName": "com.independent.examapps.mizoram.mizorampsc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Mizoram Police Constable",
+      "packageName": "com.independent.examapps.mizoram.mizorampoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Mizoram Police SI",
+      "packageName": "com.independent.examapps.mizoram.mizorampolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Mizoram Forest Guard",
+      "packageName": "com.independent.examapps.mizoram.mizoramforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "N-TET",
+      "packageName": "com.independent.examapps.nagaland.ntet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Nagaland Teacher Recruitment",
+      "packageName": "com.independent.examapps.nagaland.nagalandteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "NPSC",
+      "packageName": "com.independent.examapps.nagaland.npsc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Nagaland Police Constable",
+      "packageName": "com.independent.examapps.nagaland.nagalandpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Nagaland Police SI",
+      "packageName": "com.independent.examapps.nagaland.nagalandpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Nagaland Forest Guard",
+      "packageName": "com.independent.examapps.nagaland.nagalandforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Tripura TET",
+      "packageName": "com.independent.examapps.tripura.tripuratet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Tripura Teacher Recruitment",
+      "packageName": "com.independent.examapps.tripura.tripurateacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "TPSC",
+      "packageName": "com.independent.examapps.tripura.tpsc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Tripura Police Constable",
+      "packageName": "com.independent.examapps.tripura.tripurapoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Tripura Police SI",
+      "packageName": "com.independent.examapps.tripura.tripurapolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Tripura Forest Guard",
+      "packageName": "com.independent.examapps.tripura.tripuraforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Sikkim TET",
+      "packageName": "com.independent.examapps.sikkim.sikkimtet",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Sikkim Teacher Recruitment",
+      "packageName": "com.independent.examapps.sikkim.sikkimteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "SPSC",
+      "packageName": "com.independent.examapps.sikkim.spsc",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Sikkim Police Constable",
+      "packageName": "com.independent.examapps.sikkim.sikkimpoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Sikkim Police SI",
+      "packageName": "com.independent.examapps.sikkim.sikkimpolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Sikkim Forest Guard",
+      "packageName": "com.independent.examapps.sikkim.sikkimforestguard",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "SSC CGL",
+      "packageName": "com.independent.examapps.centralssc.ssccgl",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "SSC CHSL",
+      "packageName": "com.independent.examapps.centralssc.sscchsl",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "SSC MTS",
+      "packageName": "com.independent.examapps.centralssc.sscmts",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "SSC GD Constable",
+      "packageName": "com.independent.examapps.centralssc.sscgdconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "SSC CPO",
+      "packageName": "com.independent.examapps.centralssc.ssccpo",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "SSC JE",
+      "packageName": "com.independent.examapps.centralssc.sscje",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RRB NTPC Graduate",
+      "packageName": "com.independent.examapps.centralrrb.rrbntpcgraduate",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RRB NTPC Undergraduate",
+      "packageName": "com.independent.examapps.centralrrb.rrbntpcundergraduate",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RRB Group D",
+      "packageName": "com.independent.examapps.centralrrb.rrbgroupd",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RRB ALP",
+      "packageName": "com.independent.examapps.centralrrb.rrbalp",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RRB Technician",
+      "packageName": "com.independent.examapps.centralrrb.rrbtechnician",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RRB JE",
+      "packageName": "com.independent.examapps.centralrrb.rrbje",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RPF Constable",
+      "packageName": "com.independent.examapps.centralrrb.rpfconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "RPF SI",
+      "packageName": "com.independent.examapps.centralrrb.rpfsi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "UPSC Civil Services",
+      "packageName": "com.independent.examapps.centralupsc.upsccivilservices",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "KVS Teacher Recruitment",
+      "packageName": "com.independent.examapps.centralcentralteaching.kvsteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "NVS Teacher Recruitment",
+      "packageName": "com.independent.examapps.centralcentralteaching.nvsteacherrecruitment",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "EPFO",
+      "packageName": "com.independent.examapps.centralothercentral.epfo",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "ESIC",
+      "packageName": "com.independent.examapps.centralothercentral.esic",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "India Post Postal Assistant",
+      "packageName": "com.independent.examapps.centralothercentral.indiapostpostalassistant",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Delhi Police Constable",
+      "packageName": "com.independent.examapps.centralothercentral.delhipoliceconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Delhi Police SI",
+      "packageName": "com.independent.examapps.centralothercentral.delhipolicesi",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "Delhi Police Head Constable",
+      "packageName": "com.independent.examapps.centralothercentral.delhipoliceheadconstable",
+      "action": "CREATE_APP"
+    },
+    {
+      "name": "CBI Sub Inspector",
+      "packageName": "com.independent.examapps.centralothercentral.cbisubinspector",
+      "action": "CREATE_APP"
+    }
+  ],
+  "plannedAdUnitCreationsList": [
+    {
+      "appName": "AP Forest Beat Officer",
+      "packageName": "com.independent.examapps.andhrapradesh.apforestbeatofficer",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "AP Forest Beat Officer",
+      "packageName": "com.independent.examapps.andhrapradesh.apforestbeatofficer",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "AP Forest Section Officer",
+      "packageName": "com.independent.examapps.andhrapradesh.apforestsectionofficer",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "AP Forest Section Officer",
+      "packageName": "com.independent.examapps.andhrapradesh.apforestsectionofficer",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "AP Grama/Ward Sachivalayam",
+      "packageName": "com.independent.examapps.andhrapradesh.apgramawardsachivalayam",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "AP Grama/Ward Sachivalayam",
+      "packageName": "com.independent.examapps.andhrapradesh.apgramawardsachivalayam",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "AP Panchayat Development Officer (PDO)",
+      "packageName": "com.independent.examapps.andhrapradesh.appanchayatsecretary",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "AP Panchayat Development Officer (PDO)",
+      "packageName": "com.independent.examapps.andhrapradesh.appanchayatsecretary",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TG TET",
+      "packageName": "com.independent.examapps.telangana.tgtet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TG TET",
+      "packageName": "com.independent.examapps.telangana.tgtet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TG DSC",
+      "packageName": "com.independent.examapps.telangana.tgdsc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TG DSC",
+      "packageName": "com.independent.examapps.telangana.tgdsc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TGPSC Group 1",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup1",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TGPSC Group 1",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup1",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TGPSC Group 2",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup2",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TGPSC Group 2",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup2",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TGPSC Group 3",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup3",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TGPSC Group 3",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup3",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TGPSC Group 4",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup4",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TGPSC Group 4",
+      "packageName": "com.independent.examapps.telangana.tgpscgroup4",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Telangana Police Constable",
+      "packageName": "com.independent.examapps.telangana.telanganapoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Telangana Police Constable",
+      "packageName": "com.independent.examapps.telangana.telanganapoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Telangana Police SI",
+      "packageName": "com.independent.examapps.telangana.telanganapolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Telangana Police SI",
+      "packageName": "com.independent.examapps.telangana.telanganapolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Telangana Forest Beat Officer",
+      "packageName": "com.independent.examapps.telangana.telanganaforestbeatofficer",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Telangana Forest Beat Officer",
+      "packageName": "com.independent.examapps.telangana.telanganaforestbeatofficer",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Telangana Forest Section Officer",
+      "packageName": "com.independent.examapps.telangana.telanganaforestsectionofficer",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Telangana Forest Section Officer",
+      "packageName": "com.independent.examapps.telangana.telanganaforestsectionofficer",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "KARTET",
+      "packageName": "com.independent.examapps.karnataka.kartet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "KARTET",
+      "packageName": "com.independent.examapps.karnataka.kartet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka Teacher Recruitment",
+      "packageName": "com.independent.examapps.karnataka.karnatakateacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka Teacher Recruitment",
+      "packageName": "com.independent.examapps.karnataka.karnatakateacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "KPSC Group A",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupa",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "KPSC Group A",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupa",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "KPSC Group B",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupb",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "KPSC Group B",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupb",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "KPSC Group C",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "KPSC Group C",
+      "packageName": "com.independent.examapps.karnataka.kpscgroupc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka Police Constable",
+      "packageName": "com.independent.examapps.karnataka.karnatakapoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka Police Constable",
+      "packageName": "com.independent.examapps.karnataka.karnatakapoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka Police SI",
+      "packageName": "com.independent.examapps.karnataka.karnatakapolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka Police SI",
+      "packageName": "com.independent.examapps.karnataka.karnatakapolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka Forest Guard",
+      "packageName": "com.independent.examapps.karnataka.karnatakaforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka Forest Guard",
+      "packageName": "com.independent.examapps.karnataka.karnatakaforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka Forest Officer",
+      "packageName": "com.independent.examapps.karnataka.karnatakaforestofficer",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka Forest Officer",
+      "packageName": "com.independent.examapps.karnataka.karnatakaforestofficer",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka PDO",
+      "packageName": "com.independent.examapps.karnataka.karnatakapdo",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka PDO",
+      "packageName": "com.independent.examapps.karnataka.karnatakapdo",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka FDA",
+      "packageName": "com.independent.examapps.karnataka.karnatakafda",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka FDA",
+      "packageName": "com.independent.examapps.karnataka.karnatakafda",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka SDA",
+      "packageName": "com.independent.examapps.karnataka.karnatakasda",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Karnataka SDA",
+      "packageName": "com.independent.examapps.karnataka.karnatakasda",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TNTET",
+      "packageName": "com.independent.examapps.tamilnadu.tntet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TNTET",
+      "packageName": "com.independent.examapps.tamilnadu.tntet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TN TRB",
+      "packageName": "com.independent.examapps.tamilnadu.tntrb",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TN TRB",
+      "packageName": "com.independent.examapps.tamilnadu.tntrb",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TNPSC Group 1",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup1",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TNPSC Group 1",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup1",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TNPSC Group II & IIA – Combined Civil Services Examination",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup2",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TNPSC Group II & IIA – Combined Civil Services Examination",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup2",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TNPSC Group 4",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup4",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TNPSC Group 4",
+      "packageName": "com.independent.examapps.tamilnadu.tnpscgroup4",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TNUSRB Police Constable",
+      "packageName": "com.independent.examapps.tamilnadu.tnusrbpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TNUSRB Police Constable",
+      "packageName": "com.independent.examapps.tamilnadu.tnusrbpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TNUSRB Police SI",
+      "packageName": "com.independent.examapps.tamilnadu.tnusrbpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TNUSRB Police SI",
+      "packageName": "com.independent.examapps.tamilnadu.tnusrbpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tamil Nadu Forest Guard",
+      "packageName": "com.independent.examapps.tamilnadu.tamilnaduforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tamil Nadu Forest Guard",
+      "packageName": "com.independent.examapps.tamilnadu.tamilnaduforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tamil Nadu Forest Watcher",
+      "packageName": "com.independent.examapps.tamilnadu.tamilnaduforestwatcher",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tamil Nadu Forest Watcher",
+      "packageName": "com.independent.examapps.tamilnadu.tamilnaduforestwatcher",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "KTET",
+      "packageName": "com.independent.examapps.kerala.ktet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "KTET",
+      "packageName": "com.independent.examapps.kerala.ktet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala PSC Degree",
+      "packageName": "com.independent.examapps.kerala.keralapscdegree",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala PSC Degree",
+      "packageName": "com.independent.examapps.kerala.keralapscdegree",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala PSC Plus Two",
+      "packageName": "com.independent.examapps.kerala.keralapscplustwo",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala PSC Plus Two",
+      "packageName": "com.independent.examapps.kerala.keralapscplustwo",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala PSC 10th Level",
+      "packageName": "com.independent.examapps.kerala.keralapsc10thlevel",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala PSC 10th Level",
+      "packageName": "com.independent.examapps.kerala.keralapsc10thlevel",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala PSC LDC",
+      "packageName": "com.independent.examapps.kerala.keralapscldc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala PSC LDC",
+      "packageName": "com.independent.examapps.kerala.keralapscldc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala PSC LGS",
+      "packageName": "com.independent.examapps.kerala.keralapsclgs",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala PSC LGS",
+      "packageName": "com.independent.examapps.kerala.keralapsclgs",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala Police Constable",
+      "packageName": "com.independent.examapps.kerala.keralapoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala Police Constable",
+      "packageName": "com.independent.examapps.kerala.keralapoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala Police SI",
+      "packageName": "com.independent.examapps.kerala.keralapolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala Police SI",
+      "packageName": "com.independent.examapps.kerala.keralapolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala Forest Guard",
+      "packageName": "com.independent.examapps.kerala.keralaforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala Forest Guard",
+      "packageName": "com.independent.examapps.kerala.keralaforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala Excise Officer",
+      "packageName": "com.independent.examapps.kerala.keralaexciseofficer",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Kerala Excise Officer",
+      "packageName": "com.independent.examapps.kerala.keralaexciseofficer",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MAHA TET",
+      "packageName": "com.independent.examapps.maharashtra.mahatet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MAHA TET",
+      "packageName": "com.independent.examapps.maharashtra.mahatet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TAIT",
+      "packageName": "com.independent.examapps.maharashtra.tait",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TAIT",
+      "packageName": "com.independent.examapps.maharashtra.tait",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Maharashtra Teacher Recruitment",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrateacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Maharashtra Teacher Recruitment",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrateacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPSC Rajyaseva",
+      "packageName": "com.independent.examapps.maharashtra.mpscrajyaseva",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPSC Rajyaseva",
+      "packageName": "com.independent.examapps.maharashtra.mpscrajyaseva",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPSC Group B",
+      "packageName": "com.independent.examapps.maharashtra.mpscgroupb",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPSC Group B",
+      "packageName": "com.independent.examapps.maharashtra.mpscgroupb",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPSC Group C",
+      "packageName": "com.independent.examapps.maharashtra.mpscgroupc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPSC Group C",
+      "packageName": "com.independent.examapps.maharashtra.mpscgroupc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Maharashtra Police Constable",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrapoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Maharashtra Police Constable",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrapoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Maharashtra Police SI",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrapolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Maharashtra Police SI",
+      "packageName": "com.independent.examapps.maharashtra.maharashtrapolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Maharashtra Talathi",
+      "packageName": "com.independent.examapps.maharashtra.maharashtratalathi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Maharashtra Talathi",
+      "packageName": "com.independent.examapps.maharashtra.maharashtratalathi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Maharashtra Forest Guard",
+      "packageName": "com.independent.examapps.maharashtra.maharashtraforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Maharashtra Forest Guard",
+      "packageName": "com.independent.examapps.maharashtra.maharashtraforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Gujarat TET",
+      "packageName": "com.independent.examapps.gujarat.gujarattet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Gujarat TET",
+      "packageName": "com.independent.examapps.gujarat.gujarattet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Gujarat TAT",
+      "packageName": "com.independent.examapps.gujarat.gujarattat",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Gujarat TAT",
+      "packageName": "com.independent.examapps.gujarat.gujarattat",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "GPSC Class 1",
+      "packageName": "com.independent.examapps.gujarat.gpscclass1",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "GPSC Class 1",
+      "packageName": "com.independent.examapps.gujarat.gpscclass1",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "GPSC Class 2",
+      "packageName": "com.independent.examapps.gujarat.gpscclass2",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "GPSC Class 2",
+      "packageName": "com.independent.examapps.gujarat.gpscclass2",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "GSSSB",
+      "packageName": "com.independent.examapps.gujarat.gsssb",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "GSSSB",
+      "packageName": "com.independent.examapps.gujarat.gsssb",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "GPSSB",
+      "packageName": "com.independent.examapps.gujarat.gpssb",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "GPSSB",
+      "packageName": "com.independent.examapps.gujarat.gpssb",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Gujarat Police Constable",
+      "packageName": "com.independent.examapps.gujarat.gujaratpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Gujarat Police Constable",
+      "packageName": "com.independent.examapps.gujarat.gujaratpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Gujarat PSI",
+      "packageName": "com.independent.examapps.gujarat.gujaratpsi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Gujarat PSI",
+      "packageName": "com.independent.examapps.gujarat.gujaratpsi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Gujarat Forest Guard",
+      "packageName": "com.independent.examapps.gujarat.gujaratforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Gujarat Forest Guard",
+      "packageName": "com.independent.examapps.gujarat.gujaratforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Gujarat Revenue Talati",
+      "packageName": "com.independent.examapps.gujarat.gujaratrevenuetalati",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Gujarat Revenue Talati",
+      "packageName": "com.independent.examapps.gujarat.gujaratrevenuetalati",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "REET",
+      "packageName": "com.independent.examapps.rajasthan.reet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "REET",
+      "packageName": "com.independent.examapps.rajasthan.reet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Rajasthan Teacher Recruitment",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Rajasthan Teacher Recruitment",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RPSC RAS",
+      "packageName": "com.independent.examapps.rajasthan.rpscras",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RPSC RAS",
+      "packageName": "com.independent.examapps.rajasthan.rpscras",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RPSC School Lecturer",
+      "packageName": "com.independent.examapps.rajasthan.rpscschoollecturer",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RPSC School Lecturer",
+      "packageName": "com.independent.examapps.rajasthan.rpscschoollecturer",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RPSC Senior Teacher",
+      "packageName": "com.independent.examapps.rajasthan.rpscseniorteacher",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RPSC Senior Teacher",
+      "packageName": "com.independent.examapps.rajasthan.rpscseniorteacher",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RPSC Assistant Professor",
+      "packageName": "com.independent.examapps.rajasthan.rpscassistantprofessor",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RPSC Assistant Professor",
+      "packageName": "com.independent.examapps.rajasthan.rpscassistantprofessor",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RSSB CET",
+      "packageName": "com.independent.examapps.rajasthan.rssbcet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RSSB CET",
+      "packageName": "com.independent.examapps.rajasthan.rssbcet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Rajasthan Patwari",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpatwari",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Rajasthan Patwari",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpatwari",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Rajasthan Police Constable",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Rajasthan Police Constable",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Rajasthan Police SI",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Rajasthan Police SI",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Rajasthan Forest Guard",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Rajasthan Forest Guard",
+      "packageName": "com.independent.examapps.rajasthan.rajasthanforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPTET",
+      "packageName": "com.independent.examapps.uttarpradesh.uptet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPTET",
+      "packageName": "com.independent.examapps.uttarpradesh.uptet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UP Teacher Recruitment",
+      "packageName": "com.independent.examapps.uttarpradesh.upteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UP Teacher Recruitment",
+      "packageName": "com.independent.examapps.uttarpradesh.upteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPPSC PCS",
+      "packageName": "com.independent.examapps.uttarpradesh.uppscpcs",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPPSC PCS",
+      "packageName": "com.independent.examapps.uttarpradesh.uppscpcs",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPPSC RO/ARO",
+      "packageName": "com.independent.examapps.uttarpradesh.uppscroaro",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPPSC RO/ARO",
+      "packageName": "com.independent.examapps.uttarpradesh.uppscroaro",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPSSSC PET",
+      "packageName": "com.independent.examapps.uttarpradesh.upssscpet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPSSSC PET",
+      "packageName": "com.independent.examapps.uttarpradesh.upssscpet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPSSSC Junior Assistant",
+      "packageName": "com.independent.examapps.uttarpradesh.upssscjuniorassistant",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPSSSC Junior Assistant",
+      "packageName": "com.independent.examapps.uttarpradesh.upssscjuniorassistant",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPSSSC Lekhpal",
+      "packageName": "com.independent.examapps.uttarpradesh.upsssclekhpal",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPSSSC Lekhpal",
+      "packageName": "com.independent.examapps.uttarpradesh.upsssclekhpal",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UP Police Constable",
+      "packageName": "com.independent.examapps.uttarpradesh.uppoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UP Police Constable",
+      "packageName": "com.independent.examapps.uttarpradesh.uppoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UP Police SI",
+      "packageName": "com.independent.examapps.uttarpradesh.uppolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UP Police SI",
+      "packageName": "com.independent.examapps.uttarpradesh.uppolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UP Forest Guard",
+      "packageName": "com.independent.examapps.uttarpradesh.upforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UP Forest Guard",
+      "packageName": "com.independent.examapps.uttarpradesh.upforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "STET",
+      "packageName": "com.independent.examapps.bihar.stet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "STET",
+      "packageName": "com.independent.examapps.bihar.stet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "BPSC TRE (Teacher Recruitment)",
+      "packageName": "com.independent.examapps.bihar.bpsctre",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "BPSC TRE (Teacher Recruitment)",
+      "packageName": "com.independent.examapps.bihar.bpsctre",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "BPSC CCE",
+      "packageName": "com.independent.examapps.bihar.bpsccce",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "BPSC CCE",
+      "packageName": "com.independent.examapps.bihar.bpsccce",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "BSSC CGL",
+      "packageName": "com.independent.examapps.bihar.bssccgl",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "BSSC CGL",
+      "packageName": "com.independent.examapps.bihar.bssccgl",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "BSSC Inter Level",
+      "packageName": "com.independent.examapps.bihar.bsscinterlevel",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "BSSC Inter Level",
+      "packageName": "com.independent.examapps.bihar.bsscinterlevel",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Bihar Police Constable",
+      "packageName": "com.independent.examapps.bihar.biharpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Bihar Police Constable",
+      "packageName": "com.independent.examapps.bihar.biharpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Bihar Police SI",
+      "packageName": "com.independent.examapps.bihar.biharpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Bihar Police SI",
+      "packageName": "com.independent.examapps.bihar.biharpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Bihar Forest Guard",
+      "packageName": "com.independent.examapps.bihar.biharforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Bihar Forest Guard",
+      "packageName": "com.independent.examapps.bihar.biharforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "OTET",
+      "packageName": "com.independent.examapps.odisha.otet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "OTET",
+      "packageName": "com.independent.examapps.odisha.otet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "OSSTET",
+      "packageName": "com.independent.examapps.odisha.osstet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "OSSTET",
+      "packageName": "com.independent.examapps.odisha.osstet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha Teacher Recruitment",
+      "packageName": "com.independent.examapps.odisha.odishateacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha Teacher Recruitment",
+      "packageName": "com.independent.examapps.odisha.odishateacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "OSSC CGL",
+      "packageName": "com.independent.examapps.odisha.ossccgl",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "OSSC CGL",
+      "packageName": "com.independent.examapps.odisha.ossccgl",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha OPSC OCS",
+      "packageName": "com.independent.examapps.odisha.opscoas",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha OPSC OCS",
+      "packageName": "com.independent.examapps.odisha.opscoas",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "OSSC CHSL",
+      "packageName": "com.independent.examapps.odisha.osscchsl",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "OSSC CHSL",
+      "packageName": "com.independent.examapps.odisha.osscchsl",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha OSSSC CRE (RI, ARI & Amin)",
+      "packageName": "com.independent.examapps.odisha.ossscri",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha OSSSC CRE (RI, ARI & Amin)",
+      "packageName": "com.independent.examapps.odisha.ossscri",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha Police Constable",
+      "packageName": "com.independent.examapps.odisha.odishapoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha Police Constable",
+      "packageName": "com.independent.examapps.odisha.odishapoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha Police SI",
+      "packageName": "com.independent.examapps.odisha.odishapolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha Police SI",
+      "packageName": "com.independent.examapps.odisha.odishapolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha Forest Guard",
+      "packageName": "com.independent.examapps.odisha.odishaforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha Forest Guard",
+      "packageName": "com.independent.examapps.odisha.odishaforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha Forest Ranger",
+      "packageName": "com.independent.examapps.odisha.odishaforestranger",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Odisha Forest Ranger",
+      "packageName": "com.independent.examapps.odisha.odishaforestranger",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "WB TET",
+      "packageName": "com.independent.examapps.westbengal.wbtet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "WB TET",
+      "packageName": "com.independent.examapps.westbengal.wbtet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "WB Primary Teacher",
+      "packageName": "com.independent.examapps.westbengal.wbprimaryteacher",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "WB Primary Teacher",
+      "packageName": "com.independent.examapps.westbengal.wbprimaryteacher",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "WB SLST",
+      "packageName": "com.independent.examapps.westbengal.wbslst",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "WB SLST",
+      "packageName": "com.independent.examapps.westbengal.wbslst",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "WBPSC WBCS",
+      "packageName": "com.independent.examapps.westbengal.wbpscwbcs",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "WBPSC WBCS",
+      "packageName": "com.independent.examapps.westbengal.wbpscwbcs",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "WBPSC Miscellaneous",
+      "packageName": "com.independent.examapps.westbengal.wbpscmiscellaneous",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "WBPSC Miscellaneous",
+      "packageName": "com.independent.examapps.westbengal.wbpscmiscellaneous",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "WBPSC Clerkship",
+      "packageName": "com.independent.examapps.westbengal.wbpscclerkship",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "WBPSC Clerkship",
+      "packageName": "com.independent.examapps.westbengal.wbpscclerkship",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "West Bengal Police Constable",
+      "packageName": "com.independent.examapps.westbengal.westbengalpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "West Bengal Police Constable",
+      "packageName": "com.independent.examapps.westbengal.westbengalpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "West Bengal Police SI",
+      "packageName": "com.independent.examapps.westbengal.westbengalpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "West Bengal Police SI",
+      "packageName": "com.independent.examapps.westbengal.westbengalpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "West Bengal Forest Guard",
+      "packageName": "com.independent.examapps.westbengal.westbengalforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "West Bengal Forest Guard",
+      "packageName": "com.independent.examapps.westbengal.westbengalforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "West Bengal Excise Constable",
+      "packageName": "com.independent.examapps.westbengal.westbengalexciseconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "West Bengal Excise Constable",
+      "packageName": "com.independent.examapps.westbengal.westbengalexciseconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MP TET",
+      "packageName": "com.independent.examapps.madhyapradesh.mptet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MP TET",
+      "packageName": "com.independent.examapps.madhyapradesh.mptet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MP Teacher Recruitment",
+      "packageName": "com.independent.examapps.madhyapradesh.mpteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MP Teacher Recruitment",
+      "packageName": "com.independent.examapps.madhyapradesh.mpteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPPSC State Service",
+      "packageName": "com.independent.examapps.madhyapradesh.mppscstateservice",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPPSC State Service",
+      "packageName": "com.independent.examapps.madhyapradesh.mppscstateservice",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPPSC Forest Service",
+      "packageName": "com.independent.examapps.madhyapradesh.mppscforestservice",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPPSC Forest Service",
+      "packageName": "com.independent.examapps.madhyapradesh.mppscforestservice",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPESB Group 1",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup1",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPESB Group 1",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup1",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPESB Group 2",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup2",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPESB Group 2",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup2",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPESB Group 4",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup4",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MPESB Group 4",
+      "packageName": "com.independent.examapps.madhyapradesh.mpesbgroup4",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MP Police Constable",
+      "packageName": "com.independent.examapps.madhyapradesh.mppoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MP Police Constable",
+      "packageName": "com.independent.examapps.madhyapradesh.mppoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MP Police SI",
+      "packageName": "com.independent.examapps.madhyapradesh.mppolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MP Police SI",
+      "packageName": "com.independent.examapps.madhyapradesh.mppolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MP Patwari",
+      "packageName": "com.independent.examapps.madhyapradesh.mppatwari",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MP Patwari",
+      "packageName": "com.independent.examapps.madhyapradesh.mppatwari",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MP Forest Guard",
+      "packageName": "com.independent.examapps.madhyapradesh.mpforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "MP Forest Guard",
+      "packageName": "com.independent.examapps.madhyapradesh.mpforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "CG TET",
+      "packageName": "com.independent.examapps.chhattisgarh.cgtet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "CG TET",
+      "packageName": "com.independent.examapps.chhattisgarh.cgtet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Chhattisgarh Teacher Recruitment",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Chhattisgarh Teacher Recruitment",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "CGPSC State Service",
+      "packageName": "com.independent.examapps.chhattisgarh.cgpscstateservice",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "CGPSC State Service",
+      "packageName": "com.independent.examapps.chhattisgarh.cgpscstateservice",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "CGSSB – Chhattisgarh Staff Selection Board",
+      "packageName": "com.independent.examapps.chhattisgarh.cgvyapam",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "CGSSB – Chhattisgarh Staff Selection Board",
+      "packageName": "com.independent.examapps.chhattisgarh.cgvyapam",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Chhattisgarh Police Constable",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Chhattisgarh Police Constable",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Chhattisgarh Police SI",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Chhattisgarh Police SI",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Chhattisgarh Forest Guard",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Chhattisgarh Forest Guard",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Chhattisgarh Patwari",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpatwari",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Chhattisgarh Patwari",
+      "packageName": "com.independent.examapps.chhattisgarh.chhattisgarhpatwari",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "JTET",
+      "packageName": "com.independent.examapps.jharkhand.jtet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "JTET",
+      "packageName": "com.independent.examapps.jharkhand.jtet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Jharkhand Teacher Recruitment",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Jharkhand Teacher Recruitment",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "JPSC Civil Services",
+      "packageName": "com.independent.examapps.jharkhand.jpsccivilservices",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "JPSC Civil Services",
+      "packageName": "com.independent.examapps.jharkhand.jpsccivilservices",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "JSSC CGL",
+      "packageName": "com.independent.examapps.jharkhand.jssccgl",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "JSSC CGL",
+      "packageName": "com.independent.examapps.jharkhand.jssccgl",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "JSSC Inter Level",
+      "packageName": "com.independent.examapps.jharkhand.jsscinterlevel",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "JSSC Inter Level",
+      "packageName": "com.independent.examapps.jharkhand.jsscinterlevel",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Jharkhand Police Constable",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Jharkhand Police Constable",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Jharkhand Police SI",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Jharkhand Police SI",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Jharkhand Forest Guard",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Jharkhand Forest Guard",
+      "packageName": "com.independent.examapps.jharkhand.jharkhandforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HTET",
+      "packageName": "com.independent.examapps.haryana.htet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HTET",
+      "packageName": "com.independent.examapps.haryana.htet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Haryana Teacher Recruitment",
+      "packageName": "com.independent.examapps.haryana.haryanateacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Haryana Teacher Recruitment",
+      "packageName": "com.independent.examapps.haryana.haryanateacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HPSC HCS",
+      "packageName": "com.independent.examapps.haryana.hpschcs",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HPSC HCS",
+      "packageName": "com.independent.examapps.haryana.hpschcs",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HSSC CET",
+      "packageName": "com.independent.examapps.haryana.hssccet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HSSC CET",
+      "packageName": "com.independent.examapps.haryana.hssccet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HSSC Group C",
+      "packageName": "com.independent.examapps.haryana.hsscgroupc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HSSC Group C",
+      "packageName": "com.independent.examapps.haryana.hsscgroupc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HSSC Group D",
+      "packageName": "com.independent.examapps.haryana.hsscgroupd",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HSSC Group D",
+      "packageName": "com.independent.examapps.haryana.hsscgroupd",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Haryana Police Constable",
+      "packageName": "com.independent.examapps.haryana.haryanapoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Haryana Police Constable",
+      "packageName": "com.independent.examapps.haryana.haryanapoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Haryana Police SI",
+      "packageName": "com.independent.examapps.haryana.haryanapolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Haryana Police SI",
+      "packageName": "com.independent.examapps.haryana.haryanapolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Haryana Patwari",
+      "packageName": "com.independent.examapps.haryana.haryanapatwari",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Haryana Patwari",
+      "packageName": "com.independent.examapps.haryana.haryanapatwari",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Haryana Forest Guard",
+      "packageName": "com.independent.examapps.haryana.haryanaforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Haryana Forest Guard",
+      "packageName": "com.independent.examapps.haryana.haryanaforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "PSTET",
+      "packageName": "com.independent.examapps.punjab.pstet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "PSTET",
+      "packageName": "com.independent.examapps.punjab.pstet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Punjab Teacher Recruitment",
+      "packageName": "com.independent.examapps.punjab.punjabteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Punjab Teacher Recruitment",
+      "packageName": "com.independent.examapps.punjab.punjabteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "PPSC PCS",
+      "packageName": "com.independent.examapps.punjab.ppscpcs",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "PPSC PCS",
+      "packageName": "com.independent.examapps.punjab.ppscpcs",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "PSSSB",
+      "packageName": "com.independent.examapps.punjab.psssb",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "PSSSB",
+      "packageName": "com.independent.examapps.punjab.psssb",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Punjab Police Constable",
+      "packageName": "com.independent.examapps.punjab.punjabpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Punjab Police Constable",
+      "packageName": "com.independent.examapps.punjab.punjabpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Punjab Police SI",
+      "packageName": "com.independent.examapps.punjab.punjabpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Punjab Police SI",
+      "packageName": "com.independent.examapps.punjab.punjabpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Punjab Patwari",
+      "packageName": "com.independent.examapps.punjab.punjabpatwari",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Punjab Patwari",
+      "packageName": "com.independent.examapps.punjab.punjabpatwari",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Punjab Forest Guard",
+      "packageName": "com.independent.examapps.punjab.punjabforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Punjab Forest Guard",
+      "packageName": "com.independent.examapps.punjab.punjabforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HP TET",
+      "packageName": "com.independent.examapps.himachalpradesh.hptet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HP TET",
+      "packageName": "com.independent.examapps.himachalpradesh.hptet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Himachal Pradesh Teacher Recruitment",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Himachal Pradesh Teacher Recruitment",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HPPSC HPAS",
+      "packageName": "com.independent.examapps.himachalpradesh.hppschpas",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HPPSC HPAS",
+      "packageName": "com.independent.examapps.himachalpradesh.hppschpas",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HPRCA – Himachal Pradesh Rajya Chayan Aayog",
+      "packageName": "com.independent.examapps.himachalpradesh.hpssc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "HPRCA – Himachal Pradesh Rajya Chayan Aayog",
+      "packageName": "com.independent.examapps.himachalpradesh.hpssc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Himachal Pradesh Police Constable",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Himachal Pradesh Police Constable",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Himachal Pradesh Police SI",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Himachal Pradesh Police SI",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Himachal Pradesh Forest Guard",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Himachal Pradesh Forest Guard",
+      "packageName": "com.independent.examapps.himachalpradesh.himachalpradeshforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UTET",
+      "packageName": "com.independent.examapps.uttarakhand.utet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UTET",
+      "packageName": "com.independent.examapps.uttarakhand.utet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Uttarakhand Teacher Recruitment",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Uttarakhand Teacher Recruitment",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UKPSC PCS",
+      "packageName": "com.independent.examapps.uttarakhand.ukpscpcs",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UKPSC PCS",
+      "packageName": "com.independent.examapps.uttarakhand.ukpscpcs",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UKSSSC",
+      "packageName": "com.independent.examapps.uttarakhand.uksssc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UKSSSC",
+      "packageName": "com.independent.examapps.uttarakhand.uksssc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Uttarakhand Police Constable",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Uttarakhand Police Constable",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Uttarakhand Police SI",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Uttarakhand Police SI",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Uttarakhand Patwari",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpatwari",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Uttarakhand Patwari",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandpatwari",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Uttarakhand Lekhpal",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandlekhpal",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Uttarakhand Lekhpal",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandlekhpal",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Uttarakhand Forest Guard",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Uttarakhand Forest Guard",
+      "packageName": "com.independent.examapps.uttarakhand.uttarakhandforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Goa TET",
+      "packageName": "com.independent.examapps.goa.goatet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Goa TET",
+      "packageName": "com.independent.examapps.goa.goatet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Goa Teacher Recruitment",
+      "packageName": "com.independent.examapps.goa.goateacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Goa Teacher Recruitment",
+      "packageName": "com.independent.examapps.goa.goateacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "GPSC",
+      "packageName": "com.independent.examapps.goa.gpsc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "GPSC",
+      "packageName": "com.independent.examapps.goa.gpsc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Goa Police Constable",
+      "packageName": "com.independent.examapps.goa.goapoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Goa Police Constable",
+      "packageName": "com.independent.examapps.goa.goapoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Goa Police SI",
+      "packageName": "com.independent.examapps.goa.goapolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Goa Police SI",
+      "packageName": "com.independent.examapps.goa.goapolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Goa Forest Guard",
+      "packageName": "com.independent.examapps.goa.goaforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Goa Forest Guard",
+      "packageName": "com.independent.examapps.goa.goaforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam TET",
+      "packageName": "com.independent.examapps.assam.assamtet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam TET",
+      "packageName": "com.independent.examapps.assam.assamtet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam Teacher Recruitment",
+      "packageName": "com.independent.examapps.assam.assamteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam Teacher Recruitment",
+      "packageName": "com.independent.examapps.assam.assamteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "APSC CCE",
+      "packageName": "com.independent.examapps.assam.apsccce",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "APSC CCE",
+      "packageName": "com.independent.examapps.assam.apsccce",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam Direct Recruitment",
+      "packageName": "com.independent.examapps.assam.assamdirectrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam Direct Recruitment",
+      "packageName": "com.independent.examapps.assam.assamdirectrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam Police Constable",
+      "packageName": "com.independent.examapps.assam.assampoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam Police Constable",
+      "packageName": "com.independent.examapps.assam.assampoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam Police SI",
+      "packageName": "com.independent.examapps.assam.assampolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam Police SI",
+      "packageName": "com.independent.examapps.assam.assampolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam Forest Guard",
+      "packageName": "com.independent.examapps.assam.assamforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam Forest Guard",
+      "packageName": "com.independent.examapps.assam.assamforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam Forest Ranger",
+      "packageName": "com.independent.examapps.assam.assamforestranger",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Assam Forest Ranger",
+      "packageName": "com.independent.examapps.assam.assamforestranger",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Arunachal Pradesh TET",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshtet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Arunachal Pradesh TET",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshtet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Arunachal Pradesh Teacher Recruitment",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Arunachal Pradesh Teacher Recruitment",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "APPSC Civil Services",
+      "packageName": "com.independent.examapps.arunachalpradesh.appsccivilservices",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "APPSC Civil Services",
+      "packageName": "com.independent.examapps.arunachalpradesh.appsccivilservices",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Arunachal Pradesh Police Constable",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Arunachal Pradesh Police Constable",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Arunachal Pradesh Police SI",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Arunachal Pradesh Police SI",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Arunachal Pradesh Forest Guard",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Arunachal Pradesh Forest Guard",
+      "packageName": "com.independent.examapps.arunachalpradesh.arunachalpradeshforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Manipur TET",
+      "packageName": "com.independent.examapps.manipur.manipurtet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Manipur TET",
+      "packageName": "com.independent.examapps.manipur.manipurtet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Manipur Teacher Recruitment",
+      "packageName": "com.independent.examapps.manipur.manipurteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Manipur Teacher Recruitment",
+      "packageName": "com.independent.examapps.manipur.manipurteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Manipur PSC",
+      "packageName": "com.independent.examapps.manipur.manipurpsc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Manipur PSC",
+      "packageName": "com.independent.examapps.manipur.manipurpsc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Manipur Police Constable",
+      "packageName": "com.independent.examapps.manipur.manipurpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Manipur Police Constable",
+      "packageName": "com.independent.examapps.manipur.manipurpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Manipur Police SI",
+      "packageName": "com.independent.examapps.manipur.manipurpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Manipur Police SI",
+      "packageName": "com.independent.examapps.manipur.manipurpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Manipur Forest Guard",
+      "packageName": "com.independent.examapps.manipur.manipurforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Manipur Forest Guard",
+      "packageName": "com.independent.examapps.manipur.manipurforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Meghalaya TET",
+      "packageName": "com.independent.examapps.meghalaya.meghalayatet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Meghalaya TET",
+      "packageName": "com.independent.examapps.meghalaya.meghalayatet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Meghalaya Teacher Recruitment",
+      "packageName": "com.independent.examapps.meghalaya.meghalayateacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Meghalaya Teacher Recruitment",
+      "packageName": "com.independent.examapps.meghalaya.meghalayateacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Meghalaya PSC",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapsc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Meghalaya PSC",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapsc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Meghalaya Police Constable",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Meghalaya Police Constable",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Meghalaya Police SI",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Meghalaya Police SI",
+      "packageName": "com.independent.examapps.meghalaya.meghalayapolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Meghalaya Forest Guard",
+      "packageName": "com.independent.examapps.meghalaya.meghalayaforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Meghalaya Forest Guard",
+      "packageName": "com.independent.examapps.meghalaya.meghalayaforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Mizoram TET",
+      "packageName": "com.independent.examapps.mizoram.mizoramtet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Mizoram TET",
+      "packageName": "com.independent.examapps.mizoram.mizoramtet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Mizoram Teacher Recruitment",
+      "packageName": "com.independent.examapps.mizoram.mizoramteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Mizoram Teacher Recruitment",
+      "packageName": "com.independent.examapps.mizoram.mizoramteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Mizoram PSC",
+      "packageName": "com.independent.examapps.mizoram.mizorampsc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Mizoram PSC",
+      "packageName": "com.independent.examapps.mizoram.mizorampsc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Mizoram Police Constable",
+      "packageName": "com.independent.examapps.mizoram.mizorampoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Mizoram Police Constable",
+      "packageName": "com.independent.examapps.mizoram.mizorampoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Mizoram Police SI",
+      "packageName": "com.independent.examapps.mizoram.mizorampolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Mizoram Police SI",
+      "packageName": "com.independent.examapps.mizoram.mizorampolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Mizoram Forest Guard",
+      "packageName": "com.independent.examapps.mizoram.mizoramforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Mizoram Forest Guard",
+      "packageName": "com.independent.examapps.mizoram.mizoramforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "N-TET",
+      "packageName": "com.independent.examapps.nagaland.ntet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "N-TET",
+      "packageName": "com.independent.examapps.nagaland.ntet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Nagaland Teacher Recruitment",
+      "packageName": "com.independent.examapps.nagaland.nagalandteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Nagaland Teacher Recruitment",
+      "packageName": "com.independent.examapps.nagaland.nagalandteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "NPSC",
+      "packageName": "com.independent.examapps.nagaland.npsc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "NPSC",
+      "packageName": "com.independent.examapps.nagaland.npsc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Nagaland Police Constable",
+      "packageName": "com.independent.examapps.nagaland.nagalandpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Nagaland Police Constable",
+      "packageName": "com.independent.examapps.nagaland.nagalandpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Nagaland Police SI",
+      "packageName": "com.independent.examapps.nagaland.nagalandpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Nagaland Police SI",
+      "packageName": "com.independent.examapps.nagaland.nagalandpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Nagaland Forest Guard",
+      "packageName": "com.independent.examapps.nagaland.nagalandforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Nagaland Forest Guard",
+      "packageName": "com.independent.examapps.nagaland.nagalandforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tripura TET",
+      "packageName": "com.independent.examapps.tripura.tripuratet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tripura TET",
+      "packageName": "com.independent.examapps.tripura.tripuratet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tripura Teacher Recruitment",
+      "packageName": "com.independent.examapps.tripura.tripurateacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tripura Teacher Recruitment",
+      "packageName": "com.independent.examapps.tripura.tripurateacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TPSC",
+      "packageName": "com.independent.examapps.tripura.tpsc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "TPSC",
+      "packageName": "com.independent.examapps.tripura.tpsc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tripura Police Constable",
+      "packageName": "com.independent.examapps.tripura.tripurapoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tripura Police Constable",
+      "packageName": "com.independent.examapps.tripura.tripurapoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tripura Police SI",
+      "packageName": "com.independent.examapps.tripura.tripurapolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tripura Police SI",
+      "packageName": "com.independent.examapps.tripura.tripurapolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tripura Forest Guard",
+      "packageName": "com.independent.examapps.tripura.tripuraforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Tripura Forest Guard",
+      "packageName": "com.independent.examapps.tripura.tripuraforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Sikkim TET",
+      "packageName": "com.independent.examapps.sikkim.sikkimtet",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Sikkim TET",
+      "packageName": "com.independent.examapps.sikkim.sikkimtet",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Sikkim Teacher Recruitment",
+      "packageName": "com.independent.examapps.sikkim.sikkimteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Sikkim Teacher Recruitment",
+      "packageName": "com.independent.examapps.sikkim.sikkimteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SPSC",
+      "packageName": "com.independent.examapps.sikkim.spsc",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SPSC",
+      "packageName": "com.independent.examapps.sikkim.spsc",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Sikkim Police Constable",
+      "packageName": "com.independent.examapps.sikkim.sikkimpoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Sikkim Police Constable",
+      "packageName": "com.independent.examapps.sikkim.sikkimpoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Sikkim Police SI",
+      "packageName": "com.independent.examapps.sikkim.sikkimpolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Sikkim Police SI",
+      "packageName": "com.independent.examapps.sikkim.sikkimpolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Sikkim Forest Guard",
+      "packageName": "com.independent.examapps.sikkim.sikkimforestguard",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Sikkim Forest Guard",
+      "packageName": "com.independent.examapps.sikkim.sikkimforestguard",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SSC CGL",
+      "packageName": "com.independent.examapps.centralssc.ssccgl",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SSC CGL",
+      "packageName": "com.independent.examapps.centralssc.ssccgl",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SSC CHSL",
+      "packageName": "com.independent.examapps.centralssc.sscchsl",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SSC CHSL",
+      "packageName": "com.independent.examapps.centralssc.sscchsl",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SSC MTS",
+      "packageName": "com.independent.examapps.centralssc.sscmts",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SSC MTS",
+      "packageName": "com.independent.examapps.centralssc.sscmts",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SSC GD Constable",
+      "packageName": "com.independent.examapps.centralssc.sscgdconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SSC GD Constable",
+      "packageName": "com.independent.examapps.centralssc.sscgdconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SSC CPO",
+      "packageName": "com.independent.examapps.centralssc.ssccpo",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SSC CPO",
+      "packageName": "com.independent.examapps.centralssc.ssccpo",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SSC JE",
+      "packageName": "com.independent.examapps.centralssc.sscje",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "SSC JE",
+      "packageName": "com.independent.examapps.centralssc.sscje",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RRB NTPC Graduate",
+      "packageName": "com.independent.examapps.centralrrb.rrbntpcgraduate",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RRB NTPC Graduate",
+      "packageName": "com.independent.examapps.centralrrb.rrbntpcgraduate",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RRB NTPC Undergraduate",
+      "packageName": "com.independent.examapps.centralrrb.rrbntpcundergraduate",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RRB NTPC Undergraduate",
+      "packageName": "com.independent.examapps.centralrrb.rrbntpcundergraduate",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RRB Group D",
+      "packageName": "com.independent.examapps.centralrrb.rrbgroupd",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RRB Group D",
+      "packageName": "com.independent.examapps.centralrrb.rrbgroupd",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RRB ALP",
+      "packageName": "com.independent.examapps.centralrrb.rrbalp",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RRB ALP",
+      "packageName": "com.independent.examapps.centralrrb.rrbalp",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RRB Technician",
+      "packageName": "com.independent.examapps.centralrrb.rrbtechnician",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RRB Technician",
+      "packageName": "com.independent.examapps.centralrrb.rrbtechnician",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RRB JE",
+      "packageName": "com.independent.examapps.centralrrb.rrbje",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RRB JE",
+      "packageName": "com.independent.examapps.centralrrb.rrbje",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RPF Constable",
+      "packageName": "com.independent.examapps.centralrrb.rpfconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RPF Constable",
+      "packageName": "com.independent.examapps.centralrrb.rpfconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RPF SI",
+      "packageName": "com.independent.examapps.centralrrb.rpfsi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "RPF SI",
+      "packageName": "com.independent.examapps.centralrrb.rpfsi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPSC Civil Services",
+      "packageName": "com.independent.examapps.centralupsc.upsccivilservices",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "UPSC Civil Services",
+      "packageName": "com.independent.examapps.centralupsc.upsccivilservices",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "KVS Teacher Recruitment",
+      "packageName": "com.independent.examapps.centralcentralteaching.kvsteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "KVS Teacher Recruitment",
+      "packageName": "com.independent.examapps.centralcentralteaching.kvsteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "NVS Teacher Recruitment",
+      "packageName": "com.independent.examapps.centralcentralteaching.nvsteacherrecruitment",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "NVS Teacher Recruitment",
+      "packageName": "com.independent.examapps.centralcentralteaching.nvsteacherrecruitment",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "EPFO",
+      "packageName": "com.independent.examapps.centralothercentral.epfo",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "EPFO",
+      "packageName": "com.independent.examapps.centralothercentral.epfo",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "ESIC",
+      "packageName": "com.independent.examapps.centralothercentral.esic",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "ESIC",
+      "packageName": "com.independent.examapps.centralothercentral.esic",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "India Post Postal Assistant",
+      "packageName": "com.independent.examapps.centralothercentral.indiapostpostalassistant",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "India Post Postal Assistant",
+      "packageName": "com.independent.examapps.centralothercentral.indiapostpostalassistant",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Delhi Police Constable",
+      "packageName": "com.independent.examapps.centralothercentral.delhipoliceconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Delhi Police Constable",
+      "packageName": "com.independent.examapps.centralothercentral.delhipoliceconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Delhi Police SI",
+      "packageName": "com.independent.examapps.centralothercentral.delhipolicesi",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Delhi Police SI",
+      "packageName": "com.independent.examapps.centralothercentral.delhipolicesi",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Delhi Police Head Constable",
+      "packageName": "com.independent.examapps.centralothercentral.delhipoliceheadconstable",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "Delhi Police Head Constable",
+      "packageName": "com.independent.examapps.centralothercentral.delhipoliceheadconstable",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "CBI Sub Inspector",
+      "packageName": "com.independent.examapps.centralothercentral.cbisubinspector",
+      "format": "INTERSTITIAL",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    },
+    {
+      "appName": "CBI Sub Inspector",
+      "packageName": "com.independent.examapps.centralothercentral.cbisubinspector",
+      "format": "REWARDED",
+      "action": "CREATE_AD_UNIT",
+      "dependsOnAppCreation": true
+    }
+  ],
+  "validationErrors": []
+}

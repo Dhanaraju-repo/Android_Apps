@@ -167,14 +167,14 @@ fun AppLuminousBackground(
         )
     }
 
-    val activeWallpaperUrl = remember(activeWallpaper, screenName) {
+    val activeWallpaperUrl = remember(activeWallpaper?.id, activeWallpaper?.url, activeWallpaper?.updatedAt, screenName) {
         activeWallpaper?.url ?: com.example.R.drawable.premium_pink_wallpaper
     }
 
     val cdnConfig by com.example.util.CdnConfigManager.configState
     val activeCdnBaseUrl = cdnConfig.effectiveBaseUrl
 
-    val wallpaperModel: Any? = remember(activeWallpaperUrl, activeCdnBaseUrl) {
+    val wallpaperModel: Any? = remember(activeWallpaperUrl, activeCdnBaseUrl, activeWallpaper?.updatedAt) {
         when (activeWallpaperUrl) {
             is Int -> activeWallpaperUrl
             is String -> activeWallpaperUrl.toIntOrNull()
@@ -240,7 +240,7 @@ fun AppLuminousBackground(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(if (isDark) Color.Black.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.35f))
+                        .background(if (isDark) Color.Black.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.18f))
                 )
             }
         } else {

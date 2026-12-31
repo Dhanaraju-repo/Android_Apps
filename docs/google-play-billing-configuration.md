@@ -24,11 +24,12 @@ binds the app to its package name and maps each plan ID to both Console IDs:
 }
 ```
 
-The checked-in manifest lists all 264 registered apps. APPSC Group 2's five
-Product IDs are populated from the existing product-ID generation convention;
-all Base Plan IDs, and Product IDs for other apps, remain explicit placeholders
-until verified in Google Play Console. Do not replace a placeholder with a
-guessed value.
+The checked-in manifest lists all 264 registered apps. APPSC Group 2 has four
+preserved Product ID/Base Plan ID pairs. Their `productIdVerified` and
+`basePlanIdVerified` flags remain false until the Android Publisher API confirms
+the exact IDs and an `ACTIVE` Base Plan. Product IDs and Base Plan IDs for other
+apps remain explicit placeholders until verified. Do not replace a placeholder
+with a guessed value.
 
 The Gradle build validates registry coverage, app IDs, package names and
 required plan mappings. By default, it embeds only the selected app's entry in
@@ -37,6 +38,27 @@ selected entry; Release packaging is blocked until the selected app's Product
 IDs and Base Plan IDs are configured. Debug builds can be produced with
 placeholders, but checkout fails with an app/plan/field-specific configuration
 error until a server-verified app configuration is published.
+
+APPSC Group 2's local verification metadata can be checked without an Admin
+Panel action:
+
+```text
+node scripts/verify-appsc-group-2-google-play-billing.mjs
+node scripts/verify-appsc-group-2-google-play-billing.mjs --apply
+```
+
+The script uses the read-only Android Publisher `subscriptions.get` endpoint
+for only APPSC Group 2, then matches the configured Base Plan ID and checks its
+state in that response's `basePlans` array. Supply
+`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` or Application Default Credentials whose
+authenticated principal has access to this package and whose token includes
+the Android Publisher OAuth scope. A Play Console role does not add that OAuth
+scope to an unrelated local ADC identity. `--apply` updates only that app's
+verification flags/status in the source manifest and compact pricing asset, and
+only for values returned by the API; missing access or transient errors leave
+metadata unchanged. This check does not publish Firebase billing configuration
+or change any Play Console plan. Runtime checkout still requires the existing
+verified, app-scoped server configuration and server-side purchase verification.
 
 ## Super Admin workflow
 
@@ -52,7 +74,7 @@ No configuration is shared by plan name across apps.
 After publish, use **Copy verified build config** in that app's editor. Supply
 the copied JSON as the `GOOGLE_PLAY_BILLING_CONFIG_JSON` Gradle property or
 environment variable when building that same app. The JSON must include the
-exact app ID, package name and all five plan mappings. Gradle rejects another
+exact app ID, package name and all four supported plan mappings. Gradle rejects another
 app's ID/package, incomplete mappings, malformed IDs and placeholders. Debug
 and Release consume the same app-scoped override; without an override, Gradle
 uses the checked-in manifest. Keep the override out of unrelated apps and

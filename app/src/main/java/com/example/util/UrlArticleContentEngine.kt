@@ -668,11 +668,19 @@ object UrlArticleContentEngine {
     }
 
     private val SUBLINK_SKIP_PATH_REGEX = Regex(
-        """/(?:login|signin|sign-in|register|signup|sign-up|logout|privacy|terms|contact|about|cookie|advertise|wp-admin|wp-login|cart|checkout|account|search|feed|tag|tags|category|author|archive|page/\d+)\b""",
+        """/(?:login|signin|sign-in|register|signup|sign-up|logout|privacy|terms|contact|about|cookie|cookies|advertise|advert|ads|ad|sponsor|sponsored|promo|promotion|promotions|affiliate|partner|partners|banner|newsletter|subscribe|subscription|membership|pricing|price|course|courses|store|shop|buy|checkout|cart|account|profile|search|feed|tag|tags|category|categories|author|archive|archives|careers|jobs-at|disclaimer|sitemap|rss|wp-admin|wp-login|comment|comments|reply|share|social|telegram|whatsapp|youtube|facebook|instagram|twitter|linkedin|app-download|download-app|page/\d+)\b""",
         RegexOption.IGNORE_CASE
     )
     private val SUBLINK_SKIP_EXT_REGEX = Regex(
         """\.(?:pdf|jpg|jpeg|png|webp|gif|svg|ico|zip|rar|7z|mp3|mp4|wav|avi|mov|css|js|json|xml|rss|woff|woff2|ttf|eot)(?:$|\?)""",
+        RegexOption.IGNORE_CASE
+    )
+    private val SUBLINK_SKIP_ANCHOR_REGEX = Regex(
+        """^(?:click\s+here|read\s+more|learn\s+more|view\s+more|see\s+more|subscribe(?:\s+now)?|join\s+(?:telegram|whatsapp|now|us)|download\s+(?:app|now|pdf)|buy\s+now|enroll\s+now|register\s+now|sign\s+up|log\s+in|sponsored|advertisement|ad|promoted|follow\s+us|share(?:\s+on\s+\w+)?|previous|next|back|home|menu|privacy\s+policy|terms(?:\s+&\s+conditions)?|contact\s+us|about\s+us|cookie\s+policy|disclaimer)$""",
+        RegexOption.IGNORE_CASE
+    )
+    private val SUBLINK_SKIP_CONTAINER_ATTR_REGEX = Regex(
+        """(?:class|id)=["'][^"']*\b(?:ad|ads|advert|advertisement|sponsor|sponsored|promo|promotion|promotional|banner|sidebar|widget|related|recommended|recommendation|recommendations|comment|comments|social|share|sharing|newsletter|subscribe|cookie|popup|modal|menu|navbar|breadcrumb|pagination|pager|footer|header|brand|affiliate)\b[^"']*["']""",
         RegexOption.IGNORE_CASE
     )
 
@@ -734,13 +742,21 @@ object UrlArticleContentEngine {
             .replace(Regex("<footer[\\s\\S]*?</footer>", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("<aside[\\s\\S]*?</aside>", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("<!--[\\s\\S]*?-->"), " ")
+            .replace(
+                Regex("<(?:div|section|aside|ul|ol|figure)\\b[^>]*${SUBLINK_SKIP_CONTAINER_ATTR_REGEX.pattern}[^>]*>[\\s\\S]*?</(?:div|section|aside|ul|ol|figure)>", RegexOption.IGNORE_CASE),
+                " "
+            )
+        // Prefer <article> or <main> content block so sidebar/brand/footer recommendations are excluded
+        val scopedMainHtml = Regex("<article\\b[^>]*>([\\s\\S]*?)</article>", RegexOption.IGNORE_CASE).find(strippedHtml)?.groupValues?.getOrNull(1)
+            ?: Regex("<main\\b[^>]*>([\\s\\S]*?)</main>", RegexOption.IGNORE_CASE).find(strippedHtml)?.groupValues?.getOrNull(1)
+            ?: strippedHtml
 
         val results = mutableListOf<DiscoveredSubLink>()
         val linkRegex = Regex(
             "<a\\b[^>]*href=[\"']([^\"']+)[\"'][^>]*>([\\s\\S]*?)</a>",
             RegexOption.IGNORE_CASE
         )
-        for (match in linkRegex.findAll(strippedHtml)) {
+        for (match in linkRegex.findAll(scopedMainHtml)) {
             if (results.size >= maxLinks) break
             val rawHref = match.groupValues[1].trim()
             if (rawHref.isBlank() ||
@@ -766,10 +782,11 @@ object UrlArticleContentEngine {
             val normLink = normalizeSubLinkUrlStrict(resolved)
             if (normLink.isBlank()) continue
             val dedupKey = normLink.lowercase(Locale.US)
-            if (!seen.add(dedupKey)) continue
 
             val anchorText = cleanInlineText(match.groupValues[2]).take(180)
             if (anchorText.length < 3) continue
+            if (SUBLINK_SKIP_ANCHOR_REGEX.matches(anchorText.trim())) continue
+            if (!seen.add(dedupKey)) continue
 
             results.add(
                 DiscoveredSubLink(
@@ -784,6 +801,175 @@ object UrlArticleContentEngine {
             )
         }
         return results
+    }
+
+    /**
+     * Structured result for recursive Theory URL crawling (Subjects, Units, and Topics ONLY).
+     * Never discards already-fetched content when an individual sub-link fails or is inaccessible.
+     */
+    data class TheoryCrawlReport(
+        val mainSnapshot: ExtractedUrlArticleSnapshot,
+        val discoveredLinks: List<DiscoveredSubLink>,
+        val extractedSnapshotsByNormUrl: Map<String, ExtractedUrlArticleSnapshot>,
+        val failedLinkErrors: Map<String, String>,
+        val warnings: List<String>
+    )
+
+    /**
+     * Exclusively for Syllabus Theory URLs (Subjects, Units, and Topics).
+     * Fetches the Main URL, direct internal sub-links (depth 1), and nested/inherited sub-links
+     * discovered inside fetched depth-1 pages (up to [maxDepth]), enforcing same-host ownership,
+     * SSRF safety, cycle-safe deduplication, and per-link error isolation.
+     *
+     * Does NOT alter Current Affairs URL fetching, translation, or publishing.
+     */
+    suspend fun extractTheoryUrlWithInheritedSubLinks(
+        context: Context,
+        mainUrl: String,
+        existingSeedSubLinks: List<DiscoveredSubLink> = emptyList(),
+        maxDepth: Int = 2,
+        maxTotalLinks: Int = 40,
+        maxDepth1Fetches: Int = 12,
+        maxDepth2Fetches: Int = 12,
+        onProgress: ((String) -> Unit)? = null
+    ): Result<TheoryCrawlReport> {
+        val (safe, reason) = isSafePublicArticleUrl(mainUrl)
+        if (!safe) return Result.failure(IllegalArgumentException(reason))
+
+        onProgress?.invoke("Fetching main theory URL...")
+        val mainRes = fetchOriginalArticleIfNeeded(
+            context = context,
+            rawUrl = mainUrl,
+            forceRefresh = true
+        )
+        if (mainRes.isFailure) {
+            return Result.failure(mainRes.exceptionOrNull() ?: IllegalStateException("Unable to fetch main theory URL."))
+        }
+        val mainSnap = mainRes.getOrThrow()
+        val mainHost = runCatching { normalizeSubLinkHost(URI(mainSnap.sourceUrl.trim()).host.orEmpty()) }.getOrDefault("")
+        val mainNorm = mainSnap.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(mainSnap.sourceUrl) }
+            .lowercase(Locale.US)
+
+        val visitedUrls = linkedSetOf<String>()
+        if (mainNorm.isNotBlank()) visitedUrls.add(mainNorm)
+
+        val discoveredMap = LinkedHashMap<String, DiscoveredSubLink>()
+        val extractedMap = LinkedHashMap<String, ExtractedUrlArticleSnapshot>()
+        val failedErrors = LinkedHashMap<String, String>()
+        val warnings = mutableListOf<String>()
+        if (mainSnap.isPartialExtraction && mainSnap.extractionWarning.isNotBlank()) {
+            warnings.add("Main URL: ${mainSnap.extractionWarning}")
+        }
+
+        // Seed depth-1 links from Main URL extraction plus any existing discovered seed links
+        val initialSeeds = (mainSnap.internalSubLinks + existingSeedSubLinks)
+        for (link in initialSeeds) {
+            if (discoveredMap.size >= maxTotalLinks) break
+            val norm = link.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(link.url) }.lowercase(Locale.US)
+            if (norm.isBlank() || norm == mainNorm || discoveredMap.containsKey(norm)) continue
+            val host = runCatching { normalizeSubLinkHost(URI(link.url.trim()).host.orEmpty()) }.getOrDefault("")
+            if (mainHost.isNotBlank() && host != mainHost) continue
+            discoveredMap[norm] = link.copy(
+                normalizedUrl = link.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(link.url) },
+                depth = link.depth.coerceAtLeast(1),
+                discoveredFromUrl = link.discoveredFromUrl.ifBlank { mainSnap.sourceUrl },
+                discoveredFromTitle = link.discoveredFromTitle.ifBlank { mainSnap.title }
+            )
+        }
+
+        // Crawl depth-1 links
+        val depth1Targets = discoveredMap.values
+            .filter { it.depth == 1 && it.isSelected }
+            .take(maxDepth1Fetches)
+        var fetchedCount = 0
+        val depth2Candidates = mutableListOf<DiscoveredSubLink>()
+
+        for ((idx, link) in depth1Targets.withIndex()) {
+            val normKey = link.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(link.url) }.lowercase(Locale.US)
+            if (!visitedUrls.add(normKey)) continue
+            onProgress?.invoke("Fetching sub-link ${idx + 1}/${depth1Targets.size}: ${link.title.ifBlank { link.path }}")
+            val subRes = extractSingleSubLink(context = context, parentUrl = mainSnap.sourceUrl, subLink = link)
+            if (subRes.isSuccess) {
+                val snap = subRes.getOrThrow()
+                extractedMap[normKey] = snap
+                fetchedCount++
+                discoveredMap[normKey] = link.copy(
+                    title = snap.title.ifBlank { link.title },
+                    extractionStatus = "EXTRACTED",
+                    errorMessage = if (snap.isPartialExtraction) snap.extractionWarning else ""
+                )
+                if (snap.isPartialExtraction && snap.extractionWarning.isNotBlank()) {
+                    warnings.add("${snap.title.ifBlank { link.path }}: ${snap.extractionWarning}")
+                }
+                if (maxDepth >= 2) {
+                    snap.internalSubLinks.forEach { nested ->
+                        val nestedNorm = nested.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(nested.url) }
+                            .lowercase(Locale.US)
+                        if (nestedNorm.isBlank() || nestedNorm == mainNorm || nestedNorm == normKey) return@forEach
+                        if (discoveredMap.containsKey(nestedNorm) || discoveredMap.size >= maxTotalLinks) return@forEach
+                        val nestedHost = runCatching { normalizeSubLinkHost(URI(nested.url.trim()).host.orEmpty()) }.getOrDefault("")
+                        if (mainHost.isNotBlank() && nestedHost != mainHost) return@forEach
+                        val decorated = nested.copy(
+                            normalizedUrl = nested.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(nested.url) },
+                            depth = 2,
+                            discoveredFromUrl = snap.sourceUrl,
+                            discoveredFromTitle = snap.title.ifBlank { link.title },
+                            extractionStatus = "DISCOVERED"
+                        )
+                        discoveredMap[nestedNorm] = decorated
+                        depth2Candidates.add(decorated)
+                    }
+                }
+            } else {
+                val errMsg = subRes.exceptionOrNull()?.message ?: "Unable to fetch sub-link."
+                failedErrors[normKey] = errMsg
+                discoveredMap[normKey] = link.copy(
+                    extractionStatus = "FAILED",
+                    errorMessage = errMsg
+                )
+            }
+        }
+
+        // Crawl depth-2 (nested / inherited) sub-links
+        if (maxDepth >= 2 && depth2Candidates.isNotEmpty()) {
+            val d2Targets = depth2Candidates.take(maxDepth2Fetches)
+            for ((idx, link) in d2Targets.withIndex()) {
+                val normKey = link.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(link.url) }.lowercase(Locale.US)
+                if (!visitedUrls.add(normKey)) continue
+                onProgress?.invoke("Fetching nested sub-link ${idx + 1}/${d2Targets.size}: ${link.title.ifBlank { link.path }}")
+                val subRes = extractSingleSubLink(context = context, parentUrl = mainSnap.sourceUrl, subLink = link)
+                if (subRes.isSuccess) {
+                    val snap = subRes.getOrThrow()
+                    extractedMap[normKey] = snap
+                    fetchedCount++
+                    discoveredMap[normKey] = link.copy(
+                        title = snap.title.ifBlank { link.title },
+                        extractionStatus = "EXTRACTED",
+                        errorMessage = if (snap.isPartialExtraction) snap.extractionWarning else ""
+                    )
+                    if (snap.isPartialExtraction && snap.extractionWarning.isNotBlank()) {
+                        warnings.add("${snap.title.ifBlank { link.path }}: ${snap.extractionWarning}")
+                    }
+                } else {
+                    val errMsg = subRes.exceptionOrNull()?.message ?: "Unable to fetch nested sub-link."
+                    failedErrors[normKey] = errMsg
+                    discoveredMap[normKey] = link.copy(
+                        extractionStatus = "FAILED",
+                        errorMessage = errMsg
+                    )
+                }
+            }
+        }
+
+        return Result.success(
+            TheoryCrawlReport(
+                mainSnapshot = mainSnap.copy(internalSubLinks = discoveredMap.values.toList()),
+                discoveredLinks = discoveredMap.values.toList(),
+                extractedSnapshotsByNormUrl = extractedMap,
+                failedLinkErrors = failedErrors,
+                warnings = warnings
+            )
+        )
     }
 
     /**

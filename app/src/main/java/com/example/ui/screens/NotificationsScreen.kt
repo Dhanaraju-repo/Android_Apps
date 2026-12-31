@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import com.example.ui.components.premiumCardInteraction
 import com.example.ui.components.premiumTargetAnimation
@@ -13,8 +14,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -60,13 +64,51 @@ fun NotificationsScreen(
     com.example.ui.components.LightStatusBarIcons()
     val selectedLangCode = "en"
     val activeExamId by com.example.util.MultilingualExamManager.activeExamId.collectAsState()
+    val activeAppId by SampleData.currentActiveAppId
+    val userProfile by SampleData.userProfileState
     val allNotifications = SampleData.adminNotificationsState
-    val sentNotifications = remember(allNotifications.size, allNotifications.map { it.isRead to it.status }) {
-        allNotifications.filter { it.status == NotificationStatus.SENT }
+    var dismissVersion by remember { mutableIntStateOf(0) }
+    var selectedNotificationId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(activeAppId, userProfile.firebaseUid, userProfile.email) {
+        val scopeUser = userProfile.firebaseUid.ifBlank { userProfile.email.trim().lowercase() }.ifBlank { "guest" }
+        SampleData.hydrateNotificationStateFromLocal(context, activeAppId, scopeUser)
+        dismissVersion++
+        com.example.util.FirebaseSyncManager.fetchNotificationsFromFirestore(activeAppId, context) {
+            dismissVersion++
+        }
+    }
+
+    val notificationSnapshot = allNotifications.map { Triple(it.id, it.isRead, it.status) }
+    val sentNotifications = remember(allNotifications.size, notificationSnapshot, activeAppId, userProfile.firebaseUid, userProfile.email, dismissVersion) {
+        SampleData.filterVisibleUserNotifications(
+            notifications = allNotifications,
+            appId = activeAppId,
+            userId = userProfile.firebaseUid,
+            userEmail = userProfile.email
+        )
     }
 
     val unreadCount = remember(sentNotifications) {
         sentNotifications.count { !it.isRead }
+    }
+
+    val selectedNotification = remember(selectedNotificationId, allNotifications.toList()) {
+        selectedNotificationId?.let { id -> allNotifications.find { it.id == id } }
+    }
+
+    if (selectedNotification != null) {
+        NotificationDetailsScreen(
+            notification = selectedNotification,
+            selectedLanguageCode = selectedLangCode,
+            onBack = { selectedNotificationId = null },
+            onNavigateToHome = onNavigateToHome,
+            onNavigateToDeepLink = { link ->
+                selectedNotificationId = null
+                onNavigateToDeepLink(link)
+            }
+        )
+        return
     }
 
     var selectedCategoryFilter by remember { mutableStateOf<NotificationCategory?>(null) }
@@ -187,7 +229,8 @@ fun NotificationsScreen(
                         if (unreadCount > 0) {
                             Surface(
                                 onClick = {
-                                    SampleData.markAllNotificationsAsRead()
+                                    SampleData.markAllNotificationsAsRead(context = context, appId = activeAppId)
+                                    dismissVersion++
                                     Toast.makeText(context, "All alerts marked as read", Toast.LENGTH_SHORT).show()
                                 },
                                 shape = RoundedCornerShape(10.dp),
@@ -276,16 +319,22 @@ fun NotificationsScreen(
                                 notification = item,
                                 selectedLanguageCode = selectedLangCode,
                                 onCardClick = {
-                                    SampleData.markNotificationAsRead(item.id)
-                                    item.deepLink?.let { link ->
-                                        if (link.isNotBlank()) {
-                                            onNavigateToDeepLink(link)
-                                        }
-                                    }
+                                    SampleData.markNotificationAsRead(
+                                        id = item.id,
+                                        context = context,
+                                        appId = activeAppId
+                                    )
+                                    selectedNotificationId = item.id
+                                    dismissVersion++
                                 },
                                 onDismiss = {
-                                    SampleData.deleteNotification(item.id)
-                                    Toast.makeText(context, "Notification dismissed", Toast.LENGTH_SHORT).show()
+                                    SampleData.dismissNotificationForUser(
+                                        id = item.id,
+                                        context = context,
+                                        appId = activeAppId
+                                    )
+                                    dismissVersion++
+                                    Toast.makeText(context, "Notification hidden", Toast.LENGTH_SHORT).show()
                                 }
                             )
                         }
@@ -510,13 +559,13 @@ fun NotificationCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Notification Body Message (Localized)
+            // Notification Body Message preview (Full text opens in NotificationDetailsScreen)
             Text(
                 text = localizedMessage,
                 fontSize = 13.5.sp,
                 color = AppTextSecondary,
                 lineHeight = 19.sp,
-                maxLines = 5,
+                maxLines = 4,
                 overflow = TextOverflow.Ellipsis
             )
 
@@ -543,52 +592,51 @@ fun NotificationCard(
                 }
             }
 
-            // Optional Dynamic deep link Call-to-Action button
-            val buttonText = localizedActionText ?: getActionTextForDeepLink(notification.deepLink)
-            if (!buttonText.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Surface(
-                    onClick = onCardClick,
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color.Transparent,
-                    border = BorderStroke(
-                        1.2.dp,
-                        Brush.horizontalGradient(
-                            listOf(Color(0xFF2563EB), Color(0xFF06B6D4))
-                        )
+            // Every notification opens full content inside NotificationDetailsScreen
+            Spacer(modifier = Modifier.height(12.dp))
+            val actionHint = localizedActionText?.takeIf { it.isNotBlank() }
+                ?: if (localizedMessage.length > 140 || notification.description.isNotBlank()) "Read Full Message" else "View Details"
+            Surface(
+                onClick = onCardClick,
+                shape = RoundedCornerShape(12.dp),
+                color = Color.Transparent,
+                border = BorderStroke(
+                    1.2.dp,
+                    Brush.horizontalGradient(
+                        listOf(Color(0xFF2563EB), Color(0xFF06B6D4))
                     )
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0xFF2563EB).copy(alpha = 0.08f),
-                                        Color(0xFF06B6D4).copy(alpha = 0.05f)
-                                    )
+                )
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFF2563EB).copy(alpha = 0.08f),
+                                    Color(0xFF06B6D4).copy(alpha = 0.05f)
                                 )
                             )
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center
+                        )
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = buttonText,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFF1D4ED8)
-                            )
-                            Icon(
-                                imageVector = Icons.Default.ArrowForward,
-                                contentDescription = null,
-                                tint = Color(0xFF1D4ED8),
-                                modifier = Modifier.size(14.dp)
-                              )
-                        }
+                        Text(
+                            text = actionHint,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFF1D4ED8)
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = Color(0xFF1D4ED8),
+                            modifier = Modifier.size(14.dp)
+                        )
                     }
                 }
             }
@@ -702,5 +750,424 @@ private fun getActionTextForDeepLink(deepLink: String?): String? {
         clean.contains("quiz") || clean.contains("daily") -> "Start Daily Quiz"
         clean.contains("saved") || clean.contains("bookmark") -> "View Saved Questions"
         else -> "View Update Details"
+    }
+}
+
+private fun formatFullDateTime(timestampMs: Long): String {
+    return SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date(timestampMs))
+}
+
+private fun categoryAccentColor(category: NotificationCategory): Color = when (category) {
+    NotificationCategory.IMPORTANT -> Color(0xFFEF4444)
+    NotificationCategory.EXAM_UPDATES -> Color(0xFFF59E0B)
+    NotificationCategory.MOCK_TEST -> Color(0xFF3B82F6)
+    NotificationCategory.CURRENT_AFFAIRS -> Color(0xFF10B981)
+    NotificationCategory.SUBSCRIPTION -> Color(0xFF8B5CF6)
+    NotificationCategory.OFFERS -> Color(0xFFEC4899)
+    NotificationCategory.SYSTEM -> Color(0xFF64748B)
+    NotificationCategory.NEW_MCQS -> Color(0xFF0EA5E9)
+    NotificationCategory.LEADERBOARD -> Color(0xFFD97706)
+    else -> Color(0xFF06B6D4)
+}
+
+/**
+ * Dedicated full-content Notification Details Screen.
+ * Always displays the complete title, full scrollable message body & description,
+ * sender information, category & priority badges, full date & time, optional attachment,
+ * and optional deep-link CTA with proper Back navigation.
+ */
+@Composable
+fun NotificationDetailsScreen(
+    notification: AdminNotificationModel,
+    selectedLanguageCode: String = "en",
+    onBack: () -> Unit,
+    onNavigateToHome: () -> Unit = {},
+    onNavigateToDeepLink: (String) -> Unit = {}
+) {
+    BackHandler(onBack = onBack)
+    com.example.ui.components.LightStatusBarIcons()
+
+    val localizedTitle = remember(notification, selectedLanguageCode) {
+        com.example.util.MultilingualExamManager.resolveNotificationTitle(notification, selectedLanguageCode)
+    }
+    val localizedMessage = remember(notification, selectedLanguageCode) {
+        com.example.util.MultilingualExamManager.resolveNotificationMessage(notification, selectedLanguageCode)
+    }
+    val localizedActionText = remember(notification, selectedLanguageCode) {
+        com.example.util.MultilingualExamManager.resolveNotificationActionText(notification, selectedLanguageCode)
+    }
+    val category = notification.category
+    val accentColor = categoryAccentColor(category)
+    val sentTimestamp = notification.sentAt ?: notification.scheduledAt ?: System.currentTimeMillis()
+    val senderLabel = notification.senderName.trim().ifBlank {
+        when (notification.notificationType.uppercase()) {
+            "SUBSCRIPTION_ASSIGNED", "ADMIN_DIRECT" -> "Learning Academy Admin"
+            "SYSTEM" -> "System Notification"
+            else -> "Learning Academy"
+        }
+    }
+    val fullDate = remember(sentTimestamp) { formatFullDateTime(sentTimestamp) }
+    val relativeDate = remember(sentTimestamp) { formatRelativeTime(sentTimestamp) }
+    val deepLink = notification.deepLink?.takeIf { it.isNotBlank() }
+    val deepLinkButtonText = deepLink?.let { link ->
+        getActionTextForDeepLink(link) ?: localizedActionText?.takeIf { it.isNotBlank() } ?: "Open Related Section"
+    }
+
+    AppLuminousBackground(screenName = "NotificationDetails") {
+        Scaffold(
+            topBar = {
+                val notifTheme = com.example.ui.components.PremiumHeaderThemes.Notifications
+                com.example.ui.components.PremiumPastelHeaderSurface(
+                    theme = notifTheme,
+                    modifier = Modifier.testTag("notification_details_top_bar")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            IconButton(
+                                onClick = onBack,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("notification_details_back_button")
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = notifTheme.buttonBgColor,
+                                    border = BorderStroke(1.dp, notifTheme.buttonBorderColor),
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = "Back",
+                                            tint = notifTheme.inkColor,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            IconButton(
+                                onClick = onNavigateToHome,
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = notifTheme.buttonBgColor,
+                                    border = BorderStroke(1.dp, notifTheme.buttonBorderColor),
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Home,
+                                            contentDescription = "Home",
+                                            tint = notifTheme.accentColor,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Column(modifier = Modifier.padding(start = 4.dp)) {
+                                Text(
+                                    text = "Notification Details",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = notifTheme.inkColor,
+                                    letterSpacing = (-0.3).sp
+                                )
+                                Text(
+                                    text = category.displayName,
+                                    fontSize = 11.5.sp,
+                                    color = notifTheme.subtitleColor
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFFD1FAE5),
+                            border = BorderStroke(1.dp, Color(0xFF34D399))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.DoneAll,
+                                    contentDescription = null,
+                                    tint = Color(0xFF047857),
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "READ",
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = Color(0xFF065F46),
+                                    letterSpacing = 0.5.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            containerColor = Color.Transparent
+        ) { padding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = Color.White,
+                        shadowElevation = 4.dp,
+                        border = BorderStroke(1.2.dp, accentColor.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("notification_details_card")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            // Badges row
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = accentColor.copy(alpha = 0.14f),
+                                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f))
+                                ) {
+                                    Text(
+                                        text = "${category.iconPrefix} ${category.displayName.uppercase()}",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = accentColor,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        letterSpacing = 0.5.sp
+                                    )
+                                }
+                                if (notification.isFeatured || notification.priority.equals("HIGH", ignoreCase = true)) {
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = Color(0xFFFEF3C7),
+                                        border = BorderStroke(1.dp, Color(0xFFF59E0B))
+                                    ) {
+                                        Text(
+                                            text = "HIGH PRIORITY",
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.Black,
+                                            color = Color(0xFFB45309),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            letterSpacing = 0.5.sp
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Complete Title (zero truncation)
+                            SelectionContainer {
+                                Text(
+                                    text = localizedTitle,
+                                    fontSize = 20.sp,
+                                    lineHeight = 27.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = AppTextDark,
+                                    modifier = Modifier.testTag("notification_details_title")
+                                )
+                            }
+
+                            // Metadata block: Sender + Full Date/Time
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFFF8FAFC),
+                                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.AdminPanelSettings,
+                                            contentDescription = null,
+                                            tint = accentColor,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = "From: $senderLabel",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = AppTextDark
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Schedule,
+                                            contentDescription = null,
+                                            tint = AppTextSecondary,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Text(
+                                            text = "$fullDate ($relativeDate)",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = AppTextSecondary
+                                        )
+                                    }
+                                }
+                            }
+
+                            HorizontalDivider(color = Color(0xFFE2E8F0))
+
+                            // Optional full-width image attachment
+                            if (!notification.imageUrl.isNullOrBlank()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 160.dp, max = 320.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
+                                ) {
+                                    com.example.ui.components.AppFhdImage(
+                                        imageUrl = notification.imageUrl,
+                                        contentDescription = "Notification Attachment",
+                                        contentScale = ContentScale.Fit,
+                                        preserveAspectRatio = true,
+                                        cacheBustKey = "notif_detail_${notification.id}_${notification.imageUrl.hashCode()}",
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(Color(0xFFF8FAFC))
+                                    )
+                                }
+                            }
+
+                            // Complete Message Body (zero maxLines truncation, selectable)
+                            SelectionContainer {
+                                Text(
+                                    text = localizedMessage.ifBlank { "No additional message body provided." },
+                                    fontSize = 15.sp,
+                                    lineHeight = 23.sp,
+                                    color = Color(0xFF1E293B),
+                                    fontWeight = FontWeight.Normal,
+                                    modifier = Modifier.testTag("notification_details_body")
+                                )
+                            }
+
+                            // Optional Description section
+                            if (notification.description.isNotBlank() &&
+                                !notification.description.equals(localizedMessage, ignoreCase = true)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = accentColor.copy(alpha = 0.06f),
+                                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.22f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "ADDITIONAL DETAILS",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = accentColor,
+                                            letterSpacing = 0.6.sp
+                                        )
+                                        SelectionContainer {
+                                            Text(
+                                                text = notification.description,
+                                                fontSize = 13.5.sp,
+                                                lineHeight = 20.sp,
+                                                color = AppTextDark
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Optional deep-link CTA button
+                            if (deepLink != null && deepLinkButtonText != null) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Button(
+                                    onClick = { onNavigateToDeepLink(deepLink) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = accentColor,
+                                        contentColor = Color.White
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("notification_details_action_button")
+                                ) {
+                                    Text(
+                                        text = deepLinkButtonText,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = onBack,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Back to Notifications", fontWeight = FontWeight.Bold)
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+            }
+        }
     }
 }

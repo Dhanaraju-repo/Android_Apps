@@ -2134,7 +2134,11 @@ fun AdminDashboardScreen(
                         )
                         7 -> AdminWallpaperManagementTab()
                         8 -> AdminCulturalCarouselTab()
-                        9, 17, 24 -> AdminDashboardTab(
+                        24 -> AdminVoiceStudioTab(
+                            onBack = { requestTabChange(0) },
+                            onNavigateToSubscription = onNavigateToSubscription
+                        )
+                        9, 17 -> AdminDashboardTab(
                             onSwitchToUser = requestExitToUserView,
                             onLogoutClick = { showLogoutDialog = true },
                             onGoToPosters = { requestTabChange(6) },

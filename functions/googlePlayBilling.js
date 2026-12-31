@@ -77,11 +77,12 @@ function createGooglePlayApiClient(serviceAccountJson) {
       return response.data;
     },
 
-    async acknowledgeSubscription(packageName, purchaseToken) {
+    async acknowledgeSubscription(packageName, productId, purchaseToken) {
       const client = await auth.getClient();
       const url =
         `${ANDROID_PUBLISHER_BASE}/applications/${encodeURIComponent(packageName)}` +
-        `/purchases/subscriptionsv2/tokens/${encodeURIComponent(purchaseToken)}:acknowledge`;
+        `/purchases/subscriptions/${encodeURIComponent(productId)}` +
+        `/tokens/${encodeURIComponent(purchaseToken)}:acknowledge`;
       await client.request({ url, method: "POST", data: {} });
     },
   };

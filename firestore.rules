@@ -215,6 +215,8 @@ service cloud.firestore {
         'subscriptionStatus',
         'isAdminGranted',
         'isVerified',
+        'emailVerified',
+        'isEmailVerified',
         'status',
         'expiryTimestamp',
         'planTitle',
@@ -245,6 +247,8 @@ service cloud.firestore {
         'subscriptionStatus',
         'isAdminGranted',
         'isVerified',
+        'emailVerified',
+        'isEmailVerified',
         'status',
         'expiryTimestamp',
         'planTitle',
@@ -269,7 +273,8 @@ service cloud.firestore {
         'pdf_exports',
         'achievements',
         'tenant_backups',
-        'voice_learning'
+        'voice_learning',
+        'notification_state'
       ];
     }
 
@@ -283,6 +288,17 @@ service cloud.firestore {
         'expiryTimestamp',
         'isAdminGranted',
         'isVerified',
+        'emailVerified',
+        'isEmailVerified',
+        'subscriptionStatus',
+        'status',
+        'planId',
+        'activePlanId',
+        'proPlanName',
+        'planTitle',
+        'activatedAt',
+        'isSubscriptionCancelled',
+        'subscriptionSource',
         'entitlement',
         'entitlements',
         'isAdmin',
@@ -577,7 +593,7 @@ service cloud.firestore {
           request.resource.data.tenantId != '' &&
           ('url' in request.resource.data) &&
           request.resource.data.url is string &&
-          request.resource.data.url.matches('^https?://.+');
+          request.resource.data.url.matches('^https://.+');
         allow delete: if isAdminForApp(appId);
       }
       match /json_upload_packages/{packageId} {
@@ -695,7 +711,7 @@ service cloud.firestore {
         allow write: if isAdminForApp(appId);
       }
       match /mock_tests/{docId} {
-        allow read: if true;
+        allow read: if isSignedIn();
         allow write: if isAdminForApp(appId);
       }
       match /config/{docId} {
@@ -791,7 +807,7 @@ service cloud.firestore {
     }
 
     match /notifications/{notifId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if isAuthorizedAdmin();
     }
 
@@ -928,7 +944,7 @@ service cloud.firestore {
     // 5. MOCK TESTS & CURRENT AFFAIRS
     // =========================================================================
     match /mock_tests/{testId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if isAuthorizedAdmin();
     }
 
@@ -943,7 +959,7 @@ service cloud.firestore {
     }
 
     match /current_affairs_questions/{questionId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if isAuthorizedAdmin();
     }
 
@@ -1229,7 +1245,13 @@ service cloud.firestore {
     }
 
     match /multilingual_questions/{questionId} {
-      allow read: if true;
+      allow read: if isAuthorizedAdmin() || (
+        isSignedIn() && (
+          isPublishedFreeQuestion(resource.data) ||
+          (('appId' in resource.data) && hasActiveEntitlement(resource.data.appId)) ||
+          (('appId' in resource.data) && hasCentralActiveEntitlement(resource.data.appId))
+        )
+      );
       allow write: if isAuthorizedAdmin();
     }
 

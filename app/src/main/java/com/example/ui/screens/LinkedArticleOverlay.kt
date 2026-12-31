@@ -74,14 +74,30 @@ fun LinkedArticleOverlay(
         normalizedLinkUrl,
         internalArticleId,
         activeAppId,
-        SampleData.webUrlContentsState.size
+        SampleData.webUrlContentsState.size,
+        SampleData.subjectUpdateRevision.intValue
     ) {
-        SampleData.webUrlContentsState.firstOrNull { doc ->
-            doc.appId.equals(activeAppId, ignoreCase = true) &&
+        val cleanActive = com.example.util.TenantAuthManager.normalizeInternalAppId(activeAppId)
+        val candidates = SampleData.webUrlContentsState.filter { doc ->
+            val docApp = com.example.util.TenantAuthManager.normalizeInternalAppId(doc.appId)
+            (docApp.equals(cleanActive, ignoreCase = true) ||
+                doc.appId.equals("ALL", ignoreCase = true) ||
+                doc.appId.isBlank()) &&
                 matchesLinkedPage(doc, normalizedLinkUrl, internalArticleId)
         }
+        // Prefer published & edited sub-link content over older or unpublished entries
+        candidates
+            .sortedWith(
+                compareByDescending<WebUrlContentModel> { it.isPublished && it.isApprovedForStudent() }
+                    .thenByDescending { it.isSubLink }
+                    .thenByDescending { it.updatedAt }
+            )
+            .firstOrNull()
     }
-    val existing = existingUniversal ?: existingAppUrl
+    // Prefer an app-scoped edited/published sub-link over a universal fallback when both exist
+    val existing = existingAppUrl?.takeIf { it.isPublished && it.content.isNotBlank() }
+        ?: existingUniversal
+        ?: existingAppUrl
     val targetDoc = existing ?: if (internalArticleId == null) {
         WebUrlContentModel(
             id = "linked_article_${normalizedLinkUrl.hashCode()}",

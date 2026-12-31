@@ -39,12 +39,43 @@ fun AdminVoiceStudioTab(
     val activeAppId = SampleData.currentActiveAppId.value
     var showStudentPreview by remember { mutableStateOf(false) }
 
-    var speechRate by remember { mutableFloatStateOf(1.0f) }
-    var pitch by remember { mutableFloatStateOf(1.0f) }
-    var defaultGender by remember { mutableStateOf("FEMALE") }
-    var autoHighlight by remember { mutableStateOf(true) }
-    var enableOfflineCache by remember { mutableStateOf(true) }
-    var saveStatus by remember { mutableStateOf<String?>(null) }
+    var speechRate by remember(activeAppId) { mutableFloatStateOf(1.0f) }
+    var pitch by remember(activeAppId) { mutableFloatStateOf(1.0f) }
+    var defaultGender by remember(activeAppId) { mutableStateOf("FEMALE") }
+    var autoHighlight by remember(activeAppId) { mutableStateOf(true) }
+    var enableOfflineCache by remember(activeAppId) { mutableStateOf(true) }
+    var saveStatus by remember(activeAppId) { mutableStateOf<String?>(null) }
+    var isLoadingConfig by remember(activeAppId) { mutableStateOf(true) }
+
+    LaunchedEffect(activeAppId) {
+        isLoadingConfig = true
+        try {
+            FirebaseSyncManager.firestore
+                .collection("app_configurations")
+                .document("voice_studio__$activeAppId")
+                .get()
+                .addOnSuccessListener { snap ->
+                    if (snap != null && snap.exists()) {
+                        snap.getString("defaultGender")?.takeIf { it.isNotBlank() }?.let { defaultGender = it }
+                        snap.getDouble("speechRate")?.toFloat()?.let { speechRate = it.coerceIn(0.7f, 1.5f) }
+                        snap.getDouble("pitch")?.toFloat()?.let { pitch = it.coerceIn(0.8f, 1.3f) }
+                        snap.getBoolean("autoHighlight")?.let { autoHighlight = it }
+                        snap.getBoolean("enableOfflineCache")?.let { enableOfflineCache = it }
+                        saveStatus = "Loaded saved cloud config for $activeAppId."
+                    } else {
+                        saveStatus = "No saved config yet for $activeAppId — showing defaults."
+                    }
+                    isLoadingConfig = false
+                }
+                .addOnFailureListener { err ->
+                    saveStatus = "Unable to load saved config: ${err.message}"
+                    isLoadingConfig = false
+                }
+        } catch (err: Exception) {
+            saveStatus = "Unable to load saved config: ${err.message}"
+            isLoadingConfig = false
+        }
+    }
 
     if (showStudentPreview) {
         Column(modifier = Modifier.fillMaxSize()) {

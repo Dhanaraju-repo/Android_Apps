@@ -502,6 +502,7 @@ object FirebaseSyncManager {
         pdfUri: Uri,
         folderSegment: String = "monthly",
         targetScope: String = "",
+        targetAppIds: List<String> = emptyList(),
         onProgress: (Float) -> Unit = {}
     ): Result<UploadedCloudMediaMetadata> = withContext(Dispatchers.IO) {
         val validation = validateCurrentAffairsPdfUri(context, pdfUri)
@@ -538,6 +539,7 @@ object FirebaseSyncManager {
                 appId = cleanAppId,
                 tenantId = tenantId,
                 targetScope = targetScope,
+                targetAppIds = targetAppIds,
                 onProgress = { transferred, total ->
                     if (total > 0L) {
                         onProgress(((transferred.toFloat() / total.toFloat()) * 100f).coerceIn(0f, 100f))
@@ -601,13 +603,16 @@ object FirebaseSyncManager {
                     awaitCloudSync = true,
                     appId = cleanAppId
                 )
-                bumpLiveContentVersion(cleanAppId, "pdf_card_artwork", storagePath, persistedUrl)
+                val actualStoragePath = CdnConfigManager.extractManagedAssetPath(persistedUrl)
+                    ?.takeIf { it.isNotBlank() }
+                    ?: storagePath
+                bumpLiveContentVersion(cleanAppId, "pdf_card_artwork", actualStoragePath, persistedUrl)
                 val verifiedBytes = runCatching {
                     context.contentResolver.openAssetFileDescriptor(imageUri, "r")?.use { it.length } ?: 1024L
                 }.getOrDefault(1024L).coerceAtLeast(1024L)
                 withContext(Dispatchers.Main) {
                     onProgress(100f)
-                    onSuccess(persistedUrl, storagePath, verifiedBytes)
+                    onSuccess(persistedUrl, actualStoragePath, verifiedBytes)
                 }
             } catch (e: Exception) {
                 val diag = StorageExceptionDiagnosis(
@@ -766,7 +771,8 @@ object FirebaseSyncManager {
             .distinct()
 
         if (normalizedTargets.isEmpty()) {
-            // "All Apps": publish to top-level global wallpapers collection AND all registered app docs
+            // "All Apps": publish to top-level global wallpapers collection FIRST so
+            // globalWallpapersReg delivers immediately across all 264 apps.
             firestore.collection("wallpapers").document(wallpaper.id)
                 .set(payload, SetOptions.merge())
                 .await()
@@ -776,16 +782,20 @@ object FirebaseSyncManager {
                 .ifEmpty { listOf(TenantAuthManager.normalizeInternalAppId(SampleData.currentActiveAppId.value)) }
                 .distinct()
             allAppIds.chunked(400).forEach { chunk ->
-                val batch = firestore.batch()
-                chunk.forEach { targetId ->
-                    batch.set(
-                        firestore.collection("apps").document(targetId)
-                            .collection("wallpapers").document(wallpaper.id),
-                        payload,
-                        SetOptions.merge()
-                    )
+                try {
+                    val batch = firestore.batch()
+                    chunk.forEach { targetId ->
+                        batch.set(
+                            firestore.collection("apps").document(targetId)
+                                .collection("wallpapers").document(wallpaper.id),
+                            payload,
+                            SetOptions.merge()
+                        )
+                    }
+                    batch.commit().await()
+                } catch (mirrorErr: Exception) {
+                    Log.w(TAG, "Global wallpaper mirror batch notice (global doc already live): ${mirrorErr.message}")
                 }
-                batch.commit().await()
             }
         } else {
             normalizedTargets.chunked(400).forEach { chunk ->
@@ -2831,6 +2841,135 @@ object FirebaseSyncManager {
         }
     }
 
+    /**
+     * Fetches published notifications from Firestore `/notifications`, merges them safely into
+     * `SampleData.adminNotificationsState`, and restores persisted per-user read/dismissed receipts.
+     */
+    fun fetchNotificationsFromFirestore(
+        appId: String = SampleData.currentActiveAppId.value,
+        context: Context? = SampleData.getAppContext(),
+        onComplete: ((Boolean) -> Unit)? = null
+    ) {
+        val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
+        val userId = SampleData.userProfileState.value.firebaseUid
+            .ifBlank { SampleData.userProfileState.value.email.trim().lowercase() }
+            .ifBlank { "guest" }
+        SampleData.hydrateNotificationStateFromLocal(context, cleanAppId, userId)
+        masterSyncScope.launch {
+            try {
+                val snap = firestore.collection("notifications")
+                    .whereArrayContainsAny("targetAppIds", listOf(cleanAppId, "ALL"))
+                    .limit(150)
+                    .get()
+                    .await()
+                val fetched = snap.documents.mapNotNull { doc ->
+                    try {
+                        val model = doc.toObject(AdminNotificationModel::class.java)
+                        model?.copy(id = model.id.ifBlank { doc.id })
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Skipping malformed notification ${doc.id}: ${e.message}")
+                        null
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    if (fetched.isNotEmpty()) {
+                        SampleData.mergeFetchedNotifications(fetched, cleanAppId, userId)
+                    }
+                    SampleData.applyNotificationReadStateInMemory(cleanAppId, userId)
+                }
+                fetchNotificationReadStatesFromFirestore(cleanAppId, context)
+                withContext(Dispatchers.Main) { onComplete?.invoke(true) }
+            } catch (e: Exception) {
+                Log.w(TAG, "fetchNotificationsFromFirestore notice: ${e.message}")
+                withContext(Dispatchers.Main) { onComplete?.invoke(false) }
+            }
+        }
+    }
+
+    private fun resolveUserNotificationStateCollection(
+        appId: String,
+        context: Context?
+    ): Triple<com.google.firebase.firestore.CollectionReference, String, String>? {
+        val cleanAppId = TenantAuthManager.normalizeInternalAppId(appId)
+        val centralUser = CentralIdentityAuthManager.currentUserOrNull()
+        val legacyUser = try { auth.currentUser?.takeUnless { it.isAnonymous } } catch (_: Exception) { null }
+        val uid = centralUser?.uid ?: legacyUser?.uid ?: return null
+        val col = if (centralUser != null) {
+            CentralIdentityAuthManager.getFirestore(context)
+                .collection("examApps").document(cleanAppId)
+                .collection("users").document(uid)
+                .collection("notification_state")
+        } else {
+            firestore.collection("apps").document(cleanAppId)
+                .collection("users").document(uid)
+                .collection("notification_state")
+        }
+        return Triple(col, cleanAppId, uid)
+    }
+
+    fun syncNotificationReadStatesToFirestore(
+        appId: String = SampleData.currentActiveAppId.value,
+        notificationIds: List<String>,
+        isRead: Boolean,
+        isDismissed: Boolean,
+        readAt: Long = System.currentTimeMillis(),
+        context: Context? = SampleData.getAppContext()
+    ) {
+        if (notificationIds.isEmpty()) return
+        masterSyncScope.launch {
+            try {
+                val (col, cleanAppId, uid) = resolveUserNotificationStateCollection(appId, context) ?: return@launch
+                val now = System.currentTimeMillis()
+                val batch = col.firestore.batch()
+                notificationIds.distinct().forEach { notifId ->
+                    val payload = mapOf(
+                        "appId" to cleanAppId,
+                        "uid" to uid,
+                        "notificationId" to notifId,
+                        "isRead" to isRead,
+                        "readAt" to readAt,
+                        "isDismissed" to isDismissed,
+                        "updatedAt" to now
+                    )
+                    batch.set(col.document(notifId), payload, SetOptions.merge())
+                }
+                batch.commit().await()
+            } catch (e: Exception) {
+                Log.w(TAG, "syncNotificationReadStatesToFirestore notice: ${e.message}")
+            }
+        }
+    }
+
+    suspend fun fetchNotificationReadStatesFromFirestore(
+        appId: String = SampleData.currentActiveAppId.value,
+        context: Context? = SampleData.getAppContext()
+    ) {
+        try {
+            val (col, cleanAppId, uid) = resolveUserNotificationStateCollection(appId, context) ?: return
+            val snap = col.get().await()
+            withContext(Dispatchers.Main) {
+                snap.documents.forEach { doc ->
+                    val data = doc.data ?: return@forEach
+                    val notifId = (data["notificationId"] as? String)?.ifBlank { doc.id } ?: doc.id
+                    val isRead = data["isRead"] == true
+                    val readAt = (data["readAt"] as? Number)?.toLong()
+                    val isDismissed = data["isDismissed"] == true
+                    SampleData.applyRemoteNotificationState(
+                        notificationId = notifId,
+                        isRead = isRead,
+                        readAt = readAt,
+                        isDismissed = isDismissed,
+                        appId = cleanAppId,
+                        userId = uid,
+                        context = context
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "fetchNotificationReadStatesFromFirestore notice: ${e.message}")
+        }
+    }
+
     fun deleteNotificationFromFirestore(id: String) {
         masterSyncScope.launch {
             try {
@@ -2963,6 +3102,9 @@ object FirebaseSyncManager {
             "extractionWarning" to urlDoc.extractionWarning,
             "parentUrlId" to urlDoc.parentUrlId,
             "parentUrl" to urlDoc.parentUrl,
+            "parentSubLinkDepth" to urlDoc.parentSubLinkDepth,
+            "discoveredFromUrl" to urlDoc.discoveredFromUrl,
+            "discoveredFromTitle" to urlDoc.discoveredFromTitle,
             "discoveredSubLinks" to urlDoc.discoveredSubLinks.map { link ->
                 mapOf(
                     "url" to link.url,
@@ -2973,7 +3115,10 @@ object FirebaseSyncManager {
                     "isSelected" to link.isSelected,
                     "linkedArticleId" to link.linkedArticleId,
                     "extractionStatus" to link.extractionStatus,
-                    "errorMessage" to link.errorMessage
+                    "errorMessage" to link.errorMessage,
+                    "depth" to link.depth,
+                    "discoveredFromUrl" to link.discoveredFromUrl,
+                    "discoveredFromTitle" to link.discoveredFromTitle
                 )
             },
             "reviewStatus" to urlDoc.reviewStatus,
@@ -3067,7 +3212,10 @@ object FirebaseSyncManager {
                         isSelected = m["isSelected"] as? Boolean ?: true,
                         linkedArticleId = m["linkedArticleId"]?.toString().orEmpty(),
                         extractionStatus = m["extractionStatus"]?.toString().orEmpty().ifBlank { "DISCOVERED" },
-                        errorMessage = m["errorMessage"]?.toString().orEmpty()
+                        errorMessage = m["errorMessage"]?.toString().orEmpty(),
+                        depth = (m["depth"] as? Number)?.toInt()?.coerceAtLeast(1) ?: 1,
+                        discoveredFromUrl = m["discoveredFromUrl"]?.toString().orEmpty(),
+                        discoveredFromTitle = m["discoveredFromTitle"]?.toString().orEmpty()
                     )
                 }.orEmpty()
 
@@ -3116,7 +3264,10 @@ object FirebaseSyncManager {
                 versionHistory = parseVersionHistory(),
                 parentUrlId = (data["parentUrlId"] as? String).orEmpty(),
                 parentUrl = (data["parentUrl"] as? String).orEmpty(),
-                discoveredSubLinks = parseDiscoveredSubLinks()
+                discoveredSubLinks = parseDiscoveredSubLinks(),
+                parentSubLinkDepth = (data["parentSubLinkDepth"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0,
+                discoveredFromUrl = (data["discoveredFromUrl"] as? String).orEmpty(),
+                discoveredFromTitle = (data["discoveredFromTitle"] as? String).orEmpty()
             )
         } catch (_: Exception) {
             null

@@ -148,6 +148,110 @@ class SubscriptionPaymentVerificationServiceTest {
         }
     }
 
+    @Test
+    fun `parseAuthoritativeEntitlementMap parses active central Admin grant and rejects expired revoked or mismatched docs`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val service = SubscriptionPaymentVerificationService.createForTesting(
+                context = context,
+                entitlementDao = database.userEntitlementDao()
+            )
+            val now = 1_800_000_000_000L
+            val identity = com.example.model.TenantAccountIdentity(
+                firebaseProjectId = "android-apps-001",
+                firebaseAuthTenantId = "APPSC-Group-2-ll5o9",
+                appId = "andhra-pradesh-appsc-group-2",
+                uid = "user_uid_123"
+            )
+            val activeCentral = mapOf<String, Any?>(
+                "transactionId" to "ADMIN_tx_001",
+                "appId" to identity.appId,
+                "uid" to identity.uid,
+                "firebaseProjectId" to identity.firebaseProjectId,
+                "firebaseAuthTenantId" to identity.firebaseAuthTenantId,
+                "isProSubscribed" to true,
+                "isSubscriptionCancelled" to false,
+                "subscriptionStatus" to "ACTIVE",
+                "proPlanName" to "3 Months Pro",
+                "planId" to "3_months",
+                "provider" to "ADMIN_GRANTED",
+                "amountRupees" to 799,
+                "currency" to "INR",
+                "activatedAt" to now - 86_400_000L,
+                "expiresAt" to now + 89L * 86_400_000L,
+                "isAdminGranted" to true,
+                "isVerified" to true
+            )
+
+            val parsed = service.parseAuthoritativeEntitlementMap(
+                docId = "current",
+                remote = activeCentral,
+                identity = identity,
+                isCentralDoc = true,
+                nowMs = now
+            )
+            org.junit.Assert.assertNotNull(parsed)
+            assertEquals("ADMIN_tx_001", parsed?.transactionId)
+            assertEquals("3 Months Pro", parsed?.planTitle)
+            assertEquals(now - 86_400_000L, parsed?.startDate)
+            assertEquals(now + 89L * 86_400_000L, parsed?.expiryTimestamp)
+            assertEquals(true, parsed?.isAdminGranted)
+            assertEquals("ADMIN_GRANTED", parsed?.provider)
+            assertEquals(799, parsed?.amountRupees)
+
+            // Expired doc must return null (returns user to Free)
+            assertNull(
+                service.parseAuthoritativeEntitlementMap(
+                    docId = "current",
+                    remote = activeCentral + ("expiresAt" to now - 1L),
+                    identity = identity,
+                    isCentralDoc = true,
+                    nowMs = now
+                )
+            )
+            // Revoked / cancelled doc must return null
+            assertNull(
+                service.parseAuthoritativeEntitlementMap(
+                    docId = "current",
+                    remote = activeCentral + ("isSubscriptionCancelled" to true),
+                    identity = identity,
+                    isCentralDoc = true,
+                    nowMs = now
+                )
+            )
+            // Cross-app doc must return null
+            assertNull(
+                service.parseAuthoritativeEntitlementMap(
+                    docId = "current",
+                    remote = activeCentral + ("appId" to "other-exam-app"),
+                    identity = identity,
+                    isCentralDoc = true,
+                    nowMs = now
+                )
+            )
+            // Cross-user doc must return null
+            assertNull(
+                service.parseAuthoritativeEntitlementMap(
+                    docId = "current",
+                    remote = activeCentral + ("uid" to "other_user_uid"),
+                    identity = identity,
+                    isCentralDoc = true,
+                    nowMs = now
+                )
+            )
+            // Remaining validity formatter checks
+            assertEquals("29 days left", com.example.ui.components.formatRemainingValidity(now + 29L * 86_400_000L + 1000L, now))
+            assertEquals("1 day left", com.example.ui.components.formatRemainingValidity(now + 25L * 3_600_000L, now))
+            assertEquals("5 hrs left", com.example.ui.components.formatRemainingValidity(now + 5L * 3_600_000L + 1000L, now))
+            assertEquals("Expired", com.example.ui.components.formatRemainingValidity(now - 5000L, now))
+        } finally {
+            database.close()
+        }
+    }
+
     private fun entitlement(
         transactionId: String,
         projectId: String,

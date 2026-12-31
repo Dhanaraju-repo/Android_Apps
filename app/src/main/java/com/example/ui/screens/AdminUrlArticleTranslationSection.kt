@@ -51,6 +51,7 @@ fun AdminUrlArticleTranslationSection() {
     var isBulkTranslating by remember { mutableStateOf(false) }
     var bulkProgressText by remember { mutableStateOf<String?>(null) }
     var reviewingTarget by remember { mutableStateOf<UrlReviewTarget?>(null) }
+    var showGuidedStudio by remember { mutableStateOf(false) }
 
     val entries = remember(
         filterKind,
@@ -165,6 +166,19 @@ fun AdminUrlArticleTranslationSection() {
                                 label = { Text(app.shortName.ifBlank { app.name }, fontSize = 11.sp) }
                             )
                         }
+                    }
+
+                    Button(
+                        onClick = { showGuidedStudio = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4F46E5)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp)
+                            .testTag("url_studio_open_guided_btn")
+                    ) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Open Mobile Guided Studio (8-Step Workflow)", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                     }
 
                     Button(
@@ -295,6 +309,14 @@ fun AdminUrlArticleTranslationSection() {
             initialTarget = target,
             onDismiss = { reviewingTarget = null },
             onUpdated = {}
+        )
+    }
+
+    if (showGuidedStudio) {
+        GuidedMobileContentStudioDialog(
+            initialMode = GuidedStudioMode.SYLLABUS_THEORY,
+            initialAppId = activeAppId,
+            onDismiss = { showGuidedStudio = false }
         )
     }
 }
@@ -510,14 +532,21 @@ private fun AdminUrlArticleSummaryCard(
                                 discoveringSubLinks = false
                                 res.onSuccess { snap ->
                                     localSubLinks = snap.internalSubLinks
-                                    SampleData.updateWebUrlContentInPlace(
-                                        webUrlModel.copy(
-                                            discoveredSubLinks = snap.internalSubLinks,
-                                            title = webUrlModel.title.ifBlank { snap.title },
-                                            summary = webUrlModel.summary.ifBlank { snap.summary },
-                                            content = webUrlModel.content.ifBlank { snap.markdownContent }
-                                        )
+                                    val updatedDoc = webUrlModel.copy(
+                                        discoveredSubLinks = snap.internalSubLinks,
+                                        title = webUrlModel.title.ifBlank { snap.title },
+                                        summary = webUrlModel.summary.ifBlank { snap.summary },
+                                        content = webUrlModel.content.ifBlank { snap.markdownContent }
                                     )
+                                    if (entry is AdminUrlListEntry.UniversalCaUrl) {
+                                        com.example.util.UniversalCurrentAffairsManager.upsertCurrentAffairsWebsiteUrl(
+                                            context = context,
+                                            updated = updatedDoc,
+                                            syncToCloud = true
+                                        )
+                                    } else {
+                                        SampleData.updateWebUrlContentInPlace(updatedDoc)
+                                    }
                                     if (snap.internalSubLinks.isEmpty()) {
                                         Toast.makeText(context, "No internal sub-links found on this page.", Toast.LENGTH_SHORT).show()
                                     }
@@ -556,11 +585,19 @@ private fun AdminUrlArticleSummaryCard(
                         unitId = webUrlModel.unitId,
                         topicId = webUrlModel.topicId,
                         subLinks = localSubLinks,
+                        enableNestedTheoryMode = (entry is AdminUrlListEntry.SyllabusUrl),
                         onSubLinksChanged = { updatedLinks ->
                             localSubLinks = updatedLinks
-                            SampleData.updateWebUrlContentInPlace(
-                                webUrlModel.copy(discoveredSubLinks = updatedLinks)
-                            )
+                            val updatedDoc = webUrlModel.copy(discoveredSubLinks = updatedLinks)
+                            if (entry is AdminUrlListEntry.UniversalCaUrl) {
+                                com.example.util.UniversalCurrentAffairsManager.upsertCurrentAffairsWebsiteUrl(
+                                    context = context,
+                                    updated = updatedDoc,
+                                    syncToCloud = true
+                                )
+                            } else {
+                                SampleData.updateWebUrlContentInPlace(updatedDoc)
+                            }
                         }
                     )
                 }

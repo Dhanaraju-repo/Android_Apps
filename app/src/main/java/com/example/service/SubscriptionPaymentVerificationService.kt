@@ -2,24 +2,32 @@ package com.example.service
 
 import android.content.Context
 import android.util.Log
+import com.example.data.SampleData
 import com.example.db.AppDatabase
 import com.example.db.UserEntitlementDao
 import com.example.db.UserEntitlementEntity
 import com.example.model.PaymentProvider
 import com.example.model.PaymentVerificationRequest
 import com.example.model.PaymentVerificationResult
+import com.example.model.TenantAccountIdentity
+import com.example.util.CentralIdentityAuthManager
 import com.example.util.FirebaseSyncManager
 import com.example.util.TenantAuthManager
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -269,46 +277,278 @@ class SubscriptionPaymentVerificationService private constructor(
         }
     }
 
+    private val serviceScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+
+    private fun isCentralIdentityActive(): Boolean =
+        CentralIdentityAuthManager.currentUserOrNull() != null
+
+    private fun resolveFirestore(): FirebaseFirestore {
+        firestoreOverride?.let { return it }
+        return if (isCentralIdentityActive()) {
+            CentralIdentityAuthManager.getFirestore(context)
+        } else {
+            FirebaseSyncManager.firestore
+        }
+    }
+
+    private fun canonicalEntitlementDocRef(identity: TenantAccountIdentity): DocumentReference {
+        val db = resolveFirestore()
+        return if (isCentralIdentityActive()) {
+            db.collection("examApps").document(identity.appId)
+                .collection("users").document(identity.uid)
+                .collection("subscription").document("current")
+        } else {
+            val scopedDocId = "${identity.appId}__${identity.firebaseAuthTenantId}__${identity.uid}"
+            db.collection("entitlements").document(scopedDocId)
+        }
+    }
+
+    internal fun parseAuthoritativeEntitlementMap(
+        docId: String,
+        remote: Map<String, Any?>,
+        identity: TenantAccountIdentity,
+        isCentralDoc: Boolean,
+        nowMs: Long = System.currentTimeMillis()
+    ): UserEntitlementEntity? {
+        val docAppId = (remote["appId"] as? String)?.trim().orEmpty()
+        val docUid = (remote["userId"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: (remote["uid"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: (remote["firebaseUid"] as? String)?.trim().orEmpty()
+        val docTenantId = (remote["firebaseAuthTenantId"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: (remote["tenantId"] as? String)?.trim().orEmpty()
+        val docProjectId = (remote["firebaseProjectId"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: (remote["projectId"] as? String)?.trim().orEmpty()
+
+        if (docAppId != identity.appId ||
+            docUid != identity.uid ||
+            docTenantId != identity.firebaseAuthTenantId ||
+            docProjectId != identity.firebaseProjectId
+        ) {
+            return null
+        }
+
+        val expiryTimestamp = (remote["expiryTimestamp"] as? Number)?.toLong()?.takeIf { it > 0L }
+            ?: (remote["expiresAt"] as? Number)?.toLong()
+            ?: 0L
+        if (expiryTimestamp <= nowMs) return null
+
+        val isCancelled = remote["isSubscriptionCancelled"] == true
+        if (isCancelled) return null
+
+        val rawStatus = ((remote["status"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: (remote["subscriptionStatus"] as? String)?.trim())
+            ?.uppercase()
+            .orEmpty()
+        if (rawStatus !in setOf("ACTIVE", "TRIALING")) return null
+
+        if (isCentralDoc) {
+            if (remote["isProSubscribed"] != true) return null
+            if (remote.containsKey("isVerified") && remote["isVerified"] == false) return null
+        } else {
+            if (remote["isVerified"] != true) return null
+        }
+
+        val txId = (remote["transactionId"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: docId
+        if (txId.isBlank()) return null
+
+        val startDate = (remote["startDate"] as? Number)?.toLong()?.takeIf { it > 0L }
+            ?: (remote["activatedAt"] as? Number)?.toLong()?.takeIf { it > 0L }
+            ?: nowMs
+        val provider = (remote["provider"] as? String)?.trim().orEmpty()
+        val gateway = (remote["gateway"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: provider.takeIf { it.isNotEmpty() }
+            ?: "SERVER_VERIFIED"
+        val planTitle = (remote["planTitle"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: (remote["proPlanName"] as? String)?.trim().orEmpty()
+        val amountRupees = (remote["amountRupees"] as? Number)?.toInt() ?: 0
+        val currency = (remote["currency"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: "INR"
+
+        return UserEntitlementEntity(
+            transactionId = txId,
+            appId = identity.appId,
+            userId = identity.uid,
+            firebaseProjectId = identity.firebaseProjectId,
+            firebaseAuthTenantId = identity.firebaseAuthTenantId,
+            planId = (remote["planId"] as? String)?.trim().orEmpty(),
+            planTitle = planTitle,
+            provider = provider,
+            gateway = gateway,
+            providerPaymentId = (remote["providerPaymentId"] as? String)?.trim()?.ifBlank { null },
+            providerOrderId = (remote["providerOrderId"] as? String)?.trim()?.ifBlank { null },
+            amountRupees = amountRupees,
+            amount = amountRupees.toDouble(),
+            currency = currency,
+            isVerified = true,
+            purchaseTimestamp = startDate,
+            startDate = startDate,
+            expiryTimestamp = expiryTimestamp,
+            expiryDate = expiryTimestamp,
+            status = "ACTIVE",
+            autoRenew = remote["autoRenew"] == true,
+            isAdminGranted = remote["isAdminGranted"] == true || provider == "ADMIN_GRANTED"
+        )
+    }
+
+    private suspend fun fetchActiveEntitlementViaCallableFallback(
+        identity: TenantAccountIdentity,
+        nowMs: Long
+    ): UserEntitlementEntity? {
+        return try {
+            val response = invokePaymentCallable(
+                "getCurrentTenantEntitlement",
+                mapOf("appId" to identity.appId)
+            )
+            if (response["isActive"] != true) return null
+            @Suppress("UNCHECKED_CAST")
+            val remote = response["entitlement"] as? Map<String, Any?> ?: return null
+            parseAuthoritativeEntitlementMap(
+                docId = remote.string("transactionId").ifBlank { "callable_${identity.appId}_${identity.uid}" },
+                remote = remote,
+                identity = identity,
+                isCentralDoc = false,
+                nowMs = nowMs
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "getCurrentTenantEntitlement fallback failed: ${e.message}")
+            null
+        }
+    }
+
+    /**
+     * Subscribes in real time to the authenticated user's authoritative Firestore subscription doc
+     * (`examApps/{appId}/users/{uid}/subscription/current` for Central Identity, or
+     * `entitlements/{appId}__{tenantId}__{uid}` for legacy tenant sessions).
+     */
+    fun observeRemoteEntitlement(
+        appId: String = TenantAuthManager.resolveActiveTenantBinding(context = context).internalAppTenantId
+    ): ListenerRegistration? {
+        val identity = TenantAuthManager.currentAccountIdentity(appId, context) ?: return null
+        val isCentral = isCentralIdentityActive()
+        val docRef = try {
+            canonicalEntitlementDocRef(identity)
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to attach entitlement listener: ${e.message}")
+            return null
+        }
+        return docRef.addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                Log.w(TAG, "Entitlement snapshot listener error for ${identity.appId}: ${error.message}")
+                return@addSnapshotListener
+            }
+            serviceScope.launch {
+                val activeIdentity = TenantAuthManager.currentAccountIdentity(appId, context)
+                if (activeIdentity != identity) return@launch
+                val nowMs = System.currentTimeMillis()
+                val remoteData = snapshot?.takeIf { it.exists() }?.data
+                val parsed = remoteData?.let {
+                    parseAuthoritativeEntitlementMap(
+                        docId = snapshot.id,
+                        remote = it,
+                        identity = identity,
+                        isCentralDoc = isCentral,
+                        nowMs = nowMs
+                    )
+                }
+                if (parsed != null) {
+                    entitlementDao.insertEntitlement(parsed)
+                    SampleData.applyAuthoritativeEntitlement(identity, parsed, context)
+                    return@launch
+                }
+                // Check server callable fallback before clearing state if central doc hasn't been mirrored yet
+                val callableFallback = if (isCentral && (snapshot == null || !snapshot.exists())) {
+                    fetchActiveEntitlementViaCallableFallback(identity, nowMs)
+                } else {
+                    null
+                }
+                if (callableFallback != null) {
+                    entitlementDao.insertEntitlement(callableFallback)
+                    SampleData.applyAuthoritativeEntitlement(identity, callableFallback, context)
+                } else {
+                    entitlementDao.revokeScopedEntitlements(
+                        identity.firebaseProjectId,
+                        identity.firebaseAuthTenantId,
+                        identity.appId,
+                        identity.uid,
+                        nowMs
+                    )
+                    SampleData.applyAuthoritativeEntitlement(identity, null, context)
+                }
+            }
+        }
+    }
+
     suspend fun getActiveSubscriptionDirect(
         appId: String = TenantAuthManager.resolveActiveTenantBinding(context = context).internalAppTenantId
     ): UserEntitlementEntity? = withContext(ioDispatcher) {
         val identity = TenantAuthManager.currentAccountIdentity(appId, context) ?: return@withContext null
-        val db = firestoreOverride ?: FirebaseSyncManager.firestore
+        val isCentral = isCentralIdentityActive()
         val nowMs = System.currentTimeMillis()
-        val snapshot = try {
-            db.collection("entitlements")
-                .whereEqualTo("appId", identity.appId)
-                .whereEqualTo("userId", identity.uid)
-                .whereEqualTo("firebaseAuthTenantId", identity.firebaseAuthTenantId)
-                .whereEqualTo("firebaseProjectId", identity.firebaseProjectId)
-                .whereEqualTo("status", "ACTIVE")
-                .whereEqualTo("isVerified", true)
-                .get()
-                .await()
+        val db = resolveFirestore()
+        var authoritativeReadSucceeded = false
+
+        val resolvedEntitlement: UserEntitlementEntity? = try {
+            val canonicalDoc = canonicalEntitlementDocRef(identity).get().await()
+            authoritativeReadSucceeded = true
+            val fromCanonical = canonicalDoc.takeIf { it.exists() }?.data?.let { data ->
+                parseAuthoritativeEntitlementMap(
+                    docId = canonicalDoc.id,
+                    remote = data,
+                    identity = identity,
+                    isCentralDoc = isCentral,
+                    nowMs = nowMs
+                )
+            }
+            if (fromCanonical != null) {
+                fromCanonical
+            } else if (isCentral) {
+                // Backward-compatible bridge for legacy Admin grants issued before
+                // examApps/{appId}/users/{uid}/subscription/current mirroring was deployed.
+                fetchActiveEntitlementViaCallableFallback(identity, nowMs)
+            } else {
+                // Legacy tenant fallback for historical random ADMIN_* doc IDs.
+                val snapshot = db.collection("entitlements")
+                    .whereEqualTo("appId", identity.appId)
+                    .whereEqualTo("userId", identity.uid)
+                    .whereEqualTo("firebaseAuthTenantId", identity.firebaseAuthTenantId)
+                    .whereEqualTo("firebaseProjectId", identity.firebaseProjectId)
+                    .whereEqualTo("status", "ACTIVE")
+                    .whereEqualTo("isVerified", true)
+                    .get()
+                    .await()
+                snapshot.documents.mapNotNull { doc ->
+                    doc.data?.let { data ->
+                        parseAuthoritativeEntitlementMap(
+                            docId = doc.id,
+                            remote = data,
+                            identity = identity,
+                            isCentralDoc = false,
+                            nowMs = nowMs
+                        )
+                    }
+                }.maxByOrNull { it.expiryTimestamp }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Unable to query Firestore entitlements directly: ${e.message}")
-            return@withContext null
+            Log.w(TAG, "Unable to query authoritative Firestore entitlement: ${e.message}")
+            if (isCentral) {
+                fetchActiveEntitlementViaCallableFallback(identity, nowMs)?.also {
+                    authoritativeReadSucceeded = true
+                }
+            } else {
+                null
+            }
         }
 
-        val validDoc = snapshot.documents
-            .filter { doc ->
-                val data = doc.data ?: return@filter false
-                val expiry = (data["expiryTimestamp"] as? Number)?.toLong() ?: 0L
-                val txId = data["transactionId"] as? String ?: doc.id
-                txId.isNotBlank() &&
-                    expiry > nowMs &&
-                    data["appId"] == identity.appId &&
-                    data["userId"] == identity.uid &&
-                    data["firebaseAuthTenantId"] == identity.firebaseAuthTenantId &&
-                    data["firebaseProjectId"] == identity.firebaseProjectId &&
-                    data["isVerified"] == true &&
-                    data["status"] == "ACTIVE"
-            }
-            .maxByOrNull { doc -> (doc.getLong("expiryTimestamp") ?: 0L) }
+        if (resolvedEntitlement != null) {
+            entitlementDao.insertEntitlement(resolvedEntitlement)
+            SampleData.applyAuthoritativeEntitlement(identity, resolvedEntitlement, context)
+            return@withContext resolvedEntitlement
+        }
 
-        if (validDoc == null) {
+        if (authoritativeReadSucceeded) {
             entitlementDao.revokeScopedEntitlements(
                 identity.firebaseProjectId,
                 identity.firebaseAuthTenantId,
@@ -316,37 +556,18 @@ class SubscriptionPaymentVerificationService private constructor(
                 identity.uid,
                 nowMs
             )
+            SampleData.applyAuthoritativeEntitlement(identity, null, context)
             return@withContext null
         }
 
-        val remote = validDoc.data ?: return@withContext null
-        val expiryTimestamp = remote.long("expiryTimestamp")
-        val startDate = remote.long("startDate").takeIf { it > 0L } ?: nowMs
-        val entitlement = UserEntitlementEntity(
-            transactionId = remote.string("transactionId").ifBlank { validDoc.id },
-            appId = identity.appId,
-            userId = identity.uid,
-            firebaseProjectId = identity.firebaseProjectId,
-            firebaseAuthTenantId = identity.firebaseAuthTenantId,
-            planId = remote.string("planId"),
-            planTitle = remote.string("planTitle"),
-            provider = remote.string("provider"),
-            gateway = remote.string("provider").ifBlank { "SERVER_VERIFIED" },
-            providerPaymentId = remote.string("providerPaymentId").ifBlank { null },
-            providerOrderId = remote.string("providerOrderId").ifBlank { null },
-            amountRupees = remote.int("amountRupees"),
-            amount = remote.int("amountRupees").toDouble(),
-            currency = remote.string("currency").ifBlank { "INR" },
-            isVerified = true,
-            purchaseTimestamp = startDate,
-            startDate = startDate,
-            expiryTimestamp = expiryTimestamp,
-            expiryDate = expiryTimestamp,
-            status = "ACTIVE",
-            isAdminGranted = remote["isAdminGranted"] == true
-        )
-        entitlementDao.insertEntitlement(entitlement)
-        entitlement
+        // Offline/transient failure: preserve verified unexpired local Room cache without revoking.
+        entitlementDao.getScopedActiveEntitlementDirect(
+            identity.firebaseProjectId,
+            identity.firebaseAuthTenantId,
+            identity.appId,
+            identity.uid,
+            nowMs
+        )?.takeIf { it.isVerified && it.status == "ACTIVE" && it.expiryTimestamp > nowMs }
     }
 
     fun getAllTransactionsFlow(): Flow<List<UserEntitlementEntity>> {
@@ -502,8 +723,14 @@ class SubscriptionPaymentVerificationService private constructor(
                 cleanTargetUid,
                 nowMs
             )
+            if (cleanTargetUid == identity.uid) {
+                SampleData.applyAuthoritativeEntitlement(identity, null, context)
+            }
         } else {
             entitlementDao.insertEntitlement(entitlement)
+            if (cleanTargetUid == identity.uid) {
+                SampleData.applyAuthoritativeEntitlement(identity, entitlement, context)
+            }
         }
         entitlement
     }
@@ -520,8 +747,13 @@ class SubscriptionPaymentVerificationService private constructor(
         val testInvoker = callableInvoker
         if (testInvoker != null) return testInvoker(functionName, payload)
         return withContext(ioDispatcher) {
+            val activeApp = if (CentralIdentityAuthManager.currentUserOrNull() != null) {
+                CentralIdentityAuthManager.getAuth(context).app
+            } else {
+                FirebaseSyncManager.auth.app
+            }
             val functions = FirebaseFunctions.getInstance(
-                FirebaseSyncManager.auth.app,
+                activeApp,
                 "us-central1"
             )
             val result = functions.getHttpsCallable(functionName).call(payload).await()

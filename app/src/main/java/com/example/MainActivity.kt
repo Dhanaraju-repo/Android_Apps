@@ -699,6 +699,14 @@ fun AppNavigationHost() {
     val currentUserEmail = SampleData.userProfileState.value.email
     val isUserLoggedIn = SampleData.userProfileState.value.isLoggedIn
     val isUserPro = SampleData.userProfileState.value.isProSubscribed
+    LaunchedEffect(activeAppId, isUserLoggedIn, currentUserEmail) {
+        try {
+            com.example.util.PurchaseObserver.initialize(context, activeAppId)
+            com.example.util.FirebaseSyncManager.fetchNotificationsFromFirestore(activeAppId, context)
+        } catch (e: Exception) {
+            android.util.Log.w("MainActivity", "PurchaseObserver/Notifications sync init notice for $activeAppId: ${e.message}")
+        }
+    }
     LaunchedEffect(activeAppId, isAdminPortalActive, isUserLoggedIn, currentUserEmail, isUserPro) {
         try {
             com.example.util.FirebaseSyncManager.startMasterAdminConfigSync(

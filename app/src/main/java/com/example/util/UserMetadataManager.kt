@@ -236,7 +236,7 @@ object UserMetadataManager {
                 // Fetch verified entitlement, remote Firestore profile, and app Admin default picture concurrently
                 val (entitlement, remoteProfile, adminDefaultUrl) = coroutineScope {
                     val entitlementDeferred = async {
-                        withTimeoutOrNull(2500.milliseconds) {
+                        withTimeoutOrNull(4500.milliseconds) {
                             try {
                                 SubscriptionPaymentVerificationService.getInstance(context)
                                     .getActiveSubscriptionDirect(accountIdentity.appId)

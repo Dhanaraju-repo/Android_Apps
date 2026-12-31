@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +14,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.focus.onFocusEvent
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudUpload
@@ -65,7 +74,7 @@ import androidx.compose.ui.window.DialogProperties
  * Supports Edit + Preview modes, formatting toolbar, long articles without truncation,
  * Save Draft, Publish, and Cancel/Close with unsaved-changes confirmation.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun FullScreenArticleEditorDialog(
     initialTitle: String,
@@ -113,11 +122,24 @@ fun FullScreenArticleEditorDialog(
         if (isDirty) showDiscardConfirm = true else onDismiss()
     }
 
+    val editorScope = rememberCoroutineScope()
+    val editorScrollState = rememberScrollState()
+    val titleBringIntoView = remember { BringIntoViewRequester() }
+    val summaryBringIntoView = remember { BringIntoViewRequester() }
+    val bodyBringIntoView = remember { BringIntoViewRequester() }
+
     Dialog(
         onDismissRequest = ::requestClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = true)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true,
+            decorFitsSystemWindows = false
+        )
     ) {
         Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding(),
             containerColor = Color(0xFFFFFCF8),
             topBar = {
                 TopAppBar(
@@ -168,7 +190,9 @@ fun FullScreenArticleEditorDialog(
                 Surface(
                     color = Color(0xFFF8F7FF),
                     border = BorderStroke(1.dp, Color(0xFFD8D0FA)),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
                 ) {
                     Row(
                         modifier = Modifier
@@ -319,7 +343,7 @@ fun FullScreenArticleEditorDialog(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
+                            .verticalScroll(editorScrollState),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         OutlinedTextField(
@@ -332,7 +356,17 @@ fun FullScreenArticleEditorDialog(
                                 focusedContainerColor = Color.White,
                                 unfocusedContainerColor = Color.White
                             ),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .bringIntoViewRequester(titleBringIntoView)
+                                .onFocusEvent { focus ->
+                                    if (focus.isFocused) {
+                                        editorScope.launch {
+                                            delay(200)
+                                            titleBringIntoView.bringIntoView()
+                                        }
+                                    }
+                                }
                         )
                         OutlinedTextField(
                             value = summary,
@@ -344,23 +378,43 @@ fun FullScreenArticleEditorDialog(
                                 focusedContainerColor = Color.White,
                                 unfocusedContainerColor = Color.White
                             ),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .bringIntoViewRequester(summaryBringIntoView)
+                                .onFocusEvent { focus ->
+                                    if (focus.isFocused) {
+                                        editorScope.launch {
+                                            delay(200)
+                                            summaryBringIntoView.bringIntoView()
+                                        }
+                                    }
+                                }
                         )
                         OutlinedTextField(
                             value = contentField,
                             onValueChange = { contentField = it },
                             label = { Text("Full Article Body (Markdown & Long Text Supported)") },
-                            minLines = 18,
+                            minLines = 14,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = Color.White,
                                 unfocusedContainerColor = Color.White
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 360.dp)
+                                .heightIn(min = 280.dp)
+                                .bringIntoViewRequester(bodyBringIntoView)
+                                .onFocusEvent { focus ->
+                                    if (focus.isFocused) {
+                                        editorScope.launch {
+                                            delay(200)
+                                            bodyBringIntoView.bringIntoView()
+                                        }
+                                    }
+                                }
                                 .testTag("full_article_editor_body_input")
                         )
-                        Spacer(Modifier.height(16.dp))
+                        // Extra scroll clearance so the user can always scroll above the soft keyboard
+                        Spacer(Modifier.height(140.dp))
                     }
                 } else {
                     // Rendered Preview mode

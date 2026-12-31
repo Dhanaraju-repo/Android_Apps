@@ -59,6 +59,9 @@ fun AdminWallpaperManagementTab() {
     var wallpaperToDelete by remember { mutableStateOf<AppWallpaperModel?>(null) }
     var showGlobalGuidelines by remember { mutableStateOf(false) }
     var isUploadingWallpaperImage by remember { mutableStateOf(false) }
+    var wallpaperUploadStatusText by remember { mutableStateOf("") }
+    var wallpaperUploadError by remember { mutableStateOf<String?>(null) }
+    var wallpaperUploadSuccess by remember { mutableStateOf(false) }
     var isSavingWallpaper by remember { mutableStateOf(false) }
     var isDeletingWallpaper by remember { mutableStateOf(false) }
 
@@ -455,6 +458,14 @@ fun AdminWallpaperManagementTab() {
         spec = UploadImageType.APP_WALLPAPER
     ) { croppedUri ->
         val previousLocal = dialogState.value?.localImageUriString.orEmpty()
+        val currentState = dialogState.value
+        val uploadTargetAppId = com.example.util.TenantAuthManager.normalizeInternalAppId(
+            if (currentState?.appTargetMode == "One App" && currentState.mappedAppIds.size == 1) {
+                currentState.mappedAppIds.first()
+            } else {
+                SampleData.currentActiveAppId.value
+            }
+        )
         // Show immediate local preview right after cropping while cloud upload completes
         dialogState.value = dialogState.value?.copy(
             localImageUriString = croppedUri.toString(),
@@ -462,15 +473,22 @@ fun AdminWallpaperManagementTab() {
         )
         coroutineScope.launch {
             isUploadingWallpaperImage = true
+            wallpaperUploadError = null
+            wallpaperUploadSuccess = false
+            wallpaperUploadStatusText = "Validating & uploading wallpaper to Cloudflare R2 ($uploadTargetAppId)..."
             try {
-                val activeAppId = com.example.util.TenantAuthManager.normalizeInternalAppId(SampleData.currentActiveAppId.value)
                 val uploadedUrl = ImageStorageManager.persistPickedImage(
                     context = context,
                     sourceUri = croppedUri,
                     entityType = "wallpaper",
                     awaitCloudSync = true,
-                    appId = activeAppId
+                    appId = uploadTargetAppId
                 )
+                if (!uploadedUrl.startsWith("http://", ignoreCase = true) &&
+                    !uploadedUrl.startsWith("https://", ignoreCase = true)
+                ) {
+                    throw java.io.IOException("Cloud upload returned an invalid non-HTTPS URL: $uploadedUrl")
+                }
                 if (previousLocal.isNotBlank() && previousLocal != uploadedUrl) {
                     ImageStorageManager.invalidateImageCache(context, previousLocal)
                 }
@@ -478,14 +496,19 @@ fun AdminWallpaperManagementTab() {
                     localImageUriString = uploadedUrl,
                     isLocalMode = true
                 )
+                wallpaperUploadSuccess = true
+                wallpaperUploadStatusText = "Uploaded & verified on CDN. Tap 'Apply Change' to publish."
                 Toast.makeText(context, "Wallpaper uploaded & preview ready", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
                 dialogState.value = dialogState.value?.copy(
                     localImageUriString = previousLocal
                 )
+                val msg = e.localizedMessage ?: "Cloud upload failed. Please check network/admin sign-in and retry."
+                wallpaperUploadError = msg
+                wallpaperUploadStatusText = ""
                 Toast.makeText(
                     context,
-                    "Wallpaper image upload failed: ${e.localizedMessage ?: "Please try again."}",
+                    "Wallpaper image upload failed: $msg",
                     Toast.LENGTH_LONG
                 ).show()
             } finally {
@@ -696,11 +719,54 @@ fun AdminWallpaperManagementTab() {
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     when {
-                                        isUploadingWallpaperImage -> "Uploading image..."
+                                        isUploadingWallpaperImage -> "Uploading to Cloudflare R2..."
                                         state.localImageUriString.isNotEmpty() -> "Change Image"
                                         else -> "Select from Device"
                                     }
                                 )
+                            }
+                            if (isUploadingWallpaperImage) {
+                                LinearProgressIndicator(
+                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+                                    color = Color(0xFF2563EB)
+                                )
+                                Text(
+                                    text = wallpaperUploadStatusText.ifBlank { "Uploading wallpaper..." },
+                                    fontSize = 11.sp,
+                                    color = Color(0xFF1D4ED8),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            } else if (wallpaperUploadSuccess && wallpaperUploadStatusText.isNotBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color(0xFFECFDF5),
+                                    border = BorderStroke(1.dp, Color(0xFF6EE7B7)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "✓ $wallpaperUploadStatusText",
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF065F46),
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                            wallpaperUploadError?.let { err ->
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color(0xFFFEF2F2),
+                                    border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "Upload failed: $err",
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF991B1B),
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -729,22 +795,42 @@ fun AdminWallpaperManagementTab() {
                             TextButton(onClick = { showCreateOrEditDialog = false; dialogState.value = null }) { Text("Cancel", color = Color(0xFF64748B)) }
                             Button(
                                 onClick = {
-                                    val targetUrl = if (state.isLocalMode) state.localImageUriString else state.url
-                                    if (targetUrl.isEmpty()) { Toast.makeText(context, "Provide an image", Toast.LENGTH_SHORT).show(); return@Button }
+                                    val targetUrl = (if (state.isLocalMode) state.localImageUriString else state.url).trim()
+                                    if (targetUrl.isEmpty()) {
+                                        wallpaperUploadError = "Please upload or enter a wallpaper image URL."
+                                        Toast.makeText(context, "Provide an image", Toast.LENGTH_SHORT).show()
+                                        return@Button
+                                    }
                                     if (isUploadingWallpaperImage || isSavingWallpaper) return@Button
+                                    if (!targetUrl.startsWith("http://", ignoreCase = true) &&
+                                        !targetUrl.startsWith("https://", ignoreCase = true)
+                                    ) {
+                                        val msg = "Please wait for cloud upload to complete or provide a valid https:// URL (local device URIs cannot be shown to other users)."
+                                        wallpaperUploadError = msg
+                                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                                        return@Button
+                                    }
                                     val effectiveMappedApps = if (state.appTargetMode == "All Apps") {
                                         emptyList()
                                     } else {
                                         state.mappedAppIds.map { com.example.util.TenantAuthManager.normalizeInternalAppId(it) }.distinct()
                                     }
                                     if (state.appTargetMode != "All Apps" && effectiveMappedApps.isEmpty()) {
+                                        wallpaperUploadError = "Please select at least one target app."
                                         Toast.makeText(context, "Please select at least one target app.", Toast.LENGTH_SHORT).show()
                                         return@Button
                                     }
                                     val nowTs = System.currentTimeMillis()
                                     val isNewWallpaper = wallpaperToEdit == null
+                                    // Only shift existing wallpapers for the same target screen & overlapping app scope.
                                     val existingToShift = if (isNewWallpaper) {
                                         SampleData.appWallpapersState
+                                            .filter { existing ->
+                                                existing.screenName.equals(state.screenName, ignoreCase = true) &&
+                                                    (effectiveMappedApps.isEmpty() ||
+                                                        existing.mappedAppIds.isEmpty() ||
+                                                        existing.mappedAppIds.any { it in effectiveMappedApps })
+                                            }
                                             .sortedBy { it.order }
                                             .mapIndexed { idx, item -> item.copy(order = idx + 1) }
                                     } else {
@@ -838,6 +924,16 @@ fun AdminWallpaperManagementTab() {
                                 com.example.util.FirebaseSyncManager
                                     .deleteWallpaperFromFirestoreAndAwait(wallpaperId)
                                 wallpaperToDelete?.url?.takeIf { it.isNotBlank() }?.let { oldUrl ->
+                                    val r2Key = com.example.util.CdnConfigManager.extractManagedAssetPath(oldUrl)
+                                    if (!r2Key.isNullOrBlank()) {
+                                        runCatching {
+                                            com.example.util.CloudflareR2Client.deleteObject(
+                                                bucket = "learning-app-assets",
+                                                objectKey = r2Key,
+                                                appId = wallpaperToDelete?.mappedAppIds?.firstOrNull()?.takeIf { !it.equals("ALL", ignoreCase = true) }
+                                            )
+                                        }
+                                    }
                                     ImageStorageManager.invalidateImageCache(context, oldUrl)
                                 }
                                 SampleData.removeAppWallpaperLocalOnly(wallpaperId)

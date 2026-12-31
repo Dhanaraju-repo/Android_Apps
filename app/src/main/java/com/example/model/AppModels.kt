@@ -1468,7 +1468,10 @@ data class DiscoveredSubLink(
     val isSelected: Boolean = true,
     val linkedArticleId: String = "",
     val extractionStatus: String = "DISCOVERED", // DISCOVERED, FETCHING, EXTRACTED, DRAFT, PUBLISHED, FAILED
-    val errorMessage: String = ""
+    val errorMessage: String = "",
+    val depth: Int = 1,
+    val discoveredFromUrl: String = "",
+    val discoveredFromTitle: String = ""
 )
 
 /**
@@ -1517,7 +1520,10 @@ data class WebUrlContentModel(
     val versionHistory: List<LinkedPageVersion> = emptyList(),
     val parentUrlId: String = "",
     val parentUrl: String = "",
-    val discoveredSubLinks: List<DiscoveredSubLink> = emptyList()
+    val discoveredSubLinks: List<DiscoveredSubLink> = emptyList(),
+    val parentSubLinkDepth: Int = 0,
+    val discoveredFromUrl: String = "",
+    val discoveredFromTitle: String = ""
 ) {
     val isSubLink: Boolean get() = parentUrlId.isNotBlank()
     val isSubjectLevel: Boolean get() = unitId.isBlank() && topicId.isBlank()

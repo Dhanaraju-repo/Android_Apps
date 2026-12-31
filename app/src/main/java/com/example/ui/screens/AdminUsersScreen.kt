@@ -704,22 +704,55 @@ fun UserDetailsScreen(user: AdminUserModel, onBack: () -> Unit) {
             item {
                 Button(
                     onClick = {
-                        SampleData.adminNotificationsState.add(
-                            0,
-                            com.example.model.AdminNotificationModel(
-                                id = "notif-user-${System.currentTimeMillis()}",
-                                title = "📩 Direct Update for ${currentUser.name}",
-                                message = "Hello ${currentUser.name}, your account and subscription access have been synchronized by the administrator.",
-                                category = com.example.model.NotificationCategory.IMPORTANT,
-                                audience = com.example.model.NotificationAudience.SPECIFIC,
-                                status = com.example.model.NotificationStatus.SENT,
-                                sentAt = System.currentTimeMillis(),
-                                priority = "HIGH",
-                                iconName = "siren",
-                                isRead = false,
-                                actionText = "Open"
-                            )
+                        val now = System.currentTimeMillis()
+                        val dateFmt = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
+                        val planSummary = if (currentUser.isPremium) {
+                            val planTitle = currentUser.subscriptionPlan?.takeIf { it.isNotBlank() } ?: "Premium Membership"
+                            val expiryText = currentUser.expiresAt?.takeIf { it > 0L }?.let {
+                                " Valid until ${dateFmt.format(Date(it))}."
+                            }.orEmpty()
+                            "Your $planTitle subscription is now active.$expiryText Enjoy full access to all subjects, mock tests, and an ad-free learning experience."
+                        } else {
+                            "Your account details and preferences have been updated by the administrator. Please check your profile for the latest status."
+                        }
+                        val adminSender = AdminSessionManager.getAdminEmail(context)
+                            .takeIf { it.isNotBlank() }
+                            ?.let { "Learning Academy Admin ($it)" }
+                            ?: "Learning Academy Admin"
+                        val directNotification = com.example.model.AdminNotificationModel(
+                            id = "notif-user-${currentUser.id.take(12)}-$now",
+                            title = if (currentUser.isPremium) {
+                                "Premium Subscription Assigned"
+                            } else {
+                                "Account Update for ${currentUser.name}"
+                            },
+                            message = "Hello ${currentUser.name},\n\n$planSummary\n\nIf you have any questions, please reach out through Help & Support or Contact Us.",
+                            description = if (currentUser.isPremium) {
+                                "Direct subscription assignment notification from Learning Academy Admin."
+                            } else {
+                                "Direct account update from Learning Academy Admin."
+                            },
+                            category = if (currentUser.isPremium) {
+                                com.example.model.NotificationCategory.SUBSCRIPTION
+                            } else {
+                                com.example.model.NotificationCategory.IMPORTANT
+                            },
+                            audience = com.example.model.NotificationAudience.SPECIFIC,
+                            status = com.example.model.NotificationStatus.SENT,
+                            targetAppIds = listOf(currentUser.appId),
+                            targetUserId = currentUser.id,
+                            targetUserEmail = currentUser.email,
+                            senderName = adminSender,
+                            notificationType = if (currentUser.isPremium) "SUBSCRIPTION_ASSIGNED" else "ADMIN_DIRECT",
+                            deepLink = if (currentUser.isPremium) "subscription" else null,
+                            sentAt = now,
+                            priority = "HIGH",
+                            iconName = if (currentUser.isPremium) "star" else "siren",
+                            isRead = false,
+                            actionText = if (currentUser.isPremium) "View Subscription" else "Read Message"
                         )
+                        SampleData.adminNotificationsState.add(0, directNotification)
+                        com.example.util.FirebaseSyncManager.syncNotificationToFirestore(directNotification)
                         Toast.makeText(context, "Notification sent directly to ${currentUser.name}", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -1092,6 +1125,7 @@ fun UserDetailsScreen(user: AdminUserModel, onBack: () -> Unit) {
                                 currentUser = currentUser.copy(
                                     isPremium = true,
                                     subscriptionPlan = entitlement.planTitle,
+                                    activatedAt = entitlement.startDate,
                                     expiresAt = entitlement.expiryTimestamp,
                                     subscriptionSource = SubscriptionSource.ADMIN_GRANTED,
                                     grantedByAdmin = adminEmail

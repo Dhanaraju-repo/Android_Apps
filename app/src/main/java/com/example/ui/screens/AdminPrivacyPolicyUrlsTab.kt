@@ -85,7 +85,7 @@ object PrivacyPolicyRegistryHelper {
                 admobStatus = o.optString("admobStatus", "AWAITING_REGISTRATION").trim(),
                 privacyPolicyUrl = o.optString("privacyPolicyUrl", "").trim(),
                 effectiveDate = o.optString("effectiveDate", "").trim(),
-                privacyEmail = o.optString("privacyEmail", "sobhadhanaraju0@gmail.com").trim(),
+                privacyEmail = o.optString("privacyEmail", "sobhadhanaraju1@gmail.com").trim(),
                 grievanceEmail = o.optString("grievanceEmail", "sobhadhanaraju1@gmail.com").trim(),
                 supportPhone = o.optString("supportPhone", "+91 94935 12768").trim()
             )

@@ -1,0 +1,292 @@
+{
+  "checkedAt": "2026-12-30T16:13:04.550Z",
+  "publisherId": "pub-3955274649048436",
+  "apiConnection": "SUCCESS",
+  "oauthAuthentication": "SUCCESS",
+  "totalAdmobApps": 8,
+  "totalAdUnits": 16,
+  "apps": [
+    {
+      "name": "accounts/pub-3955274649048436/apps/3927632401",
+      "appId": "ca-app-pub-3955274649048436~3927632401",
+      "platform": "ANDROID",
+      "manualAppInfo": {
+        "displayName": "APPSC Group 4"
+      },
+      "appApprovalState": "ACTION_REQUIRED"
+    },
+    {
+      "name": "accounts/pub-3955274649048436/apps/4119204098",
+      "appId": "ca-app-pub-3955274649048436~4119204098",
+      "platform": "ANDROID",
+      "manualAppInfo": {
+        "displayName": "APPSC Group 3"
+      },
+      "appApprovalState": "ACTION_REQUIRED"
+    },
+    {
+      "name": "accounts/pub-3955274649048436/apps/4562570576",
+      "appId": "ca-app-pub-3955274649048436~4562570576",
+      "platform": "ANDROID",
+      "manualAppInfo": {
+        "displayName": "AP TET"
+      },
+      "appApprovalState": "ACTION_REQUIRED"
+    },
+    {
+      "name": "accounts/pub-3955274649048436/apps/4964322417",
+      "appId": "ca-app-pub-3955274649048436~4964322417",
+      "platform": "ANDROID",
+      "manualAppInfo": {
+        "displayName": "AP Police SI"
+      },
+      "appApprovalState": "ACTION_REQUIRED"
+    },
+    {
+      "name": "accounts/pub-3955274649048436/apps/5487222121",
+      "appId": "ca-app-pub-3955274649048436~5487222121",
+      "platform": "ANDROID",
+      "manualAppInfo": {
+        "displayName": "APPSC GROUP 2"
+      },
+      "appApprovalState": "ACTION_REQUIRED"
+    },
+    {
+      "name": "accounts/pub-3955274649048436/apps/5630536825",
+      "appId": "ca-app-pub-3955274649048436~5630536825",
+      "platform": "ANDROID",
+      "manualAppInfo": {
+        "displayName": "AP DSC"
+      },
+      "appApprovalState": "ACTION_REQUIRED"
+    },
+    {
+      "name": "accounts/pub-3955274649048436/apps/5762398762",
+      "appId": "ca-app-pub-3955274649048436~5762398762",
+      "platform": "ANDROID",
+      "manualAppInfo": {
+        "displayName": "AP Police Constable"
+      },
+      "appApprovalState": "ACTION_REQUIRED"
+    },
+    {
+      "name": "accounts/pub-3955274649048436/apps/8865611813",
+      "appId": "ca-app-pub-3955274649048436~8865611813",
+      "platform": "ANDROID",
+      "manualAppInfo": {
+        "displayName": "APPSC Group 1"
+      },
+      "appApprovalState": "ACTION_REQUIRED"
+    }
+  ],
+  "adUnits": [
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/1094933004",
+      "adUnitId": "ca-app-pub-3955274649048436/1094933004",
+      "appId": "ca-app-pub-3955274649048436~3927632401",
+      "displayName": "1",
+      "adFormat": "REWARDED",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ],
+      "rewardSettings": {
+        "unitAmount": "1",
+        "unitType": "Reward"
+      }
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/2107284271",
+      "adUnitId": "ca-app-pub-3955274649048436/2107284271",
+      "appId": "ca-app-pub-3955274649048436~5487222121",
+      "displayName": "APPSC GROUP 2 Rewarded",
+      "adFormat": "REWARDED",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ],
+      "rewardSettings": {
+        "unitAmount": "1",
+        "unitType": "Reward"
+      }
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/2499514011",
+      "adUnitId": "ca-app-pub-3955274649048436/2499514011",
+      "appId": "ca-app-pub-3955274649048436~3927632401",
+      "displayName": "1",
+      "adFormat": "INTERSTITIAL",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ]
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/3234011189",
+      "adUnitId": "ca-app-pub-3955274649048436/3234011189",
+      "appId": "ca-app-pub-3955274649048436~4562570576",
+      "displayName": "AP TET  Rewarded",
+      "adFormat": "REWARDED",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ],
+      "rewardSettings": {
+        "unitAmount": "1",
+        "unitType": "Reward"
+      }
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/3769137733",
+      "adUnitId": "ca-app-pub-3955274649048436/3769137733",
+      "appId": "ca-app-pub-3955274649048436~5630536825",
+      "displayName": "AP DSC Interstitial",
+      "adFormat": "INTERSTITIAL",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ]
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/3838254643",
+      "adUnitId": "ca-app-pub-3955274649048436/3838254643",
+      "appId": "ca-app-pub-3955274649048436~4964322417",
+      "displayName": "AP Police SI Rewarded",
+      "adFormat": "REWARDED",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ],
+      "rewardSettings": {
+        "unitAmount": "1",
+        "unitType": "Reward"
+      }
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/4808409744",
+      "adUnitId": "ca-app-pub-3955274649048436/4808409744",
+      "appId": "ca-app-pub-3955274649048436~5630536825",
+      "displayName": "AP DSC Rewarded",
+      "adFormat": "REWARDED",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ],
+      "rewardSettings": {
+        "unitAmount": "1",
+        "unitType": "Reward"
+      }
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/5417321397",
+      "adUnitId": "ca-app-pub-3955274649048436/5417321397",
+      "appId": "ca-app-pub-3955274649048436~4119204098",
+      "displayName": "1",
+      "adFormat": "REWARDED",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ],
+      "rewardSettings": {
+        "unitAmount": "1",
+        "unitType": "Reward"
+      }
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/7191080830",
+      "adUnitId": "ca-app-pub-3955274649048436/7191080830",
+      "appId": "ca-app-pub-3955274649048436~8865611813",
+      "displayName": "1",
+      "adFormat": "INTERSTITIAL",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ]
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/7699753235",
+      "adUnitId": "ca-app-pub-3955274649048436/7699753235",
+      "appId": "ca-app-pub-3955274649048436~5762398762",
+      "displayName": "AP Police Constable Interstitial",
+      "adFormat": "INTERSTITIAL",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ]
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/7706086153",
+      "adUnitId": "ca-app-pub-3955274649048436/7706086153",
+      "appId": "ca-app-pub-3955274649048436~4562570576",
+      "displayName": "AP TET Interstitial",
+      "adFormat": "INTERSTITIAL",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ]
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/8097977553",
+      "adUnitId": "ca-app-pub-3955274649048436/8097977553",
+      "appId": "ca-app-pub-3955274649048436~5487222121",
+      "displayName": "APPSC GROUP 2  Interstitial",
+      "adFormat": "INTERSTITIAL",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ]
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/8242795281",
+      "adUnitId": "ca-app-pub-3955274649048436/8242795281",
+      "appId": "ca-app-pub-3955274649048436~8865611813",
+      "displayName": "1",
+      "adFormat": "REWARDED",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ],
+      "rewardSettings": {
+        "unitAmount": "1",
+        "unitType": "Reward"
+      }
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/9356566400",
+      "adUnitId": "ca-app-pub-3955274649048436/9356566400",
+      "appId": "ca-app-pub-3955274649048436~4119204098",
+      "displayName": "1",
+      "adFormat": "INTERSTITIAL",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ]
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/9745875808",
+      "adUnitId": "ca-app-pub-3955274649048436/9745875808",
+      "appId": "ca-app-pub-3955274649048436~4964322417",
+      "displayName": "AP Police SI Interstitial",
+      "adFormat": "INTERSTITIAL",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ]
+    },
+    {
+      "name": "accounts/pub-3955274649048436/adUnits/9759831014",
+      "adUnitId": "ca-app-pub-3955274649048436/9759831014",
+      "appId": "ca-app-pub-3955274649048436~5762398762",
+      "displayName": "AP Police Constable Rewarded",
+      "adFormat": "REWARDED",
+      "adTypes": [
+        "RICH_MEDIA",
+        "VIDEO"
+      ],
+      "rewardSettings": {
+        "unitAmount": "1",
+        "unitType": "Reward"
+      }
+    }
+  ]
+}

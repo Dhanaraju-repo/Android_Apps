@@ -544,6 +544,7 @@ object CloudflareR2Client {
         resumeUploadId: String = "",
         completedParts: List<MultipartUploadPart> = emptyList(),
         targetScope: String = "",
+        targetAppIds: List<String> = emptyList(),
         onResumeState: (uploadId: String, parts: List<MultipartUploadPart>, bytesTransferred: Long) -> Unit =
             { _, _, _ -> }
     ): R2UploadResult = withContext(Dispatchers.IO) {
@@ -567,6 +568,7 @@ object CloudflareR2Client {
                 cleanAppId = cleanAppId,
                 tenantId = tenantId,
                 targetScope = targetScope,
+                targetAppIds = targetAppIds,
                 isCancelled = isCancelled,
                 onProgress = onProgress
             )
@@ -579,6 +581,7 @@ object CloudflareR2Client {
                 cleanAppId = cleanAppId,
                 tenantId = tenantId,
                 targetScope = targetScope,
+                targetAppIds = targetAppIds,
                 isCancelled = isCancelled,
                 onProgress = onProgress,
                 resumeUploadId = resumeUploadId,
@@ -596,6 +599,7 @@ object CloudflareR2Client {
         cleanAppId: String,
         tenantId: String,
         targetScope: String = "",
+        targetAppIds: List<String> = emptyList(),
         isCancelled: () -> Boolean,
         onProgress: (Long, Long) -> Unit
     ): R2UploadResult {
@@ -640,6 +644,9 @@ object CloudflareR2Client {
                 .apply {
                     if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId)
                     if (targetScope.isNotBlank()) header("X-Target-Scope", targetScope.trim().uppercase())
+                    if (targetAppIds.isNotEmpty()) {
+                        header("X-Target-App-Ids", targetAppIds.map { TenantAuthManager.normalizeInternalAppId(it) }.distinct().joinToString(","))
+                    }
                 }
                 .build()
             return executeJsonUploadRequest(
@@ -664,6 +671,7 @@ object CloudflareR2Client {
         cleanAppId: String,
         tenantId: String,
         targetScope: String = "",
+        targetAppIds: List<String> = emptyList(),
         isCancelled: () -> Boolean,
         onProgress: (Long, Long) -> Unit,
         resumeUploadId: String,
@@ -676,6 +684,9 @@ object CloudflareR2Client {
             put("tenantId", tenantId)
             put("expectedSizeBytes", totalBytes)
             if (targetScope.isNotBlank()) put("targetScope", targetScope.trim().uppercase())
+            if (targetAppIds.isNotEmpty()) {
+                put("targetAppIds", targetAppIds.map { TenantAuthManager.normalizeInternalAppId(it) }.distinct().joinToString(","))
+            }
         }.toString()
         val uploadId = resumeUploadId.ifBlank {
             executeAuthenticatedWorkerRequest(
@@ -688,6 +699,9 @@ object CloudflareR2Client {
                         .apply {
                             if (tenantId.isNotBlank()) header("X-Tenant-Id", tenantId)
                             if (targetScope.isNotBlank()) header("X-Target-Scope", targetScope.trim().uppercase())
+                            if (targetAppIds.isNotEmpty()) {
+                                header("X-Target-App-Ids", targetAppIds.map { TenantAuthManager.normalizeInternalAppId(it) }.distinct().joinToString(","))
+                            }
                         }
                         .build()
                 }

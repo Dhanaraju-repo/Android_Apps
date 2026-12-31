@@ -522,8 +522,12 @@ class PdfResumeUploadWorker(
         if (currentStatus == PdfUploadStatus.UPLOADING || currentStatus == PdfUploadStatus.VERIFYING_METADATA) {
             return Result.success()
         }
-        LargePdfUploadManager.resumeUpload(applicationContext)
-        return Result.success()
+        val resumeJob = LargePdfUploadManager.resumeUpload(applicationContext)
+        resumeJob?.join()
+        return when (LargePdfUploadManager.uiState.value.status) {
+            PdfUploadStatus.INTERRUPTED_RETRYABLE -> Result.retry()
+            else -> Result.success()
+        }
     }
 }
 
@@ -1323,11 +1327,11 @@ object LargePdfUploadManager {
         }
     }
 
-    fun resumeUpload(context: Context) {
+    fun resumeUpload(context: Context): kotlinx.coroutines.Job? {
         val appContext = context.applicationContext
         cancelScheduledResumeWork(appContext)
-        val session = _uiState.value.activeSession ?: PdfUploadSessionStore(appContext).loadSession() ?: return
-        managerScope.launch {
+        val session = _uiState.value.activeSession ?: PdfUploadSessionStore(appContext).loadSession() ?: return null
+        return managerScope.launch {
             val scopeResult = runCatching {
                 AdminContentLifecycleService.requireAuthorizedScope(session.appId)
             }

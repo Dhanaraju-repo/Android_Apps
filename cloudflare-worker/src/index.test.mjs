@@ -561,6 +561,53 @@ test("/api/articles/fetch requires auth, blocks SSRF targets, and sanitizes HTML
   assert.equal(ssrfRes.status, 400);
   assert.equal((await ssrfRes.json()).error, "BLOCKED_HOST");
 
+  const ipv6HexRes = await worker.fetch(
+    new Request("https://worker.test/api/articles/fetch", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ url: "http://[::ffff:7f00:1]/secret" }),
+    }),
+    createEnv()
+  );
+  assert.equal(ipv6HexRes.status, 400);
+  assert.equal((await ipv6HexRes.json()).error, "BLOCKED_HOST");
+
+  const cgnatRes = await worker.fetch(
+    new Request("https://worker.test/api/articles/fetch", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ url: "http://100.64.0.1/internal" }),
+    }),
+    createEnv()
+  );
+  assert.equal(cgnatRes.status, 400);
+  assert.equal((await cgnatRes.json()).error, "BLOCKED_HOST");
+
+  const anonClaims = {
+    ...validClaims(),
+    firebase: { ...validClaims().firebase, sign_in_provider: "anonymous" },
+  };
+  const anonToken = await signedToken(anonClaims);
+  const anonRes = await worker.fetch(
+    new Request("https://worker.test/api/articles/fetch", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${anonToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ url: "https://pib.gov.in/sample-release" }),
+    }),
+    createEnv()
+  );
+  assert.equal(anonRes.status, 403);
+  assert.equal((await anonRes.json()).error, "ANONYMOUS_BLOCKED");
+
   const okEnv = createEnv({
     fetchImpl: async (url) => {
       if (String(url).includes("service_accounts")) return jwksResponse();
@@ -646,6 +693,107 @@ test("/api/articles/fetch extracts deduplicated same-host internal sub-links and
     ["/polity/fundamental-rights", "/polity/dpsp"]
   );
   assert.equal(data.internalLinks[0].title, "Fundamental Rights");
+});
+
+test("/content/* enforces Firebase Auth, app isolation, Free vs VIP metadata, and rate limits", async () => {
+  await ensureSigningKeys();
+  const studentToken = await signedToken(validClaims());
+  const otherAppToken = await signedToken({
+    ...validClaims(),
+    firebase: { tenant: adminApp.firebaseAuthTenantId, sign_in_provider: "password" },
+  });
+  const freeKey = `json_packages/${app.appId}/free/polity.json`;
+  const vipKey = `json_packages/${app.appId}/vip/economy.json`;
+  const now = Date.now();
+  const env = {
+    ...envConfig,
+    fetchImpl: async (url) => {
+      if (String(url).includes("service_accounts")) return jwksResponse();
+      if (String(url).includes("/documents/apps/")) {
+        return firestoreResponse(
+          subscriptionFields({
+            uid: "student-1",
+            appId: app.appId,
+            firebaseProjectId: app.firebaseProjectId,
+            firebaseAuthTenantId: app.firebaseAuthTenantId,
+            expiresAt: now + 86400_000,
+          })
+        );
+      }
+      return new Response(null, { status: 404 });
+    },
+    CONTENT_BUCKET: {
+      get: async (key) => {
+        if (key === freeKey) {
+          return {
+            body: JSON.stringify({ questions: [] }),
+            httpEtag: '"free-etag"',
+            customMetadata: { accessTier: "FREE", isFree: "true" },
+            writeHttpMetadata(h) { h.set("Content-Type", "application/json"); },
+          };
+        }
+        if (key === vipKey) {
+          return {
+            body: JSON.stringify({ questions: [{ q: "vip" }] }),
+            httpEtag: '"vip-etag"',
+            customMetadata: { accessTier: "VIP" },
+            writeHttpMetadata(h) { h.set("Content-Type", "application/json"); },
+          };
+        }
+        return null;
+      },
+      head: async () => null,
+    },
+  };
+
+  // Unauthenticated request blocked
+  const unauthRes = await worker.fetch(new Request(`https://worker.test/content/${freeKey}`), env);
+  assert.equal(unauthRes.status, 401);
+
+  // Cross-app token blocked
+  const crossRes = await worker.fetch(
+    new Request(`https://worker.test/content/${freeKey}`, {
+      headers: { Authorization: `Bearer ${otherAppToken}` },
+    }),
+    env
+  );
+  assert.equal(crossRes.status, 403);
+
+  // Authenticated Free user can read FREE JSON package
+  const freeOk = await worker.fetch(
+    new Request(`https://worker.test/content/${freeKey}`, {
+      headers: { Authorization: `Bearer ${studentToken}` },
+    }),
+    env
+  );
+  assert.equal(freeOk.status, 200);
+  assert.match(freeOk.headers.get("Cache-Control") || "", /private, no-store/);
+
+  // Unsubscribed user blocked on VIP JSON package
+  const unsubEnv = {
+    ...env,
+    fetchImpl: async (url) => {
+      if (String(url).includes("service_accounts")) return jwksResponse();
+      return new Response(null, { status: 404 });
+    },
+  };
+  const vipBlocked = await worker.fetch(
+    new Request(`https://worker.test/content/${vipKey}`, {
+      headers: { Authorization: `Bearer ${studentToken}` },
+    }),
+    unsubEnv
+  );
+  assert.equal(vipBlocked.status, 403);
+  assert.equal((await vipBlocked.json()).error, "SUBSCRIPTION_REQUIRED");
+
+  // Subscribed user allowed on VIP JSON package
+  const vipOk = await worker.fetch(
+    new Request(`https://worker.test/content/${vipKey}`, {
+      headers: { Authorization: `Bearer ${studentToken}` },
+    }),
+    env
+  );
+  assert.equal(vipOk.status, 200);
 });
 
 function validClaims() {

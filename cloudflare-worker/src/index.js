@@ -155,6 +155,48 @@ export function logSecurityEvent(request, _env, { status, code }) {
   }
 }
 
+// Defense-in-depth per-isolate sliding-window rate limiter.
+// Complement with Cloudflare Dashboard WAF Rate Limiting rules for multi-PoP enforcement.
+const RATE_LIMIT_BUCKETS = new Map();
+
+function checkRateLimit(request, routeKey, maxRequests, windowMs = 60000) {
+  const ip =
+    request.headers.get("CF-Connecting-IP") ||
+    request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() ||
+    "unknown";
+  const bucketKey = `${routeKey}:${ip}`;
+  const now = Date.now();
+  const cutoff = now - windowMs;
+  const entry = RATE_LIMIT_BUCKETS.get(bucketKey);
+  const recent = entry ? entry.filter((ts) => ts > cutoff) : [];
+  if (recent.length >= maxRequests) {
+    const oldest = recent[0];
+    const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+    return { allowed: false, retryAfterSec };
+  }
+  recent.push(now);
+  if (RATE_LIMIT_BUCKETS.size > 5000) {
+    const firstKey = RATE_LIMIT_BUCKETS.keys().next().value;
+    if (firstKey) RATE_LIMIT_BUCKETS.delete(firstKey);
+  }
+  RATE_LIMIT_BUCKETS.set(bucketKey, recent);
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function rateLimitExceededResponse(retryAfterSec, request, env) {
+  const resp = jsonResponse(
+    {
+      error: "RATE_LIMITED",
+      message: "Too many requests. Please slow down and try again shortly.",
+    },
+    429,
+    request,
+    env
+  );
+  resp.headers.set("Retry-After", String(retryAfterSec));
+  return resp;
+}
+
 export default {
   async fetch(request, env, ctx) {
     try {
@@ -183,31 +225,39 @@ export default {
         );
       }
 
-      // 2. Public CDN-cached MCQ JSON Content Delivery (learning-app-content)
+      // 2. Authenticated MCQ JSON Content Delivery (learning-app-content)
       if ((method === "GET" || method === "HEAD") && path.startsWith("/content/")) {
+        const rl = checkRateLimit(request, "content", 180, 60000);
+        if (!rl.allowed) return rateLimitExceededResponse(rl.retryAfterSec, request, env);
         const key = decodeAndValidateKey(path.slice("/content/".length));
         if (!key) {
-          return jsonResponse({ error: "INVALID_KEY", message: "Invalid content key." }, 400, request);
+          return jsonResponse({ error: "INVALID_KEY", message: "Invalid content key." }, 400, request, env);
         }
         return await handleGetContent(request, env, ctx, key);
       }
 
       // 3. Private R2 PDF Delivery (learning-app-documents) — Active Subscription Students & Admin ONLY
       if ((method === "GET" || method === "HEAD") && path.startsWith("/documents/")) {
+        const rl = checkRateLimit(request, "documents", 120, 60000);
+        if (!rl.allowed) return rateLimitExceededResponse(rl.retryAfterSec, request, env);
         const key = decodeAndValidateKey(path.slice("/documents/".length));
         if (!key) {
-          return jsonResponse({ error: "INVALID_KEY", message: "Invalid document key." }, 400, request);
+          return jsonResponse({ error: "INVALID_KEY", message: "Invalid document key." }, 400, request, env);
         }
         return await handleGetPrivateDocument(request, env, key);
       }
 
       // 4. Central authorization for a verified Firebase user and official APP_ID
       if (method === "POST" && path === "/api/authorize") {
+        const rl = checkRateLimit(request, "authorize", 60, 60000);
+        if (!rl.allowed) return rateLimitExceededResponse(rl.retryAfterSec, request, env);
         return await handleAuthorize(request, env);
       }
 
       // 4b. Safe authenticated external article fetcher (SSRF-guarded + HTML sanitized)
       if (method === "POST" && path === "/api/articles/fetch") {
+        const rl = checkRateLimit(request, "articles_fetch", 30, 60000);
+        if (!rl.allowed) return rateLimitExceededResponse(rl.retryAfterSec, request, env);
         return await handleFetchArticle(request, env);
       }
 
@@ -265,58 +315,82 @@ export default {
 };
 
 // ============================================================================
-// PUBLIC CDN CONTENT DELIVERY (learning-app-content)
+// AUTHENTICATED MCQ JSON CONTENT DELIVERY (learning-app-content)
 // ============================================================================
 
-async function handleGetContent(request, env, ctx, key) {
+async function handleGetContent(request, env, _ctx, key) {
   if (!key.startsWith("json_packages/") && !key.startsWith("content/")) {
     return jsonResponse({ error: "FORBIDDEN_PATH", message: "Path not permitted." }, 403, request, env);
   }
-  const url = new URL(request.url);
-  const canonicalCacheUrl = `${url.origin}/content/${key}`;
-  const cache = caches.default;
-  const cacheKey = new Request(canonicalCacheUrl, { method: "GET" });
-  const origin = request.headers.get("Origin");
-  const attachCors = (hdrs) => {
-    if (isAllowedCorsOrigin(origin, env)) {
-      hdrs.set("Access-Control-Allow-Origin", origin);
-      hdrs.set("Vary", "Origin");
-    }
-    return hdrs;
-  };
-  if (request.method === "GET") {
-    const cached = await cache.match(cacheKey);
-    if (cached) {
-      const cachedHeaders = new Headers(cached.headers);
-      attachCors(cachedHeaders);
-      return new Response(cached.body, { status: cached.status, headers: cachedHeaders });
-    }
+  const keyAppId = resolveStrictAppIdFromKey(key);
+  if (!keyAppId) {
+    return jsonResponse(
+      { error: "FORBIDDEN_PATH", message: "Content path must target an official app prefix." },
+      403,
+      request,
+      env
+    );
   }
 
-  const object = await env.CONTENT_BUCKET.get(key);
+  const auth = await requireFirebaseAuth(request, env, keyAppId);
+  if (key.startsWith("trash/") && !auth.isAdmin) {
+    return jsonResponse(
+      { error: "FORBIDDEN", message: "Admin authorization required for archived content." },
+      403,
+      request,
+      env
+    );
+  }
+
+  const object =
+    request.method === "HEAD"
+      ? await env.CONTENT_BUCKET.head(key)
+      : await env.CONTENT_BUCKET.get(key);
   if (!object) {
     return jsonResponse({ error: "NOT_FOUND", message: "MCQ JSON file not found." }, 404, request, env);
+  }
+
+  if (!auth.isAdmin) {
+    const accessTier = String(object.customMetadata?.accessTier || "").trim().toUpperCase();
+    const isFreeMetadata =
+      accessTier === "FREE" ||
+      String(object.customMetadata?.isFree || "").trim().toLowerCase() === "true";
+    const isFreePath = key.toLowerCase().includes("/free/");
+    if (!isFreeMetadata && !isFreePath) {
+      const subStatus = await verifyActiveStudentSubscription(auth, env);
+      if (!subStatus.allowed) {
+        return jsonResponse(
+          {
+            error: "SUBSCRIPTION_REQUIRED",
+            code: subStatus.code,
+            message:
+              subStatus.message ||
+              "Active Subscription is required to access this question bank package.",
+          },
+          403,
+          request,
+          env
+        );
+      }
+    }
   }
 
   const headers = new Headers();
   object.writeHttpMetadata(headers);
   headers.set("Content-Type", "application/json; charset=utf-8");
   headers.set("ETag", object.httpEtag);
-  // Short TTL avoids deleted/replaced JSON serving stale data across PoPs.
-  headers.set("Cache-Control", "public, max-age=30, s-maxage=60");
+  headers.set("Cache-Control", "private, no-store, no-cache, must-revalidate");
+  headers.set("Pragma", "no-cache");
   applySecurityHeaders(headers);
-
-  const responseForCache = new Response(request.method === "HEAD" ? null : object.body, {
+  const origin = request.headers.get("Origin");
+  if (isAllowedCorsOrigin(origin, env)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+  }
+  return new Response(request.method === "HEAD" ? null : object.body, {
     status: 200,
     headers,
   });
-
-  if (request.method === "GET" && ctx && typeof ctx.waitUntil === "function") {
-    ctx.waitUntil(cache.put(cacheKey, responseForCache.clone()));
-  }
-  const responseHeaders = new Headers(headers);
-  attachCors(responseHeaders);
-  return new Response(responseForCache.body, { status: 200, headers: responseHeaders });
 }
 
 // ============================================================================
@@ -1788,22 +1862,35 @@ function isBlockedArticleHost(rawHostname) {
   if (ipv4) {
     const a = Number(ipv4[1]);
     const b = Number(ipv4[2]);
+    const c = Number(ipv4[3]);
     if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64.0.0/10
     if (a === 169 && b === 254) return true;
     if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 0 && c === 2) return true; // TEST-NET-1
     if (a === 192 && b === 168) return true;
+    if (a === 198 && (b === 18 || b === 19)) return true; // Benchmarking
+    if (a === 198 && b === 51 && c === 100) return true; // TEST-NET-2
+    if (a === 203 && b === 0 && c === 113) return true; // TEST-NET-3
     if (a >= 224) return true;
   }
   if (host.includes(":")) {
+    // Normalize IPv4-mapped IPv6 addresses (both dotted ::ffff:127.0.0.1 and hex ::ffff:7f00:1)
+    const mappedHex = host.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (mappedHex) {
+      const hi = parseInt(mappedHex[1], 16);
+      const lo = parseInt(mappedHex[2], 16);
+      const dotted = `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`;
+      return isBlockedArticleHost(dotted);
+    }
+    const mappedDotted = host.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+    if (mappedDotted) {
+      return isBlockedArticleHost(mappedDotted[1]);
+    }
     if (
       host.startsWith("fc") ||
       host.startsWith("fd") ||
-      host.startsWith("fe80:") ||
-      host.startsWith("::ffff:127.") ||
-      host.startsWith("::ffff:10.") ||
-      host.startsWith("::ffff:192.168.") ||
-      host.startsWith("::ffff:169.254.") ||
-      /^::ffff:172\.(1[6-9]|2\d|3[01])\./.test(host)
+      host.startsWith("fe80:")
     ) {
       return true;
     }
@@ -1878,8 +1965,10 @@ function extractArticleMetadataServer(rawHtml, finalUrl) {
 }
 
 const ARTICLE_FETCH_MAX_SUBLINKS = 25;
-const SUBLINK_SKIP_PATH_REGEX = /\/(?:login|signin|sign-in|register|signup|sign-up|logout|privacy|terms|contact|about|cookie|advertise|wp-admin|wp-login|cart|checkout|account|search|feed|tag|tags|category|author|archive|page\/\d+)\b/i;
+const SUBLINK_SKIP_PATH_REGEX = /\/(?:login|signin|sign-in|register|signup|sign-up|logout|privacy|terms|contact|about|cookie|cookies|advertise|advert|ads|ad|sponsor|sponsored|promo|promotion|promotions|affiliate|partner|partners|banner|newsletter|subscribe|subscription|membership|pricing|price|course|courses|store|shop|buy|checkout|cart|account|profile|search|feed|tag|tags|category|categories|author|archive|archives|careers|jobs-at|disclaimer|sitemap|rss|wp-admin|wp-login|comment|comments|reply|share|social|telegram|whatsapp|youtube|facebook|instagram|twitter|linkedin|app-download|download-app|page\/\d+)\b/i;
 const SUBLINK_SKIP_EXT_REGEX = /\.(?:pdf|jpg|jpeg|png|webp|gif|svg|ico|zip|rar|7z|mp3|mp4|wav|avi|mov|css|js|json|xml|rss|woff|woff2|ttf|eot)(?:$|\?)/i;
+const SUBLINK_SKIP_ANCHOR_REGEX = /^(?:click\s+here|read\s+more|learn\s+more|view\s+more|see\s+more|subscribe(?:\s+now)?|join\s+(?:telegram|whatsapp|now|us)|download\s+(?:app|now|pdf)|buy\s+now|enroll\s+now|register\s+now|sign\s+up|log\s+in|sponsored|advertisement|ad|promoted|follow\s+us|share(?:\s+on\s+\w+)?|previous|next|back|home|menu|privacy\s+policy|terms(?:\s+&\s+conditions)?|contact\s+us|about\s+us|cookie\s+policy|disclaimer)$/i;
+const SUBLINK_SKIP_BLOCK_REGEX = /<(?:div|section|aside|ul|ol|figure)\b[^>]*(?:class|id)=["'][^"']*\b(?:ad|ads|advert|advertisement|sponsor|sponsored|promo|promotion|promotional|banner|sidebar|widget|related|recommended|recommendation|recommendations|comment|comments|social|share|sharing|newsletter|subscribe|cookie|popup|modal|menu|navbar|breadcrumb|pagination|pager|affiliate)\b[^"']*["'][^>]*>[\s\S]*?<\/(?:div|section|aside|ul|ol|figure)>/gi;
 
 function normalizeSubLinkHost(hostname) {
   return String(hostname || "").trim().toLowerCase().replace(/^www\./, "");
@@ -1927,7 +2016,8 @@ function extractInternalSubLinksServer(rawHtml, finalUrl, maxLinks = ARTICLE_FET
     .replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi, " ")
     .replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, " ")
     .replace(/<aside\b[^>]*>[\s\S]*?<\/aside>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ");
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(SUBLINK_SKIP_BLOCK_REGEX, " ");
   const scopeMatch =
     html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ||
     html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i) ||
@@ -1958,8 +2048,6 @@ function extractInternalSubLinksServer(rawHtml, finalUrl, maxLinks = ARTICLE_FET
     const normalizedUrl = normalizeSubLinkUrl(resolved);
     if (!normalizedUrl) continue;
     const dedupKey = normalizedUrl.toLowerCase();
-    if (seen.has(dedupKey)) continue;
-    seen.add(dedupKey);
 
     const anchorText = String(match[2] || "")
       .replace(/<[^>]+>/g, " ")
@@ -1969,6 +2057,9 @@ function extractInternalSubLinksServer(rawHtml, finalUrl, maxLinks = ARTICLE_FET
       .trim()
       .slice(0, 180);
     if (anchorText.length < 3) continue;
+    if (SUBLINK_SKIP_ANCHOR_REGEX.test(anchorText)) continue;
+    if (seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
 
     const normalizedPath = candParsed.pathname.length > 1
       ? candParsed.pathname.replace(/\/+$/, "") || "/"
@@ -2008,7 +2099,10 @@ async function handleFetchArticle(request, env, fetchImpl = env?.fetchImpl || fe
   }
   const token = bearerMatch[1].trim();
   const projectId = getFirebaseTokenAudience(token);
-  await verifyFirebaseIdToken(token, projectId, fetchImpl);
+  const claims = await verifyFirebaseIdToken(token, projectId, fetchImpl);
+  if (claims?.firebase?.sign_in_provider === "anonymous") {
+    throw httpError(403, "ANONYMOUS_BLOCKED", "Anonymous users cannot invoke article fetch.");
+  }
 
   let body;
   try {
@@ -2056,9 +2150,38 @@ async function handleFetchArticle(request, env, fetchImpl = env?.fetchImpl || fe
         throw httpError(422, "UNSUPPORTED_CONTENT_TYPE", "Target URL does not return HTML or plain text content.");
       }
 
-      const rawText = await upstream.text();
-      if (rawText.length > ARTICLE_FETCH_MAX_BYTES) {
+      const contentLengthHeader = Number(upstream.headers.get("Content-Length") || "0");
+      if (Number.isFinite(contentLengthHeader) && contentLengthHeader > ARTICLE_FETCH_MAX_BYTES) {
         throw httpError(422, "ARTICLE_TOO_LARGE", "Target article exceeds maximum 2 MB limit.");
+      }
+
+      let rawText = "";
+      if (upstream.body && typeof upstream.body.getReader === "function") {
+        const reader = upstream.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          received += value.byteLength;
+          if (received > ARTICLE_FETCH_MAX_BYTES) {
+            await reader.cancel().catch(() => {});
+            throw httpError(422, "ARTICLE_TOO_LARGE", "Target article exceeds maximum 2 MB limit.");
+          }
+          chunks.push(value);
+        }
+        const merged = new Uint8Array(received);
+        let offset = 0;
+        for (const chunk of chunks) {
+          merged.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        rawText = new TextDecoder("utf-8", { fatal: false }).decode(merged);
+      } else {
+        rawText = await upstream.text();
+        if (rawText.length > ARTICLE_FETCH_MAX_BYTES) {
+          throw httpError(422, "ARTICLE_TOO_LARGE", "Target article exceeds maximum 2 MB limit.");
+        }
       }
 
       const metadata = extractArticleMetadataServer(rawText, currentUrl);

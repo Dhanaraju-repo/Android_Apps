@@ -898,10 +898,17 @@ fun AdminPosterManagement(
                     onClick = {
                         coroutineScope.launch {
                             try {
-                                val targetApps = toDelete.mappedAppIds
-                                    .filter { !it.equals("ALL", ignoreCase = true) }
-                                    .ifEmpty { listOf(SampleData.currentActiveAppId.value) }
-                                val primaryAppId = targetApps.firstOrNull() ?: SampleData.currentActiveAppId.value
+                                val isAllAppsPoster = toDelete.mappedAppIds.any { it.equals("ALL", ignoreCase = true) }
+                                val targetApps = if (isAllAppsPoster) {
+                                    com.example.data.ExamAppsData.allExams.map { it.id }.distinct()
+                                } else {
+                                    toDelete.mappedAppIds
+                                        .filter { !it.equals("ALL", ignoreCase = true) }
+                                        .ifEmpty { listOf(SampleData.currentActiveAppId.value) }
+                                }
+                                val primaryAppId = SampleData.currentActiveAppId.value.ifBlank {
+                                    targetApps.firstOrNull() ?: "andhra-pradesh-appsc-group-2"
+                                }
                                 AdminFirebaseAuthManager.requireAuthorizedCloudAdmin(
                                     context = context,
                                     appId = primaryAppId
@@ -916,9 +923,22 @@ fun AdminPosterManagement(
                                         targetAppIds = targetApps,
                                         action = "DELETE"
                                     )
-                                    SampleData.postersState.removeAll { it.id == toDelete.id }
-                                } else {
                                     SampleData.deletePosterAndAwait(toDelete.id, primaryAppId)
+                                } else {
+                                    SampleData.deletePosterAndAwait(toDelete.id, targetApps.first())
+                                }
+                                if (toDelete.imageUrl.isNotBlank()) {
+                                    val r2Key = com.example.util.CdnConfigManager.extractManagedAssetPath(toDelete.imageUrl)
+                                    if (!r2Key.isNullOrBlank()) {
+                                        runCatching {
+                                            com.example.util.CloudflareR2Client.deleteObject(
+                                                bucket = "learning-app-assets",
+                                                objectKey = r2Key,
+                                                appId = primaryAppId
+                                            )
+                                        }
+                                    }
+                                    ImageStorageManager.invalidateImageCache(context, toDelete.imageUrl)
                                 }
                                 posterToDelete = null
                                 Toast.makeText(context, "Banner deleted successfully", Toast.LENGTH_SHORT).show()
@@ -961,49 +981,29 @@ private fun PosterManagementCard(
 
     Surface(
         color = Color.White,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
-        shadowElevation = 2.dp,
-        modifier = Modifier.fillMaxWidth()
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.2.dp, Color(0xFFE2E8F0)),
+        shadowElevation = 3.dp,
+        modifier = Modifier
+            .fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // 1. Poster Thumbnail Image (Edge-to-Edge Crop)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // 1. Wide Rectangular Banner Preview (matches Subject Card width, balanced height, no cropping/stretching)
             Box(
                 modifier = Modifier
-                    .size(width = 76.dp, height = 54.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .fillMaxWidth()
+                    .heightIn(min = 128.dp, max = 188.dp)
+                    .aspectRatio(com.example.ui.components.HomePosterDesignTokens.WIDE_ASPECT_RATIO)
                     .background(Color(0xFF0F172A))
+                    .clickable { onPreview() }
             ) {
                 PosterFhdCardImage(
                     poster = poster,
-                    contentScale = ContentScale.Crop,
-                    useFixedContainerSize = true,
+                    contentScale = ContentScale.Fit,
+                    useFixedContainerSize = false,
                     modifier = Modifier.fillMaxSize()
                 )
-            }
 
-            Spacer(modifier = Modifier.width(10.dp))
-
-            // 2. Middle Content: Title, Status Pill, Schedule Date
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = poster.title,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp,
-                    color = Color(0xFF0F172A),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                // Status Pill: • Active (Green), • Scheduled (Orange), • Inactive (Gray)
                 val statusDotColor = when (status) {
                     PromotionStatus.ACTIVE -> Color(0xFF16A34A)
                     PromotionStatus.SCHEDULED -> Color(0xFFEA580C)
@@ -1016,13 +1016,16 @@ private fun PosterManagementCard(
                     PromotionStatus.EXPIRED -> Color(0xFFF1F5F9)
                     PromotionStatus.INACTIVE -> Color(0xFFF1F5F9)
                 }
-
                 Surface(
-                    color = statusBgColor,
-                    shape = RoundedCornerShape(8.dp)
+                    color = statusBgColor.copy(alpha = 0.96f),
+                    shape = RoundedCornerShape(8.dp),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
@@ -1035,7 +1038,7 @@ private fun PosterManagementCard(
                         Text(
                             text = status.name.lowercase().replaceFirstChar { it.uppercase() },
                             color = statusDotColor,
-                            fontSize = 11.sp,
+                            fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false
@@ -1043,124 +1046,157 @@ private fun PosterManagementCard(
                     }
                 }
 
-                // Schedule Date: Nov 01 - Nov 30
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.CalendarToday,
-                        contentDescription = null,
-                        tint = Color(0xFF64748B),
-                        modifier = Modifier.size(11.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
+                Surface(
+                    color = Color(0xFF0F172A).copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                ) {
                     Text(
-                        text = if (poster.startDate.isNotBlank() && poster.endDate.isNotBlank()) {
-                            "${poster.startDate} – ${poster.endDate}"
-                        } else {
-                            "Always Active"
-                        },
-                        fontSize = 11.sp,
-                        color = Color(0xFF64748B),
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = "#${poster.priorityOrder}",
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(6.dp))
-
-            // 3. Action Buttons: Blue Edit Box, Red Delete Box, More Options Menu
+            // 2. Clean Footer: Title, Schedule, and Action Controls
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Edit Button (Soft Blue Box with Blue Pen)
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFEFF6FF), // Soft Blue
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clickable { onEdit() }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit",
-                            tint = Color(0xFF2563EB),
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
+                    Text(
+                        text = poster.title.ifBlank { "Untitled Banner" },
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
+                        color = Color(0xFF0F172A),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
-                // Delete Button (Soft Red Box with Red Trash)
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFFEE2E2), // Soft Red
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clickable { onDelete() }
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "Delete",
-                            tint = Color(0xFFDC2626),
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-
-                // More Actions Vert Button
-                Box {
-                    IconButton(
-                        onClick = { showMoreMenu = true },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "More Actions",
+                            imageVector = Icons.Default.CalendarToday,
+                            contentDescription = null,
                             tint = Color(0xFF64748B),
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(11.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = if (poster.startDate.isNotBlank() && poster.endDate.isNotBlank()) {
+                                "${poster.startDate} – ${poster.endDate}"
+                            } else {
+                                "Always Active"
+                            },
+                            fontSize = 11.sp,
+                            color = Color(0xFF64748B),
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
 
-                    DropdownMenu(
-                        expanded = showMoreMenu,
-                        onDismissRequest = { showMoreMenu = false },
-                        containerColor = Color.White
+                // 3. Action Buttons: Edit, Delete, More Options
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFFEFF6FF),
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clickable { onEdit() }
                     ) {
-                        DropdownMenuItem(
-                            text = { Text("Preview Banner") },
-                            leadingIcon = { Icon(Icons.Default.Visibility, contentDescription = null) },
-                            onClick = {
-                                showMoreMenu = false
-                                onPreview()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(if (poster.isActive) "Disable Banner" else "Activate Banner") },
-                            leadingIcon = { Icon(if (poster.isActive) Icons.Default.Block else Icons.Default.CheckCircle, contentDescription = null) },
-                            onClick = {
-                                showMoreMenu = false
-                                onToggleActive(!poster.isActive)
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Move Priority Up") },
-                            leadingIcon = { Icon(Icons.Default.ArrowUpward, contentDescription = null) },
-                            onClick = {
-                                showMoreMenu = false
-                                onMoveUp()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Move Priority Down") },
-                            leadingIcon = { Icon(Icons.Default.ArrowDownward, contentDescription = null) },
-                            onClick = {
-                                showMoreMenu = false
-                                onMoveDown()
-                            }
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Edit",
+                                tint = Color(0xFF2563EB),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFFFEE2E2),
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clickable { onDelete() }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Delete",
+                                tint = Color(0xFFDC2626),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
+                    Box {
+                        IconButton(
+                            onClick = { showMoreMenu = true },
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "More Actions",
+                                tint = Color(0xFF64748B),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = showMoreMenu,
+                            onDismissRequest = { showMoreMenu = false },
+                            containerColor = Color.White
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Preview Banner") },
+                                leadingIcon = { Icon(Icons.Default.Visibility, contentDescription = null) },
+                                onClick = {
+                                    showMoreMenu = false
+                                    onPreview()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(if (poster.isActive) "Disable Banner" else "Activate Banner") },
+                                leadingIcon = { Icon(if (poster.isActive) Icons.Default.Block else Icons.Default.CheckCircle, contentDescription = null) },
+                                onClick = {
+                                    showMoreMenu = false
+                                    onToggleActive(!poster.isActive)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Move Priority Up") },
+                                leadingIcon = { Icon(Icons.Default.ArrowUpward, contentDescription = null) },
+                                onClick = {
+                                    showMoreMenu = false
+                                    onMoveUp()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Move Priority Down") },
+                                leadingIcon = { Icon(Icons.Default.ArrowDownward, contentDescription = null) },
+                                onClick = {
+                                    showMoreMenu = false
+                                    onMoveDown()
+                                }
+                            )
+                        }
                     }
                 }
             }

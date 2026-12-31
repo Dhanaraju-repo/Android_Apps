@@ -444,14 +444,20 @@ fun PdfViewerScreen(
                             throw Exception("The remote file is not a valid PDF document.")
                         }
 
-                        if (offlineCacheFile.exists()) offlineCacheFile.delete()
-                        val cachedSuccessfully = stagingFile.renameTo(offlineCacheFile)
-                        if (cachedSuccessfully) {
-                            tempFileToManage = null
-                            deleteTempOnClose = false
-                            targetFile = offlineCacheFile
-                        } else {
+                        if (isProtectedR2Doc) {
+                            // Protected R2 PDFs are online-view-only; keep in temp staging and delete on close.
+                            deleteTempOnClose = true
                             targetFile = stagingFile
+                        } else {
+                            if (offlineCacheFile.exists()) offlineCacheFile.delete()
+                            val cachedSuccessfully = stagingFile.renameTo(offlineCacheFile)
+                            if (cachedSuccessfully) {
+                                tempFileToManage = null
+                                deleteTempOnClose = false
+                                targetFile = offlineCacheFile
+                            } else {
+                                targetFile = stagingFile
+                            }
                         }
                     }
                 } else if (resolvedPdfUrl.startsWith("content://", ignoreCase = true)) {

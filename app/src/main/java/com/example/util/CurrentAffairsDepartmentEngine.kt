@@ -890,7 +890,27 @@ object CurrentAffairsDepartmentEngine {
             FirebaseSyncManager.syncCurrentAffairsArticleToFirestoreAndAwait(it)
         }
     ): Result<Unit> {
-        val targetAppId = article.appId.ifBlank { SampleData.currentActiveAppId.value }
+        val requestedAppId = article.appId.trim()
+        val isAllAppsTarget = requestedAppId.equals("ALL", ignoreCase = true) ||
+            article.mappedAppIds.any { it.equals("ALL", ignoreCase = true) }
+        val targetAppId = if (isAllAppsTarget) {
+            SampleData.currentActiveAppId.value.ifBlank { "andhra-pradesh-appsc-group-2" }
+        } else {
+            requestedAppId.ifBlank { SampleData.currentActiveAppId.value }
+        }
+        val effectiveContentHash = (article.sourceContentHash as String?).orEmpty().ifBlank {
+            if (article.content.isNotBlank() && ExternalArticleUtils.isValidHttpUrl(article.externalUrl)) {
+                java.security.MessageDigest.getInstance("SHA-256")
+                    .digest("${article.externalUrl.trim()}|${article.content.trim()}".toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it) }
+                    .take(32)
+            } else ""
+        }
+        val effectiveFetchedAt = if (article.fetchedAt > 0L) {
+            article.fetchedAt
+        } else if (article.content.isNotBlank() && ExternalArticleUtils.isValidHttpUrl(article.externalUrl)) {
+            System.currentTimeMillis()
+        } else 0L
         val sanitized = ExternalArticleUtils.buildExternalArticleRecord(
             id = article.id,
             appId = targetAppId,
@@ -917,9 +937,17 @@ object CurrentAffairsDepartmentEngine {
             articleImages = (article.articleImages as List<String>?).orEmpty(),
             translationHidden = article.translationHidden,
             hiddenAppIdsForTranslation = (article.hiddenAppIdsForTranslation as List<String>?).orEmpty(),
-            sourceContentHash = (article.sourceContentHash as String?).orEmpty(),
-            fetchedAt = article.fetchedAt,
+            sourceContentHash = effectiveContentHash,
+            fetchedAt = effectiveFetchedAt,
             publishedTranslationsAt = (article.publishedTranslationsAt as Map<String, Long>?).orEmpty()
+        ).copy(
+            authorName = article.authorName,
+            articleImageItems = article.articleImageItems,
+            discoveredSubLinks = article.discoveredSubLinks,
+            isPartialExtraction = article.isPartialExtraction,
+            extractionWarning = article.extractionWarning,
+            appId = if (isAllAppsTarget) "ALL" else targetAppId,
+            mappedAppIds = if (isAllAppsTarget) listOf("ALL") else article.mappedAppIds.ifEmpty { listOf(targetAppId) }
         )
 
         val validation = ExternalArticleUtils.validateExternalArticle(sanitized)

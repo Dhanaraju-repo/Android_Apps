@@ -119,7 +119,12 @@ data class AdminNotificationModel(
     val failedCount: Int = 0,
     val examId: String = "",
     val notificationType: String = "GENERAL",
-    val localizedContent: Map<String, LocalizedNotificationContent> = emptyMap()
+    val localizedContent: Map<String, LocalizedNotificationContent> = emptyMap(),
+    val description: String = "",
+    val senderName: String = "",
+    val targetUserId: String = "",
+    val targetUserEmail: String = "",
+    val readAt: Long? = null
 )
 
 enum class DocumentStatus { DRAFT, PUBLISHED }

@@ -399,8 +399,12 @@ for (const app of catalog) {
       if (plan.priceInr !== exp.priceInr) {
         errors.push(`APPSC G2 ${planId}: priceInr ${plan.priceInr} !== ${exp.priceInr}.`);
       }
-      if (plan.configurationStatus !== exp.status) {
-        errors.push(`APPSC G2 ${planId}: status '${plan.configurationStatus}' !== '${exp.status}'.`);
+      const expectedStatus =
+        plan.productIdVerified === true && plan.basePlanIdVerified === true
+          ? "VERIFIED AGAINST PLAY CONSOLE"
+          : exp.status;
+      if (plan.configurationStatus !== expectedStatus) {
+        errors.push(`APPSC G2 ${planId}: status '${plan.configurationStatus}' !== '${expectedStatus}'.`);
       }
       if (plan.consoleAction !== exp.consoleAction) {
         errors.push(`APPSC G2 ${planId}: consoleAction '${plan.consoleAction}' !== '${exp.consoleAction}'.`);
@@ -497,6 +501,11 @@ const tierSummaryLines = [...tierCounts.entries()]
   .map(([tier, count]) => `- **${tier}**: ${count} apps (${count * 4} plans)`)
   .join("\n");
 
+const appscPlanRows = PLAN_IDS.map((planId) => {
+  const plan = manifest.apps["andhra-pradesh-appsc-group-2"].plans[planId];
+  return `| \`${planId}\` | \`${plan.productId}\` | \`${plan.basePlanId}\` | \`${plan.productIdReference || ""}\` / \`${plan.basePlanIdReference || ""}\` | ₹${plan.priceInr.toLocaleString("en-IN")} | \`${plan.configurationStatus}\` | \`${plan.consoleAction || ""}\` |`;
+}).join("\n");
+
 const warningBlock = warnings.length
   ? `\n## Warnings\n\n${warnings.map((w) => `- ${w}`).join("\n")}\n`
   : "";
@@ -517,7 +526,7 @@ This is a source-manifest audit, **not** a live Google Play Console query.
 - Configuration status breakdown:
   - \`CONFIGURED\`: **${configuredStatusCount}** (APPSC Group 2 existing 1M, 3M, 6M preserved)
   - \`NOT_CONFIGURED\`: **${notConfiguredStatusCount}** (proposed IDs stored in \`*Reference\` fields only; purchases disabled)
-  - \`VERIFIED AGAINST PLAY CONSOLE\`: **${verifiedStatusCount}** (0 until live Play Developer API verification is run)
+  - \`VERIFIED AGAINST PLAY CONSOLE\`: **${verifiedStatusCount}** (persisted API verification metadata; this audit does not query Play)
 - Active Product IDs configured: **${configuredProductIds}** | missing: **${missingProductIds}** | Console-verified: **${verifiedProductIds}**
 - Active Base Plan IDs configured: **${configuredBasePlanIds}** | missing: **${missingBasePlanIds}** | Console-verified: **${verifiedBasePlanIds}**
 - Offer IDs configured (optional): **${configuredOfferIds}**
@@ -541,12 +550,11 @@ ${tierSummaryLines}
 
 | Plan | Active Product ID | Active Base Plan ID | Reference IDs | Price (INR) | Status | Console Action |
 |---|---|---|---|---:|---|---|
-| \`1_month\` | \`appsc_g2_sub_1m\` | \`monthly-plan\` | \`appsc_g2_sub_1m\` / \`monthly-plan\` | ₹299 | \`CONFIGURED\` | \`EXISTING – PRESERVE\` |
-| \`3_months\` | \`appsc_g2_sub_3m\` | \`quarterly-plan\` | \`appsc_g2_sub_3m\` / \`quarterly-plan\` | ₹799 | \`CONFIGURED\` | \`EXISTING – PRESERVE\` |
-| \`6_months\` | \`appsc_g2_sub_6m\` | \`half-yearly-plan\` | \`appsc_g2_sub_6m\` / \`half-yearly-plan\` | ₹1,499 | \`CONFIGURED\` | \`EXISTING – PRESERVE\` |
-| \`12_months\` | \`appsc_g2_sub_12m\` | \`appsc-g2-annual-plan\` | \`appsc_g2_sub_12m\` / \`appsc-g2-annual-plan\` | ₹2,499 | \`CONFIGURED\` | \`REGISTERED – PENDING SERVER VERIFICATION\` |
+${appscPlanRows}
 
-Values present in the source manifest are **never** marked Console-verified.
+Only explicit \`productIdVerified\` and \`basePlanIdVerified\` flags are counted as
+Console-verified. This audit validates persisted metadata; it does not query
+Google Play.
 No real purchase is enabled for any \`NOT_CONFIGURED\` plan.
 ${warningBlock}`;
 

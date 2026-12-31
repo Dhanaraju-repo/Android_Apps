@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -87,12 +88,13 @@ fun WebUrlArticleReaderScreen(
                 ?: if (isUniversalCa) null else UniversalCurrentAffairsManager.currentAffairsWebUrlsState.find { it.id == urlDocId }
         }
     }
-    var localFetchedDoc by remember(urlDocId) { mutableStateOf<WebUrlContentModel?>(null) }
+    var localFetchedDocsById by remember(urlDocId) { mutableStateOf<Map<String, WebUrlContentModel>>(emptyMap()) }
     var activeSubLinkId by remember(urlDocId) { mutableStateOf<String?>(null) }
+    val localRootFetchedDoc = localFetchedDocsById[urlDocId]
     val rootUrlDoc = when {
-        localFetchedDoc != null && liveFromStore != null ->
-            if (localFetchedDoc!!.updatedAt >= liveFromStore!!.updatedAt) localFetchedDoc else liveFromStore
-        localFetchedDoc != null -> localFetchedDoc
+        localRootFetchedDoc != null && liveFromStore != null ->
+            if (localRootFetchedDoc.updatedAt >= liveFromStore!!.updatedAt) localRootFetchedDoc else liveFromStore
+        localRootFetchedDoc != null -> localRootFetchedDoc
         liveFromStore != null -> liveFromStore
         else -> fallbackUrlDoc
     }
@@ -132,12 +134,12 @@ fun WebUrlArticleReaderScreen(
 
     if (activeUrlDoc == null) {
         BackHandler {
-        if (activeSubLinkId != null) {
-            activeSubLinkId = null
-        } else {
-            onBack()
+            if (activeSubLinkId != null) {
+                activeSubLinkId = null
+            } else {
+                onBack()
+            }
         }
-    }
         Scaffold(
             containerColor = CaPalette.IvoryBg,
             topBar = {
@@ -216,12 +218,12 @@ fun WebUrlArticleReaderScreen(
     val resolvedSubjectIdForGate = scopeSubjectForUrl?.id ?: activeUrlDoc?.subjectId.orEmpty()
     if (isSyllabusContent && !isAdminViewingArticle && !SampleData.canAccessSubjectContent(resolvedSubjectIdForGate, effectiveAppId)) {
         BackHandler {
-        if (activeSubLinkId != null) {
-            activeSubLinkId = null
-        } else {
-            onBack()
+            if (activeSubLinkId != null) {
+                activeSubLinkId = null
+            } else {
+                onBack()
+            }
         }
-    }
         Scaffold(
             containerColor = CaPalette.IvoryBg,
             topBar = {
@@ -302,12 +304,12 @@ fun WebUrlArticleReaderScreen(
             ))
     ) {
         BackHandler {
-        if (activeSubLinkId != null) {
-            activeSubLinkId = null
-        } else {
-            onBack()
+            if (activeSubLinkId != null) {
+                activeSubLinkId = null
+            } else {
+                onBack()
+            }
         }
-    }
         Scaffold(
             containerColor = CaPalette.IvoryBg,
             topBar = {
@@ -401,7 +403,7 @@ fun WebUrlArticleReaderScreen(
                         isPartialExtraction = snap.isPartialExtraction || activeUrlDoc.isPartialExtraction,
                         extractionWarning = snap.extractionWarning.ifBlank { activeUrlDoc.extractionWarning }
                     )
-                    localFetchedDoc = merged
+                    localFetchedDocsById = localFetchedDocsById + (merged.id to merged)
                     if (!isEphemeralLinkedDoc) {
                         if (isUniversalCa) {
                             UniversalCurrentAffairsManager.upsertCurrentAffairsWebsiteUrl(context, merged, syncToCloud = false)
@@ -482,8 +484,14 @@ fun WebUrlArticleReaderScreen(
         com.example.model.parseHexColor(it.screenBackgroundHex, CaPalette.IvoryBg)
     } ?: CaPalette.IvoryBg
 
+    var showVoiceSettingsSheet by remember { mutableStateOf(false) }
+    val voicePlaybackState by VoiceLearningManager.playbackState.collectAsState()
+    val voiceSettings by VoiceLearningManager.voiceStudioSettings.collectAsState()
+
     BackHandler {
-        if (activeSubLinkId != null) {
+        if (showVoiceSettingsSheet) {
+            showVoiceSettingsSheet = false
+        } else if (activeSubLinkId != null) {
             activeSubLinkId = null
         } else {
             onBack()
@@ -527,27 +535,46 @@ fun WebUrlArticleReaderScreen(
 
                     IconButton(
                         onClick = {
-                            val shareText = buildString {
-                                appendLine(displayTitle)
-                                if (displaySummary.isNotBlank()) appendLine("\n$displaySummary")
-                                if (displayContent.isNotBlank()) appendLine("\n$displayContent")
-                            }
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, displayTitle)
-                                putExtra(Intent.EXTRA_TEXT, shareText)
-                            }
-                            context.startActivity(Intent.createChooser(intent, "Share Article"))
+                            VoiceLearningManager.ensureInitialized(context)
+                            showVoiceSettingsSheet = true
                         },
                         modifier = Modifier
                             .size(48.dp)
-                            .testTag("web_url_reader_share_btn")
+                            .testTag("web_url_reader_voice_settings_btn")
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = "Share article",
-                            tint = CaPalette.InkSecondary
+                            imageVector = Icons.Default.Tune,
+                            contentDescription = "Voice Learning Studio settings",
+                            tint = Color(0xFF4F46E5)
                         )
+                    }
+
+                    // Remove Share button exclusively from URL Theory Content screen (Current Affairs preserved).
+                    if (!isSyllabusContent) {
+                        IconButton(
+                            onClick = {
+                                val shareText = buildString {
+                                    appendLine(displayTitle)
+                                    if (displaySummary.isNotBlank()) appendLine("\n$displaySummary")
+                                    if (displayContent.isNotBlank()) appendLine("\n$displayContent")
+                                }
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, displayTitle)
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Share Article"))
+                            },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("web_url_reader_share_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Share article",
+                                tint = CaPalette.InkSecondary
+                            )
+                        }
                     }
                 }
             )
@@ -696,7 +723,7 @@ fun WebUrlArticleReaderScreen(
                 ) {
                     val heroImage = activeUrlDoc.articleImages.firstOrNull { imageUrl ->
                         val clean = imageUrl.trim()
-                        clean.startsWith("https://app-cdn.learning-academy.in/", ignoreCase = true)
+                        com.example.util.CdnConfigManager.isManagedCdnUrl(clean)
                     }?.takeIf { !isSyllabusContent }
                     if (!heroImage.isNullOrBlank()) {
                         AppFhdImage(
@@ -944,13 +971,15 @@ fun WebUrlArticleReaderScreen(
                                                         isFetchingBody = false
                                                         res.onSuccess { snap ->
                                                             if (snap.markdownContent.isNotBlank()) {
-                                                                localFetchedDoc = activeUrlDoc.copy(
+                                                                val updatedDoc = activeUrlDoc.copy(
                                                                     content = snap.markdownContent,
                                                                     summary = activeUrlDoc.summary.ifBlank { snap.summary },
                                                                     articleImages = (activeUrlDoc.articleImages + snap.imageUrls).distinct(),
                                                                     sourceContentHash = snap.contentHash,
-                                                                    fetchedAt = snap.fetchedAt
+                                                                    fetchedAt = snap.fetchedAt,
+                                                                    updatedAt = System.currentTimeMillis()
                                                                 )
+                                                                localFetchedDocsById = localFetchedDocsById + (updatedDoc.id to updatedDoc)
                                                             }
                                                         }.onFailure { err -> fetchNotice = err.message }
                                                     }
@@ -968,37 +997,70 @@ fun WebUrlArticleReaderScreen(
 
 
                                 if (activeSubLinkDoc != null && rootUrlDoc != null) {
+                                    val parentSubLinkForNested = if (isSyllabusContent && activeSubLinkDoc.parentSubLinkDepth >= 2 && activeSubLinkDoc.discoveredFromUrl.isNotBlank()) {
+                                        childSubLinks.firstOrNull {
+                                            it.url.equals(activeSubLinkDoc.discoveredFromUrl, ignoreCase = true) ||
+                                                it.normalizedUrl.equals(activeSubLinkDoc.discoveredFromUrl, ignoreCase = true)
+                                        }
+                                    } else null
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = Color(0xFFE0F2FE),
                                         border = BorderStroke(1.dp, Color(0xFF7DD3FC)),
                                         modifier = Modifier.fillMaxWidth().testTag("web_url_reader_back_to_parent")
                                     ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Text(
-                                                text = "Viewing sub-link of: ${rootUrlDoc.title}",
-                                                fontSize = 11.5.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = Color(0xFF0C4A6E),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f).padding(end = 6.dp)
-                                            )
-                                            TextButton(
-                                                onClick = { activeSubLinkId = null },
-                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
-                                                Text("← Main Article", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0369A1))
+                                                Text(
+                                                    text = if (isSyllabusContent && activeSubLinkDoc.parentSubLinkDepth >= 2) {
+                                                        "Nested sub-link (Depth ${activeSubLinkDoc.parentSubLinkDepth}) of: ${activeSubLinkDoc.discoveredFromTitle.ifBlank { rootUrlDoc.title }}"
+                                                    } else {
+                                                        "Viewing sub-link of: ${rootUrlDoc.title}"
+                                                    },
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = Color(0xFF0C4A6E),
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f).padding(end = 6.dp)
+                                                )
+                                                TextButton(
+                                                    onClick = { activeSubLinkId = null },
+                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                                ) {
+                                                    Text("← Main Article", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0369A1))
+                                                }
+                                            }
+                                            if (parentSubLinkForNested != null) {
+                                                TextButton(
+                                                    onClick = { activeSubLinkId = parentSubLinkForNested.id },
+                                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                                    modifier = Modifier.heightIn(min = 28.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "↑ Parent: ${parentSubLinkForNested.title.ifBlank { parentSubLinkForNested.sourceHost }}",
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color(0xFF0284C7),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
 
                                 if (childSubLinks.isNotEmpty()) {
+                                    val directCount = childSubLinks.count { it.parentSubLinkDepth <= 1 }
+                                    val nestedCount = childSubLinks.count { it.parentSubLinkDepth >= 2 }
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
                                         color = Color(0xFFF8FAFC),
@@ -1009,40 +1071,109 @@ fun WebUrlArticleReaderScreen(
                                             modifier = Modifier.padding(12.dp),
                                             verticalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Text(
-                                                text = "RELATED SUB-ARTICLES IN THIS PAGE (${childSubLinks.size})",
-                                                fontSize = 10.5.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                letterSpacing = 0.6.sp,
-                                                color = Color(0xFF0369A1)
-                                            )
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = if (isSyllabusContent && nestedCount > 0) {
+                                                        "INHERITED & RELATED SUB-LINKS ($directCount direct • $nestedCount nested)"
+                                                    } else {
+                                                        "RELATED SUB-ARTICLES IN THIS PAGE (${childSubLinks.size})"
+                                                    },
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    letterSpacing = 0.6.sp,
+                                                    color = Color(0xFF0369A1),
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                if (activeSubLinkId != null) {
+                                                    TextButton(
+                                                        onClick = { activeSubLinkId = null },
+                                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                                    ) {
+                                                        Text("Main Theory", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0284C7))
+                                                    }
+                                                }
+                                            }
                                             childSubLinks.forEach { child ->
                                                 val isSelected = activeSubLinkId == child.id
+                                                val isNested = isSyllabusContent && child.parentSubLinkDepth >= 2
+                                                val childTitle = if (displayLangCode != "en" &&
+                                                    child.isTranslationApproved(displayLangCode) &&
+                                                    !child.localizedTitles[displayLangCode].isNullOrBlank()
+                                                ) {
+                                                    child.localizedTitles[displayLangCode]!!
+                                                } else {
+                                                    child.title.ifBlank { child.sourceHost }
+                                                }
+                                                val childSummary = if (displayLangCode != "en" &&
+                                                    child.isTranslationApproved(displayLangCode) &&
+                                                    !child.localizedSummaries[displayLangCode].isNullOrBlank()
+                                                ) {
+                                                    child.localizedSummaries[displayLangCode]!!
+                                                } else {
+                                                    child.summary
+                                                }
                                                 Surface(
                                                     onClick = { activeSubLinkId = child.id },
                                                     shape = RoundedCornerShape(10.dp),
                                                     color = if (isSelected) Color(0xFFE0F2FE) else Color.White,
                                                     border = BorderStroke(
                                                         if (isSelected) 1.5.dp else 1.dp,
-                                                        if (isSelected) Color(0xFF0284C7) else Color(0xFFE2E8F0)
+                                                        if (isSelected) Color(0xFF0284C7) else if (isNested) Color(0xFFDDD6FE) else Color(0xFFE2E8F0)
                                                     ),
-                                                    modifier = Modifier.fillMaxWidth()
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(start = if (isNested) 16.dp else 0.dp)
                                                 ) {
-                                                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                                    Column(
+                                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                                    ) {
+                                                        if (isSyllabusContent) {
+                                                            Row(
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                            ) {
+                                                                Surface(
+                                                                    shape = RoundedCornerShape(4.dp),
+                                                                    color = if (isNested) Color(0xFFEDE9FE) else Color(0xFFE0F2FE)
+                                                                ) {
+                                                                    Text(
+                                                                        text = if (isNested) "NESTED • D${child.parentSubLinkDepth}" else "SUB-LINK",
+                                                                        fontSize = 8.5.sp,
+                                                                        fontWeight = FontWeight.ExtraBold,
+                                                                        color = if (isNested) Color(0xFF6D28D9) else Color(0xFF0369A1),
+                                                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
+                                                                    )
+                                                                }
+                                                                if (isNested && child.discoveredFromTitle.isNotBlank()) {
+                                                                    Text(
+                                                                        text = "From: ${child.discoveredFromTitle}",
+                                                                        fontSize = 9.5.sp,
+                                                                        color = Color(0xFF64748B),
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
                                                         Text(
-                                                            text = child.title.ifBlank { child.sourceHost },
+                                                            text = childTitle,
                                                             fontSize = 12.5.sp,
                                                             fontWeight = FontWeight.Bold,
                                                             color = if (isSelected) Color(0xFF0C4A6E) else Color(0xFF0F172A),
                                                             maxLines = 2,
                                                             overflow = TextOverflow.Ellipsis
                                                         )
-                                                        if (child.summary.isNotBlank()) {
+                                                        if (childSummary.isNotBlank()) {
                                                             Text(
-                                                                text = child.summary,
+                                                                text = childSummary,
                                                                 fontSize = 11.sp,
                                                                 color = Color(0xFF64748B),
-                                                                maxLines = 1,
+                                                                maxLines = 2,
                                                                 overflow = TextOverflow.Ellipsis
                                                             )
                                                         }
@@ -1057,5 +1188,18 @@ fun WebUrlArticleReaderScreen(
                 }
             }
         }
+    }
+
+    if (showVoiceSettingsSheet) {
+        com.example.ui.screens.voice.VoiceStudioSettingsSheet(
+            settings = voiceSettings,
+            availableVoices = voicePlaybackState.availableVoices,
+            secondaryLanguageCode = voicePlaybackState.secondaryLanguageCode,
+            secondaryLanguageName = voicePlaybackState.secondaryLanguageName,
+            onUpdateSettings = { VoiceLearningManager.updateSettings(context, it) },
+            onSelectVoice = { lang, name -> VoiceLearningManager.selectVoiceForLanguage(context, lang, name) },
+            onPreviewVoice = { lang, name -> VoiceLearningManager.previewVoice(context, name, lang) },
+            onDismiss = { showVoiceSettingsSheet = false }
+        )
     }
 }

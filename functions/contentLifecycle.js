@@ -42,6 +42,32 @@ function getPackageId(appId, subjectId, unitId, topicId, contentLevel) {
 function countAndValidateJsonQuestions(value) {
   const candidates = [];
   const questionKeys = ["questionText", "question_text", "question", "q"];
+  const textAnswerKeys = [
+    "correctOption",
+    "correct_option",
+    "correctAnswer",
+    "correct_answer",
+    "answer",
+    "right_answer",
+    "correct"
+  ];
+  const indexAnswerKeys = [
+    "correct_option_index",
+    "correctOptionIndex",
+    "right_answer_index",
+    "answerIndex"
+  ];
+
+  const declaredIndexing = String(
+    (value && value.shuffle_info && value.shuffle_info.indexing) ||
+    (value && value.shuffleInfo && value.shuffleInfo.indexing) ||
+    ""
+  ).toLowerCase();
+  const observedBases = new Set();
+
+  function normalizeOption(val) {
+    return String(val ?? "").trim().replace(/\s+/g, " ").replace(/[.;,]+$/, "").toLowerCase();
+  }
 
   function visit(node) {
     if (Array.isArray(node)) {
@@ -52,27 +78,75 @@ function countAndValidateJsonQuestions(value) {
 
     const questionKey = questionKeys.find((key) => typeof node[key] === "string");
     if (questionKey) {
+      const id = node.id ? String(node.id) : `#${candidates.length + 1}`;
       const options = node.options;
+      const isOptionArray = Array.isArray(options);
       const hasOptions =
-        (Array.isArray(options) && options.length >= 2) ||
+        (isOptionArray && options.length >= 2) ||
         (options && typeof options === "object" && Object.keys(options).length >= 2) ||
         ["a", "b"].every((key) =>
           typeof node[key] === "string" ||
           typeof node[`option${key.toUpperCase()}`] === "string" ||
           typeof node[`option_${key}`] === "string"
         );
-      const hasAnswer = [
-        "correctOption",
-        "correct_option",
-        "correctAnswer",
-        "correct_answer",
-        "answer",
-        "right_answer",
-        "correct"
-      ].some((key) => node[key] !== undefined && node[key] !== null && String(node[key]).trim() !== "");
-      candidates.push({
-        valid: node[questionKey].trim().length > 0 && hasOptions && hasAnswer
-      });
+      const rawTextAnswerKey = textAnswerKeys.find(
+        (key) => node[key] !== undefined && node[key] !== null && String(node[key]).trim() !== ""
+      );
+      const rawIndexAnswerKey = indexAnswerKeys.find(
+        (key) => node[key] !== undefined && node[key] !== null && String(node[key]).trim() !== ""
+      );
+      let valid = node[questionKey].trim().length > 0 && hasOptions && Boolean(rawTextAnswerKey || rawIndexAnswerKey);
+      let errorDetail = "";
+
+      if (valid && rawIndexAnswerKey) {
+        const rawVal = node[rawIndexAnswerKey];
+        const rawIdx = typeof rawVal === "boolean" ? NaN : Number(rawVal);
+        if (!Number.isInteger(rawIdx)) {
+          valid = false;
+          errorDetail = `MCQ ${id}: non-integer ${rawIndexAnswerKey} (${rawVal})`;
+        } else if (isOptionArray) {
+          if (rawTextAnswerKey) {
+            const normAns = normalizeOption(node[rawTextAnswerKey]);
+            const matchedZero = options.findIndex((opt) => normalizeOption(opt) === normAns);
+            if (matchedZero === -1) {
+              // Allow letter keys A-D when array options are used
+              const upper = String(node[rawTextAnswerKey]).trim().toUpperCase();
+              const letterIdx = /^[A-F]$/.test(upper) ? upper.charCodeAt(0) - 65 : -1;
+              if (letterIdx === -1 || letterIdx >= options.length) {
+                valid = false;
+                errorDetail = `MCQ ${id}: ${rawTextAnswerKey} does not match any option`;
+              } else if (rawIdx === letterIdx) {
+                observedBases.add(0);
+              } else if (rawIdx - 1 === letterIdx) {
+                observedBases.add(1);
+              } else {
+                valid = false;
+                errorDetail = `MCQ ${id}: ${rawIndexAnswerKey} (${rawIdx}) conflicts with ${rawTextAnswerKey} (${upper})`;
+              }
+            } else if (rawIdx === matchedZero) {
+              observedBases.add(0);
+            } else if (rawIdx - 1 === matchedZero) {
+              observedBases.add(1);
+            } else {
+              valid = false;
+              errorDetail = `MCQ ${id}: ${rawIndexAnswerKey} (${rawIdx}) does not match ${rawTextAnswerKey}`;
+            }
+          } else {
+            const isExplicitOneBased = declaredIndexing.includes("1-based") || declaredIndexing.includes("1 to");
+            const minAllowed = isExplicitOneBased ? 1 : 0;
+            const maxAllowed = isExplicitOneBased ? options.length : options.length - 1;
+            if (rawIdx < minAllowed || rawIdx > maxAllowed) {
+              valid = false;
+              errorDetail = `MCQ ${id}: ${rawIndexAnswerKey} (${rawIdx}) out of range [${minAllowed}..${maxAllowed}] for ${options.length} options`;
+            }
+          }
+        }
+      }
+      if (valid && observedBases.size > 1) {
+        valid = false;
+        errorDetail = `MCQ ${id}: mixed 0-based and 1-based ${rawIndexAnswerKey} values detected in the same package`;
+      }
+      candidates.push({ valid, errorDetail });
       return;
     }
 
@@ -83,8 +157,12 @@ function countAndValidateJsonQuestions(value) {
   if (candidates.length === 0) {
     throw new Error("The JSON package contains no recognizable MCQs.");
   }
-  if (candidates.some((candidate) => !candidate.valid)) {
-    throw new Error("The JSON package contains MCQs missing question text, options, or an answer.");
+  const firstInvalid = candidates.find((candidate) => !candidate.valid);
+  if (firstInvalid) {
+    throw new Error(
+      firstInvalid.errorDetail ||
+      "The JSON package contains MCQs missing question text, options, or an answer."
+    );
   }
   return candidates.length;
 }
@@ -361,6 +439,15 @@ function createContentLifecycleFunctions({
     } catch (error) {
       if (error instanceof functions.https.HttpsError) throw error;
       console.error("JSON package validation failed.", error);
+      if (error instanceof SyntaxError) {
+        fail("invalid-argument", `JSON Syntax Error: ${error.message}`);
+      }
+      if (
+        error instanceof Error &&
+        (error.message.startsWith("MCQ ") || error.message.startsWith("The JSON package "))
+      ) {
+        fail("invalid-argument", error.message);
+      }
       fail("invalid-argument", "The staged JSON package is unreadable or invalid.");
     }
     return {

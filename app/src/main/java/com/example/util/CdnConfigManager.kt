@@ -72,7 +72,7 @@ object CdnConfigManager {
 
     // Matches our app-scoped public R2 object paths regardless of which custom CDN domain was active during upload
     private val MANAGED_APP_ASSET_PATH_REGEX = Regex(
-        "^apps/[A-Za-z0-9._-]+/(media_assets|current_affairs|pdf_card_artwork|card_artwork|gateway_artwork|default_profile|users|images|posters|wallpapers|card_images|carousel)/.+",
+        "^apps/[A-Za-z0-9._-]+/(media_assets|current_affairs|pdf_card_artwork|card_artwork|gateway_artwork|default_profile|users|images|posters|wallpapers|card_images|carousel|login_carousel|login_screen_bg|top_bar_bg|app-icons)/.+",
         RegexOption.IGNORE_CASE
     )
 

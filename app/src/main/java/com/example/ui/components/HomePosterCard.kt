@@ -60,16 +60,19 @@ import kotlin.math.roundToInt
  * ensuring consistent visual rhythm with Subjects Cards in both User App and Admin Panel preview.
  */
 object HomePosterDesignTokens {
-    const val SCALE_FACTOR = 0.85f // Exactly 15% smaller than SubjectCardDesignTokens
-    val IMAGE_HEIGHT_DP = (SubjectCardDesignTokens.IMAGE_HEIGHT_DP * SCALE_FACTOR).roundToInt()
-    val FOOTER_HEIGHT_DP = (SubjectCardDesignTokens.FOOTER_HEIGHT_DP * SCALE_FACTOR).roundToInt()
-    val TOTAL_HEIGHT_DP = IMAGE_HEIGHT_DP + FOOTER_HEIGHT_DP
-    val CORNER_RADIUS_DP = (SubjectCardDesignTokens.CORNER_RADIUS_DP * SCALE_FACTOR).roundToInt() // 15.dp
+    // Balanced wide rectangular banner geometry matching Subject Card visual width
+    // with reduced vertical height so posters/banners fit cleanly without excessive height.
+    const val SCALE_FACTOR = 0.70f
+    const val IMAGE_HEIGHT_DP = 148
+    const val FOOTER_HEIGHT_DP = 36
+    const val TOTAL_HEIGHT_DP = IMAGE_HEIGHT_DP + FOOTER_HEIGHT_DP // 184.dp
+    const val CORNER_RADIUS_DP = 16
     const val BORDER_WIDTH_DP = SubjectCardDesignTokens.BORDER_WIDTH_DP // 2.dp
-    val SHADOW_ELEVATION_DP = (SubjectCardDesignTokens.SHADOW_ELEVATION_DP * SCALE_FACTOR).roundToInt() // 5.dp
+    const val SHADOW_ELEVATION_DP = 5
     const val CARD_ELEVATION_DP = SubjectCardDesignTokens.CARD_ELEVATION_DP // 4.dp
-    val FOOTER_HORIZONTAL_PADDING_DP = (SubjectCardDesignTokens.FOOTER_HORIZONTAL_PADDING_DP * SCALE_FACTOR).roundToInt() // 8.dp
+    const val FOOTER_HORIZONTAL_PADDING_DP = 10
     const val PILL_HEIGHT_DP = 26
+    const val WIDE_ASPECT_RATIO = 16f / 9f
 
     val ImageHeight = IMAGE_HEIGHT_DP.dp
     val FooterHeight = FOOTER_HEIGHT_DP.dp

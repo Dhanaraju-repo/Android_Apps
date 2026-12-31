@@ -168,6 +168,25 @@ fun UserProfileScreen(
     val activeEntitlement by com.example.service.SubscriptionPaymentVerificationService.getInstance(context)
         .getActiveSubscriptionFlow(config.appId)
         .collectAsStateWithLifecycle(initialValue = null)
+    val observedActiveEntitlement by com.example.util.PurchaseObserver.activeEntitlement.collectAsStateWithLifecycle()
+    val effectiveEntitlement = remember(activeEntitlement, observedActiveEntitlement, config.appId) {
+        val now = System.currentTimeMillis()
+        listOfNotNull(activeEntitlement, observedActiveEntitlement)
+            .filter {
+                it.appId == config.appId &&
+                    it.isVerified &&
+                    it.status.equals("ACTIVE", ignoreCase = true) &&
+                    it.expiryTimestamp > now
+            }
+            .maxByOrNull { it.expiryTimestamp }
+    }
+    LaunchedEffect(config.appId, userProfile.isLoggedIn, userProfile.firebaseUid) {
+        com.example.util.PurchaseObserver.initialize(context, config.appId)
+        runCatching {
+            com.example.service.SubscriptionPaymentVerificationService.getInstance(context)
+                .getActiveSubscriptionDirect(config.appId)
+        }
+    }
     val firebaseAuth = remember { com.example.util.FirebaseSyncManager.auth }
     var firebaseCurrentEmail by remember(firebaseAuth) {
         mutableStateOf(
@@ -271,12 +290,17 @@ fun UserProfileScreen(
         }
     }
 
-    val isSubscriptionActive = activeEntitlement?.let {
-        it.status == "ACTIVE" && it.expiryTimestamp > System.currentTimeMillis()
+    val isSubscriptionActive = effectiveEntitlement?.let {
+        it.isVerified &&
+            it.status.equals("ACTIVE", ignoreCase = true) &&
+            it.expiryTimestamp > System.currentTimeMillis()
     } == true || (
-        userProfile.isProSubscribed &&
+        userProfile.isLoggedIn &&
+            userProfile.isProSubscribed &&
             !userProfile.isSubscriptionCancelled &&
-            userProfile.expiresAt > System.currentTimeMillis()
+            userProfile.expiresAt > System.currentTimeMillis() &&
+            com.example.util.TenantAuthManager.normalizeInternalAppId(userProfile.targetAppId) ==
+                com.example.util.TenantAuthManager.normalizeInternalAppId(config.appId)
         )
 
     Scaffold(
@@ -808,144 +832,35 @@ fun UserProfileScreen(
                             }
                         }
 
-                        // 2. COMPACT PREMIUM MEMBERSHIP CARD
+                        // 2. DISTINCTIVE GOLD VIP MEMBERSHIP CARD (PREMIUM) / FREE PASS CARD
                         item {
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .shadow(2.dp, RoundedCornerShape(16.dp)),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = creamCardBg),
-                                border = BorderStroke(1.dp, champagneGoldBorder)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                colors = listOf(Color(0xFFF0F7FF), Color(0xFFF8F0FF), Color(0xFFFFF7E8))
-                                            )
-                                        )
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = goldBadgeColor.copy(alpha = 0.92f),
-                                            border = BorderStroke(0.6.dp, champagneGoldBorder)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.WorkspacePremium,
-                                                    contentDescription = null,
-                                                    tint = burgundyTextPrimary,
-                                                    modifier = Modifier.size(12.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(3.dp))
-                                                Text(
-                                                    text = if (isSubscriptionActive) "PREMIUM MEMBER" else "FREE PASS",
-                                                    style = TextStyle(
-                                                        fontFamily = uiFont,
-                                                        fontSize = 9.sp,
-                                                        lineHeight = 11.sp,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        letterSpacing = 0.85.sp,
-                                                        color = burgundyTextPrimary,
-                                                        platformStyle = compactPlatformStyle
-                                                    ),
-                                                    maxLines = 1
-                                                )
-                                            }
-                                        }
-
-                                        Spacer(modifier = Modifier.height(5.dp))
-
-                                        val defaultProTitle = "${config.appName.ifBlank { SampleData.getActiveApp().name }.ifBlank { "Exam Prep" }} Pro Pass"
-                                        Text(
-                                            text = if (isSubscriptionActive) {
-                                                activeEntitlement?.planTitle?.takeIf { it.isNotBlank() }
-                                                    ?: userProfile.proPlanName.ifBlank { defaultProTitle }
-                                            } else {
-                                                "Standard Free Account"
-                                            },
-                                            style = TextStyle(
-                                                fontFamily = displayFont,
-                                                fontSize = 14.5.sp,
-                                                lineHeight = 18.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                letterSpacing = (-0.1).sp,
-                                                color = burgundyTextPrimary,
-                                                platformStyle = compactPlatformStyle
-                                            ),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-
-                                        Spacer(modifier = Modifier.height(2.dp))
-
-                                        val entitlementExpiry = activeEntitlement?.expiryTimestamp ?: 0L
-                                        val expiryFormatted = remember(entitlementExpiry, userProfile.expiresAt, userProfile.isProSubscribed) {
-                                            val expiryTimestamp = entitlementExpiry.takeIf { it > 0L } ?: userProfile.expiresAt
-                                            if (expiryTimestamp > 0L) {
-                                                val sdf = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-                                                "Valid until ${sdf.format(Date(expiryTimestamp))}"
-                                            } else if (userProfile.isProSubscribed) {
-                                                "Lifetime Validity Active"
-                                            } else {
-                                                "Unlock all practice sets & mock tests"
-                                            }
-                                        }
-
-                                        Text(
-                                            text = expiryFormatted,
-                                            style = TextStyle(
-                                                fontFamily = bodyFont,
-                                                fontSize = 11.sp,
-                                                lineHeight = 14.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                letterSpacing = 0.05.sp,
-                                                color = burgundyTextSecondary,
-                                                platformStyle = compactPlatformStyle
-                                            ),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-
-                                    Spacer(modifier = Modifier.width(10.dp))
-
-                                    Button(
-                                        onClick = onNavigateToSubscription,
-                                        shape = RoundedCornerShape(10.dp),
-                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = burgundyTextPrimary,
-                                            contentColor = Color.White
-                                        ),
-                                        modifier = Modifier
-                                            .defaultMinSize(minHeight = 48.dp)
-                                            .testTag("manage_subscription_button")
-                                    ) {
-                                        Text(
-                                            text = if (isSubscriptionActive) "Manage" else "Upgrade",
-                                            style = TextStyle(
-                                                fontFamily = uiFont,
-                                                fontSize = 11.5.sp,
-                                                lineHeight = 14.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                letterSpacing = 0.25.sp,
-                                                platformStyle = compactPlatformStyle
-                                            ),
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
+                            val defaultProTitle = "${config.appName.ifBlank { SampleData.getActiveApp().name }.ifBlank { "Exam Prep" }} Pro Pass"
+                            val resolvedPlanName = if (isSubscriptionActive) {
+                                effectiveEntitlement?.planTitle?.takeIf { it.isNotBlank() }
+                                    ?: userProfile.proPlanName.ifBlank { defaultProTitle }
+                            } else {
+                                "Standard Free Account"
                             }
+                            val resolvedActivatedAt = effectiveEntitlement?.startDate?.takeIf { it > 0L }
+                                ?: effectiveEntitlement?.purchaseTimestamp?.takeIf { it > 0L }
+                                ?: userProfile.activatedAt
+                            val resolvedExpiresAt = effectiveEntitlement?.expiryTimestamp?.takeIf { it > 0L }
+                                ?: userProfile.expiresAt
+                            val resolvedSourceLabel = when (effectiveEntitlement?.provider) {
+                                "GOOGLE_PLAY" -> "Google Play Billing"
+                                "ADMIN_GRANTED" -> "Admin Granted"
+                                "CASHFREE", "RAZORPAY" -> "Legacy Verified"
+                                else -> if (isSubscriptionActive) "Verified Membership" else ""
+                            }
+
+                            com.example.ui.components.PremiumMembershipCard(
+                                isPremium = isSubscriptionActive,
+                                planName = resolvedPlanName,
+                                activatedAtMs = resolvedActivatedAt,
+                                expiresAtMs = resolvedExpiresAt,
+                                sourceLabel = resolvedSourceLabel,
+                                onActionClick = onNavigateToSubscription
+                            )
                         }
 
                         // 3. PERFORMANCE & ANALYTICS

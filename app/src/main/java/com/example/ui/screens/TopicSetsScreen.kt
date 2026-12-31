@@ -645,12 +645,25 @@ fun TopicSetsScreen(
                                                 Toast.makeText(context, "Active Premium subscription required to open this link.", Toast.LENGTH_SHORT).show()
                                                 onNavigateToSubscription()
                                             } else {
-                                                val opened = com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
-                                                    context,
-                                                    activeTopicVal.theoryUrl
+                                                val theoryDoc = SampleData.resolveOrCreateTheoryUrlDoc(
+                                                    appId = subject.appId,
+                                                    subjectId = subject.id,
+                                                    unitId = unit?.id.orEmpty(),
+                                                    topicId = activeTopicVal.id,
+                                                    title = activeTopicVal.theoryTitle.ifBlank { "${activeTopicVal.name} Theory" },
+                                                    theoryUrl = activeTopicVal.theoryUrl,
+                                                    theoryContent = activeTopicVal.theoryContent
                                                 )
-                                                if (!opened) {
-                                                    Toast.makeText(context, "Unable to open theory URL", Toast.LENGTH_SHORT).show()
+                                                if (onNavigateToWebUrl != null) {
+                                                    onNavigateToWebUrl(theoryDoc, "TOPIC ARTICLE")
+                                                } else {
+                                                    val opened = com.example.util.ContentStatisticsEngine.openExternalUrlSafely(
+                                                        context,
+                                                        activeTopicVal.theoryUrl
+                                                    )
+                                                    if (!opened) {
+                                                        Toast.makeText(context, "Unable to open theory URL", Toast.LENGTH_SHORT).show()
+                                                    }
                                                 }
                                             }
                                         },
@@ -658,13 +671,16 @@ fun TopicSetsScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(min = 48.dp)
+                                            .testTag("topic_theory_url_open_in_app_btn")
                                     ) {
-                                        Icon(Icons.Default.Public, contentDescription = "Open source link", modifier = Modifier.size(16.dp), tint = Color(0xFF2563EB))
+                                        Icon(Icons.Default.MenuBook, contentDescription = "Read theory article", modifier = Modifier.size(16.dp), tint = Color(0xFF2563EB))
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "Open Educational Website / Source Link",
+                                            text = activeTopicVal.theoryTitle.ifBlank { "Read Theory Article (In-App)" },
                                             color = Color(0xFF2563EB),
                                             fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f)
                                         )
                                         if (!isSubjectUnlocked) {

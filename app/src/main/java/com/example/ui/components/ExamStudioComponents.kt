@@ -221,406 +221,537 @@ fun SectionEditorDialog(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Section Name + Quick Suggestions
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text("Section Name *") },
-                        placeholder = { Text("e.g. Arithmetic, Reasoning, Indian Polity...") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("section_name_input")
+                    SectionBasicFieldsBlock(
+                        name = name,
+                        onNameChange = { name = it },
+                        questionsInput = questionsInput,
+                        onQuestionsInputChange = { questionsInput = it },
+                        minutesInput = minutesInput,
+                        onMinutesInputChange = { minutesInput = it },
+                        positiveInput = positiveInput,
+                        onPositiveInputChange = { positiveInput = it },
+                        negativeInput = negativeInput,
+                        onNegativeInputChange = { negativeInput = it },
+                        instructions = instructions,
+                        onInstructionsChange = { instructions = it }
                     )
 
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf("Arithmetic", "Reasoning", "General Studies", "Indian Polity", "Indian Economy", "General Science", "Current Affairs").forEach { preset ->
-                            SuggestionChip(
-                                onClick = { if (name.isBlank()) name = preset else name = preset },
-                                label = { Text(preset, fontSize = 11.5.sp) }
-                            )
+                    SectionSourcesBlock(
+                        allSubjects = allSubjects,
+                        allQuestions = allQuestions,
+                        caMonths = caMonths,
+                        selectedSubjectIds = selectedSubjectIds,
+                        selectedEntireSubjects = selectedEntireSubjects,
+                        selectedUnitIds = selectedUnitIds,
+                        selectedTopicIds = selectedTopicIds,
+                        expandedSubjectId = expandedSubjectId,
+                        caAllMonths = caAllMonths,
+                        caSelectedMonths = caSelectedMonths,
+                        onExpandedSubjectIdChange = { expandedSubjectId = it },
+                        onSelectedSubjectIdsChange = { selectedSubjectIds = it },
+                        onSelectedEntireSubjectsChange = { selectedEntireSubjects = it },
+                        onSelectedUnitIdsChange = { selectedUnitIds = it },
+                        onSelectedTopicIdsChange = { selectedTopicIds = it },
+                        onCaAllMonthsChange = { caAllMonths = it },
+                        onCaSelectedMonthsChange = { caSelectedMonths = it }
+                    )
+
+                    SectionFiltersBlock(
+                        difficulty = difficulty,
+                        onDifficultyChange = { difficulty = it },
+                        easyCountInput = easyCountInput,
+                        onEasyCountInputChange = { easyCountInput = it },
+                        mediumCountInput = mediumCountInput,
+                        onMediumCountInputChange = { mediumCountInput = it },
+                        hardCountInput = hardCountInput,
+                        onHardCountInputChange = { hardCountInput = it },
+                        availableLanguages = availableLanguages,
+                        languageFilter = languageFilter,
+                        onLanguageFilterChange = { languageFilter = it },
+                        attemptedFilter = attemptedFilter,
+                        onAttemptedFilterChange = { attemptedFilter = it },
+                        bookmarkedOnly = bookmarkedOnly,
+                        onBookmarkedOnlyChange = { bookmarkedOnly = it },
+                        uploadBatchFilter = uploadBatchFilter,
+                        onUploadBatchFilterChange = { uploadBatchFilter = it },
+                        sourceSelectionMode = sourceSelectionMode,
+                        onSourceSelectionModeChange = { sourceSelectionMode = it },
+                        eligibleQuestionsSize = eligibleQuestions.size,
+                        manuallySelectedCount = manuallySelectedIds.size,
+                        requestedQuestions = previewSection.requestedQuestions,
+                        onOpenManualPicker = { showManualPicker = true }
+                    )
+                }
+
+                SectionEditorFooter(
+                    previewSection = previewSection,
+                    onDismiss = onDismiss,
+                    onSaveSection = onSaveSection
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionBasicFieldsBlock(
+    name: String,
+    onNameChange: (String) -> Unit,
+    questionsInput: String,
+    onQuestionsInputChange: (String) -> Unit,
+    minutesInput: String,
+    onMinutesInputChange: (String) -> Unit,
+    positiveInput: String,
+    onPositiveInputChange: (String) -> Unit,
+    negativeInput: String,
+    onNegativeInputChange: (String) -> Unit,
+    instructions: String,
+    onInstructionsChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = name,
+        onValueChange = onNameChange,
+        label = { Text("Section Name *") },
+        placeholder = { Text("e.g. Arithmetic, Reasoning, Indian Polity...") },
+        singleLine = true,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("section_name_input")
+    )
+
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        listOf("Arithmetic", "Reasoning", "General Studies", "Indian Polity", "Indian Economy", "General Science", "Current Affairs").forEach { preset ->
+            SuggestionChip(
+                onClick = { onNameChange(preset) },
+                label = { Text(preset, fontSize = 11.5.sp) }
+            )
+        }
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = questionsInput,
+            onValueChange = { onQuestionsInputChange(it.filter(Char::isDigit)) },
+            label = { Text("Questions *") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.weight(1f).testTag("section_questions_input")
+        )
+        OutlinedTextField(
+            value = minutesInput,
+            onValueChange = { onMinutesInputChange(it.filter(Char::isDigit)) },
+            label = { Text("Duration (mins) *") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.weight(1f).testTag("section_minutes_input")
+        )
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = positiveInput,
+            onValueChange = { onPositiveInputChange(it.filter { ch -> ch.isDigit() || ch == '.' }) },
+            label = { Text("+ Marks / Q") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f)
+        )
+        OutlinedTextField(
+            value = negativeInput,
+            onValueChange = { onNegativeInputChange(it.filter { ch -> ch.isDigit() || ch == '.' }) },
+            label = { Text("- Penalty / Wrong") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f)
+        )
+    }
+
+    OutlinedTextField(
+        value = instructions,
+        onValueChange = onInstructionsChange,
+        label = { Text("Optional Section Instructions") },
+        placeholder = { Text("e.g. Attempt all questions in this section...") },
+        maxLines = 2,
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+private fun SectionSourcesBlock(
+    allSubjects: List<Subject>,
+    allQuestions: List<Question>,
+    caMonths: List<MonthlyCurrentAffairsModel>,
+    selectedSubjectIds: Set<String>,
+    selectedEntireSubjects: Set<String>,
+    selectedUnitIds: Set<String>,
+    selectedTopicIds: Set<String>,
+    expandedSubjectId: String?,
+    caAllMonths: Boolean,
+    caSelectedMonths: Set<String>,
+    onExpandedSubjectIdChange: (String?) -> Unit,
+    onSelectedSubjectIdsChange: (Set<String>) -> Unit,
+    onSelectedEntireSubjectsChange: (Set<String>) -> Unit,
+    onSelectedUnitIdsChange: (Set<String>) -> Unit,
+    onSelectedTopicIdsChange: (Set<String>) -> Unit,
+    onCaAllMonthsChange: (Boolean) -> Unit,
+    onCaSelectedMonthsChange: (Set<String>) -> Unit
+) {
+    Text(
+        text = "Independent Section Question Sources",
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        color = StudioInk
+    )
+
+    if (allSubjects.isEmpty() && caMonths.isEmpty()) {
+        Text(
+            text = "No syllabus subjects synced yet.",
+            fontSize = 12.sp,
+            color = StudioMuted
+        )
+        return
+    }
+
+    allSubjects.forEach { subject ->
+        val isSubSelected = subject.id in selectedSubjectIds
+        val isEntire = subject.id in selectedEntireSubjects
+        val isExpanded = expandedSubjectId == subject.id
+        val subjQuestionsCount = remember(allQuestions, subject.id) {
+            allQuestions.count { it.isActive && it.subjectId == subject.id }
+        }
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = Color.White,
+            border = BorderStroke(1.dp, if (isSubSelected) StudioEmerald else StudioBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(10.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onExpandedSubjectIdChange(if (isExpanded) null else subject.id)
+                        },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = isSubSelected,
+                        onCheckedChange = { checked ->
+                            if (checked) {
+                                onSelectedSubjectIdsChange(selectedSubjectIds + subject.id)
+                                onSelectedEntireSubjectsChange(selectedEntireSubjects + subject.id)
+                            } else {
+                                onSelectedSubjectIdsChange(selectedSubjectIds - subject.id)
+                                onSelectedEntireSubjectsChange(selectedEntireSubjects - subject.id)
+                                val uIds = subject.units.map { it.id }.toSet()
+                                val tIds = subject.units.flatMap { it.topics }.map { it.id }.toSet()
+                                onSelectedUnitIdsChange(selectedUnitIds - uIds)
+                                onSelectedTopicIdsChange(selectedTopicIds - tIds)
+                            }
                         }
-                    }
-
-                    // Question Count & Duration
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = questionsInput,
-                            onValueChange = { questionsInput = it.filter(Char::isDigit) },
-                            label = { Text("Questions *") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f).testTag("section_questions_input")
-                        )
-                        OutlinedTextField(
-                            value = minutesInput,
-                            onValueChange = { minutesInput = it.filter(Char::isDigit) },
-                            label = { Text("Duration (mins) *") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f).testTag("section_minutes_input")
-                        )
-                    }
-
-                    // Marking per section
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = positiveInput,
-                            onValueChange = { positiveInput = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                            label = { Text("+ Marks / Q") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = negativeInput,
-                            onValueChange = { negativeInput = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                            label = { Text("- Penalty / Wrong") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    OutlinedTextField(
-                        value = instructions,
-                        onValueChange = { instructions = it },
-                        label = { Text("Optional Section Instructions") },
-                        placeholder = { Text("e.g. Attempt all questions in this section...") },
-                        maxLines = 2,
-                        modifier = Modifier.fillMaxWidth()
                     )
-
-                    // Independent Question Source Selector
-                    Text(
-                        text = "Independent Section Question Sources",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = StudioInk
-                    )
-
-                    if (allSubjects.isEmpty() && caMonths.isEmpty()) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(subject.name, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = StudioInk)
                         Text(
-                            text = "No syllabus subjects synced yet.",
-                            fontSize = 12.sp,
+                            text = "$subjQuestionsCount active Qs • ${if (isEntire) "Entire Subject" else "${subject.units.size} units"}",
+                            fontSize = 11.sp,
                             color = StudioMuted
                         )
-                    } else {
-                        allSubjects.forEach { subject ->
-                            val isSubSelected = subject.id in selectedSubjectIds
-                            val isEntire = subject.id in selectedEntireSubjects
-                            val isExpanded = expandedSubjectId == subject.id
-                            val subjQuestionsCount = remember(allQuestions, subject.id) {
-                                allQuestions.count { it.isActive && it.subjectId == subject.id }
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color.White,
-                                border = BorderStroke(1.dp, if (isSubSelected) StudioEmerald else StudioBorder),
-                                modifier = Modifier.fillMaxWidth()
+                    }
+                    if (subject.units.isNotEmpty()) {
+                        Icon(
+                            imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = "Expand Subject Units"
+                        )
+                    }
+                }
+
+                if (isExpanded && subject.units.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    subject.units.forEach { unit ->
+                        val isUnitSel = unit.id in selectedUnitIds
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = isUnitSel,
+                                onCheckedChange = { checked ->
+                                    if (checked) {
+                                        onSelectedSubjectIdsChange(selectedSubjectIds + subject.id)
+                                        onSelectedEntireSubjectsChange(selectedEntireSubjects - subject.id)
+                                        onSelectedUnitIdsChange(selectedUnitIds + unit.id)
+                                    } else {
+                                        onSelectedUnitIdsChange(selectedUnitIds - unit.id)
+                                        val tIds = unit.topics.map { it.id }.toSet()
+                                        onSelectedTopicIdsChange(selectedTopicIds - tIds)
+                                    }
+                                }
+                            )
+                            Text(unit.name, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = StudioInk)
+                        }
+                        unit.topics.forEach { topic ->
+                            val isTopicSel = topic.id in selectedTopicIds
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 38.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                expandedSubjectId = if (isExpanded) null else subject.id
-                                            },
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Checkbox(
-                                            checked = isSubSelected,
-                                            onCheckedChange = { checked ->
-                                                if (checked) {
-                                                    selectedSubjectIds = selectedSubjectIds + subject.id
-                                                    selectedEntireSubjects = selectedEntireSubjects + subject.id
-                                                } else {
-                                                    selectedSubjectIds = selectedSubjectIds - subject.id
-                                                    selectedEntireSubjects = selectedEntireSubjects - subject.id
-                                                    val uIds = subject.units.map { it.id }.toSet()
-                                                    val tIds = subject.units.flatMap { it.topics }.map { it.id }.toSet()
-                                                    selectedUnitIds = selectedUnitIds - uIds
-                                                    selectedTopicIds = selectedTopicIds - tIds
-                                                }
-                                            }
-                                        )
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(subject.name, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = StudioInk)
-                                            Text(
-                                                text = "$subjQuestionsCount active Qs • ${if (isEntire) "Entire Subject" else "${subject.units.size} units"}",
-                                                fontSize = 11.sp,
-                                                color = StudioMuted
-                                            )
-                                        }
-                                        if (subject.units.isNotEmpty()) {
-                                            Icon(
-                                                imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                                contentDescription = "Expand Subject Units"
-                                            )
+                                Checkbox(
+                                    checked = isTopicSel,
+                                    onCheckedChange = { checked ->
+                                        if (checked) {
+                                            onSelectedSubjectIdsChange(selectedSubjectIds + subject.id)
+                                            onSelectedEntireSubjectsChange(selectedEntireSubjects - subject.id)
+                                            onSelectedUnitIdsChange(selectedUnitIds + unit.id)
+                                            onSelectedTopicIdsChange(selectedTopicIds + topic.id)
+                                        } else {
+                                            onSelectedTopicIdsChange(selectedTopicIds - topic.id)
                                         }
                                     }
-
-                                    if (isExpanded && subject.units.isNotEmpty()) {
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        subject.units.forEach { unit ->
-                                            val isUnitSel = unit.id in selectedUnitIds
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(start = 16.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Checkbox(
-                                                    checked = isUnitSel,
-                                                    onCheckedChange = { checked ->
-                                                        if (checked) {
-                                                            selectedSubjectIds = selectedSubjectIds + subject.id
-                                                            selectedEntireSubjects = selectedEntireSubjects - subject.id
-                                                            selectedUnitIds = selectedUnitIds + unit.id
-                                                        } else {
-                                                            selectedUnitIds = selectedUnitIds - unit.id
-                                                            val tIds = unit.topics.map { it.id }.toSet()
-                                                            selectedTopicIds = selectedTopicIds - tIds
-                                                        }
-                                                    }
-                                                )
-                                                Text(unit.name, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = StudioInk)
-                                            }
-                                            unit.topics.forEach { topic ->
-                                                val isTopicSel = topic.id in selectedTopicIds
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(start = 38.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Checkbox(
-                                                        checked = isTopicSel,
-                                                        onCheckedChange = { checked ->
-                                                            if (checked) {
-                                                                selectedSubjectIds = selectedSubjectIds + subject.id
-                                                                selectedEntireSubjects = selectedEntireSubjects - subject.id
-                                                                selectedUnitIds = selectedUnitIds + unit.id
-                                                                selectedTopicIds = selectedTopicIds + topic.id
-                                                            } else {
-                                                                selectedTopicIds = selectedTopicIds - topic.id
-                                                            }
-                                                        }
-                                                    )
-                                                    Text(topic.name, fontSize = 11.5.sp, color = StudioMuted)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Monthly Current Affairs source card inside section
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color.White,
-                            border = BorderStroke(1.dp, if (caAllMonths || caSelectedMonths.isNotEmpty()) StudioEmerald else StudioBorder),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(
-                                        checked = caAllMonths,
-                                        onCheckedChange = { checked ->
-                                            caAllMonths = checked
-                                            if (checked) caSelectedMonths = emptySet()
-                                        }
-                                    )
-                                    Column {
-                                        Text("Published Current Affairs (All Months)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = StudioInk)
-                                        Text("Include Current Affairs MCQs in this section", fontSize = 11.sp, color = StudioMuted)
-                                    }
-                                }
-                                if (!caAllMonths && caMonths.isNotEmpty()) {
-                                    Row(
-                                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        caMonths.forEach { m ->
-                                            val key = "ca-month-${m.id}"
-                                            val sel = key in caSelectedMonths
-                                            FilterChip(
-                                                selected = sel,
-                                                onClick = {
-                                                    caSelectedMonths = if (sel) caSelectedMonths - key else caSelectedMonths + key
-                                                },
-                                                label = { Text(m.title, fontSize = 11.sp) }
-                                            )
-                                        }
-                                    }
-                                }
+                                )
+                                Text(topic.name, fontSize = 11.5.sp, color = StudioMuted)
                             }
                         }
                     }
+                }
+            }
+        }
+    }
 
-                    // Question Selection Studio Filters
-                    Text("Question Filters & Selection Mode", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = StudioInk)
-
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf("Mixed", "Easy", "Medium", "Hard").forEach { level ->
-                            FilterChip(
-                                selected = difficulty == level,
-                                onClick = { difficulty = level },
-                                label = { Text("Diff: $level", fontSize = 11.5.sp) }
-                            )
-                        }
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, if (caAllMonths || caSelectedMonths.isNotEmpty()) StudioEmerald else StudioBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = caAllMonths,
+                    onCheckedChange = { checked ->
+                        onCaAllMonthsChange(checked)
+                        if (checked) onCaSelectedMonthsChange(emptySet())
                     }
-
-                    // Optional Difficulty Breakdown (Easy/Medium/Hard exact counts)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = easyCountInput,
-                            onValueChange = { easyCountInput = it.filter(Char::isDigit) },
-                            label = { Text("Easy Qs", fontSize = 11.sp) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = mediumCountInput,
-                            onValueChange = { mediumCountInput = it.filter(Char::isDigit) },
-                            label = { Text("Med Qs", fontSize = 11.sp) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = hardCountInput,
-                            onValueChange = { hardCountInput = it.filter(Char::isDigit) },
-                            label = { Text("Hard Qs", fontSize = 11.sp) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        availableLanguages.forEach { lang ->
-                            FilterChip(
-                                selected = languageFilter == lang,
-                                onClick = { languageFilter = lang },
-                                label = { Text(if (lang == "All") "All Languages" else lang, fontSize = 11.5.sp) }
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf("All", "Unattempted Only", "Previously Attempted").forEach { opt ->
-                            FilterChip(
-                                selected = attemptedFilter == opt,
-                                onClick = { attemptedFilter = opt },
-                                label = { Text(opt, fontSize = 11.5.sp) }
-                            )
-                        }
+                )
+                Column {
+                    Text("Published Current Affairs (All Months)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = StudioInk)
+                    Text("Include Current Affairs MCQs in this section", fontSize = 11.sp, color = StudioMuted)
+                }
+            }
+            if (!caAllMonths && caMonths.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    caMonths.forEach { m ->
+                        val key = "ca-month-${m.id}"
+                        val sel = key in caSelectedMonths
                         FilterChip(
-                            selected = bookmarkedOnly,
-                            onClick = { bookmarkedOnly = !bookmarkedOnly },
-                            label = { Text("Bookmarked Only", fontSize = 11.5.sp) }
-                        )
-                    }
-
-                    OutlinedTextField(
-                        value = uploadBatchFilter,
-                        onValueChange = { uploadBatchFilter = it },
-                        label = { Text("Filter by Set / Upload Batch / Source (optional)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    // Automatic vs Manual vs Hybrid selection mode
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        listOf("Auto", "Manual", "Hybrid").forEach { mode ->
-                            val selected = sourceSelectionMode.equals(mode, true)
-                            FilterChip(
-                                selected = selected,
-                                onClick = { sourceSelectionMode = mode },
-                                label = { Text(mode, fontSize = 12.sp) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = { showManualPicker = true },
-                        enabled = eligibleQuestions.isNotEmpty(),
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Default.Checklist, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (manuallySelectedIds.isEmpty())
-                                "Open Manual Question Selection Studio (${eligibleQuestions.size} available)"
-                            else
-                                "Edit Manual Picks (${manuallySelectedIds.size} selected / ${previewSection.requestedQuestions} target)",
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                // Footer save button
-                Surface(color = Color.White, shadowElevation = 4.dp) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.weight(1f).height(48.dp)
-                        ) {
-                            Text("Cancel")
-                        }
-                        Button(
+                            selected = sel,
                             onClick = {
-                                when {
-                                    previewSection.name.isBlank() -> {
-                                        Toast.makeText(context, "Enter a section name.", Toast.LENGTH_SHORT).show()
-                                    }
-                                    previewSection.requestedQuestions <= 0 -> {
-                                        Toast.makeText(context, "Questions must be greater than 0.", Toast.LENGTH_SHORT).show()
-                                    }
-                                    previewSection.durationMinutes <= 0 -> {
-                                        Toast.makeText(context, "Duration must be greater than 0 minutes.", Toast.LENGTH_SHORT).show()
-                                    }
-                                    previewSection.subjectIds.isEmpty() &&
-                                        previewSection.entireSubjectIds.isEmpty() &&
-                                        previewSection.unitIds.isEmpty() &&
-                                        previewSection.topicIds.isEmpty() &&
-                                        !previewSection.currentAffairsSelectedAll &&
-                                        previewSection.currentAffairsMonths.isEmpty() -> {
-                                        Toast.makeText(context, "Select at least one Subject, Unit, Topic, or Current Affairs source.", Toast.LENGTH_SHORT).show()
-                                    }
-                                    else -> onSaveSection(previewSection)
-                                }
+                                onCaSelectedMonthsChange(if (sel) caSelectedMonths - key else caSelectedMonths + key)
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = StudioEmerald),
-                            modifier = Modifier.weight(1f).height(48.dp).testTag("save_section_button")
-                        ) {
-                            Text("Save Section", color = Color.White, fontWeight = FontWeight.Bold)
-                        }
+                            label = { Text(m.title, fontSize = 11.sp) }
+                        )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionFiltersBlock(
+    difficulty: String,
+    onDifficultyChange: (String) -> Unit,
+    easyCountInput: String,
+    onEasyCountInputChange: (String) -> Unit,
+    mediumCountInput: String,
+    onMediumCountInputChange: (String) -> Unit,
+    hardCountInput: String,
+    onHardCountInputChange: (String) -> Unit,
+    availableLanguages: List<String>,
+    languageFilter: String,
+    onLanguageFilterChange: (String) -> Unit,
+    attemptedFilter: String,
+    onAttemptedFilterChange: (String) -> Unit,
+    bookmarkedOnly: Boolean,
+    onBookmarkedOnlyChange: (Boolean) -> Unit,
+    uploadBatchFilter: String,
+    onUploadBatchFilterChange: (String) -> Unit,
+    sourceSelectionMode: String,
+    onSourceSelectionModeChange: (String) -> Unit,
+    eligibleQuestionsSize: Int,
+    manuallySelectedCount: Int,
+    requestedQuestions: Int,
+    onOpenManualPicker: () -> Unit
+) {
+    Text("Question Filters & Selection Mode", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = StudioInk)
+
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        listOf("Mixed", "Easy", "Medium", "Hard").forEach { level ->
+            FilterChip(
+                selected = difficulty == level,
+                onClick = { onDifficultyChange(level) },
+                label = { Text("Diff: $level", fontSize = 11.5.sp) }
+            )
+        }
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = easyCountInput,
+            onValueChange = { onEasyCountInputChange(it.filter(Char::isDigit)) },
+            label = { Text("Easy Qs", fontSize = 11.sp) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.weight(1f)
+        )
+        OutlinedTextField(
+            value = mediumCountInput,
+            onValueChange = { onMediumCountInputChange(it.filter(Char::isDigit)) },
+            label = { Text("Med Qs", fontSize = 11.sp) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.weight(1f)
+        )
+        OutlinedTextField(
+            value = hardCountInput,
+            onValueChange = { onHardCountInputChange(it.filter(Char::isDigit)) },
+            label = { Text("Hard Qs", fontSize = 11.sp) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.weight(1f)
+        )
+    }
+
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        availableLanguages.forEach { lang ->
+            FilterChip(
+                selected = languageFilter == lang,
+                onClick = { onLanguageFilterChange(lang) },
+                label = { Text(if (lang == "All") "All Languages" else lang, fontSize = 11.5.sp) }
+            )
+        }
+    }
+
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        listOf("All", "Unattempted Only", "Previously Attempted").forEach { opt ->
+            FilterChip(
+                selected = attemptedFilter == opt,
+                onClick = { onAttemptedFilterChange(opt) },
+                label = { Text(opt, fontSize = 11.5.sp) }
+            )
+        }
+        FilterChip(
+            selected = bookmarkedOnly,
+            onClick = { onBookmarkedOnlyChange(!bookmarkedOnly) },
+            label = { Text("Bookmarked Only", fontSize = 11.5.sp) }
+        )
+    }
+
+    OutlinedTextField(
+        value = uploadBatchFilter,
+        onValueChange = onUploadBatchFilterChange,
+        label = { Text("Filter by Set / Upload Batch / Source (optional)") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        listOf("Auto", "Manual", "Hybrid").forEach { mode ->
+            val selected = sourceSelectionMode.equals(mode, true)
+            FilterChip(
+                selected = selected,
+                onClick = { onSourceSelectionModeChange(mode) },
+                label = { Text(mode, fontSize = 12.sp) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+
+    OutlinedButton(
+        onClick = onOpenManualPicker,
+        enabled = eligibleQuestionsSize > 0,
+        modifier = Modifier.fillMaxWidth().height(48.dp),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Icon(Icons.Default.Checklist, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = if (manuallySelectedCount == 0)
+                "Open Manual Question Selection Studio ($eligibleQuestionsSize available)"
+            else
+                "Edit Manual Picks ($manuallySelectedCount selected / $requestedQuestions target)",
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun SectionEditorFooter(
+    previewSection: CustomMockTestSection,
+    onDismiss: () -> Unit,
+    onSaveSection: (CustomMockTestSection) -> Unit
+) {
+    val context = LocalContext.current
+    Surface(color = Color.White, shadowElevation = 4.dp) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f).height(48.dp)
+            ) {
+                Text("Cancel")
+            }
+            Button(
+                onClick = {
+                    when {
+                        previewSection.name.isBlank() -> {
+                            Toast.makeText(context, "Enter a section name.", Toast.LENGTH_SHORT).show()
+                        }
+                        previewSection.requestedQuestions <= 0 -> {
+                            Toast.makeText(context, "Questions must be greater than 0.", Toast.LENGTH_SHORT).show()
+                        }
+                        previewSection.durationMinutes <= 0 -> {
+                            Toast.makeText(context, "Duration must be greater than 0 minutes.", Toast.LENGTH_SHORT).show()
+                        }
+                        previewSection.subjectIds.isEmpty() &&
+                            previewSection.entireSubjectIds.isEmpty() &&
+                            previewSection.unitIds.isEmpty() &&
+                            previewSection.topicIds.isEmpty() &&
+                            !previewSection.currentAffairsSelectedAll &&
+                            previewSection.currentAffairsMonths.isEmpty() -> {
+                            Toast.makeText(context, "Select at least one Subject, Unit, Topic, or Current Affairs source.", Toast.LENGTH_SHORT).show()
+                        }
+                        else -> onSaveSection(previewSection)
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = StudioEmerald),
+                modifier = Modifier.weight(1f).height(48.dp).testTag("save_section_button")
+            ) {
+                Text("Save Section", color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
     }

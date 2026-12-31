@@ -1,0 +1,113 @@
+{
+  "generatedAt": "2026-12-30T16:17:05.743Z",
+  "totalAdmobApps": 8,
+  "exactNameMatches": 8,
+  "unmatched": [],
+  "ambiguous": [],
+  "results": [
+    {
+      "admobName": "APPSC Group 4",
+      "admobAppId": "ca-app-pub-3955274649048436~3927632401",
+      "matchedRegistryApps": [
+        {
+          "name": "APPSC Group 4",
+          "package": "com.independent.examapps.andhrapradesh.appscgroup4",
+          "registryAppId": "MISSING",
+          "status": "AWAITING_REGISTRATION"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "admobName": "APPSC Group 3",
+      "admobAppId": "ca-app-pub-3955274649048436~4119204098",
+      "matchedRegistryApps": [
+        {
+          "name": "APPSC Group 3",
+          "package": "com.independent.examapps.andhrapradesh.appscgroup3",
+          "registryAppId": "MISSING",
+          "status": "AWAITING_REGISTRATION"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "admobName": "AP TET",
+      "admobAppId": "ca-app-pub-3955274649048436~4562570576",
+      "matchedRegistryApps": [
+        {
+          "name": "AP TET",
+          "package": "com.independent.examapps.andhrapradesh.aptet",
+          "registryAppId": "MISSING",
+          "status": "AWAITING_REGISTRATION"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "admobName": "AP Police SI",
+      "admobAppId": "ca-app-pub-3955274649048436~4964322417",
+      "matchedRegistryApps": [
+        {
+          "name": "AP Police SI",
+          "package": "com.independent.examapps.andhrapradesh.appolicesi",
+          "registryAppId": "ca-app-pub-3955274649048436~4964322417",
+          "status": "PARTIAL"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "admobName": "APPSC GROUP 2",
+      "admobAppId": "ca-app-pub-3955274649048436~5487222121",
+      "matchedRegistryApps": [
+        {
+          "name": "APPSC Group 2",
+          "package": "com.independent.examapps.andhrapradesh.appscgroup2",
+          "registryAppId": "ca-app-pub-3955274649048436~5487222121",
+          "status": "PARTIAL"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "admobName": "AP DSC",
+      "admobAppId": "ca-app-pub-3955274649048436~5630536825",
+      "matchedRegistryApps": [
+        {
+          "name": "AP DSC",
+          "package": "com.independent.examapps.andhrapradesh.apdsc",
+          "registryAppId": "ca-app-pub-3955274649048436~5630536825",
+          "status": "PARTIAL"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "admobName": "AP Police Constable",
+      "admobAppId": "ca-app-pub-3955274649048436~5762398762",
+      "matchedRegistryApps": [
+        {
+          "name": "AP Police Constable",
+          "package": "com.independent.examapps.andhrapradesh.appoliceconstable",
+          "registryAppId": "ca-app-pub-3955274649048436~5762398762",
+          "status": "PARTIAL"
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "admobName": "APPSC Group 1",
+      "admobAppId": "ca-app-pub-3955274649048436~8865611813",
+      "matchedRegistryApps": [
+        {
+          "name": "APPSC Group 1",
+          "package": "com.independent.examapps.andhrapradesh.appscgroup1",
+          "registryAppId": "MISSING",
+          "status": "AWAITING_REGISTRATION"
+        }
+      ],
+      "matchCount": 1
+    }
+  ]
+}

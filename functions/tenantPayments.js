@@ -623,6 +623,9 @@ function createTenantPaymentFunctions({
       .doc(subscriptionDocId(scope));
     const entitlement = db.collection("entitlements")
       .doc(subscriptionDocId(scope));
+    const centralSubscription = db.collection("examApps").doc(scope.appId)
+      .collection("users").doc(scope.uid)
+      .collection("subscription").doc("current");
     const appUser = db.collection("apps").doc(scope.appId)
       .collection("users").doc(scope.uid);
     const scopedUser = db.collection("users")
@@ -703,6 +706,42 @@ function createTenantPaymentFunctions({
       tx.set(transaction, record, { merge: true });
       tx.set(subscriptionRef, record, { merge: true });
       tx.set(entitlement, record, { merge: true });
+      const userSubscriptionPatch = {
+        uid: scope.uid,
+        firebaseUid: scope.uid,
+        userId: scope.uid,
+        appId: scope.appId,
+        internalAppTenantId: scope.appId,
+        firebaseProjectId: scope.projectId,
+        firebaseAuthTenantId: scope.tenantId,
+        transactionId: record.transactionId,
+        planId: record.planId,
+        planTitle: state === "ACTIVE" ? plan.planTitle : "",
+        provider: record.provider,
+        gateway: record.gateway,
+        amountRupees: Number(record.amountRupees) || 0,
+        currency: record.currency || "INR",
+        isVerified: true,
+        isAdminGranted: false,
+        isProSubscribed: state === "ACTIVE",
+        isSubscriptionCancelled:
+          state === "CANCELLED" ||
+          state === "CANCELED" ||
+          state === "REVOKED" ||
+          subscriptionState === "CANCELED" ||
+          subscriptionState === "PENDING_PURCHASE_CANCELED" ||
+          subscriptionState === "REVOKED",
+        subscriptionStatus: state,
+        status: state,
+        proPlanName: state === "ACTIVE" ? plan.planTitle : "",
+        startDate,
+        activatedAt: startDate,
+        expiresAt: expiryTimestamp,
+        expiryTimestamp,
+        autoRenew: record.autoRenew === true,
+        updatedAt: fieldValue.serverTimestamp()
+      };
+      tx.set(centralSubscription, userSubscriptionPatch, { merge: true });
       tx.set(appUser, {
         uid: scope.uid,
         userId: scope.uid,
@@ -711,9 +750,16 @@ function createTenantPaymentFunctions({
         firebaseProjectId: scope.projectId,
         firebaseAuthTenantId: scope.tenantId,
         isProSubscribed: state === "ACTIVE",
-        isSubscriptionCancelled: state === "CANCELLED" || state === "REVOKED",
+        isSubscriptionCancelled:
+          state === "CANCELLED" ||
+          state === "CANCELED" ||
+          state === "REVOKED" ||
+          subscriptionState === "CANCELED" ||
+          subscriptionState === "PENDING_PURCHASE_CANCELED" ||
+          subscriptionState === "REVOKED",
         subscriptionStatus: state,
         proPlanName: state === "ACTIVE" ? plan.planTitle : "",
+        activatedAt: startDate,
         expiresAt: expiryTimestamp,
         updatedAt: fieldValue.serverTimestamp()
       }, { merge: true });
@@ -725,9 +771,16 @@ function createTenantPaymentFunctions({
         firebaseProjectId: scope.projectId,
         firebaseAuthTenantId: scope.tenantId,
         isProSubscribed: state === "ACTIVE",
-        isSubscriptionCancelled: state === "CANCELLED" || state === "REVOKED",
+        isSubscriptionCancelled:
+          state === "CANCELLED" ||
+          state === "CANCELED" ||
+          state === "REVOKED" ||
+          subscriptionState === "CANCELED" ||
+          subscriptionState === "PENDING_PURCHASE_CANCELED" ||
+          subscriptionState === "REVOKED",
         subscriptionStatus: state,
         proPlanName: state === "ACTIVE" ? plan.planTitle : "",
+        activatedAt: startDate,
         expiresAt: expiryTimestamp,
         updatedAt: fieldValue.serverTimestamp()
       }, { merge: true });
@@ -1103,7 +1156,7 @@ function createTenantPaymentFunctions({
       if (subscription.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
         try {
           await getGooglePlayApiClient()
-            .acknowledgeSubscription(packageName, purchaseToken);
+            .acknowledgeSubscription(packageName, productId, purchaseToken);
         } catch {
           console.error("Google Play purchase acknowledgement failed.");
           fail("unavailable", "Google Play purchase acknowledgement failed.");
@@ -1159,8 +1212,28 @@ function createTenantPaymentFunctions({
     try {
       await tenantAuth.getUser(targetUid);
     } catch (error) {
-      fail("not-found", "The target Firebase UID does not exist in this tenant.");
+      // Users signed in through Central Identity (android-apps-001, tenantId = null)
+      // live in the root Auth pool rather than a tenant sub-pool.
+      if (
+        scope.projectId === "android-apps-001" &&
+        typeof auth.getUser === "function"
+      ) {
+        try {
+          await auth.getUser(targetUid);
+        } catch (centralError) {
+          fail("not-found", "The target Firebase UID does not exist in this tenant or central identity project.");
+        }
+      } else {
+        fail("not-found", "The target Firebase UID does not exist in this tenant.");
+      }
     }
+
+    const scopedDocId = subscriptionDocId({ ...scope, uid: targetUid });
+    const subscription = db.collection("subscriptions").doc(scopedDocId);
+    const canonicalEntitlement = db.collection("entitlements").doc(scopedDocId);
+    const centralSubscription = db.collection("examApps").doc(scope.appId)
+      .collection("users").doc(targetUid)
+      .collection("subscription").doc("current");
 
     const entitlements = db.collection("entitlements")
       .where("firebaseProjectId", "==", scope.projectId)
@@ -1168,16 +1241,74 @@ function createTenantPaymentFunctions({
       .where("appId", "==", scope.appId)
       .where("userId", "==", targetUid);
     const activeSnapshot = await entitlements.where("status", "==", "ACTIVE").get();
+    const existingCentralSnap = typeof centralSubscription.get === "function"
+      ? await centralSubscription.get().catch(() => null)
+      : null;
+    const existingCentralData = existingCentralSnap && existingCentralSnap.exists
+      ? existingCentralSnap.data() || {}
+      : {};
     const now = Date.now();
-    const latestExpiry = activeSnapshot.docs.reduce((latest, doc) => {
+    const activeDocLatestExpiry = activeSnapshot.docs.reduce((latest, doc) => {
       const value = Number(doc.get("expiryTimestamp")) || 0;
       return value > latest ? value : latest;
     }, 0);
+    const existingCentralExpiry =
+      existingCentralData.isProSubscribed === true &&
+      existingCentralData.isSubscriptionCancelled !== true &&
+      Number(existingCentralData.expiresAt || existingCentralData.expiryTimestamp) > now
+        ? Number(existingCentralData.expiresAt || existingCentralData.expiryTimestamp)
+        : 0;
+    const latestExpiry = Math.max(activeDocLatestExpiry, existingCentralExpiry);
+    const existingStartDate = activeSnapshot.docs.reduce((earliest, doc) => {
+      const value = Number(doc.get("startDate")) || 0;
+      if (value <= 0) return earliest;
+      return earliest === 0 || value < earliest ? value : earliest;
+    }, Number(existingCentralData.startDate || existingCentralData.activatedAt) || 0);
+    const startDate = action === "EXTEND" && existingStartDate > 0 ? existingStartDate : now;
     const expiryTimestamp = action === "EXTEND"
       ? Math.max(now, latestExpiry) + durationDays * 24 * 60 * 60 * 1000
       : action === "GRANT"
         ? now + durationDays * 24 * 60 * 60 * 1000
         : 0;
+    const rawAmountRupees = Number(data.expectedPriceRupees);
+    const amountRupees = action === "REVOKE"
+      ? 0
+      : Number.isSafeInteger(rawAmountRupees) && rawAmountRupees > 0
+        ? rawAmountRupees
+        : Number(existingCentralData.amountRupees) || 0;
+    const resolvedPlanId = typeof data.planId === "string" && data.planId.trim()
+      ? data.planId.trim().slice(0, 64)
+      : "admin_custom";
+    const resolvedPlanTitle = action === "REVOKE" ? "" : planTitle;
+    let verifiedPlanAmountRupees = 0;
+    if (action !== "REVOKE" && resolvedPlanId !== "admin_custom") {
+      const planSnap = await db.collection("apps").doc(scope.appId)
+        .collection("subscription_plans").doc(resolvedPlanId).get().catch(() => null);
+      if (planSnap && planSnap.exists) {
+        const planData = planSnap.data() || {};
+        const authoritativeDays = Number(planData.durationDays);
+        if (Number.isInteger(authoritativeDays) && authoritativeDays > 0 && authoritativeDays !== durationDays) {
+          fail("failed-precondition", `durationDays (${durationDays}) does not match authoritative plan (${authoritativeDays}).`);
+        }
+        const planPaise = Number.isSafeInteger(planData.amountPaise) ? planData.amountPaise : 0;
+        const planRupees = Number.isSafeInteger(planData.priceRupees)
+          ? planData.priceRupees
+          : planPaise > 0
+            ? Math.round(planPaise / 100)
+            : 0;
+        if (planRupees > 0) verifiedPlanAmountRupees = planRupees;
+      }
+    }
+    const finalAmountRupees = action === "REVOKE"
+      ? 0
+      : verifiedPlanAmountRupees > 0
+        ? verifiedPlanAmountRupees
+        : amountRupees;
+    const preserveGooglePlayProvider =
+      action === "REVOKE" &&
+      String(existingCentralData.provider || "").toUpperCase() === "GOOGLE_PLAY";
+    const resolvedProvider = preserveGooglePlayProvider ? "GOOGLE_PLAY" : "ADMIN_GRANTED";
+    const resolvedGateway = preserveGooglePlayProvider ? "GOOGLE_PLAY_BILLING" : "ADMIN_GRANTED";
     const grantId = `ADMIN_${crypto.randomUUID()}`;
     const grantRef = db.collection("entitlements").doc(grantId);
     const record = {
@@ -1187,22 +1318,24 @@ function createTenantPaymentFunctions({
       appId: scope.appId,
       userId: targetUid,
       uid: targetUid,
-      planId: typeof data.planId === "string" && data.planId.trim() ? data.planId.trim().slice(0, 64) : "admin_custom",
-      planTitle: action === "REVOKE" ? "" : planTitle,
-      provider: "ADMIN_GRANTED",
-      startDate: now,
-      isAdminGranted: true,
+      planId: resolvedPlanId,
+      planTitle: resolvedPlanTitle,
+      provider: resolvedProvider,
+      gateway: resolvedGateway,
+      amountRupees: finalAmountRupees,
+      currency: "INR",
+      startDate: action === "REVOKE" ? 0 : startDate,
+      activatedAt: action === "REVOKE" ? 0 : startDate,
+      isAdminGranted: !preserveGooglePlayProvider,
       isVerified: true,
       status: action === "REVOKE" ? "REVOKED" : "ACTIVE",
       expiryTimestamp,
+      expiresAt: expiryTimestamp,
       grantedByUid: scope.uid,
       reason: typeof data.reason === "string" ? data.reason.trim().slice(0, 500) : "",
       updatedAt: fieldValue.serverTimestamp(),
       createdAt: fieldValue.serverTimestamp()
     };
-    const scopedDocId = subscriptionDocId({ ...scope, uid: targetUid });
-    const subscription = db.collection("subscriptions").doc(scopedDocId);
-    const canonicalEntitlement = db.collection("entitlements").doc(scopedDocId);
     const appUser = db.collection("apps").doc(scope.appId).collection("users").doc(targetUid);
     const scopedUser = db.collection("users").doc(`${scope.appId}__${targetUid}`);
     const auditRef = db.collection("apps").doc(scope.appId)
@@ -1213,6 +1346,7 @@ function createTenantPaymentFunctions({
         tx.update(activeDoc.ref, {
           status: "REVOKED",
           expiryTimestamp: 0,
+          expiresAt: 0,
           updatedAt: fieldValue.serverTimestamp()
         });
       }
@@ -1221,6 +1355,7 @@ function createTenantPaymentFunctions({
       tx.set(canonicalEntitlement, record, { merge: true });
       const patch = {
         uid: targetUid,
+        firebaseUid: targetUid,
         userId: targetUid,
         appId: scope.appId,
         internalAppTenantId: scope.appId,
@@ -1229,11 +1364,33 @@ function createTenantPaymentFunctions({
         isProSubscribed: action !== "REVOKE",
         isSubscriptionCancelled: action === "REVOKE",
         subscriptionStatus: action === "REVOKE" ? "REVOKED" : "ACTIVE",
-        proPlanName: action === "REVOKE" ? "" : planTitle,
+        status: action === "REVOKE" ? "REVOKED" : "ACTIVE",
+        proPlanName: resolvedPlanTitle,
+        planTitle: resolvedPlanTitle,
+        planId: resolvedPlanId,
+        activatedAt: action === "REVOKE" ? 0 : startDate,
+        startDate: action === "REVOKE" ? 0 : startDate,
         expiresAt: expiryTimestamp,
+        expiryTimestamp,
         updatedAt: fieldValue.serverTimestamp()
       };
+      const centralPatch = {
+        ...patch,
+        transactionId: grantId,
+        provider: resolvedProvider,
+        gateway: resolvedGateway,
+        amountRupees: finalAmountRupees,
+        currency: "INR",
+        isVerified: true,
+        isAdminGranted: !preserveGooglePlayProvider,
+        autoRenew: false,
+        grantedByUid: scope.uid,
+        reason: record.reason
+      };
       tx.set(subscription, record, { merge: true });
+      // Mirror onto canonical Central Identity path so firestore.rules hasCentralActiveEntitlement()
+      // and Android Central Identity clients see the exact same authoritative entitlement immediately.
+      tx.set(centralSubscription, centralPatch, { merge: true });
       tx.set(appUser, patch, { merge: true });
       tx.set(scopedUser, patch, { merge: true });
       tx.create(auditRef, {
@@ -1242,6 +1399,8 @@ function createTenantPaymentFunctions({
         targetUid,
         planId: record.planId,
         planTitle: record.planTitle,
+        amountRupees,
+        startDate: record.startDate,
         expiryTimestamp,
         adminUid: scope.uid,
         reason: record.reason,
@@ -1254,7 +1413,15 @@ function createTenantPaymentFunctions({
       action,
       targetUid,
       transactionId: grantId,
-      expiryTimestamp
+      planId: record.planId,
+      planTitle: record.planTitle,
+      amountRupees: finalAmountRupees,
+      currency: "INR",
+      startDate: record.startDate,
+      expiryTimestamp,
+      status: record.status,
+      provider: resolvedProvider,
+      isAdminGranted: !preserveGooglePlayProvider
     };
   });
 
@@ -1263,22 +1430,34 @@ function createTenantPaymentFunctions({
     const context = { auth: request.auth };
     const scope = await requireScope(context, data && data.appId, false);
     const snapshot = await db.collection("subscriptions").doc(subscriptionDocId(scope)).get();
-    const entitlement = snapshot.exists ? snapshot.data() || {} : {};
-    if (
-      entitlement.firebaseProjectId !== scope.projectId ||
-      entitlement.firebaseAuthTenantId !== scope.tenantId ||
-      entitlement.appId !== scope.appId ||
-      entitlement.userId !== scope.uid ||
-      entitlement.status !== "ACTIVE" ||
-      entitlement.isVerified !== true ||
-      Number(entitlement.expiryTimestamp) <= Date.now()
-    ) {
-      return { isActive: false };
+    let entitlement = snapshot.exists ? snapshot.data() || {} : {};
+    const nowMs = Date.now();
+    const matchesEntitlement = (ent) =>
+      ent.firebaseProjectId === scope.projectId &&
+      ent.firebaseAuthTenantId === scope.tenantId &&
+      ent.appId === scope.appId &&
+      (ent.userId === scope.uid || ent.uid === scope.uid) &&
+      String(ent.status || ent.subscriptionStatus || "").toUpperCase() === "ACTIVE" &&
+      ent.isVerified === true &&
+      ent.isSubscriptionCancelled !== true &&
+      Number(ent.expiryTimestamp || ent.expiresAt) > nowMs;
+
+    if (!matchesEntitlement(entitlement)) {
+      const centralRef = db.collection("examApps").doc(scope.appId)
+        .collection("users").doc(scope.uid)
+        .collection("subscription").doc("current");
+      const centralSnap = typeof centralRef.get === "function" ? await centralRef.get() : null;
+      const centralData = centralSnap && centralSnap.exists ? centralSnap.data() || {} : {};
+      if (matchesEntitlement(centralData) && centralData.isProSubscribed === true) {
+        entitlement = centralData;
+      } else {
+        return { isActive: false };
+      }
     }
     return {
       isActive: true,
       entitlement: {
-        transactionId: entitlement.transactionId,
+        transactionId: entitlement.transactionId || "",
         firebaseProjectId: scope.projectId,
         firebaseAuthTenantId: scope.tenantId,
         appId: scope.appId,
@@ -1286,13 +1465,13 @@ function createTenantPaymentFunctions({
         providerPaymentId: entitlement.providerPaymentId || "",
         providerOrderId: entitlement.providerOrderId || "",
         planId: entitlement.planId || "",
-        planTitle: entitlement.planTitle || "",
+        planTitle: entitlement.planTitle || entitlement.proPlanName || "",
         provider: entitlement.provider || "",
         amountRupees: Number(entitlement.amountRupees) || 0,
         currency: entitlement.currency || "INR",
-        startDate: Number(entitlement.startDate) || 0,
-        expiryTimestamp: Number(entitlement.expiryTimestamp) || 0,
-        status: entitlement.status,
+        startDate: Number(entitlement.startDate || entitlement.activatedAt) || 0,
+        expiryTimestamp: Number(entitlement.expiryTimestamp || entitlement.expiresAt) || 0,
+        status: String(entitlement.status || entitlement.subscriptionStatus || "ACTIVE").toUpperCase(),
         isVerified: true,
         isAdminGranted: entitlement.isAdminGranted === true
       }
@@ -1448,7 +1627,7 @@ function createTenantPaymentFunctions({
         );
         if (result.success && subscription.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
           await getGooglePlayApiClient()
-            .acknowledgeSubscription(packageName, purchaseToken);
+            .acknowledgeSubscription(packageName, existing.productId, purchaseToken);
         }
         return res.status(200).json({ status: "ok" });
       } catch (error) {

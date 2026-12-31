@@ -3783,7 +3783,10 @@ object SampleData {
         topicId: String = "",
         snapshot: com.example.util.ExtractedUrlArticleSnapshot,
         isPublished: Boolean = false,
-        syncToCloud: Boolean = true
+        syncToCloud: Boolean = true,
+        depth: Int = 1,
+        discoveredFromUrl: String = "",
+        discoveredFromTitle: String = ""
     ): WebUrlContentModel {
         val now = System.currentTimeMillis()
         val normUrl = snapshot.normalizedUrl.ifBlank {
@@ -3799,6 +3802,9 @@ object SampleData {
             topicId = topicId,
             parentUrlId = parentId,
             parentUrl = parentUrl,
+            parentSubLinkDepth = depth.coerceAtLeast(1),
+            discoveredFromUrl = discoveredFromUrl.ifBlank { existing?.discoveredFromUrl.orEmpty() },
+            discoveredFromTitle = discoveredFromTitle.ifBlank { existing?.discoveredFromTitle.orEmpty() },
             title = snapshot.title.ifBlank { existing?.title ?: normUrl },
             url = snapshot.sourceUrl,
             normalizedUrl = normUrl,
@@ -3837,6 +3843,59 @@ object SampleData {
         return doc
     }
 
+    /**
+     * Resolves an existing app-scoped Syllabus Theory `WebUrlContentModel` matching [theoryUrl],
+     * or creates a lightweight in-app readable model so Subject/Unit/Topic cards always open
+     * directly inside `WebUrlArticleReaderScreen` instead of launching an external browser.
+     */
+    fun resolveOrCreateTheoryUrlDoc(
+        appId: String,
+        subjectId: String,
+        unitId: String = "",
+        topicId: String = "",
+        title: String,
+        theoryUrl: String,
+        theoryContent: String = ""
+    ): WebUrlContentModel {
+        val cleanAppId = com.example.util.TenantAuthManager.normalizeInternalAppId(appId).ifBlank { appId.trim() }
+        val normUrl = com.example.util.ExternalArticleUtils.normalizeExternalArticleUrl(theoryUrl)
+        val existing = webUrlContentsState.firstOrNull { item ->
+            com.example.util.TenantAuthManager.normalizeInternalAppId(item.appId).equals(cleanAppId, ignoreCase = true) &&
+                item.parentUrlId.isBlank() &&
+                com.example.util.ExternalArticleUtils.normalizeExternalArticleUrl(
+                    item.normalizedUrl.ifBlank { item.url }
+                ).equals(normUrl, ignoreCase = true)
+        }
+        if (existing != null) return existing
+        val now = System.currentTimeMillis()
+        val idHash = java.security.MessageDigest.getInstance("SHA-256")
+            .digest("$cleanAppId|$subjectId|$unitId|$topicId|$normUrl".toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+            .take(16)
+        return WebUrlContentModel(
+            id = "theory_url_$idHash",
+            appId = cleanAppId,
+            subjectId = subjectId,
+            unitId = unitId,
+            topicId = topicId,
+            title = title.ifBlank { "Theory Article" },
+            url = theoryUrl.trim(),
+            normalizedUrl = normUrl,
+            sourceHost = com.example.util.ExternalArticleUtils.extractDisplayHost(theoryUrl),
+            isHttps = theoryUrl.trim().startsWith("https://", ignoreCase = true),
+            isPublished = true,
+            publicationStatus = "PUBLISHED",
+            reviewStatus = "APPROVED",
+            content = theoryContent.trim(),
+            localizedTitles = if (title.isNotBlank()) mapOf("en" to title.trim()) else emptyMap(),
+            localizedContents = if (theoryContent.isNotBlank()) mapOf("en" to theoryContent.trim()) else emptyMap(),
+            approvedLanguages = mapOf("en" to true),
+            translationStatuses = mapOf("en" to "APPROVED"),
+            uploadedAt = now,
+            updatedAt = now
+        )
+    }
+
     fun deleteSubLinkArticle(
         subLinkId: String,
         parentId: String,
@@ -3857,7 +3916,10 @@ object SampleData {
         }
         persistWebUrlContentsToDisk()
         if (syncToCloud) {
-            com.example.util.FirebaseSyncManager.deleteWebUrlContentFromFirestore(removed.appId, removed.id)
+            com.example.util.FirebaseSyncManager.deleteWebUrlContentFromFirestore(
+                urlId = removed.id,
+                appId = removed.appId
+            )
         }
     }
 
@@ -4248,6 +4310,86 @@ object SampleData {
         }
 
         restoreThemeAppearanceLocalCache(appCtx)
+    }
+
+    /**
+     * Applies a server-authoritative entitlement (or confirmed expiry/revocation when null)
+     * strictly to the currently signed-in profile matching [identity], keeping User Profile,
+     * Subscription Plans, VIP content gates, and Ad-Free state synchronized in real time.
+     */
+    fun applyAuthoritativeEntitlement(
+        identity: com.example.model.TenantAccountIdentity,
+        entitlement: com.example.db.UserEntitlementEntity?,
+        context: android.content.Context? = getAppContext()
+    ): Boolean {
+        val current = userProfileState.value
+        if (!current.isLoggedIn) return false
+        val matchesApp = com.example.util.TenantAuthManager.normalizeInternalAppId(current.targetAppId) == identity.appId
+        val matchesUid = current.firebaseUid.isBlank() || current.firebaseUid == identity.uid
+        val matchesTenant = current.firebaseAuthTenantId.isBlank() || current.firebaseAuthTenantId == identity.firebaseAuthTenantId
+        val matchesProject = current.firebaseProjectId.isBlank() || current.firebaseProjectId == identity.firebaseProjectId
+        if (!matchesApp || !matchesUid || !matchesTenant || !matchesProject) return false
+
+        val now = System.currentTimeMillis()
+        val isActive = entitlement != null &&
+            entitlement.isVerified &&
+            entitlement.status.equals("ACTIVE", ignoreCase = true) &&
+            entitlement.expiryTimestamp > now &&
+            entitlement.appId == identity.appId &&
+            entitlement.userId == identity.uid &&
+            entitlement.firebaseAuthTenantId == identity.firebaseAuthTenantId &&
+            entitlement.firebaseProjectId == identity.firebaseProjectId
+
+        val updated = if (isActive && entitlement != null) {
+            current.copy(
+                firebaseUid = identity.uid,
+                firebaseAuthTenantId = identity.firebaseAuthTenantId,
+                firebaseProjectId = identity.firebaseProjectId,
+                isProSubscribed = true,
+                isSubscriptionCancelled = false,
+                proPlanName = entitlement.planTitle.ifBlank { current.proPlanName.ifBlank { "Premium Pass" } },
+                activatedAt = entitlement.startDate.takeIf { it > 0L } ?: entitlement.purchaseTimestamp.takeIf { it > 0L } ?: now,
+                expiresAt = entitlement.expiryTimestamp
+            )
+        } else {
+            current.copy(
+                isProSubscribed = false,
+                isSubscriptionCancelled = entitlement?.status?.equals("REVOKED", ignoreCase = true) == true,
+                proPlanName = "",
+                activatedAt = 0L,
+                expiresAt = 0L
+            )
+        }
+
+        val changed = updated.isProSubscribed != current.isProSubscribed ||
+            updated.isSubscriptionCancelled != current.isSubscriptionCancelled ||
+            updated.proPlanName != current.proPlanName ||
+            updated.activatedAt != current.activatedAt ||
+            updated.expiresAt != current.expiresAt
+        if (!changed) return false
+
+        userProfileState.value = updated
+        context?.let { ctx ->
+            try {
+                val scopedPrefsName = com.example.util.TenantAuthManager.getScopedProfilePrefsName(identity.appId)
+                ctx.applicationContext.getSharedPreferences(scopedPrefsName, android.content.Context.MODE_PRIVATE)
+                    .edit()
+                    .putString("user_profile_json", sharedGson.toJson(updated))
+                    .apply()
+            } catch (e: Exception) {
+                android.util.Log.w("SampleData", "Failed persisting entitlement profile update: ${e.message}")
+            }
+            try {
+                if (updated.isProSubscribed) {
+                    com.example.util.SubscriptionAdManager.onUserSessionChanged()
+                } else {
+                    com.example.util.SubscriptionAdManager.onSubscriptionExpiredOrRevoked(ctx)
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("SampleData", "Failed refreshing SubscriptionAdManager: ${e.message}")
+            }
+        }
+        return true
     }
 
     /**
@@ -4898,6 +5040,7 @@ object SampleData {
         com.example.util.GamificationManager.resetForTenantSwitch()
         com.example.repository.LeaderboardRepository.resetInstanceStateIfInitialized()
         appContext?.let { com.example.util.NavigationStateSaver.clearLastScreen(it) }
+        com.example.util.PurchaseObserver.clear()
         com.example.util.UserMetadataManager.resetSyncState()
         com.example.util.SubscriptionAdManager.onUserSessionChanged(appContext)
     }
@@ -5402,25 +5545,296 @@ object SampleData {
     }
 
     val adminNotificationsState = androidx.compose.runtime.mutableStateListOf<com.example.model.AdminNotificationModel>()
+    private val readNotificationIdsByScope = mutableMapOf<String, MutableMap<String, Long>>()
+    private val dismissedNotificationIdsByScope = mutableMapOf<String, MutableSet<String>>()
 
-    fun getUnreadNotificationCount(): Int {
-        return adminNotificationsState.count { it.status == com.example.model.NotificationStatus.SENT && !it.isRead }
+    private fun notificationScopeKey(
+        appId: String = currentActiveAppId.value,
+        userId: String = userProfileState.value.firebaseUid.ifBlank { userProfileState.value.email.trim().lowercase() }.ifBlank { "guest" }
+    ): String {
+        val cleanApp = com.example.util.TenantAuthManager.normalizeInternalAppId(appId).ifBlank { "default" }
+        val cleanUser = userId.trim().lowercase().ifBlank { "guest" }
+        return "${cleanApp}__${cleanUser}"
     }
 
-    fun markAllNotificationsAsRead() {
+    private fun notificationPrefsName(appId: String, userId: String): String =
+        "notif_state_${notificationScopeKey(appId, userId).replace(Regex("[^a-zA-Z0-9_-]"), "_")}"
+
+    fun isNotificationDismissedForUser(
+        id: String,
+        appId: String = currentActiveAppId.value,
+        userId: String = userProfileState.value.firebaseUid.ifBlank { userProfileState.value.email.trim().lowercase() }.ifBlank { "guest" }
+    ): Boolean = dismissedNotificationIdsByScope[notificationScopeKey(appId, userId)]?.contains(id) == true
+
+    fun isNotificationReadForUser(
+        id: String,
+        appId: String = currentActiveAppId.value,
+        userId: String = userProfileState.value.firebaseUid.ifBlank { userProfileState.value.email.trim().lowercase() }.ifBlank { "guest" }
+    ): Boolean = readNotificationIdsByScope[notificationScopeKey(appId, userId)]?.containsKey(id) == true
+
+    /**
+     * Loads persisted per-(appId, userId) notification read/dismissed state from SharedPreferences
+     * and applies it onto [adminNotificationsState] so read status survives app restarts & re-login.
+     */
+    fun hydrateNotificationStateFromLocal(
+        context: android.content.Context? = getAppContext(),
+        appId: String = currentActiveAppId.value,
+        userId: String = userProfileState.value.firebaseUid.ifBlank { userProfileState.value.email.trim().lowercase() }.ifBlank { "guest" }
+    ) {
+        val ctx = context?.applicationContext ?: return
+        val key = notificationScopeKey(appId, userId)
+        val prefs = ctx.getSharedPreferences(notificationPrefsName(appId, userId), android.content.Context.MODE_PRIVATE)
+        val readMap = readNotificationIdsByScope.getOrPut(key) { mutableMapOf() }
+        val dismissedSet = dismissedNotificationIdsByScope.getOrPut(key) { mutableSetOf() }
+
+        val rawReadJson = prefs.getString("read_ids_json", null)
+        if (!rawReadJson.isNullOrBlank()) {
+            try {
+                val obj = org.json.JSONObject(rawReadJson)
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val notifId = keys.next()
+                    val ts = obj.optLong(notifId, System.currentTimeMillis())
+                    if (notifId.isNotBlank()) {
+                        readMap[notifId] = maxOf(readMap[notifId] ?: 0L, ts)
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+        val legacyReadSet = prefs.getStringSet("read_ids", null)
+        legacyReadSet?.forEach { notifId ->
+            if (notifId.isNotBlank() && !readMap.containsKey(notifId)) {
+                readMap[notifId] = System.currentTimeMillis()
+            }
+        }
+        prefs.getStringSet("dismissed_ids", emptySet())?.forEach { notifId ->
+            if (notifId.isNotBlank()) dismissedSet.add(notifId)
+        }
+        applyNotificationReadStateInMemory(appId, userId)
+    }
+
+    private fun persistNotificationStateToLocal(
+        context: android.content.Context? = getAppContext(),
+        appId: String,
+        userId: String
+    ) {
+        val ctx = context?.applicationContext ?: return
+        val key = notificationScopeKey(appId, userId)
+        val readMap = readNotificationIdsByScope[key].orEmpty()
+        val dismissedSet = dismissedNotificationIdsByScope[key].orEmpty()
+        val json = org.json.JSONObject()
+        readMap.forEach { (id, ts) -> json.put(id, ts) }
+        ctx.getSharedPreferences(notificationPrefsName(appId, userId), android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putString("read_ids_json", json.toString())
+            .putStringSet("dismissed_ids", dismissedSet.toSet())
+            .apply()
+    }
+
+    fun applyRemoteNotificationState(
+        notificationId: String,
+        isRead: Boolean,
+        readAt: Long?,
+        isDismissed: Boolean,
+        appId: String = currentActiveAppId.value,
+        userId: String = userProfileState.value.firebaseUid.ifBlank { userProfileState.value.email.trim().lowercase() }.ifBlank { "guest" },
+        context: android.content.Context? = getAppContext()
+    ) {
+        if (notificationId.isBlank()) return
+        val key = notificationScopeKey(appId, userId)
+        if (isRead) {
+            val readMap = readNotificationIdsByScope.getOrPut(key) { mutableMapOf() }
+            readMap[notificationId] = maxOf(readMap[notificationId] ?: 0L, readAt ?: System.currentTimeMillis())
+        }
+        if (isDismissed) {
+            val dismissedSet = dismissedNotificationIdsByScope.getOrPut(key) { mutableSetOf() }
+            dismissedSet.add(notificationId)
+        }
+        applyNotificationReadStateInMemory(appId, userId)
+        persistNotificationStateToLocal(context, appId, userId)
+    }
+
+    fun applyNotificationReadStateInMemory(
+        appId: String = currentActiveAppId.value,
+        userId: String = userProfileState.value.firebaseUid.ifBlank { userProfileState.value.email.trim().lowercase() }.ifBlank { "guest" }
+    ) {
+        val key = notificationScopeKey(appId, userId)
+        val readMap = readNotificationIdsByScope[key].orEmpty()
         for (i in 0 until adminNotificationsState.size) {
             val item = adminNotificationsState[i]
-            if (item.status == com.example.model.NotificationStatus.SENT && !item.isRead) {
-                adminNotificationsState[i] = item.copy(isRead = true)
+            val readTs = readMap[item.id]
+            if (readTs != null && (!item.isRead || item.readAt == null)) {
+                adminNotificationsState[i] = item.copy(isRead = true, readAt = readTs)
             }
         }
     }
 
-    fun markNotificationAsRead(id: String) {
+    fun mergeFetchedNotifications(
+        remoteNotifications: List<com.example.model.AdminNotificationModel>,
+        appId: String = currentActiveAppId.value,
+        userId: String = userProfileState.value.firebaseUid.ifBlank { userProfileState.value.email.trim().lowercase() }.ifBlank { "guest" }
+    ) {
+        val key = notificationScopeKey(appId, userId)
+        val readMap = readNotificationIdsByScope[key].orEmpty()
+        remoteNotifications.forEach { incoming ->
+            if (incoming.id.isBlank()) return@forEach
+            val existingIdx = adminNotificationsState.indexOfFirst { it.id == incoming.id }
+            val persistedReadAt = readMap[incoming.id]
+            val existingRead = existingIdx != -1 && adminNotificationsState[existingIdx].isRead
+            val existingReadAt = if (existingIdx != -1) adminNotificationsState[existingIdx].readAt else null
+            val merged = incoming.copy(
+                isRead = incoming.isRead || existingRead || persistedReadAt != null,
+                readAt = persistedReadAt ?: existingReadAt ?: incoming.readAt
+            )
+            if (existingIdx != -1) {
+                adminNotificationsState[existingIdx] = merged
+            } else {
+                adminNotificationsState.add(merged)
+            }
+        }
+        adminNotificationsState.sortByDescending { it.sentAt ?: it.scheduledAt ?: 0L }
+    }
+
+    fun filterVisibleUserNotifications(
+        notifications: List<com.example.model.AdminNotificationModel> = adminNotificationsState,
+        appId: String = currentActiveAppId.value,
+        userId: String = userProfileState.value.firebaseUid,
+        userEmail: String = userProfileState.value.email
+    ): List<com.example.model.AdminNotificationModel> {
+        val cleanApp = com.example.util.TenantAuthManager.normalizeInternalAppId(appId)
+        val cleanUid = userId.trim()
+        val cleanEmail = userEmail.trim().lowercase()
+        val scopeId = cleanUid.ifBlank { cleanEmail }.ifBlank { "guest" }
+        val dismissedSet = dismissedNotificationIdsByScope[notificationScopeKey(appId, scopeId)].orEmpty()
+        val readMap = readNotificationIdsByScope[notificationScopeKey(appId, scopeId)].orEmpty()
+        return notifications
+            .filter { item ->
+                if (item.status != com.example.model.NotificationStatus.SENT) return@filter false
+                if (dismissedSet.contains(item.id)) return@filter false
+                val matchesApp = item.targetAppIds.isEmpty() ||
+                    item.targetAppIds.any { it.equals("ALL", ignoreCase = true) } ||
+                    item.targetAppIds.any {
+                        com.example.util.TenantAuthManager.normalizeInternalAppId(it) == cleanApp
+                    }
+                if (!matchesApp) return@filter false
+                if (item.audience == com.example.model.NotificationAudience.SPECIFIC) {
+                    val hasTarget = item.targetUserId.isNotBlank() || item.targetUserEmail.isNotBlank()
+                    if (hasTarget) {
+                        val matchesUid = item.targetUserId.isNotBlank() && cleanUid.isNotBlank() && item.targetUserId == cleanUid
+                        val matchesEmail = item.targetUserEmail.isNotBlank() && cleanEmail.isNotBlank() &&
+                            item.targetUserEmail.trim().lowercase() == cleanEmail
+                        if (!matchesUid && !matchesEmail) return@filter false
+                    }
+                }
+                true
+            }
+            .map { item ->
+                val persistedReadAt = readMap[item.id]
+                if (persistedReadAt != null && !item.isRead) {
+                    item.copy(isRead = true, readAt = persistedReadAt)
+                } else {
+                    item
+                }
+            }
+            .sortedByDescending { it.sentAt ?: it.scheduledAt ?: 0L }
+    }
+
+    fun getUnreadNotificationCount(): Int {
+        return filterVisibleUserNotifications().count { !it.isRead }
+    }
+
+    fun markAllNotificationsAsRead(
+        context: android.content.Context? = getAppContext(),
+        appId: String = currentActiveAppId.value,
+        userId: String = userProfileState.value.firebaseUid.ifBlank { userProfileState.value.email.trim().lowercase() }.ifBlank { "guest" }
+    ) {
+        val now = System.currentTimeMillis()
+        val key = notificationScopeKey(appId, userId)
+        val readMap = readNotificationIdsByScope.getOrPut(key) { mutableMapOf() }
+        val newlyReadIds = mutableListOf<String>()
+        for (i in 0 until adminNotificationsState.size) {
+            val item = adminNotificationsState[i]
+            if (item.status == com.example.model.NotificationStatus.SENT && !item.isRead) {
+                adminNotificationsState[i] = item.copy(isRead = true, readAt = now)
+                readMap[item.id] = now
+                newlyReadIds.add(item.id)
+            }
+        }
+        persistNotificationStateToLocal(context, appId, userId)
+        if (newlyReadIds.isNotEmpty()) {
+            try {
+                com.example.util.FirebaseSyncManager.syncNotificationReadStatesToFirestore(
+                    appId = appId,
+                    notificationIds = newlyReadIds,
+                    isRead = true,
+                    isDismissed = false,
+                    readAt = now
+                )
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun markNotificationAsRead(
+        id: String,
+        context: android.content.Context? = getAppContext(),
+        appId: String = currentActiveAppId.value,
+        userId: String = userProfileState.value.firebaseUid.ifBlank { userProfileState.value.email.trim().lowercase() }.ifBlank { "guest" }
+    ) {
+        if (id.isBlank()) return
+        val now = System.currentTimeMillis()
+        val key = notificationScopeKey(appId, userId)
+        val readMap = readNotificationIdsByScope.getOrPut(key) { mutableMapOf() }
+        val resolvedReadAt = readMap[id] ?: now
+        readMap[id] = resolvedReadAt
         val index = adminNotificationsState.indexOfFirst { it.id == id }
         if (index != -1) {
-            adminNotificationsState[index] = adminNotificationsState[index].copy(isRead = true)
+            val current = adminNotificationsState[index]
+            adminNotificationsState[index] = current.copy(isRead = true, readAt = resolvedReadAt)
         }
+        persistNotificationStateToLocal(context, appId, userId)
+        try {
+            com.example.util.FirebaseSyncManager.syncNotificationReadStatesToFirestore(
+                appId = appId,
+                notificationIds = listOf(id),
+                isRead = true,
+                isDismissed = false,
+                readAt = resolvedReadAt
+            )
+        } catch (_: Exception) {}
+    }
+
+    /**
+     * Dismisses a notification from the current user's inbox ONLY without deleting the Admin record.
+     */
+    fun dismissNotificationForUser(
+        id: String,
+        context: android.content.Context? = getAppContext(),
+        appId: String = currentActiveAppId.value,
+        userId: String = userProfileState.value.firebaseUid.ifBlank { userProfileState.value.email.trim().lowercase() }.ifBlank { "guest" }
+    ) {
+        if (id.isBlank()) return
+        val now = System.currentTimeMillis()
+        val key = notificationScopeKey(appId, userId)
+        val readMap = readNotificationIdsByScope.getOrPut(key) { mutableMapOf() }
+        val dismissedSet = dismissedNotificationIdsByScope.getOrPut(key) { mutableSetOf() }
+        val resolvedReadAt = readMap[id] ?: now
+        readMap[id] = resolvedReadAt
+        dismissedSet.add(id)
+        val index = adminNotificationsState.indexOfFirst { it.id == id }
+        if (index != -1) {
+            adminNotificationsState[index] = adminNotificationsState[index].copy(isRead = true, readAt = resolvedReadAt)
+        }
+        persistNotificationStateToLocal(context, appId, userId)
+        try {
+            com.example.util.FirebaseSyncManager.syncNotificationReadStatesToFirestore(
+                appId = appId,
+                notificationIds = listOf(id),
+                isRead = true,
+                isDismissed = true,
+                readAt = resolvedReadAt
+            )
+        } catch (_: Exception) {}
     }
 
     fun deleteNotification(id: String) {

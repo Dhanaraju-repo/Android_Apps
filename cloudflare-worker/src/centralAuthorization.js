@@ -231,7 +231,9 @@ export async function verifyCentralEntitlement({
   let expired = false;
   let cancelled = false;
 
-  for (const docPath of candidatePaths) {
+  for (let idx = 0; idx < candidatePaths.length; idx++) {
+    const docPath = candidatePaths[idx];
+    const isAuthoritativeCentralDoc = idx === 0;
     const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firestoreProjectId)}/databases/${encodeURIComponent(databaseId)}/documents/${docPath}`;
     const response = await fetchImpl(url, {
       method: "GET",
@@ -258,11 +260,24 @@ export async function verifyCentralEntitlement({
 
     const isEntitled = readBoolean(fields, "isProSubscribed");
     const isCancelled = readBoolean(fields, "isSubscriptionCancelled");
-    const status = readString(fields, "subscriptionStatus") || readString(fields, "status");
-    const statusAllowsAccess = !status || ["active", "trialing"].includes(status.toLowerCase());
-    const expiresAt = readInteger(fields, "expiresAt");
+    const status = (readString(fields, "subscriptionStatus") || readString(fields, "status")).toLowerCase();
+    const statusAllowsAccess = ["active", "trialing"].includes(status);
+    const expiresAt = readInteger(fields, "expiresAt") || readInteger(fields, "expiryTimestamp");
     if (isEntitled && !isCancelled && statusAllowsAccess && expiresAt > Date.now()) {
       return { allowed: true, code: "ACTIVE_SUBSCRIPTION", expiresAt };
+    }
+    if (isAuthoritativeCentralDoc) {
+      if (isCancelled || status === "revoked" || status === "cancelled" || status === "canceled") {
+        return { allowed: false, code: "SUBSCRIPTION_CANCELLED" };
+      }
+      if (expiresAt > 0 && expiresAt <= Date.now()) {
+        return { allowed: false, code: "SUBSCRIPTION_EXPIRED" };
+      }
+      return {
+        allowed: false,
+        code: "PROFILE_NOT_SUBSCRIBED",
+        message: "Active Subscription is required to view this PDF.",
+      };
     }
     if (isCancelled) cancelled = true;
     if (isEntitled && expiresAt > 0 && expiresAt <= Date.now()) expired = true;

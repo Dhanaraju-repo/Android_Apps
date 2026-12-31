@@ -56,7 +56,8 @@ object SyllabusJsonParser {
         "a", "b", "c", "d", "e", "f", 
         "answer", "right_answer", "rightanswer", "correct_answer", "correctanswer",
         "correctoption", "correct_option", "correct", "key", "correct_answer_text",
-        "right_answer_index", "answerindex",
+        "right_answer_index", "answerindex", "correct_option_index", "correctoptionindex",
+        "shuffle_info", "shuffleinfo",
         "id", "mcq_id", "q_id", "question_id", "qid", "questionid", "code", "uid", "number",
         "explanation", "explanationtext", "solution", "desc", "difficulty", "language",
         "category", "categories", "tags", "source", "year", "exam",
@@ -104,7 +105,7 @@ object SyllabusJsonParser {
     private val IGNORED_METADATA_KEYS = setOf(
         "coverage_method", "rules", "unique mcqs", "a-d options", "full-text answers",
         "no answer_option field", "no assertion & reason", "no assertion and reason",
-        "no explanations", "descriptions", "description", "generation instructions",
+        "no explanations", "descriptions", "generation instructions",
         "generation_instructions", "ai instructions", "ai_instructions", "metadata",
         "validation instructions", "validation_instructions", "comments", "comment",
         "total_mcqs", "notes", "system_instructions", "instructions",
@@ -215,8 +216,155 @@ object SyllabusJsonParser {
      * - Correct Answer exists and matches options
      * If an MCQ is invalid, returns a clear error message identifying the record without crashing.
      */
+    private fun normalizeOptionText(raw: String): String =
+        raw.trim().replace(Regex("""\s+"""), " ").trimEnd('.', ';', ',')
+
+    private fun extractOptionIndexField(obj: JSONObject): Pair<String, Any?>? {
+        val keys = listOf("correct_option_index", "correctOptionIndex", "right_answer_index", "answerIndex")
+        for (k in keys) {
+            if (obj.has(k) && !obj.isNull(k)) {
+                return k to obj.get(k)
+            }
+        }
+        return null
+    }
+
+    private fun parseStrictIntIndex(raw: Any?): Int? {
+        return when (raw) {
+            is Int -> raw
+            is Long -> if (raw in Int.MIN_VALUE..Int.MAX_VALUE) raw.toInt() else null
+            is Number -> {
+                val d = raw.toDouble()
+                if (d.isFinite() && d == kotlin.math.floor(d) && d >= Int.MIN_VALUE && d <= Int.MAX_VALUE) d.toInt() else null
+            }
+            is String -> raw.trim().toIntOrNull()
+            else -> null
+        }
+    }
+
+    private fun declaredShuffleIndexBase(shuffleInfo: JSONObject?): Int? {
+        val raw = shuffleInfo?.optString("indexing", "")?.trim()?.lowercase().orEmpty()
+        return when {
+            raw.startsWith("0") || raw.contains("zero") -> 0
+            raw.startsWith("1") || raw.contains("one") -> 1
+            else -> null
+        }
+    }
+
+    /**
+     * Detects whether a question array uses 0-based or 1-based option indices.
+     * Prefers unambiguous evidence from actual indices + `correct_answer` cross-matching over
+     * the optional `shuffle_info.indexing` metadata hint.
+     */
+    private fun detectOptionIndexBase(arr: JSONArray?, shuffleInfo: JSONObject?): Int? {
+        if (arr == null || arr.length() == 0) return declaredShuffleIndexBase(shuffleInfo)
+        var sawZero = false
+        var sawLengthIndex = false
+        var zeroTextMatches = 0
+        var oneTextMatches = 0
+        for (i in 0 until arr.length()) {
+            val qObj = arr.optJSONObject(i) ?: continue
+            val idxPair = extractOptionIndexField(qObj) ?: continue
+            val idx = parseStrictIntIndex(idxPair.second) ?: continue
+            val opts = extractOptionsMap(qObj).values.toList()
+            if (opts.isEmpty()) continue
+            if (idx == 0) sawZero = true
+            if (idx == opts.size) sawLengthIndex = true
+            val rawAns = extractRawAnswer(qObj)
+            if (rawAns.isNotEmpty() && rawAns.toIntOrNull() == null) {
+                val normAns = normalizeOptionText(rawAns)
+                val matchZero = opts.indexOfFirst { normalizeOptionText(it).equals(normAns, ignoreCase = true) }
+                if (matchZero >= 0) {
+                    if (idx == matchZero) zeroTextMatches++
+                    if (idx - 1 == matchZero) oneTextMatches++
+                }
+            }
+        }
+        if (oneTextMatches > zeroTextMatches && oneTextMatches > 0) return 1
+        if (zeroTextMatches > oneTextMatches && zeroTextMatches > 0) return 0
+        if (sawZero && !sawLengthIndex) return 0
+        if (sawLengthIndex && !sawZero) return 1
+        return declaredShuffleIndexBase(shuffleInfo)
+    }
+
+    private fun extractOptionKeyAtZeroBasedIndex(optionsMap: LinkedHashMap<String, String>, zeroBasedIndex: Int): String? {
+        val keys = optionsMap.keys.toList()
+        return keys.getOrNull(zeroBasedIndex)
+    }
+
+    private fun resolveValidatedOptionKey(
+        obj: JSONObject,
+        optionsMap: LinkedHashMap<String, String>,
+        indexBaseHint: Int?
+    ): Pair<String?, String?> {
+        val rawAnswer = extractRawAnswer(obj)
+        val idxPair = extractOptionIndexField(obj)
+        val optsList = optionsMap.values.toList()
+        val keysList = optionsMap.keys.toList()
+
+        if (idxPair != null) {
+            val rawIdxVal = parseStrictIntIndex(idxPair.second)
+                ?: return null to "Invalid non-integer '${idxPair.first}' value '${idxPair.second}'."
+
+            // If we also have a text answer, cross-validate 0-based or 1-based match strictly
+            if (rawAnswer.isNotEmpty()) {
+                val upper = rawAnswer.uppercase()
+                if (optionsMap.containsKey(upper)) {
+                    val matchedZero = keysList.indexOf(upper)
+                    val ok = rawIdxVal == matchedZero || rawIdxVal - 1 == matchedZero
+                    if (!ok) {
+                        return null to "'${idxPair.first}' ($rawIdxVal) conflicts with answer '$rawAnswer' (option index ${matchedZero} / ${matchedZero + 1})."
+                    }
+                    return upper to null
+                }
+                val normRaw = normalizeOptionText(rawAnswer)
+                val matchedZero = optsList.indexOfFirst { normalizeOptionText(it).equals(normRaw, ignoreCase = true) }
+                if (matchedZero >= 0) {
+                    val matchesZeroBased = rawIdxVal == matchedZero
+                    val matchesOneBased = rawIdxVal - 1 == matchedZero
+                    if (!matchesZeroBased && !matchesOneBased) {
+                        return null to "'${idxPair.first}' ($rawIdxVal) does not match correct_answer '$rawAnswer' (found at 0-based index $matchedZero / 1-based index ${matchedZero + 1})."
+                    }
+                    return keysList[matchedZero] to null
+                }
+                // Fallback: letter-prefixed answer like "(A)" or "Option B"
+                val letterMatch = Regex("""(?i)^(?:option|opt)?\s*[\(\[]?([A-F])[\)\]\.]?$""").find(rawAnswer)
+                val extractedLetter = letterMatch?.groupValues?.getOrNull(1)?.uppercase()
+                if (extractedLetter != null && optionsMap.containsKey(extractedLetter)) {
+                    val matchedZero = keysList.indexOf(extractedLetter)
+                    if (rawIdxVal != matchedZero && rawIdxVal - 1 != matchedZero) {
+                        return null to "'${idxPair.first}' ($rawIdxVal) conflicts with answer '$rawAnswer'."
+                    }
+                    return extractedLetter to null
+                }
+                // If rawAnswer is non-empty text that doesn't match any option, report exact mismatch
+                return null to "Correct answer '$rawAnswer' does not match any of options ${keysList.joinToString(", ")}."
+            }
+
+            // Only index provided (no text answer): resolve using indexBaseHint (default 0 if ambiguous in 0..size-1)
+            val resolvedZero = when (indexBaseHint) {
+                1 -> rawIdxVal - 1
+                0 -> rawIdxVal
+                else -> when {
+                    rawIdxVal == 0 -> 0
+                    rawIdxVal == optsList.size -> rawIdxVal - 1
+                    rawIdxVal in 0 until optsList.size -> rawIdxVal
+                    else -> -1
+                }
+            }
+            val key = extractOptionKeyAtZeroBasedIndex(optionsMap, resolvedZero)
+                ?: return null to "'${idxPair.first}' ($rawIdxVal) is out of range for ${optsList.size} options."
+            return key to null
+        }
+
+        if (rawAnswer.isEmpty()) {
+            return null to "Missing 'answer' or 'correct_option_index' field."
+        }
+        return null to null
+    }
+
     fun validateJson(jsonString: String): McqValidationResult {
-        val trimmed = jsonString.trim()
+        val trimmed = jsonString.trimStart('\uFEFF').trim()
         if (trimmed.isEmpty()) {
             return McqValidationResult(isValid = false, errorMessage = "JSON content is empty.")
         }
@@ -235,10 +383,12 @@ object SyllabusJsonParser {
                     if (flatArr == null || flatArr.length() == 0) {
                         return McqValidationResult(isValid = false, errorMessage = "MCQ list is empty or not a JSON array.")
                     }
+                    val shuffleInfo = obj.optJSONObject("shuffle_info") ?: obj.optJSONObject("shuffleInfo")
+                    val indexBaseHint = detectOptionIndexBase(flatArr, shuffleInfo)
                     for (i in 0 until flatArr.length()) {
                         val item = flatArr.opt(i) as? JSONObject
                             ?: return McqValidationResult(isValid = false, errorMessage = "MCQ #${i + 1} is not a valid JSON object.")
-                        val err = validateSingleMcqObj(item, i + 1)
+                        val err = validateSingleMcqObj(item, i + 1, indexBaseHint = indexBaseHint)
                         if (err != null) return McqValidationResult(isValid = false, errorMessage = err)
                     }
                     return McqValidationResult(
@@ -448,13 +598,16 @@ object SyllabusJsonParser {
                 if (mcqsArr == null || mcqsArr.length() == 0) {
                     return McqValidationResult(isValid = false, errorMessage = "Topic '$topic' → Subtopic '$subName': Has no MCQs.")
                 }
+                val subShuffleInfo = subItem.optJSONObject("shuffle_info") ?: subItem.optJSONObject("shuffleInfo")
+                    ?: obj.optJSONObject("shuffle_info") ?: obj.optJSONObject("shuffleInfo")
+                val subIndexBaseHint = detectOptionIndexBase(mcqsArr, subShuffleInfo)
 
                 for (m in 0 until mcqsArr.length()) {
                     val mcqItem = mcqsArr.opt(m)
                     if (mcqItem !is JSONObject) {
                         return McqValidationResult(isValid = false, errorMessage = "Topic '$topic' → Subtopic '$subName' - MCQ #${m + 1}: Not a valid JSON object.")
                     }
-                    val err = validateSingleMcqObj(mcqItem, m + 1, subtopicName = subName, topicName = topic)
+                    val err = validateSingleMcqObj(mcqItem, m + 1, subtopicName = subName, topicName = topic, indexBaseHint = subIndexBaseHint)
                     if (err != null) {
                         return McqValidationResult(isValid = false, errorMessage = err)
                     }
@@ -465,15 +618,19 @@ object SyllabusJsonParser {
 
         if (hasDirectMcqs && subArray == null) {
             val mcqsArr = obj.optJSONArray("mcqs") ?: obj.optJSONArray("questions") ?: obj.optJSONArray("items") ?: obj.optJSONArray("question_bank")
-            if (mcqsArr != null) {
-                for (m in 0 until mcqsArr.length()) {
-                    val mcqItem = mcqsArr.opt(m)
-                    if (mcqItem is JSONObject) {
-                        val err = validateSingleMcqObj(mcqItem, m + 1, subtopicName = "General", topicName = topic)
-                        if (err != null) return McqValidationResult(isValid = false, errorMessage = err)
-                        totalMcqs++
-                    }
+            if (mcqsArr == null || mcqsArr.length() == 0) {
+                return McqValidationResult(isValid = false, errorMessage = "Topic '$topic': Direct questions array is empty or not a valid JSON array.")
+            }
+            val shuffleInfo = obj.optJSONObject("shuffle_info") ?: obj.optJSONObject("shuffleInfo")
+            val indexBaseHint = detectOptionIndexBase(mcqsArr, shuffleInfo)
+            for (m in 0 until mcqsArr.length()) {
+                val mcqItem = mcqsArr.opt(m)
+                if (mcqItem !is JSONObject) {
+                    return McqValidationResult(isValid = false, errorMessage = "Topic '$topic' - MCQ #${m + 1}: Not a valid JSON object.")
                 }
+                val err = validateSingleMcqObj(mcqItem, m + 1, subtopicName = "General", topicName = topic, indexBaseHint = indexBaseHint)
+                if (err != null) return McqValidationResult(isValid = false, errorMessage = err)
+                totalMcqs++
             }
         }
 
@@ -495,7 +652,8 @@ object SyllabusJsonParser {
         obj: JSONObject,
         index: Int,
         subtopicName: String? = null,
-        topicName: String? = null
+        topicName: String? = null,
+        indexBaseHint: Int? = null
     ): String? {
         val topicPrefix = if (!topicName.isNullOrBlank()) "Topic '$topicName' → " else ""
         val prefix = if (!subtopicName.isNullOrBlank()) "${topicPrefix}Subtopic '$subtopicName' - MCQ #$index" else "${topicPrefix}MCQ #$index"
@@ -528,26 +686,31 @@ object SyllabusJsonParser {
             }
         }
 
-        // Check answer
+        // Check answer and optional correct_option_index (supports both 0-based and 1-based with cross-validation)
         val rawAnswer = extractRawAnswer(obj)
+        val idxPair = extractOptionIndexField(obj)
 
-        if (rawAnswer.isEmpty() && !obj.has("right_answer_index") && !obj.has("answerIndex")) {
-            return "$prefix$idSuffix: Missing 'answer' field."
+        if (idxPair != null) {
+            val (_, idxErr) = resolveValidatedOptionKey(obj, optionsMap, indexBaseHint)
+            if (idxErr != null) return "$prefix$idSuffix: $idxErr"
+            return null
         }
 
-        if (rawAnswer.isNotEmpty()) {
-            val upper = rawAnswer.uppercase()
-            val matchesKey = optionsMap.containsKey(upper)
-            val normalizedRaw = rawAnswer.replace(Regex("""\s+"""), " ").trimEnd('.', ';', ',')
-            val matchesText = optionsMap.values.any { v ->
-                v.replace(Regex("""\s+"""), " ").trimEnd('.', ';', ',').equals(normalizedRaw, ignoreCase = true)
-            }
-            val isIndex = rawAnswer.toIntOrNull() != null
-            val isPrefixed = Regex("""(?i)^(?:option|opt)?\s*[\(\[]?([A-D])[\)\]\.]?""").matches(rawAnswer)
+        if (rawAnswer.isEmpty()) {
+            return "$prefix$idSuffix: Missing 'answer' or 'correct_option_index' field."
+        }
 
-            if (!matchesKey && !matchesText && !isIndex && !isPrefixed) {
-                return "$prefix$idSuffix: Correct answer '$rawAnswer' does not match any of options A-D."
-            }
+        val upper = rawAnswer.uppercase()
+        val matchesKey = optionsMap.containsKey(upper)
+        val normalizedRaw = normalizeOptionText(rawAnswer)
+        val matchesText = optionsMap.values.any { v ->
+            normalizeOptionText(v).equals(normalizedRaw, ignoreCase = true)
+        }
+        val isIndex = rawAnswer.toIntOrNull() != null
+        val isPrefixed = Regex("""(?i)^(?:option|opt)?\s*[\(\[]?([A-D])[\)\]\.]?""").matches(rawAnswer)
+
+        if (!matchesKey && !matchesText && !isIndex && !isPrefixed) {
+            return "$prefix$idSuffix: Correct answer '$rawAnswer' does not match any of options A-D."
         }
 
         return null
@@ -555,7 +718,7 @@ object SyllabusJsonParser {
 
     fun parseJson(jsonString: String, targetAppId: String): SyllabusParseResult {
         try {
-            val json = removeMetadata(jsonString.trim())
+            val json = removeMetadata(jsonString.trimStart('\uFEFF').trim())
             if (json.startsWith("{")) {
                 val jsonObj = JSONObject(json)
                 if (isHierarchyPackageObject(jsonObj)) {
@@ -569,9 +732,21 @@ object SyllabusJsonParser {
                     if (flatArr == null || flatArr.length() == 0) {
                         return SyllabusParseResult.Error("Empty MCQ list")
                     }
+                    val shuffleInfo = jsonObj.optJSONObject("shuffle_info") ?: jsonObj.optJSONObject("shuffleInfo")
+                    val indexBaseHint = detectOptionIndexBase(flatArr, shuffleInfo)
+                    val flatTopic = jsonObj.optString("topic", jsonObj.optString("topic_name", "")).trim()
                     val flatQuestions = (0 until flatArr.length()).mapNotNull { idx ->
                         flatArr.optJSONObject(idx)?.let { item ->
-                            parseSingleMcqObject(item, targetAppId, "", "", "", "")
+                            parseSingleMcqObject(
+                                obj = item,
+                                appId = targetAppId,
+                                subjectName = "",
+                                unitName = "",
+                                topicName = flatTopic,
+                                subtopicName = "",
+                                shuffleInfo = shuffleInfo,
+                                indexBaseHint = indexBaseHint
+                            )
                         }
                     }
                     return SyllabusParseResult.FlatMcqs(flatQuestions)
@@ -647,6 +822,11 @@ object SyllabusJsonParser {
                 }
 
                 val questionsList = mutableListOf<Question>()
+                val subShuffleInfo = subObj.optJSONObject("shuffle_info") ?: subObj.optJSONObject("shuffleInfo")
+                    ?: obj.optJSONObject("shuffle_info") ?: obj.optJSONObject("shuffleInfo")
+                val subIndexBase = if (mcqsArray != null && mcqsArray.length() > 0) {
+                    detectOptionIndexBase(mcqsArray, subShuffleInfo)
+                } else null
                 if (mcqsArray != null) {
                     for (m in 0 until mcqsArray.length()) {
                         val mcqObj = mcqsArray.getJSONObject(m)
@@ -657,7 +837,9 @@ object SyllabusJsonParser {
                             unitName = unitName,
                             topicName = topicName,
                             subtopicName = subName,
-                            defaultLanguage = language
+                            defaultLanguage = language,
+                            shuffleInfo = subShuffleInfo,
+                            indexBaseHint = subIndexBase
                         )
                         if (q != null) {
                             questionsList.add(q)
@@ -676,7 +858,9 @@ object SyllabusJsonParser {
             obj.has("question_bank") -> obj.optJSONArray("question_bank")
             else -> null
         }
+        val shuffleInfo = obj.optJSONObject("shuffle_info") ?: obj.optJSONObject("shuffleInfo")
         if (directMcqsArray != null && directMcqsArray.length() > 0 && subArray == null) {
+            val directIndexBase = detectOptionIndexBase(directMcqsArray, shuffleInfo)
             val directQuestions = mutableListOf<Question>()
             for (m in 0 until directMcqsArray.length()) {
                 val mcqObj = directMcqsArray.getJSONObject(m)
@@ -687,7 +871,9 @@ object SyllabusJsonParser {
                     unitName = unitName,
                     topicName = topicName,
                     subtopicName = "General",
-                    defaultLanguage = language
+                    defaultLanguage = language,
+                    shuffleInfo = shuffleInfo,
+                    indexBaseHint = directIndexBase
                 )
                 if (q != null) directQuestions.add(q)
             }
@@ -713,7 +899,9 @@ object SyllabusJsonParser {
         unitName: String,
         topicName: String,
         subtopicName: String,
-        defaultLanguage: String = "English"
+        defaultLanguage: String = "English",
+        shuffleInfo: JSONObject? = null,
+        indexBaseHint: Int? = null
     ): Question? {
         val questionText = extractQuestionText(obj)
         if (questionText.isEmpty()) return null
@@ -728,36 +916,46 @@ object SyllabusJsonParser {
 
         val optionsMap = extractOptionsMap(obj)
 
-        // Parse right answer
+        // Parse right answer (supports correct_answer text, A-D keys, AND 0-based / 1-based correct_option_index)
         val rawAnswer = extractRawAnswer(obj)
+        val idxPair = extractOptionIndexField(obj)
 
         var correctOptionKey = "A"
         var fullTextAnswer = rawAnswer
 
-        if (rawAnswer.isNotEmpty()) {
+        if (idxPair != null) {
+            val (resolvedKey, _) = resolveValidatedOptionKey(obj, optionsMap, indexBaseHint)
+            if (resolvedKey != null) {
+                correctOptionKey = resolvedKey
+                fullTextAnswer = optionsMap[resolvedKey] ?: rawAnswer
+            } else if (rawAnswer.isNotEmpty()) {
+                val normRaw = normalizeOptionText(rawAnswer)
+                val matchedEntry = optionsMap.entries.find { normalizeOptionText(it.value).equals(normRaw, ignoreCase = true) }
+                if (matchedEntry != null) {
+                    correctOptionKey = matchedEntry.key
+                    fullTextAnswer = matchedEntry.value
+                }
+            }
+        } else if (rawAnswer.isNotEmpty()) {
             val upper = rawAnswer.uppercase()
             if (optionsMap.containsKey(upper)) {
                 correctOptionKey = upper
                 fullTextAnswer = optionsMap[upper] ?: rawAnswer
             } else {
-                // Try matching exact text of options (ignoring case, internal whitespace differences, and trailing punctuation)
-                val normalizedRaw = rawAnswer.replace(Regex("""\s+"""), " ").trimEnd('.', ';', ',')
+                val normalizedRaw = normalizeOptionText(rawAnswer)
                 val matchedEntry = optionsMap.entries.find { entry ->
-                    val normalizedOpt = entry.value.replace(Regex("""\s+"""), " ").trimEnd('.', ';', ',')
-                    normalizedOpt.equals(normalizedRaw, ignoreCase = true)
+                    normalizeOptionText(entry.value).equals(normalizedRaw, ignoreCase = true)
                 }
                 if (matchedEntry != null) {
                     correctOptionKey = matchedEntry.key
                     fullTextAnswer = matchedEntry.value
                 } else {
-                    // Try regex match for "Option A" or "(A)"
                     val letterMatch = Regex("""(?i)^(?:option|opt)?\s*[\(\[]?([A-D])[\)\]\.]?""").find(rawAnswer)
                     val extractedLetter = letterMatch?.groupValues?.getOrNull(1)?.uppercase()
                     if (extractedLetter != null && optionsMap.containsKey(extractedLetter)) {
                         correctOptionKey = extractedLetter
                         fullTextAnswer = optionsMap[extractedLetter] ?: rawAnswer
                     } else {
-                        // Try numeric index (e.g. 1 -> A, 2 -> B)
                         val num = rawAnswer.toIntOrNull()
                         if (num != null) {
                             correctOptionKey = when (num) {
@@ -772,16 +970,6 @@ object SyllabusJsonParser {
                     }
                 }
             }
-        } else if (obj.has("right_answer_index") || obj.has("answerIndex")) {
-            val idx = obj.optInt("right_answer_index", obj.optInt("answerIndex", 0))
-            correctOptionKey = when (idx) {
-                0 -> "A"
-                1 -> "B"
-                2 -> "C"
-                3 -> "D"
-                else -> "A"
-            }
-            fullTextAnswer = optionsMap[correctOptionKey] ?: ""
         }
 
         // Preserve original question ID exactly as given in the JSON (e.g. sat_sub01_q01)
@@ -840,6 +1028,20 @@ object SyllabusJsonParser {
             if (categoryValue.isNotBlank()) put("category", categoryValue)
             if (resolvedTopicLabel.isNotBlank()) put("topic", resolvedTopicLabel)
             if (customSetName.isNotBlank()) put("setName", customSetName)
+            if (idxPair != null) {
+                put("correctOptionIndexRaw", idxPair.second?.toString().orEmpty())
+                if (indexBaseHint != null) put("detectedIndexing", "${indexBaseHint}-based")
+            }
+            val declaredBase = declaredShuffleIndexBase(shuffleInfo)
+            if (shuffleInfo != null) {
+                if (shuffleInfo.has("options_shuffled")) put("optionsShuffled", shuffleInfo.optBoolean("options_shuffled").toString())
+                if (shuffleInfo.has("answer_indices_recalculated")) put("answerIndicesRecalculated", shuffleInfo.optBoolean("answer_indices_recalculated").toString())
+                val declaredIndexing = shuffleInfo.optString("indexing", "").trim()
+                if (declaredIndexing.isNotBlank()) put("declaredIndexing", declaredIndexing)
+                if (declaredBase != null && indexBaseHint != null && declaredBase != indexBaseHint) {
+                    put("shuffleIndexingWarning", "shuffle_info declares '$declaredIndexing' but question indices are ${indexBaseHint}-based (validated via correct_answer).")
+                }
+            }
         }
 
         val parsedLanguages = mutableMapOf<String, com.example.model.LocalizedQuestionContent>()
