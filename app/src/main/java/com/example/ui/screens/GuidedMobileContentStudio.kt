@@ -43,7 +43,6 @@ import com.example.data.SampleData
 import com.example.model.DiscoveredSubLink
 import com.example.model.SupportedLanguageCatalog
 import com.example.model.WebUrlContentModel
-import com.example.ui.components.SubLinksManagerCard
 import com.example.util.AdminContentLifecycleService
 import com.example.util.CurrentAffairsDepartmentEngine
 import com.example.util.ExternalArticleUtils
@@ -150,7 +149,7 @@ object GuidedContentStudioPolicy {
  * Workflow: Select Exam App -> Select Content Location -> Fetch URL -> Extract -> Edit -> Translate -> Preview -> Publish
  *
  * Reuses all existing engines (`UrlArticleContentEngine`, `CurrentAffairsDepartmentEngine`,
- * `FullScreenArticleEditorDialog`, `SubLinksManagerCard`, `SampleData`, `AdminContentLifecycleService`).
+ * `FullScreenArticleEditorDialog`, `SampleData`, `AdminContentLifecycleService`).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -728,7 +727,7 @@ fun GuidedMobileContentStudioDialog(
                             onClick = {
                                 isFetching = true
                                 errorBanner = null
-                                statusBanner = "Fetching URL & filtering relevant main-content sub-links..."
+                                statusBanner = "Fetching URL & extracting only main article content..."
                                 scope.launch {
                                     val res = if (studioMode == GuidedStudioMode.SYLLABUS_THEORY) {
                                         UrlArticleContentEngine.extractTheoryUrlWithInheritedSubLinks(
@@ -753,8 +752,7 @@ fun GuidedMobileContentStudioDialog(
                                         authorName = snap.authorName.ifBlank { authorName }
                                         contentHash = snap.contentHash
                                         fetchedAt = snap.fetchedAt
-                                        subLinks = snap.internalSubLinks
-                                        statusBanner = "Extracted ${snap.markdownContent.length} chars & ${snap.internalSubLinks.size} relevant sub-link(s)."
+                                        statusBanner = "Extracted ${snap.markdownContent.length} chars of main article content."
                                         currentStep = GuidedStudioStep.EXTRACT
                                     }.onFailure { err ->
                                         errorBanner = err.message ?: "Failed to fetch URL."
@@ -773,7 +771,7 @@ fun GuidedMobileContentStudioDialog(
                     }
 
                     GuidedStudioStep.EXTRACT -> {
-                        Text("Step 4 • Extracted Content & Sub-Links", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = Color(0xFF1E1B4B))
+                        Text("Step 4 • Extracted Main Article", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = Color(0xFF1E1B4B))
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = Color.White,
@@ -782,25 +780,8 @@ fun GuidedMobileContentStudioDialog(
                         ) {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(title.ifBlank { "No title extracted" }, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Text("${bodyField.text.length} chars extracted • ${subLinks.size} clean internal sub-link(s) (ads/promos excluded)", fontSize = 11.5.sp, color = Color(0xFF047857))
+                                Text("${bodyField.text.length} chars extracted • only main article content", fontSize = 11.5.sp, color = Color(0xFF047857))
                             }
-                        }
-                        if (subLinks.isNotEmpty()) {
-                            val effectiveParentId = contentId.ifBlank {
-                                val prefix = if (studioMode == GuidedStudioMode.SYLLABUS_THEORY) "theory_studio_" else "ca_studio_"
-                                "$prefix${UUID.randomUUID().toString().take(10)}".also { contentId = it }
-                            }
-                            SubLinksManagerCard(
-                                activeAppId = selectedAppId,
-                                parentId = effectiveParentId,
-                                parentUrl = sourceUrl,
-                                subjectId = selectedSubjectId,
-                                unitId = selectedUnitId,
-                                topicId = selectedTopicId,
-                                subLinks = subLinks,
-                                enableNestedTheoryMode = (studioMode == GuidedStudioMode.SYLLABUS_THEORY),
-                                onSubLinksChanged = { subLinks = it }
-                            )
                         }
                     }
 

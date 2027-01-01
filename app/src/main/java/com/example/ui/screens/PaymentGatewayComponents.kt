@@ -631,6 +631,8 @@ fun SelectedPlanLuxuryCard(
     googlePlayPriceLabel: String? = null,
     priceStatusMessage: String? = null,
     showConfiguredPriceDetails: Boolean = true,
+    isPriceLoading: Boolean = false,
+    onRetryPrice: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val goldBorder = Brush.linearGradient(
@@ -746,12 +748,30 @@ fun SelectedPlanLuxuryCard(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (isPriceLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = PaymentGatewayPalette.RichPlum
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
                     Text(
                         text = googlePlayPriceLabel ?: "₹ ${plan.payableAmount}",
-                        fontSize = 34.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = PaymentGatewayPalette.RichPlum,
+                        fontSize = if (googlePlayPriceLabel == null || isPriceLoading) 14.sp else 34.sp,
+                        fontWeight = if (googlePlayPriceLabel == null || isPriceLoading) {
+                            FontWeight.SemiBold
+                        } else {
+                            FontWeight.ExtraBold
+                        },
+                        color = if (googlePlayPriceLabel == null || isPriceLoading) {
+                            PaymentGatewayPalette.SlateMuted
+                        } else {
+                            PaymentGatewayPalette.RichPlum
+                        },
                         letterSpacing = (-0.5).sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("selected_plan_price")
                     )
 
@@ -809,6 +829,17 @@ fun SelectedPlanLuxuryCard(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+            onRetryPrice?.let { retry ->
+                TextButton(
+                    onClick = retry,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .testTag("retry_google_play_price")
+                ) {
+                    Text("Retry price lookup", fontSize = 12.sp)
+                }
             }
 
             if (plan.isValid) {
@@ -1567,7 +1598,11 @@ fun ProceedToPayBottomBar(
                                 ?: if (payableAmount > 0) "Proceed to Pay ₹ $payableAmount"
                                 else "Select a Valid Plan",
                             color = Color.White,
-                            fontSize = 19.sp,
+                            fontSize = if (
+                                priceLabel?.startsWith("Loading") == true ||
+                                priceLabel == "Price unavailable" ||
+                                priceLabel == "Price needs verification"
+                            ) 14.5.sp else 19.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

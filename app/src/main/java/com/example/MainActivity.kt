@@ -998,7 +998,7 @@ fun AppNavigationHost() {
                                 navigateTo(AppScreen.LegalSupport(section))
                             },
                             onNavigateToHelpSupport = {
-                                navigateTo(AppScreen.HelpSupport)
+                                navigateTo(AppScreen.ContactUs)
                             },
                             onNavigateToMockTestGenerator = {
                                 navigateTo(AppScreen.MockTestGenerator)
@@ -1792,7 +1792,7 @@ fun AppNavigationHost() {
                             currentScreen = AppScreen.Login
                         },
                         onNavigateToSavedQuestions = { navigateTo(AppScreen.SavedQuestions) },
-                        onNavigateToContact = { navigateTo(AppScreen.HelpSupport) },
+                        onNavigateToContact = { navigateTo(AppScreen.ContactUs) },
                         onNavigateToPrivacy = { navigateTo(AppScreen.LegalSupport("privacy_policy")) },
                         onNavigateToPerformance = { navigateTo(AppScreen.Performance) },
                         onNavigateToSubject = { subject ->
@@ -1809,13 +1809,12 @@ fun AppNavigationHost() {
                     ContactUsScreen(
                         onBack = { goBack() },
                         onNavigateToHome = { navigateToHome() },
-                        onNavigateToFaq = { navigateTo(AppScreen.HelpSupport) },
-                        onNavigateToHelpCenter = { navigateTo(AppScreen.HelpSupport) }
+                        onNavigateToFaq = { navigateTo(AppScreen.LegalSupport("faq")) }
                     )
                 }
 
                 is AppScreen.HelpSupport -> {
-                    HelpSupportScreen(
+                    ContactUsScreen(
                         onBack = { goBack() },
                         onNavigateToHome = { navigateToHome() }
                     )

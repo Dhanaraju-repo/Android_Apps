@@ -121,9 +121,9 @@ enum class PosterDestinationType(
         lightBg = Color(0xFFD1FAE5)
     ),
     NONE(
-        title = "None / No Target",
+        title = "None / No Redirect",
         subtitle = "Display-only poster without click navigation or redirection",
-        destinationKey = "",
+        destinationKey = "none",
         posterTypeTag = "Informational Banner",
         icon = Icons.Default.Block,
         primaryColor = Color(0xFF64748B),
@@ -778,6 +778,7 @@ fun AdminPosterManagement(
 
                     // Render the exact Student Home Screen Poster card (15% smaller than Subjects Card)
                     val isMockDest = com.example.ui.components.isMockTestPosterDestination(previewItem.destinationPage)
+                    val hasRedirect = previewItem.hasRedirect
                     InteractiveStudentPosterCard(
                         poster = previewItem,
                         onTestClick = { clickedDestination ->
@@ -807,10 +808,18 @@ fun AdminPosterManagement(
                                     shape = RoundedCornerShape(4.dp)
                                 ) {
                                     Text(
-                                        if (isMockDest) "Removed (Mock Tests excluded)" else previewItem.destinationPage,
+                                        when {
+                                            !hasRedirect -> "None / No Redirect"
+                                            isMockDest -> "Removed (Mock Tests excluded)"
+                                            else -> previewItem.destinationPage
+                                        },
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isMockDest) Color(0xFFB91C1C) else Color(0xFF2563EB),
+                                        color = when {
+                                            !hasRedirect -> Color(0xFF475569)
+                                            isMockDest -> Color(0xFFB91C1C)
+                                            else -> Color(0xFF2563EB)
+                                        },
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
@@ -818,6 +827,7 @@ fun AdminPosterManagement(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Target Screen: ", fontSize = 12.sp, color = Color(0xFF64748B))
                                 val screenLabel = when {
+                                    !hasRedirect -> "Display only — no navigation"
                                     isMockDest -> "Disabled on Home Screen Poster"
                                     previewItem.destinationPage.contains("sub", ignoreCase = true) -> "Subscription & Pricing Plans 👑"
                                     previewItem.destinationPage.contains("current", ignoreCase = true) -> "Current Affairs 📰"
@@ -842,7 +852,7 @@ fun AdminPosterManagement(
                             Text("Dismiss")
                         }
 
-                        if (!isMockDest) {
+                        if (hasRedirect && !isMockDest) {
                             Button(
                                 onClick = {
                                     posterToPreview = null
@@ -1230,14 +1240,14 @@ private fun PosterEditorDialog(
     var priorityOrder by remember { mutableIntStateOf(existingPoster?.priorityOrder ?: 1) }
     var showFooter by remember { mutableStateOf(existingPoster?.showFooter ?: true) }
     var footerBackgroundEnabled by remember { mutableStateOf(existingPoster?.footerBackgroundEnabled ?: true) }
-    var footerBackgroundColorHex by remember { mutableStateOf(existingPoster?.footerBackgroundColorHex ?: "#FFF7ED") }
+    var footerBackgroundColorHex by remember { mutableStateOf(existingPoster?.footerBackgroundColorHex ?: "#0F172A") }
     var footerBackgroundOpacity by remember { mutableFloatStateOf(existingPoster?.footerBackgroundOpacity?.toFloat() ?: 1f) }
-    var footerGradientEnabled by remember { mutableStateOf(existingPoster?.footerGradientEnabled ?: false) }
-    var footerGradientEndColorHex by remember { mutableStateOf(existingPoster?.footerGradientEndColorHex ?: "#FEF3C7") }
-    var footerTextColorHex by remember { mutableStateOf(existingPoster?.footerTextColorHex ?: "#1F2937") }
-    var footerAccentColorHex by remember { mutableStateOf(existingPoster?.footerAccentColorHex ?: "#EA580C") }
-    var footerButtonTextColorHex by remember { mutableStateOf(existingPoster?.footerButtonTextColorHex ?: "#FFFFFF") }
-    var footerBorderColorHex by remember { mutableStateOf(existingPoster?.footerBorderColorHex ?: "#FDBA74") }
+    var footerGradientEnabled by remember { mutableStateOf(existingPoster?.footerGradientEnabled ?: true) }
+    var footerGradientEndColorHex by remember { mutableStateOf(existingPoster?.footerGradientEndColorHex ?: "#1E293B") }
+    var footerTextColorHex by remember { mutableStateOf(existingPoster?.footerTextColorHex ?: "#FFFBEB") }
+    var footerAccentColorHex by remember { mutableStateOf(existingPoster?.footerAccentColorHex ?: "#F59E0B") }
+    var footerButtonTextColorHex by remember { mutableStateOf(existingPoster?.footerButtonTextColorHex ?: "#0F172A") }
+    var footerBorderColorHex by remember { mutableStateOf(existingPoster?.footerBorderColorHex ?: "#D4AF37") }
     var footerBorderThicknessDp by remember { mutableFloatStateOf(existingPoster?.footerBorderThicknessDp?.toFloat() ?: 0f) }
     var footerCornerRadiusDp by remember { mutableFloatStateOf(existingPoster?.footerCornerRadiusDp?.toFloat() ?: 0f) }
     var footerPaddingDp by remember { mutableFloatStateOf(existingPoster?.footerPaddingDp?.toFloat() ?: 6f) }
@@ -1283,6 +1293,7 @@ private fun PosterEditorDialog(
     var selectedDestinationType by remember {
         mutableStateOf(
             when {
+                existingPoster != null && !existingPoster.hasRedirect -> PosterDestinationType.NONE
                 existingPoster?.destinationPage.isNullOrBlank() -> PosterDestinationType.NONE
                 existingPoster?.destinationPage.equals("none", ignoreCase = true) -> PosterDestinationType.NONE
                 existingPoster?.destinationPage?.contains("sub", ignoreCase = true) == true -> PosterDestinationType.SUBSCRIPTION
@@ -1381,6 +1392,7 @@ private fun PosterEditorDialog(
             ctaText = ctaText.ifBlank { "Claim Offer" },
             offerDetails = offerDetails,
             destinationPage = finalDestinationPage,
+            redirectEnabled = selectedDestinationType != PosterDestinationType.NONE,
             priorityOrder = priorityOrder,
             startDate = finalStartDate,
             startTime = finalStartTime,
@@ -2917,7 +2929,7 @@ private fun InteractiveStudentPosterCard(
     ) {
         PromotionalPosterCard(
             poster = poster,
-            modifier = Modifier.fillMaxWidth(HOME_POSTER_WIDTH_FRACTION),
+            modifier = Modifier.fillMaxWidth(),
             onPosterClick = onTestClick
         )
     }

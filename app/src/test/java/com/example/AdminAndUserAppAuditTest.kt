@@ -7,6 +7,7 @@ import com.example.repository.CulturalCarouselRepository
 import com.example.ui.components.UploadImageType
 import com.example.ui.components.resolveHomeHeaderSubtitle
 import com.example.ui.screens.PosterDestinationType
+import com.example.ui.screens.handlePosterRedirection
 import com.example.ui.screens.resolvePosterFooterPalette
 import com.example.ui.theme.resolveActiveWallpaperForScreen
 import com.example.util.*
@@ -302,6 +303,27 @@ class AdminAndUserAppAuditTest {
         assertEquals(Color(0xFF064E3B), customPalette.startColor)
         assertEquals(Color(0xFFECFDF5), customPalette.textColor)
         assertFalse(customPalette.useGradient)
+    }
+
+    @Test
+    fun audit4_nonePosterDestinationNeverNavigatesEvenWithLegacyNoneLabels() {
+        assertEquals("none", PosterDestinationType.NONE.destinationKey)
+        var navigationCount = 0
+        listOf("", "none", "None / No Redirect", "None / No Target").forEach { destination ->
+            handlePosterRedirection(
+                destination = destination,
+                posterTitle = "Display only",
+                context = context,
+                onNavigateToSubject = { navigationCount++ },
+                onNavigateToSubscription = { navigationCount++ },
+                onNavigateToMockTests = { navigationCount++ },
+                onNavigateToDailyQuiz = { navigationCount++ },
+                onNavigateToCurrentAffairs = { navigationCount++ },
+                onNavigateToPerformance = { navigationCount++ },
+                onNavigateToProfile = { navigationCount++ }
+            )
+        }
+        assertEquals(0, navigationCount)
     }
 
     // =========================================================================

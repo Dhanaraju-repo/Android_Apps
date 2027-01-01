@@ -637,17 +637,6 @@ object UrlArticleContentEngine {
                 }?.take(280).orEmpty()
         }
 
-        val discoveredFromHtml = extractInternalSubLinks(scopeHtml, canonicalUrl)
-        val discoveredFromWorker = workerSubLinksCache[normUrl].orEmpty()
-        val mergedSubLinks = LinkedHashMap<String, DiscoveredSubLink>()
-        (discoveredFromWorker + discoveredFromHtml).forEach { link ->
-            val key = link.normalizedUrl.ifBlank { ExternalArticleUtils.normalizeExternalArticleUrl(link.url) }
-                .lowercase(Locale.US)
-            if (key.isNotBlank() && !mergedSubLinks.containsKey(key)) {
-                mergedSubLinks[key] = link
-            }
-        }
-
         val hash = computeContentHash(resolvedTitle, finalSummary, finalMarkdown)
         return ExtractedUrlArticleSnapshot(
             normalizedUrl = normUrl,
@@ -663,7 +652,9 @@ object UrlArticleContentEngine {
             fetchedAt = System.currentTimeMillis(),
             isPartialExtraction = isPartial,
             extractionWarning = extractionWarning,
-            internalSubLinks = mergedSubLinks.values.toList()
+            // External articles publish only the main extracted article.
+            // Internal/related sublinks are intentionally never stored or exposed.
+            internalSubLinks = emptyList()
         )
     }
 
@@ -1148,18 +1139,12 @@ object UrlArticleContentEngine {
     }
 
     private fun cleanInlineTextPreservingFormatting(raw: String, baseUrl: String): String {
+        // Article extraction must not turn navigation or related/recommended links into
+        // editable sublinks. Preserve only their visible text when it belongs to the body.
         val withLinks = Regex("<a\\b[^>]*href=[\"']([^\"']*)[\"'][^>]*>([\\s\\S]*?)</a>", RegexOption.IGNORE_CASE)
             .replace(raw) { m ->
-                val resolvedHref = resolveHttpUrl(baseUrl, m.groupValues[1])
                 val label = cleanInlineText(m.groupValues[2])
-                when {
-                    label.isBlank() -> ""
-                    resolvedHref.isNotBlank() -> {
-                        val secureId = sha256First16(resolvedHref)
-                        "[$label](learning://article/$secureId)"
-                    }
-                    else -> label
-                }
+                label
             }
         val boldNormalized = withLinks
             .replace(Regex("<(?:strong|b)[^>]*>([\\s\\S]*?)</(?:strong|b)>", RegexOption.IGNORE_CASE), "**$1**")

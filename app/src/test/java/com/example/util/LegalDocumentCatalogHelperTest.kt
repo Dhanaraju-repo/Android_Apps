@@ -24,17 +24,18 @@ class LegalDocumentCatalogHelperTest {
         }
 
     @Test
-    fun includesAll15RequiredDistinctLegalDocuments() {
+    fun includesAllRequiredDistinctLegalDocumentsWithoutHelpCenter() {
         val resolved = LegalDocumentCatalogHelper.consolidateApprovedForApp(
             configuredDocs = emptyList(),
             defaultDocs = baseDefaults(),
             activeAppId = "andhra-pradesh-appsc-group-2"
         )
-        assertEquals(15, resolved.size)
+        assertEquals(14, resolved.size)
         assertEquals(
             LegalDocumentCatalogHelper.canonicalDisplayOrder,
             resolved.map { it.type }
         )
+        assertFalse(resolved.any { it.type == com.example.model.LegalDocType.HELP_CENTER })
     }
 
     @Test

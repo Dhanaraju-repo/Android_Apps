@@ -675,6 +675,7 @@ object FirebaseSyncManager {
             "ctaText" to poster.ctaText,
             "offerDetails" to poster.offerDetails,
             "destinationPage" to poster.destinationPage,
+            "redirectEnabled" to poster.redirectEnabled,
             "targetPages" to poster.targetPages,
             "targetPlans" to poster.targetPlans,
             "targetUserTypes" to poster.targetUserTypes,

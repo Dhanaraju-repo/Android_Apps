@@ -1,8 +1,12 @@
 package com.example.ui.components
 
 import com.example.model.AppWallpaperModel
+import com.example.model.PosterBottomHeadlineModel
+import com.example.model.PromotionalPosterModel
 import com.example.ui.theme.resolveActiveWallpaperForScreen
+import com.example.util.FirebaseSyncManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -12,11 +16,36 @@ class PosterDimensionsAndWallpaperSyncTest {
 
     @Test
     fun `HomePosterDesignTokens uses wide balanced rectangular proportions shorter than SubjectCard`() {
-        assertEquals(16f / 9f, HomePosterDesignTokens.WIDE_ASPECT_RATIO, 0.001f)
-        assertEquals(148, HomePosterDesignTokens.IMAGE_HEIGHT_DP)
-        assertEquals(36, HomePosterDesignTokens.FOOTER_HEIGHT_DP)
-        assertEquals(184, HomePosterDesignTokens.TOTAL_HEIGHT_DP)
+        assertEquals(2.4f, HomePosterDesignTokens.WIDE_ASPECT_RATIO, 0.001f)
+        assertEquals(90, HomePosterDesignTokens.IMAGE_HEIGHT_DP)
+        assertEquals(32, HomePosterDesignTokens.FOOTER_HEIGHT_DP)
+        assertEquals(122, HomePosterDesignTokens.TOTAL_HEIGHT_DP)
         assertTrue(HomePosterDesignTokens.TOTAL_HEIGHT_DP < SubjectCardDesignTokens.TOTAL_HEIGHT_DP)
+    }
+
+    @Test
+    fun `none redirect cannot be overridden by stale destination or headline routes`() {
+        val noRedirectPoster = PromotionalPosterModel(
+            id = "poster_no_redirect",
+            title = "Display only",
+            imageUrl = "https://cdn.example.com/poster.jpg",
+            promotionalText = "",
+            destinationPage = "subscription",
+            redirectEnabled = false,
+            showBottomHeadlines = true,
+            bottomHeadlines = listOf(
+                PosterBottomHeadlineModel(text = "Plans", destination = "subscription")
+            )
+        )
+
+        assertFalse(noRedirectPoster.hasRedirect)
+        assertEquals(emptyList<HomePosterRedirectionOption>(), buildPosterRedirectionOptions(noRedirectPoster))
+
+        val savedNone = noRedirectPoster.copy(destinationPage = "None / No Redirect", redirectEnabled = false)
+        val firestorePayload = FirebaseSyncManager.posterToMap(savedNone)
+        assertEquals("None / No Redirect", firestorePayload["destinationPage"])
+        assertEquals(false, firestorePayload["redirectEnabled"])
+        assertFalse(savedNone.hasRedirect)
     }
 
     @Test

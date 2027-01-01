@@ -40,7 +40,6 @@ object LegalDocumentCatalogHelper {
         LegalDocType.SHIPPING_DELIVERY,
         LegalDocType.COOKIE_POLICY,
         LegalDocType.ABOUT_US,
-        LegalDocType.HELP_CENTER,
         LegalDocType.CONTACT_US
     )
 
@@ -78,6 +77,7 @@ object LegalDocumentCatalogHelper {
             .associateBy { canonicalDocType(it.type) }
 
         val allCanonicalTypes = (appScopedConfigured.keys + defaultsByType.keys).toMutableSet()
+        allCanonicalTypes.remove(LegalDocType.HELP_CENTER)
         val resolved = mutableListOf<LegalDocument>()
 
         for (type in allCanonicalTypes) {

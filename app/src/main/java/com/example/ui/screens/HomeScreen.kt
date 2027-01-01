@@ -85,7 +85,7 @@ import com.example.util.AppShareManager
 import com.example.util.FirebaseSyncManager
 import com.example.util.ShareChannel
 
-const val HOME_POSTER_WIDTH_FRACTION = 0.85f
+const val HOME_POSTER_WIDTH_FRACTION = 1.0f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1557,6 +1557,7 @@ fun handlePosterRedirection(
     onNavigateToPerformance: () -> Unit,
     onNavigateToProfile: () -> Unit
 ) {
+    if (isNoPosterRedirectDestination(destination)) return
     val cleanDest = destination.trim().lowercase()
     val combinedContext = "$cleanDest $posterTitle $offerDetails".lowercase()
 
@@ -1667,7 +1668,13 @@ fun PromotionalPosterCard(
                 ambientColor = Color(0x330F172A),
                 spotColor = Color(0x3D000000)
             )
-            .clickable { onPosterClick(poster.destinationPage) },
+            .then(
+                if (poster.hasRedirect) {
+                    Modifier.clickable { onPosterClick(poster.destinationPage) }
+                } else {
+                    Modifier
+                }
+            ),
         border = BorderStroke(
             2.dp,
             Brush.linearGradient(
@@ -1691,7 +1698,7 @@ fun PromotionalPosterCard(
                 poster = poster,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxWidth(),
-                fixedAspectRatio = null
+                fixedAspectRatio = HomePosterDesignTokens.WIDE_ASPECT_RATIO
             )
 
             val resolvedPalette = remember(
@@ -1728,7 +1735,7 @@ fun PromotionalPosterCard(
                 .filter { it.isNotBlank() }
                 .joinToString(" • ")
             val footerDescriptionVisible = poster.showFooterDescription && footerDescription.isNotBlank()
-            val footerButtonVisible = poster.showFooterButton
+            val footerButtonVisible = poster.showFooterButton && poster.hasRedirect
             val hasFooterContent = footerLabelVisible || footerTitleVisible || footerDescriptionVisible || footerButtonVisible
             val isSelfContainedImage = poster.imageUrl.contains("cropped_poster_only") || poster.imageUrl == "cropped_poster_only"
 
@@ -1871,7 +1878,7 @@ fun PromotionalPosterCard(
             val activeHeadlines = remember(poster.id, poster.bottomHeadlines) {
                 poster.bottomHeadlines.filter { it.isEnabled && it.text.isNotBlank() }.sortedBy { it.order }
             }
-            if (poster.showBottomHeadlines && activeHeadlines.isNotEmpty()) {
+            if (poster.hasRedirect && poster.showBottomHeadlines && activeHeadlines.isNotEmpty()) {
                 PosterBottomHeadlinesStrip(
                     poster = poster,
                     headlines = activeHeadlines,

@@ -1112,6 +1112,7 @@ data class PromotionalPosterModel(
     val ctaText: String = "Claim Offer",
     val offerDetails: String = "",
     val destinationPage: String = "subscription",
+    val redirectEnabled: Boolean = true,
     val targetPages: List<String> = listOf("Home Screen", "Subscription Screen"),
     val targetPlans: List<String> = listOf("All Plans"),
     val targetUserTypes: List<String> = listOf("All Users"),
@@ -1148,6 +1149,9 @@ data class PromotionalPosterModel(
     val headlineStripBackgroundOpacity: Double = 1.0,
     val headlineSeparatorText: String = "•"
 ) {
+    val hasRedirect: Boolean
+        get() = redirectEnabled && !isNoPosterRedirectDestination(destinationPage)
+
     fun getStatus(
         currentDateStr: String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date()),
         currentTimeStr: String = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
@@ -1162,6 +1166,14 @@ data class PromotionalPosterModel(
         // Admin-uploaded posters and banners remain permanently ACTIVE until an admin explicitly disables, edits, or deletes them.
         return PromotionStatus.ACTIVE
     }
+}
+
+fun isNoPosterRedirectDestination(destination: String): Boolean {
+    val normalized = destination.trim().lowercase().filter(Char::isLetterOrDigit)
+    return normalized.isBlank() ||
+        normalized.startsWith("none") ||
+        normalized.contains("noredirect") ||
+        normalized in setOf("notarget", "noaction", "displayonly")
 }
 
 data class SubscriptionPlanModel(

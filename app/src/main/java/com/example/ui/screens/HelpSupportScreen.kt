@@ -44,8 +44,7 @@ import kotlinx.coroutines.launch
 
 enum class HelpSupportTab(val title: String) {
     CONTACT("Contact Us"),
-    REPORT_ISSUE("Report Issue"),
-    HELP_CENTER("Help Center")
+    REPORT_ISSUE("Report Issue")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -255,10 +254,6 @@ fun HelpSupportScreen(
                     HelpSupportTab.REPORT_ISSUE -> ReportIssueTabSection(
                         appName = activeApp.name,
                         appVersion = appVersion,
-                        config = config
-                    )
-                    HelpSupportTab.HELP_CENTER -> HelpCenterTabSection(
-                        appName = activeApp.name,
                         config = config
                     )
                 }

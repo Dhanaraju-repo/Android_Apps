@@ -257,6 +257,35 @@ class GooglePlayBillingConfigTest {
     }
 
     @Test
+    fun `invalid published plan does not prevent other verified plans from resolving`() {
+        val validPlan = mapOf(
+            "productId" to "test_product_monthly",
+            "basePlanId" to "test_base_monthly",
+            "productIdVerified" to true,
+            "basePlanIdVerified" to true,
+            "enabled" to true
+        )
+        val result = GooglePlayBillingConfig.resolvePublishedPlanConfiguration(
+            document = mapOf(
+                "configType" to "google_play_billing",
+                "appId" to appId,
+                "packageName" to packageName,
+                "isPublished" to true,
+                "publishedPlans" to mapOf(
+                    "1_month" to validPlan,
+                    "3_months" to (validPlan - "basePlanIdVerified")
+                )
+            ),
+            expectedAppId = appId,
+            expectedPackageName = packageName,
+            planId = "1_month"
+        )
+
+        assertTrue(result.isSuccess)
+        assertEquals("test_product_monthly", result.getOrThrow().productId)
+    }
+
+    @Test
     fun `disabled published durations are not resolved for checkout`() {
         val verifiedPlan = mapOf(
             "productId" to "test_product_monthly",

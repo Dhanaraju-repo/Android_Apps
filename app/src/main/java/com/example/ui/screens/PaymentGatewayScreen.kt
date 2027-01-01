@@ -138,11 +138,22 @@ fun PaymentGatewayScreen(
     var playPriceLoaded by remember(activeAppId, planSummary.planId) {
         mutableStateOf(false)
     }
+    var priceRefreshToken by remember(activeAppId, planSummary.planId) {
+        mutableStateOf(0)
+    }
+    var currentPriceRequestId by remember(activeAppId, planSummary.planId) {
+        mutableStateOf(0)
+    }
 
-    LaunchedEffect(activeAppId, planSummary, authoritativePlansForApp) {
+    LaunchedEffect(activeAppId, planSummary, authoritativePlansForApp, priceRefreshToken) {
+        val requestId = ++currentPriceRequestId
         playPriceQuote = null
         playPriceLoaded = false
-        if (!planSummary.isValid || planSummary.isOneDayPass) return@LaunchedEffect
+        if (!planSummary.isValid) {
+            playPriceLoaded = true
+            return@LaunchedEffect
+        }
+        if (planSummary.isOneDayPass) return@LaunchedEffect
 
         val selectedPlan = authoritativePlansForApp.firstOrNull { it.id == planSummary.planId }
         if (selectedPlan == null) {
@@ -159,25 +170,30 @@ fun PaymentGatewayScreen(
                 )
             )
         ) { quotes ->
-            playPriceQuote = quotes[planSummary.planId]
-            playPriceLoaded = true
+            if (requestId == currentPriceRequestId) {
+                playPriceQuote = quotes[planSummary.planId]
+                playPriceLoaded = true
+            }
         }
     }
 
+    val currentPlayPriceQuote = playPriceQuote
     val playPriceMatches = planSummary.isOneDayPass ||
-        playPriceQuote?.matchesConfiguredPrice == true
-    val playPriceMatchesConfigured = playPriceQuote?.matchesConfiguredPrice == true
+        (currentPlayPriceQuote?.let {
+            it.matchesConfiguredPrice && it.offerToken.isNotBlank()
+        } == true)
+    val playPriceMatchesConfigured = currentPlayPriceQuote?.matchesConfiguredPrice == true
     val playPriceLabel = if (planSummary.isOneDayPass) {
         null
     } else {
-        playPriceQuote?.formattedPrice
-            ?: if (playPriceLoaded) "Google Play price unavailable" else "Checking Google Play price…"
+        currentPlayPriceQuote?.formattedPrice
+            ?: if (playPriceLoaded) "Price unavailable" else "Loading price…"
     }
     val playPriceStatusMessage = when {
         planSummary.isOneDayPass -> null
-        playPriceQuote != null && !playPriceMatchesConfigured ->
+        currentPlayPriceQuote != null && !playPriceMatchesConfigured ->
             "Google Play price differs from the configured amount. Checkout is disabled."
-        playPriceQuote == null && playPriceLoaded ->
+        currentPlayPriceQuote == null && playPriceLoaded ->
             "Google Play pricing could not be verified. Checkout is disabled."
         else -> null
     }
@@ -247,6 +263,17 @@ fun PaymentGatewayScreen(
         googlePlayPriceLabel = playPriceLabel,
         googlePlayPriceStatusMessage = playPriceStatusMessage,
         isGooglePlayPriceConfirmed = playPriceMatches,
+        isGooglePlayPriceLoading = !planSummary.isOneDayPass && !playPriceLoaded,
+        onRetryGooglePlayPrice = if (
+            planSummary.isValid &&
+                !planSummary.isOneDayPass &&
+                playPriceLoaded &&
+                currentPlayPriceQuote == null
+        ) {
+            { priceRefreshToken += 1 }
+        } else {
+            null
+        },
         onSelectGateway = { key ->
             selectedGatewayKey = key
             if (checkoutStatus is PaymentCheckoutStatus.Failed ||
@@ -273,7 +300,9 @@ fun PaymentGatewayScreenContent(
     onSelectGateway: (String) -> Unit,
     onDismissStatus: () -> Unit,
     onBack: () -> Unit,
-    onProceedClick: () -> Unit
+    onProceedClick: () -> Unit,
+    isGooglePlayPriceLoading: Boolean = false,
+    onRetryGooglePlayPrice: (() -> Unit)? = null
 ) {
     val subscriptionGateways = remember(availableGateways) {
         availableGateways.filter { it.selectionKey == "play_billing" }
@@ -309,10 +338,9 @@ fun PaymentGatewayScreenContent(
                     priceLabel = when {
                         googlePlayPriceLabel == null -> null
                         isGooglePlayPriceConfirmed -> "Proceed to Pay $googlePlayPriceLabel"
-                        googlePlayPriceLabel.startsWith("Checking") -> googlePlayPriceLabel
-                        googlePlayPriceLabel == "Google Play price unavailable" ->
-                            googlePlayPriceLabel
-                        else -> "Price mismatch: $googlePlayPriceLabel"
+                        googlePlayPriceLabel.startsWith("Loading") -> googlePlayPriceLabel
+                        googlePlayPriceLabel == "Price unavailable" -> googlePlayPriceLabel
+                        else -> "Price needs verification"
                     }
                 )
             }
@@ -352,7 +380,9 @@ fun PaymentGatewayScreenContent(
                             plan = planSummary,
                             googlePlayPriceLabel = googlePlayPriceLabel,
                             priceStatusMessage = googlePlayPriceStatusMessage,
-                            showConfiguredPriceDetails = googlePlayPriceLabel == null
+                            showConfiguredPriceDetails = googlePlayPriceLabel == null,
+                            isPriceLoading = isGooglePlayPriceLoading,
+                            onRetryPrice = onRetryGooglePlayPrice
                         )
                     }
 

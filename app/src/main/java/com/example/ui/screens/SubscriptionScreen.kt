@@ -298,9 +298,17 @@ fun SubscriptionScreen(
     var playPlanPrices by remember(activeAppId) {
         mutableStateOf<Map<String, GooglePlayPlanPriceQuote?>>(emptyMap())
     }
-    LaunchedEffect(activeAppId, plans) {
+    var isLoadingPlayPrices by remember(activeAppId) { mutableStateOf(false) }
+    var priceRefreshToken by remember(activeAppId) { mutableStateOf(0) }
+    var currentPriceRequestId by remember(activeAppId) { mutableStateOf(0) }
+    LaunchedEffect(activeAppId, plans, priceRefreshToken) {
+        val requestId = ++currentPriceRequestId
         playPlanPrices = emptyMap()
-        if (plans.isEmpty()) return@LaunchedEffect
+        if (plans.isEmpty()) {
+            isLoadingPlayPrices = false
+            return@LaunchedEffect
+        }
+        isLoadingPlayPrices = true
         BillingPaymentManager.queryPlayPlanPrices(
             context = context,
             appId = activeAppId,
@@ -311,7 +319,10 @@ fun SubscriptionScreen(
                 )
             }
         ) { quotes ->
-            playPlanPrices = quotes
+            if (requestId == currentPriceRequestId) {
+                playPlanPrices = quotes
+                isLoadingPlayPrices = false
+            }
         }
     }
 
@@ -402,7 +413,10 @@ fun SubscriptionScreen(
                     val isSelectedPlanConfigured = currentPlan.configurationStatus != "NOT_CONFIGURED"
                     val selectedPlayPrice = playPlanPrices[currentPlan.id]
                     val selectedPlayPriceConfirmed =
-                        enableOneDayPass || selectedPlayPrice?.matchesConfiguredPrice == true
+                        enableOneDayPass ||
+                            (selectedPlayPrice != null &&
+                                selectedPlayPrice.matchesConfiguredPrice &&
+                                selectedPlayPrice.offerToken.isNotBlank())
                     Button(
                         enabled = finalPrice > 0 &&
                             (enableOneDayPass || (currentPlan.id != "fallback" && isSelectedPlanConfigured)) &&
@@ -413,7 +427,7 @@ fun SubscriptionScreen(
                             scope.launch {
                                 snackbarHostState.showSnackbar(
                                     if (enableOneDayPass) "✨ ${oneDayPassPlan.name} selected (${oneDayPassPlan.currencySymbol}${oneDayPassPlan.price})"
-                                    else "Opening Google Play checkout for ${currentPlan.durationLabel} (${currentPlan.subtitle}) - ${currentPlan.currencySymbol}$finalPrice"
+                                    else "Opening Google Play checkout for ${currentPlan.durationLabel} (${currentPlan.subtitle}) - ${selectedPlayPrice?.formattedPrice}"
                                 )
                             }
                             onNavigateToPayment(targetPlanId, enableOneDayPass)
@@ -452,22 +466,40 @@ fun SubscriptionScreen(
                                 text = when {
                                     !enableOneDayPass && currentPlan.configurationStatus == "NOT_CONFIGURED" ->
                                         "Not Yet Configured in Play Console"
-                                    !enableOneDayPass && !playPlanPrices.containsKey(currentPlan.id) ->
-                                        "Checking Google Play price…"
+                                    !enableOneDayPass && isLoadingPlayPrices ->
+                                        "Loading Google Play price…"
                                     !enableOneDayPass && selectedPlayPrice == null ->
-                                        "Google Play price unavailable"
+                                        "Price unavailable"
                                     !enableOneDayPass && !selectedPlayPriceConfirmed ->
-                                        "Google Play price mismatch"
-                                    else -> "Continue with Google Play Billing →"
+                                        "Price needs verification"
+                                    !enableOneDayPass ->
+                                        "Continue · ${selectedPlayPrice?.formattedPrice.orEmpty()}"
+                                    else -> "Continue with Google Play Billing"
                                 },
                                 color = Color.White,
                                 fontSize = if (
                                     !enableOneDayPass &&
                                     (currentPlan.configurationStatus == "NOT_CONFIGURED" ||
-                                        !selectedPlayPriceConfirmed)
+                                        !selectedPlayPriceConfirmed ||
+                                        isLoadingPlayPrices)
                                 ) 13.5.sp else 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
+                        }
+                    }
+
+                    if (
+                        !enableOneDayPass &&
+                        isSelectedPlanConfigured &&
+                        !isLoadingPlayPrices &&
+                        selectedPlayPrice == null
+                    ) {
+                        TextButton(
+                            onClick = { priceRefreshToken += 1 },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                            modifier = Modifier.testTag("retry_google_play_price")
+                        ) {
+                            Text("Retry price lookup", fontSize = 12.sp)
                         }
                     }
 
@@ -1247,17 +1279,36 @@ fun SubscriptionScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.Bottom
                         ) {
-                            Row(verticalAlignment = Alignment.Bottom) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (!planPriceLoaded) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(14.dp),
+                                        strokeWidth = 2.dp,
+                                        color = Color(0xFF4F46E5)
+                                    )
+                                }
                                 Text(
-                                    text = planPriceQuote?.formattedPrice
-                                        ?: if (planPriceLoaded) {
-                                            "Google Play price unavailable"
-                                        } else {
-                                            "Checking Google Play price…"
-                                        },
-                                    fontSize = 25.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = Color(0xFF1E1B4B)
+                                    text = planPriceQuote?.formattedPrice ?: if (planPriceLoaded) {
+                                        "Price unavailable"
+                                    } else {
+                                        "Loading price…"
+                                    },
+                                    fontSize = if (planPriceQuote == null) 12.sp else 25.sp,
+                                    fontWeight = if (planPriceQuote == null) {
+                                        FontWeight.SemiBold
+                                    } else {
+                                        FontWeight.Black
+                                    },
+                                    color = if (planPriceQuote == null) {
+                                        Color(0xFF64748B)
+                                    } else {
+                                        Color(0xFF1E1B4B)
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 

@@ -98,6 +98,32 @@ Runtime purchases remain disabled unless the matching app's server-side
 configuration is published and verified. Build-time identifiers alone do not
 enable checkout.
 
+## Diagnosing Android price lookup
+
+The subscription screen loads prices from Google Play `ProductDetails`; prices
+in the app catalog are used only to confirm the configured amount. A missing or
+mismatched Play price keeps checkout disabled. A failed lookup can be retried
+from the selected plan's purchase area; a failure for one published plan does
+not prevent other valid plans from loading.
+
+For device diagnostics, capture the billing tags while opening the subscription
+screen, changing plans, retrying, and launching checkout:
+
+```text
+adb logcat -s BillingPaymentManager:D GooglePlayBillingConfig:E
+```
+
+Check the logged billing response code/debug message, ProductDetails
+unfetched-product status, returned base plan/offer IDs, and selected app package.
+Then confirm the `global_admin_configs/google_play_billing__{appId}` document
+is published for that exact app and package, and that each enabled plan's
+Product ID/Base Plan ID is verified. In Play Console, separately confirm the
+subscription and prepaid base plan are active and available in the tester's
+country. Install the signed Release build from the eligible Google Play
+Internal Testing track and use an opted-in tester account with Play Store
+access; sideloaded builds and unrelated Play accounts do not verify this
+distribution path.
+
 On Android, Google Play Billing is enabled by default while Razorpay and
 Cashfree are disabled by default. Their integrations and Admin Panel controls
 remain available. Existing global or app-specific gateway settings override

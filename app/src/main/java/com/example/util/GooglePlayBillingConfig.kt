@@ -1,5 +1,6 @@
 package com.example.util
 
+import android.util.Log
 import com.example.BuildConfig
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -95,6 +96,7 @@ internal fun resolveGooglePlayPlanPrice(
 }
 
 object GooglePlayBillingConfig {
+    private const val TAG = "GooglePlayBillingConfig"
     private const val CONFIG_DOCUMENT_PREFIX = "google_play_billing__"
     val supportedPlanIds = setOf("1_month", "3_months", "6_months", "12_months")
 
@@ -167,7 +169,8 @@ object GooglePlayBillingConfig {
             resolvePublishedAppConfiguration(
                 document = document,
                 expectedAppId = BuildConfig.APP_ID,
-                expectedPackageName = BuildConfig.APPLICATION_ID
+                expectedPackageName = BuildConfig.APPLICATION_ID,
+                onInvalidPlan = { Log.e(TAG, it) }
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -227,7 +230,8 @@ object GooglePlayBillingConfig {
     private fun resolvePublishedAppConfiguration(
         document: Map<*, *>,
         expectedAppId: String,
-        expectedPackageName: String
+        expectedPackageName: String,
+        onInvalidPlan: (String) -> Unit = {}
     ): Result<Map<String, GooglePlayPlanConfiguration>> {
         if (
             document["configType"] != "google_play_billing" ||
@@ -251,42 +255,42 @@ object GooglePlayBillingConfig {
                 IllegalStateException("Published Google Play billing config is missing its plans.")
             )
         val plans = linkedMapOf<String, GooglePlayPlanConfiguration>()
+        val invalidPlanMessages = mutableListOf<String>()
         rawPlans.forEach { (rawPlanId, rawPlanValue) ->
             val planId = rawPlanId as? String
-                ?: return Result.failure(IllegalStateException("Published plan ID is not a string."))
+            if (planId == null) {
+                invalidPlanMessages += "Published plan ID is not a string."
+                return@forEach
+            }
             if (planId !in supportedPlanIds) {
-                return Result.failure(
-                    IllegalStateException("Unsupported published Google Play plan '$planId'.")
-                )
+                invalidPlanMessages += "Unsupported published Google Play plan '$planId'."
+                return@forEach
             }
             val values = rawPlanValue as? Map<*, *>
-                ?: return Result.failure(
-                    IllegalStateException("Published Google Play plan '$planId' is invalid.")
-                )
+            if (values == null) {
+                invalidPlanMessages += "Published Google Play plan '$planId' is invalid."
+                return@forEach
+            }
             if (values["enabled"] == false) return@forEach
             val productId = (values["productId"] as? String)?.trim().orEmpty()
             val basePlanId = (values["basePlanId"] as? String)?.trim().orEmpty()
             val offerId = (values["offerId"] as? String)?.trim().orEmpty()
             if (productId.isBlank() || productId.isPlaceholder()) {
-                return Result.failure(
-                    IllegalStateException("Published Product ID is missing for '$expectedAppId:$planId'.")
-                )
+                invalidPlanMessages += "Published Product ID is missing for '$expectedAppId:$planId'."
+                return@forEach
             }
             if (basePlanId.isBlank() || basePlanId.isPlaceholder()) {
-                return Result.failure(
-                    IllegalStateException("Published Base Plan ID is missing for '$expectedAppId:$planId'.")
-                )
+                invalidPlanMessages += "Published Base Plan ID is missing for '$expectedAppId:$planId'."
+                return@forEach
             }
             if (
                 values["productIdVerified"] != true ||
                 values["basePlanIdVerified"] != true ||
                 (offerId.isNotBlank() && values["offerIdVerified"] != true)
             ) {
-                return Result.failure(
-                    IllegalStateException(
-                        "Google Play identifiers are not server-verified for '$expectedAppId:$planId'."
-                    )
-                )
+                invalidPlanMessages +=
+                    "Google Play identifiers are not server-verified for '$expectedAppId:$planId'."
+                return@forEach
             }
             plans[planId] = GooglePlayPlanConfiguration(
                 appId = expectedAppId,
@@ -303,9 +307,13 @@ object GooglePlayBillingConfig {
                 publishedEnabled = true
             )
         }
+        invalidPlanMessages.forEach(onInvalidPlan)
         if (plans.isEmpty()) {
             return Result.failure(
-                IllegalStateException("Published Google Play config for '$expectedAppId' has no active plans.")
+                IllegalStateException(
+                    invalidPlanMessages.firstOrNull()
+                        ?: "Published Google Play config for '$expectedAppId' has no active plans."
+                )
             )
         }
         return Result.success(plans)

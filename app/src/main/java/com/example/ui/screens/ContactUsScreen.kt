@@ -69,7 +69,6 @@ fun ContactUsScreen(
     onBack: () -> Unit,
     onNavigateToHome: () -> Unit = {},
     onNavigateToFaq: () -> Unit = {},
-    onNavigateToHelpCenter: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     LightStatusBarIcons()
@@ -190,18 +189,6 @@ fun ContactUsScreen(
         }
     }
 
-    val handleHelpCenterClick = {
-        if (config.helpCenterUrl.isNotBlank()) {
-            try {
-                val url = if (config.helpCenterUrl.startsWith("http")) config.helpCenterUrl else "https://${config.helpCenterUrl}"
-                uriHandler.openUri(url)
-            } catch (e: Exception) {
-                onNavigateToHelpCenter()
-            }
-        } else {
-            onNavigateToHelpCenter()
-        }
-    }
 
     Column(
         modifier = modifier
@@ -809,7 +796,7 @@ fun ContactUsScreen(
             }
 
             // ==========================================
-            // 7. QUICK-LINK SECTION CARD (FAQ, Help Center, Call Us, Community)
+            // 7. QUICK-LINK SECTION CARD (FAQ, Call Us, Community)
             // ==========================================
             Surface(
                 shape = RoundedCornerShape(config.cardCornerRadiusDp.dp),
@@ -845,28 +832,7 @@ fun ContactUsScreen(
                             .background(Color(0xFFE2E8F0))
                     )
 
-                    // Item 2: Help Center
-                    QuickLinkColumn(
-                        modifier = Modifier.weight(1f),
-                        icon = Icons.Default.MenuBook,
-                        iconTint = Color(0xFF10B981),
-                        circleBgColor = Color(0xFFDCFCE7),
-                        title = config.helpCenterTitle,
-                        subtitle = config.helpCenterSubtitle,
-                        primaryTextColor = primaryTextColor,
-                        secondaryTextColor = secondaryTextColor,
-                        onClick = handleHelpCenterClick
-                    )
-
-                    // Vertical Divider
-                    Box(
-                        modifier = Modifier
-                            .height(38.dp)
-                            .width(1.dp)
-                            .background(Color(0xFFE2E8F0))
-                    )
-
-                    // Item 3: Call Us
+                    // Item 2: Call Us
                     QuickLinkColumn(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.Phone,
@@ -887,7 +853,7 @@ fun ContactUsScreen(
                             .background(Color(0xFFE2E8F0))
                     )
 
-                    // Item 4: Community
+                    // Item 3: Community
                     QuickLinkColumn(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.Groups,

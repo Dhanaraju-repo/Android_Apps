@@ -56,23 +56,22 @@ import kotlin.math.roundToInt
 
 /**
  * Canonical design tokens for the top Home Screen Poster Card.
- * Mirrors [SubjectCardDesignTokens] layout and geometry at exactly 15% smaller scale (0.85x),
- * ensuring consistent visual rhythm with Subjects Cards in both User App and Admin Panel preview.
+ * Uses a wide, fit-scaled image ratio and compact footer for responsive Home Screen posters.
  */
 object HomePosterDesignTokens {
     // Balanced wide rectangular banner geometry matching Subject Card visual width
     // with reduced vertical height so posters/banners fit cleanly without excessive height.
     const val SCALE_FACTOR = 0.70f
-    const val IMAGE_HEIGHT_DP = 148
-    const val FOOTER_HEIGHT_DP = 36
-    const val TOTAL_HEIGHT_DP = IMAGE_HEIGHT_DP + FOOTER_HEIGHT_DP // 184.dp
+    const val IMAGE_HEIGHT_DP = 90
+    const val FOOTER_HEIGHT_DP = 32
+    const val TOTAL_HEIGHT_DP = IMAGE_HEIGHT_DP + FOOTER_HEIGHT_DP // 122.dp
     const val CORNER_RADIUS_DP = 16
     const val BORDER_WIDTH_DP = SubjectCardDesignTokens.BORDER_WIDTH_DP // 2.dp
     const val SHADOW_ELEVATION_DP = 5
     const val CARD_ELEVATION_DP = SubjectCardDesignTokens.CARD_ELEVATION_DP // 4.dp
     const val FOOTER_HORIZONTAL_PADDING_DP = 10
     const val PILL_HEIGHT_DP = 26
-    const val WIDE_ASPECT_RATIO = 16f / 9f
+    const val WIDE_ASPECT_RATIO = 2.4f
 
     val ImageHeight = IMAGE_HEIGHT_DP.dp
     val FooterHeight = FOOTER_HEIGHT_DP.dp
@@ -111,6 +110,7 @@ fun isMockTestPosterDestination(destination: String): Boolean {
  * Returns the primary destination for a Home Screen poster only if it is valid and NOT a Mock Test route.
  */
 fun resolveAllowedPrimaryPosterDestination(poster: PromotionalPosterModel): String? {
+    if (!poster.hasRedirect) return null
     val clean = poster.destinationPage.trim()
     if (clean.isBlank() || isMockTestPosterDestination(clean)) return null
     return clean
@@ -140,6 +140,7 @@ data class HomePosterRedirectionOption(
  * Builds the non-Mock-Test redirection options displayed in the bottom Subjects-Statistics-style strip.
  */
 fun buildPosterRedirectionOptions(poster: PromotionalPosterModel): List<HomePosterRedirectionOption> {
+    if (!poster.hasRedirect) return emptyList()
     val result = mutableListOf<HomePosterRedirectionOption>()
     val seenKeys = mutableSetOf<String>()
 
@@ -244,9 +245,8 @@ private fun resolvePosterHeadlineIcon(iconName: String, destination: String): Im
  * and Admin Panel Live Preview ([com.example.ui.screens.AdminPosterManagement]).
  *
  * Design rules:
- * - Mirrors the Subjects Card layout & premium gold-bordered aesthetic at 15% smaller scale
- *   ([HomePosterDesignTokens]: 180.dp image + 34.dp base footer = 214.dp vs 252.dp Subjects Card).
- * - Top image area is edge-to-edge (`ContentScale.Crop`, zero side gaps) and completely separate
+ * - Keeps a compact 122.dp image/footer stack with the premium gold-bordered aesthetic.
+ * - Top image area is edge-to-edge (`ContentScale.Fit`, no crop) and completely separate
  *   from the bottom title & navigation area.
  * - Bottom area renders the poster title and all non-Mock-Test redirection options using luminous
  *   rounded pills modeled directly after the Subjects Statistics Cards area ([ExactCardStatBox]).
@@ -259,12 +259,13 @@ fun HomeScreenPosterCard(
     onPosterClick: (String) -> Unit
 ) {
     val cardShape = RoundedCornerShape(HomePosterDesignTokens.CornerRadius)
-    val primaryDestination = remember(poster.id, poster.destinationPage) {
+    val primaryDestination = remember(poster.id, poster.destinationPage, poster.redirectEnabled) {
         resolveAllowedPrimaryPosterDestination(poster)
     }
     val redirectionOptions = remember(
         poster.id,
         poster.destinationPage,
+        poster.redirectEnabled,
         poster.ctaText,
         poster.showFooterButton,
         poster.showBottomHeadlines,
@@ -349,7 +350,7 @@ fun HomeScreenPosterCard(
                 .fillMaxWidth()
                 .clip(cardShape)
         ) {
-            // 1. TOP EDGE-TO-EDGE IMAGE AREA (15% smaller than Subjects Card: 180.dp vs 212.dp)
+            // 1. TOP EDGE-TO-EDGE IMAGE AREA (fit-scaled without cropping)
             // Strictly separate from the bottom title and redirection area — zero overlaid clutter.
             Box(
                 modifier = Modifier
@@ -359,7 +360,7 @@ fun HomeScreenPosterCard(
             ) {
                 PosterFhdCardImage(
                     poster = poster,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     useFixedContainerSize = true,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -413,7 +414,7 @@ fun HomeScreenPosterCard(
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     if (isSingleLineFooter) {
-                        // Ultra-compact Subjects-Card-parity bottom strip (total height = 214.dp, 85% of 252.dp)
+                        // Compact single-line footer sized by the poster design tokens.
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,

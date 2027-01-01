@@ -364,29 +364,8 @@ fun AdminCaExternalArticlesSection() {
                         importedFetchedAt = fetchedAt
                         importedSourceContentHash = contentHash
                     },
-                    onApplySubLinks = { subLinks ->
-                        if (subLinks.isNotEmpty()) {
-                            val merged = LinkedHashMap<String, com.example.model.DiscoveredSubLink>()
-                            (discoveredSubLinks + subLinks).forEach { link ->
-                                val key = link.normalizedUrl.ifBlank { link.url }.lowercase()
-                                if (key.isNotBlank() && !merged.containsKey(key)) {
-                                    merged[key] = link
-                                }
-                            }
-                            discoveredSubLinks = merged.values.toList()
-                        }
-                    }
+                    onApplySubLinks = { _ -> Unit }
                 )
-
-                if (discoveredSubLinks.isNotEmpty()) {
-                    com.example.ui.components.SubLinksManagerCard(
-                        activeAppId = activeAppId,
-                        parentId = editingId.orEmpty(),
-                        parentUrl = externalUrl,
-                        subLinks = discoveredSubLinks,
-                        onSubLinksChanged = { discoveredSubLinks = it }
-                    )
-                }
 
                 // 1. Article Title
                 OutlinedTextField(

@@ -16,6 +16,47 @@ import java.util.Locale
 
  */
 object LanguagePolicyEngine {
+    /**
+     * Resolves the complete two-language configuration for an app.
+     * English is always the source/master language; the second language is
+     * strict and must match the app's configured medium.
+     */
+    fun resolveConfiguredLanguageCodesForApp(
+        appIdOrExamId: String,
+        app: AppTenantModel? = null
+    ): List<String> {
+        val resolvedApp = app ?: SampleData.appsListState.firstOrNull {
+            it.id.equals(appIdOrExamId, ignoreCase = true) ||
+                it.legacyAppIds.any { legacy -> legacy.equals(appIdOrExamId, ignoreCase = true) }
+        }
+        val explicit = buildList {
+            resolvedApp?.supportedLanguages.orEmpty().forEach { code ->
+                normalizeSupportedCodeOrNull(code)?.let(::add)
+            }
+            resolvedApp?.allowedLanguages.orEmpty().forEach { code ->
+                normalizeSupportedCodeOrNull(code)?.let(::add)
+            }
+            resolvedApp?.medium?.let { normalizeSupportedCodeOrNull(it)?.let(::add) }
+            resolvedApp?.primaryLanguage?.let { normalizeSupportedCodeOrNull(it)?.let(::add) }
+            resolvedApp?.languageCode?.let { normalizeSupportedCodeOrNull(it)?.let(::add) }
+        }.filter { it.isNotBlank() }.distinct()
+
+        val secondary = explicit.firstOrNull { it != "en" }
+            ?: resolveSecondaryLanguageCode(appIdOrExamId, resolvedApp)
+        return listOf("en", secondary).distinct()
+    }
+
+    fun resolveTranslationOptionsForApp(appIdOrExamId: String): List<SupportedLanguage> =
+        resolveConfiguredLanguageCodesForApp(appIdOrExamId)
+            .filter { it != "en" }
+            .map { SupportedLanguageCatalog.findByCode(it) }
+
+    fun resolveEligibleAppsForLanguage(languageCode: String): List<AppTenantModel> {
+        val normalized = normalizeSupportedCodeOrNull(languageCode) ?: return emptyList()
+        return SampleData.appsListState.filter { app ->
+            resolveConfiguredLanguageCodesForApp(app.id, app).contains(normalized)
+        }.distinctBy { it.id }
+    }
 
     private val STATE_MOTHER_LANGUAGE_MAP = mapOf(
         "andhra pradesh" to "te",

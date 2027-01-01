@@ -182,12 +182,14 @@ fun LeftNavigationDrawerContent(
                 it.sectionKey == "LEGAL_SUPPORT" &&
                     it.isVisible &&
                     it.id != "legal_help_support" &&
-                    !it.title.trim().equals("Help & Support", ignoreCase = true)
+                    it.id != "legal_help_center" &&
+                    !it.title.trim().equals("Help & Support", ignoreCase = true) &&
+                    !it.title.trim().equals("Help Center", ignoreCase = true)
             }
             .sortedBy { it.order }
         // Keep Terms & Conditions and top core drawer entries in their exact order,
         // then append all remaining distinct approved Legal Documents below Terms & Conditions.
-        // Duplicate "Help & Support" entry is omitted while "Contact Us" and HelpSupportScreen remain intact.
+        // Help Center is intentionally omitted; Contact Us is the single support entry.
         val existingIds = baseConfigured.mapTo(HashSet()) { it.id }
         val extraDocs = approvedLegalDocs
             .filter { doc ->
@@ -426,7 +428,7 @@ fun LeftNavigationDrawerContent(
                 contentType = { "drawer_card" }
             ) { idx ->
                 val item = legalItems[idx]
-                val isHelpSupportItem = item.id == "report_issue" || item.id == "legal_faq" || item.id == "legal_contact_us" || item.id == "legal_help_center" || item.id == "legal_help_support"
+                val isHelpSupportItem = item.id == "report_issue" || item.id == "legal_faq" || item.id == "legal_contact_us" || item.id == "legal_help_support"
                 if (isHelpSupportItem) {
                     ExactDrawerCardItem(
                         item = item,

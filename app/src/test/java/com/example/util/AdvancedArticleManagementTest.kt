@@ -161,6 +161,7 @@ class AdvancedArticleManagementTest {
         assertEquals("2026-11-08", snap.publishedDate)
         assertTrue(snap.imageUrls.contains("https://science.example.org/images/quantum-hero.jpg"))
         assertTrue(snap.imageUrls.contains("https://science.example.org/images/quantum-lab.webp"))
+        assertTrue(snap.internalSubLinks.isEmpty())
     }
 
     @Test

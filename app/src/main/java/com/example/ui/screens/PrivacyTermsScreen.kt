@@ -97,7 +97,7 @@ fun parseSection(section: String?): LegalDocType? {
         s == "refund" || s.contains("refund") || s.contains("cancel") -> LegalDocType.REFUND_CANCELLATION
         s == "about" || s.contains("about") -> LegalDocType.ABOUT_US
         s == "contact" || s.contains("contact") -> LegalDocType.CONTACT_US
-        s == "help" || s.contains("help") -> LegalDocType.HELP_CENTER
+        s == "help" || s.contains("help") -> LegalDocType.CONTACT_US
         s.contains("subscription") -> LegalDocType.SUBSCRIPTION_TERMS
         s.contains("disclaimer") -> LegalDocType.DISCLAIMER
         s.contains("copyright") -> LegalDocType.COPYRIGHT_POLICY
@@ -303,7 +303,6 @@ fun LegalSupportCenterScreen(
         LegalDocType.REFUND_CANCELLATION -> "Refund & Cancellation"
         LegalDocType.ABOUT_US -> "About Us"
         LegalDocType.CONTACT_US -> "Contact Us"
-        LegalDocType.HELP_CENTER -> "Help Centre"
         LegalDocType.SUBSCRIPTION_TERMS -> "Subscription Terms"
         LegalDocType.DISCLAIMER -> "Disclaimer"
         LegalDocType.COPYRIGHT_POLICY -> "Copyright Policy"
@@ -329,8 +328,7 @@ fun LegalSupportCenterScreen(
         ContactUsScreen(
             onBack = handleBack,
             onNavigateToHome = onNavigateToHome,
-            onNavigateToFaq = { currentSection = LegalDocType.FAQ },
-            onNavigateToHelpCenter = { currentSection = LegalDocType.HELP_CENTER }
+            onNavigateToFaq = { currentSection = LegalDocType.FAQ }
         )
         return
     }
@@ -397,17 +395,7 @@ fun LegalSupportCenterScreen(
                     LegalDocType.CONTACT_US -> {
                         ContactUsScreen(
                             onBack = handleBack,
-                            onNavigateToFaq = { currentSection = LegalDocType.FAQ },
-                            onNavigateToHelpCenter = { currentSection = LegalDocType.HELP_CENTER }
-                        )
-                    }
-                    LegalDocType.HELP_CENTER -> {
-                        DedicatedHelpCenterView(
-                            config = config,
-                            doc = activeDoc,
-                            onNavigateToFaqs = { currentSection = LegalDocType.FAQ },
-                            onNavigateToContact = { currentSection = LegalDocType.CONTACT_US },
-                            accentColor = goldAccent
+                            onNavigateToFaq = { currentSection = LegalDocType.FAQ }
                         )
                     }
                     LegalDocType.ABOUT_US -> {

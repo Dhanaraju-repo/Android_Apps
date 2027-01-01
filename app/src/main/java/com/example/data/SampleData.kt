@@ -7343,19 +7343,22 @@ object SampleData {
                 type = LegalDocType.DISCLAIMER,
                 title = "Government Non-Affiliation Disclaimer",
                 content = """
-                    IMPORTANT REGULATORY & GOVERNMENT NON-AFFILIATION NOTICE:
+                    This notice explains the relationship between $portalBrand and public examination authorities.
 
-                    1. Independent Educational Platform
-                    "$portalBrand" is an independent private educational and test-preparation mobile application developed and managed exclusively by Learning Academy.
+                    Independent Platform
+                    $portalBrand is an independent educational application operated by Learning Academy. It is not a government portal or an official examination authority.
 
-                    2. No Government Affiliation
-                    This application is NOT affiliated with, endorsed by, authorized by, or in any way officially connected with the official examination board for $appTitle, any state or central Public Service Commission, or any government ministry, department, or statutory body.
+                    No Government Affiliation
+                    Learning Academy is not affiliated with, endorsed by, sponsored by, or officially connected to the conducting body for $appTitle, any central or state public service commission, government department, university, or statutory organization.
 
-                    3. Official Notifications
-                    For official notifications, application forms, exam schedules, hall tickets, and authentic answer keys, candidates must verify directly with the official examining body website.
+                    Educational Use Only
+                    Syllabus summaries, questions, explanations, analytics, current-affairs material, and mock tests are provided for study and self-assessment. They may not be complete, current, or identical to an official examination.
 
-                    4. Academic & Practice Purpose
-                    All syllabus breakdowns, model multiple-choice questions (MCQs), current affairs capsules, and mock examinations provided in this application are created by independent educators strictly for self-assessment and academic training purposes.
+                    Verify Official Information
+                    Candidates are responsible for confirming eligibility, dates, fees, vacancies, application procedures, admit cards, results, answer keys, and other requirements through the relevant official website or notice. This app does not confer admission or eligibility.
+
+                    No Representation or Guarantee
+                    References to an examination board or government body identify the subject of preparation only. The use of names, logos, or other marks is not an assertion of official approval.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -7364,23 +7367,34 @@ object SampleData {
                 type = LegalDocType.TERMS_CONDITIONS,
                 title = "Terms & Conditions",
                 content = """
-                    Welcome to $portalBrand ($appMedium Medium), operated by Learning Academy ("we", "us", or "our"). By registering, accessing, or subscribing to this mobile application, you agree to be bound by these Terms & Conditions.
+                    These Terms & Conditions govern access to $portalBrand, operated by Learning Academy.
 
-                    1. Educational Services & Non-Affiliation
-                    We provide independent digital educational resources, practice question sets, syllabus breakdowns, and timed mock tests tailored for $appTitle candidates.
+                    Acceptance and Eligibility
+                    By using the app, creating an account, or purchasing an in-app pass, you agree to these terms. Use is limited to individuals who are legally able to enter into a binding agreement. Parent or guardian approval may be required where applicable.
 
-                    2. Free Access vs Premium Digital Subscription
-                    - Candidates can browse introductory syllabus outlines, sample MCQs, and free study modules at zero cost.
-                    - Complete question banks, unlimited timed mock tests, and full explanations require an active digital pass scoped to your registered account in $portalBrand.
+                    Scope of Service
+                    $portalBrand provides educational content for $appTitle preparation, including study material, questions, explanations, analytics, and mock tests. Features and availability may differ by account or subscription.
 
-                    3. Single-User Personal License & Restrictions
-                    Your subscription grants a limited, personal, non-exclusive, non-transferable license to access study modules on your registered account. You agree NOT to share credentials or scrape/redistribute copyrighted content.
+                    Account Responsibilities
+                    You must provide accurate information, maintain the confidentiality of your credentials, and notify the support team of unauthorized access. Account sharing, credential resale, or use by another person is not permitted.
 
-                    4. Payments & Billing
-                    All prices are stated in Indian Rupees (INR ₹) inclusive of applicable taxes. Payments are processed exclusively through Google Play In-App Billing.
+                    Subscriptions and Payments
+                    Paid features may be offered through Google Play In-App Billing. Prices and renewal terms are displayed before purchase. Taxes, billing currency, renewal, and payment records are governed by the applicable store and payment provider.
 
-                    5. Governing Law & Jurisdiction
-                    These Terms shall be governed by and construed in accordance with the laws of India, subject to the jurisdiction of competent courts in Andhra Pradesh, India.
+                    Intellectual Property
+                    The app, interface, original questions, explanations, media, software, and branding are owned by Learning Academy or its licensors. We grant you a limited, personal, non-exclusive, non-transferable license for private study. Copying, scraping, recording, redistributing, sublicensing, or commercially exploiting content is prohibited.
+
+                    Content and Accuracy
+                    Educational material is intended as a study aid and may change or contain errors. We do not guarantee examination outcomes, rankings, admission, employment, or the accuracy or completeness of third-party or time-sensitive information.
+
+                    Availability and Changes
+                    We may update, suspend, or discontinue features for maintenance, security, legal compliance, or operational reasons. We may update these terms and will display the revised version in the app.
+
+                    Suspension and Enforcement
+                    Access may be restricted or terminated for misuse, fraud, abuse of content, security threats, or violations of these terms, subject to applicable law.
+
+                    Governing Law
+                    These terms are governed by the laws of India. Subject to mandatory legal requirements, disputes shall be handled by courts having jurisdiction in Andhra Pradesh, India.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -7389,17 +7403,25 @@ object SampleData {
                 type = LegalDocType.REFUND_CANCELLATION,
                 title = "Refund & Cancellation Policy",
                 content = """
-                    1. 100% Refund for Duplicate or Failed Charges
-                    If your bank account or UPI wallet is debited multiple times for a single order in $portalBrand, 100% of the duplicate/unfulfilled transaction amount will be refunded without deduction.
+                    This policy applies to paid digital subscriptions and purchases for $portalBrand.
 
-                    2. 48-Hour Technical Issue Refund Window
-                    If a verified software defect prevents you from accessing subscribed modules, file a refund request within 48 hours of purchase by emailing $supportEmail with your Payment ID or Google Play Order ID.
+                    Purchases
+                    Each pass and its validity period are shown before checkout. Payments are processed by Google Play or the applicable payment provider. A purchase is complete only after the provider confirms the transaction.
 
-                    3. Refund Processing & SLA (5-7 Business Days)
-                    Approved refunds are credited back to the original payment source within 5 to 7 business days.
+                    Cancellation
+                    You may turn off subscription renewal through the subscription settings of the relevant store account. Cancellation prevents later renewal but does not automatically remove entitlement to the period already paid, unless required by store policy or applicable law.
 
-                    4. Subscription Cancellation
-                    You may cancel auto-renewal at any time; access remains active until the end of the current paid period.
+                    Refund Eligibility
+                    Refund requests are assessed according to Google Play policy and applicable law. Duplicate charges, failed transactions, or confirmed billing errors may be eligible for correction or refund. Refunds are not guaranteed merely because study material was used or an examination outcome was not achieved.
+
+                    Technical Access Issues
+                    If a verified access or activation issue prevents use of an entitlement, contact $supportEmail within a reasonable period and include the app name, account email, store order number, payment date, and screenshots. We will investigate and coordinate with the store or payment provider where appropriate.
+
+                    Processing
+                    Approved refunds are generally returned to the original payment method. Timing depends on Google Play and the financial institution. We cannot control processing delays outside our control.
+
+                    Service Changes
+                    Access may end for account misuse, chargeback abuse, suspected fraud, or valid termination under these terms. No refund is owed beyond the amount and period required by applicable law or the applicable store policy.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -7409,33 +7431,21 @@ object SampleData {
                 type = LegalDocType.ABOUT_US,
                 title = "About Us",
                 content = """
-                    Welcome to $portalBrand ($appMedium Medium), an independent exam-readiness platform founded by Learning Academy.
+                    $portalBrand is an independent learning application operated by Learning Academy for $appTitle preparation in $appMedium Medium.
 
-                    1. Our Academic Mission
-                    Our mission is to empower $appTitle aspirants with structured syllabus breakdowns, concept clarity, and realistic mock exam simulations in $appMedium.
+                    Our Purpose
+                    The platform organizes study concepts, practice questions, explanations, analytics, and mock assessments to support regular preparation and self-evaluation.
 
-                    2. Support & Operations
-                    - Managing Entity: Learning Academy
-                    - Support Contact: $supportEmail
-                    - App Identifier: ${activeApp.packageName}
-                """.trimIndent(),
-                mappedAppIds = emptyList()
-            ),
-            LegalDocument(
-                id = "default_help_center",
-                type = LegalDocType.HELP_CENTER,
-                title = "Help Center",
-                content = """
-                    Welcome to the $portalBrand Help Desk.
+                    Platform Scope
+                    Educational content is provided as a study aid. $portalBrand does not operate examinations, award qualifications, guarantee selection or employment, or replace official notices and professional guidance.
 
-                    1. Getting Started
-                    Select any subject from the home screen to begin practice. Introductory syllabus units and sample sets are free to explore.
+                    Responsible Use
+                    Users should rely on official sources for examination decisions and use the app in a lawful, ethical, and secure manner. Learning Academy may improve or change features as the platform develops.
 
-                    2. Exam Simulation & Detailed Solutions
-                    Mock tests match official exam marking schemes with instant analytics and explanations upon submission.
-
-                    3. Subscriptions & Instant Activation
-                    Passes purchased via Google Play Billing activate immediately for $portalBrand. For help, write to $supportEmail.
+                    App and Support Information
+                    App identifier: ${activeApp.packageName}
+                    Support email: $supportEmail
+                    Developer contact: sobhadhanaraju1@gmail.com
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -7444,17 +7454,28 @@ object SampleData {
                 type = LegalDocType.CONTACT_US,
                 title = "Contact Us",
                 content = """
-                    We are dedicated to supporting every $appTitle aspirant's learning journey.
+                    This is the primary support destination for $portalBrand. It includes help with account access, learning features, payments, content questions, technical issues, and policy requests.
 
-                    1. Candidate Helpdesk ($portalBrand)
-                    - Primary Email: $supportEmail
-                    - Developer Email: sobhadhanaraju1@gmail.com
-                    - Operating Hours: Monday to Saturday, 9:00 AM - 7:00 PM IST
-                    - Response SLA: Within 24 hours
+                    Contact Details
+                    Support email: $supportEmail
+                    Developer email: sobhadhanaraju1@gmail.com
+                    Operating hours: Monday to Saturday, 9:00 AM to 8:00 PM IST
+                    The app will list available phone, WhatsApp, Telegram, and community channels only if configured for this app.
 
-                    2. Official Grievance Officer
-                    - Officer: Learning Academy
-                    - Address: Learning Academy, $portalBrand, Visakhapatnam / Vijayawada, Andhra Pradesh - 530001, India.
+                    Before Contacting Support
+                    Restart the app and check your internet connection for temporary issues. For account access, confirm that you are signed in with the correct email. For purchases, retain the store order number and transaction receipt. For content or mock-test problems, record the subject, set, question number, and a screenshot when possible.
+
+                    Requesting Help
+                    Describe the issue, the device and app version, the date it occurred, and the steps that reproduce it. Do not send passwords or payment card details. For a purchase activation issue, provide only the store order number and relevant transaction reference.
+
+                    Response
+                    Support requests are generally acknowledged within one business day. Resolution depends on verification, the store or service provider, and whether additional technical or billing records are required.
+
+                    Grievances and Data Requests
+                    Use the support email for grievances, account deletion requests, or privacy concerns. Include enough information to identify the request while avoiding sensitive information in the message.
+
+                    Frequently Asked Questions
+                    The in-app FAQ section covers account setup, subjects, mock tests, saved questions, subscription activation, and payment troubleshooting. The relevant policy screens provide further detail on refunds, data, security, and acceptable use.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -7463,14 +7484,22 @@ object SampleData {
                 type = LegalDocType.SHIPPING_DELIVERY,
                 title = "Shipping & Digital Delivery Policy",
                 content = """
-                    1. 100% Digital Educational Service
-                    $portalBrand provides exclusively digital study material, topic-wise MCQs, PDFs, and online mock tests inside the mobile application. No physical books or tangible items are shipped.
+                    $portalBrand delivers digital educational content and does not ship physical goods.
 
-                    2. Instant In-App Fulfilment (0-5 Minutes)
-                    Upon payment verification via Google Play Billing, your premium subscription pass unlocks immediately.
+                    Digital Access
+                    Purchases may unlock study modules, question sets, explanations, analytics, PDFs, or other features within the app. Access is delivered to the account or store purchase associated with the transaction.
 
-                    3. Shipping & Handling Charges
-                    Shipping and handling charges are ₹0 (Nil) across all subscription plans.
+                    Activation
+                    Entitlement usually updates after Google Play or the payment provider confirms and verifies the purchase. Activation may be delayed briefly by network or store synchronization issues.
+
+                    Troubleshooting
+                    After confirming the purchase in Google Play, restart the app and sign in with the account used for the purchase. If access remains unavailable, contact $supportEmail with the store order number and transaction date. Do not share payment credentials.
+
+                    Availability and Limits
+                    Digital content may be modified, corrected, replaced, or discontinued. Access requires a compatible device and network connection. Downloaded or offline features, if offered, remain subject to account authorization and applicable storage limits.
+
+                    Delivery Charges
+                    No physical shipping or handling fee applies. Applicable digital purchase taxes or store charges, if any, are disclosed by the payment provider during checkout.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -7479,11 +7508,22 @@ object SampleData {
                 type = LegalDocType.COOKIE_POLICY,
                 title = "Cookie & Tracking Policy",
                 content = """
-                    1. Use of Local Storage & SDKs
-                    $portalBrand utilizes secure local storage (SharedPreferences and Room Database) and Google Firebase SDKs exclusively for session authentication, preference persistence, and diagnostic analytics.
+                    This policy describes local storage and analytics used by $portalBrand.
 
-                    2. No Third-Party Ad Trackers
-                    We do not deploy intrusive third-party advertising cookies or behavioral tracking beacons.
+                    Local Storage
+                    The app may use SharedPreferences, Room database storage, secure authentication state, and similar device mechanisms to remember preferences, maintain a session, save progress, and support offline or cached features.
+
+                    Analytics and Diagnostics
+                    Firebase and other approved platform SDKs may collect limited technical events and crash information to diagnose failures, improve reliability, and understand feature usage. Collection is subject to the app configuration and applicable privacy disclosures.
+
+                    Tracking Controls
+                    Where a platform or SDK provides a relevant opt-out or device control, users may adjust it through the device or app settings. Disabling required session or connectivity information may affect sign-in, synchronization, or purchases.
+
+                    External Services
+                    Third-party services linked from the app are governed by their own policies. This app does not represent that a link controls or approves the external site's tracking practices.
+
+                    Cookies
+                    The mobile app and linked web views may use cookies or browser storage when a web service requires it. Those mechanisms are used for the stated functionality rather than as a cross-app advertising profile.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -7492,11 +7532,25 @@ object SampleData {
                 type = LegalDocType.SECURITY_COMPLIANCE,
                 title = "Security & Data Protection Policy",
                 content = """
-                    1. Data Protection Standards
-                    Learning Academy follows industry-standard security practices, including encrypted HTTPS/TLS transport and role-based access controls to protect user accounts and study data.
+                    Learning Academy applies reasonable administrative, technical, and organizational measures to protect $portalBrand and associated data.
 
-                    2. Infrastructure & App Isolation
-                    Application authentication, database rules, and content storage enforce tenant and app-level isolation so user data and study content remain scoped to the intended examination app.
+                    Account Security
+                    We use authentication controls and encourage users to protect sign-in credentials, enable available device security, use unique passwords, and keep the app updated. Users should report suspected unauthorized access promptly.
+
+                    Data Handling
+                    Personal and educational data is handled for account operation, service delivery, support, fraud prevention, security, and legal compliance. Access is limited to authorized functions and providers where necessary.
+
+                    Transport and Storage
+                    Supported services use encrypted network communication and controlled database or cloud storage. Specific security controls depend on the platform component and its provider.
+
+                    Application Isolation
+                    App data and user records should remain scoped to the applicable examination app. We use authorization rules and tenant-level controls where implemented, but no digital system can guarantee absolute security.
+
+                    Incident Response
+                    Suspected vulnerabilities or unauthorized access may be reported to $supportEmail with technical details and screenshots. Do not publicly disclose sensitive information or exploit a vulnerability. We will assess credible reports and take reasonable corrective action.
+
+                    User Responsibilities
+                    Users must keep devices secure, avoid malicious apps or modified clients, and not attempt to bypass authentication or access controls. Loss of a device or credentials should be reported promptly.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -7505,11 +7559,22 @@ object SampleData {
                 type = LegalDocType.ACADEMIC_INTEGRITY,
                 title = "Academic Integrity Policy",
                 content = """
-                    1. Original Study Content
-                    All syllabus modules, explanations, and practice MCQs in $portalBrand are meticulously crafted by verified educators.
+                    $portalBrand promotes honest learning, fair practice, and responsible use of educational material.
 
-                    2. Zero Tolerance for Plagiarism
-                    Candidates found attempting automated scraping, reverse engineering, or unauthorized redistribution of question banks will have their accounts suspended.
+                    Personal Study
+                    Practice questions and mock tests are for individual preparation. Users must not submit app content as their own work, leak confidential examination material, or use the platform to facilitate cheating in an actual assessment.
+
+                    Content Attribution
+                    Material should be used only according to the license granted in the app. Requests to reuse or quote substantial content should be directed to Learning Academy support.
+
+                    Unauthorized Distribution
+                    Screenshots, downloads, scripts, mirrors, answer keys, or extracted question banks must not be reproduced or sold. Automation, scraping, reverse engineering, or account misuse may result in suspension and other lawful action.
+
+                    Corrections
+                    Users may report an incorrect question, answer, or explanation with the relevant subject, set, question number, and supporting source. We review reports and may correct content without guaranteeing that a change will occur or that an external official answer is final.
+
+                    Examination Disclaimer
+                    Practice performance does not establish eligibility or predict examination results. Candidates must follow the integrity rules and official instructions of the examination authority.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -7518,13 +7583,25 @@ object SampleData {
                 type = LegalDocType.GRIEVANCE_POLICY,
                 title = "Grievance Redressal Policy",
                 content = """
-                    1. Grievance Redressal Mechanism
-                    In compliance with the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021, we maintain a dedicated Grievance Redressal Officer.
+                    Learning Academy provides a documented process for complaints concerning $portalBrand.
 
-                    2. Officer Contact & SLA
-                    - Officer Name: Learning Academy Compliance Officer
-                    - Email: grievance@learning-academy.in / $supportEmail
-                    - Acknowledgment within 24 hours, final resolution within 15 days.
+                    Submitting a Grievance
+                    Email $supportEmail with "Grievance" in the subject. Include the app name, account email or user reference, issue category, date, relevant order or request number, and a clear description. Provide screenshots or supporting records only as needed.
+
+                    Scope
+                    Grievances may concern account access, billing, content, account deletion, data handling, security, harassment, or alleged policy violations.
+
+                    Acknowledgment and Review
+                    The support team will acknowledge a complete grievance and begin a review. We may request additional information to verify identity or the event. Identity and payment information must not be sent in full where a masked reference is sufficient.
+
+                    Resolution
+                    Resolution time depends on verification and whether a third-party store or service provider is involved. We aim to provide an initial update promptly and a final outcome as soon as reasonably possible. Where applicable, the grievance will be escalated to a designated Learning Academy officer.
+
+                    Escalation
+                    If a response is unsatisfactory, reply to the same email thread and request escalation. Include prior case information and the specific unresolved issue.
+
+                    Safety
+                    Threatening, unlawful, or abusive communications are outside this process and may be handled according to applicable law and platform safety procedures.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -7533,11 +7610,28 @@ object SampleData {
                 type = LegalDocType.ACCEPTABLE_USE,
                 title = "Acceptable Use Policy",
                 content = """
-                    1. Permitted Usage
-                    Aspirants may use $portalBrand solely for personal exam preparation and self-assessment.
+                    This policy describes permitted use of $portalBrand and activities that may lead to restriction or termination.
 
-                    2. Prohibited Conduct
-                    Attempting to overload servers, exploit security vulnerabilities, or inject malicious scripts is strictly prohibited and subject to legal action.
+                    Permitted Use
+                    Users may access the app for lawful personal study, practice, revision, and self-assessment. Any use of downloaded or premium material is subject to the account license in these terms.
+
+                    Prohibited Conduct
+                    Users must not:
+                    - Share accounts or subscriptions, resell access, or evade payment controls.
+                    - Scrape, clone, decompile, reverse engineer, record, or redistribute content.
+                    - Use bots, automation, scripts, or modified clients to interfere with the app or obtain unauthorized access.
+                    - Upload malware, exploit vulnerabilities, disrupt service, or probe infrastructure.
+                    - Impersonate another person or submit false, misleading, abusive, or unlawful content.
+                    - Use the platform to facilitate cheating or expose confidential examination material.
+
+                    Intellectual Property
+                    Third-party names and materials remain the property of their respective owners. Unauthorized use may violate copyright or trademark law.
+
+                    Enforcement
+                    We may investigate suspicious activity and take proportionate action, including warning, removal of content, suspension, termination, recovery of misuse, or referral to authorities where required. Access may be restricted while a security or payment issue is reviewed.
+
+                    Reporting
+                    Report misuse or vulnerabilities to $supportEmail. Include sufficient technical context but do not include passwords or personal payment details.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -7546,11 +7640,25 @@ object SampleData {
                 type = LegalDocType.DATA_DELETION,
                 title = "Data Deletion & Account Retention Policy",
                 content = """
-                    1. Right to Erasure (DPDP Act 2023)
-                    Candidates possess the absolute right to request complete erasure of their personal profile and history.
+                    This policy explains account deletion, data erasure, and limited retention for $portalBrand.
 
-                    2. How to Request Deletion
-                    Submit a Data Deletion Request directly inside the Legal Request Centre or email $supportEmail. Erasure is completed within 7 business days.
+                    Deletion Requests
+                    You may request deletion of your account or associated personal profile by emailing $supportEmail from the registered email address or by using the account deletion option if available in the app. Include the app name and enough context to identify the account.
+
+                    Processing
+                    We may verify the request before deletion to prevent unauthorized account removal. Approved requests are generally processed within a reasonable period, subject to provider synchronization and applicable law.
+
+                    Scope
+                    Deletion may remove the profile, authentication association, saved preferences, and app-specific study history. Google, Apple, store, or payment-provider records may remain under the policies and legal obligations of those providers.
+
+                    Retention Exceptions
+                    Limited records may be retained when necessary for fraud prevention, transaction reconciliation, security, legal claims, tax or accounting obligations, or enforcement of our terms. Retained records are restricted and deleted when the purpose no longer applies.
+
+                    Backup and Synchronization
+                    Data may remain temporarily in encrypted backups or third-party processing systems until their normal rotation cycle. Deletion does not always mean immediate removal from every backup.
+
+                    Cancellation
+                    A deletion request should not be used to cancel a paid subscription. Subscription renewal must be cancelled in the relevant store account.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             ),
@@ -7559,11 +7667,22 @@ object SampleData {
                 type = LegalDocType.THIRD_PARTY_DISCLOSURE,
                 title = "Third-Party Disclosure & SDK Governance",
                 content = """
-                    1. Essential SDK Governance
-                    We integrate only verified Google Firebase and Google Play Billing SDKs. Each third-party partner adheres to strict data processing agreements.
+                    $portalBrand may use limited third-party services to provide authentication, billing, analytics, diagnostics, cloud storage, messaging, media, or external links.
 
-                    2. No Data Sale
-                    Your personal information is never commercialized or shared with unauthorized entities.
+                    Current Categories
+                    Common integrations may include Google Firebase services, Google Play In-App Billing, cloud database and storage providers, and platform SDKs required for app operation. The actual integrations may vary by app configuration and release.
+
+                    Data Shared
+                    A provider receives only the information necessary for the relevant function, such as account identifiers, device and event information, crash records, or purchase verification details. We do not represent that a provider independently controls your data.
+
+                    External Links
+                    Links to government bodies, websites, social channels, or payment or communication services leave $portalBrand. Their terms and privacy practices apply after navigation outside the app.
+
+                    SDK Updates
+                    SDK behavior, permissions, and policies may change. We assess integrations for the features they support and may remove or replace a service when appropriate.
+
+                    No Sale of Data
+                    Learning Academy does not sell personal information for advertising in the manner described by this policy. Information may be disclosed to providers, professional advisers, authorities, or other recipients where reasonably necessary for service delivery, security, legal compliance, or protection of rights.
                 """.trimIndent(),
                 mappedAppIds = emptyList()
             )

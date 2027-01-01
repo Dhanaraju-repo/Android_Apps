@@ -26,6 +26,32 @@ import java.util.UUID
  * 4. Gates student visibility strictly to English + Admin-approved translations.
  */
 object CurrentAffairsTranslationManager {
+    data class LanguageTranslationVersion(
+        val languageCode: String,
+        val isReady: Boolean,
+        val isManuallyEdited: Boolean,
+        val isPublished: Boolean,
+        val publishedAppIds: List<String>,
+        val updatedAt: Long
+    )
+
+    fun resolveEligibleAppsForLanguage(languageCode: String): List<com.example.model.AppTenantModel> =
+        LanguagePolicyEngine.resolveEligibleAppsForLanguage(languageCode)
+
+    fun isAppLanguageCompatible(appId: String, languageCode: String): Boolean {
+        val normalized = normalizeTranslationLanguageCode(languageCode)
+        if (normalized == "en") return true
+        return LanguagePolicyEngine.resolveConfiguredLanguageCodesForApp(appId).contains(normalized)
+    }
+
+    fun filterExplicitlyCompatibleAppIds(
+        appIds: Collection<String>,
+        languageCode: String
+    ): List<String> = appIds
+        .map { it.trim() }
+        .filter { it.isNotBlank() }
+        .distinct()
+        .filter { isAppLanguageCompatible(it, languageCode) }
 
     data class EnglishCaUploadPreview(
         val title: String,
