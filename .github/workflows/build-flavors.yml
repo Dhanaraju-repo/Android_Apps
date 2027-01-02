@@ -121,6 +121,17 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --version
 
+      - name: Verify Google Cloud credential is available
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+        shell: bash
+        run: |
+          if [ -z "${GCP_SA_KEY:-}" ]; then
+            echo "::error::GCP_SA_KEY is unavailable. Configure it as a repository Actions secret."
+            exit 1
+          fi
+          echo "GCP_SA_KEY is available."
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
         with:
