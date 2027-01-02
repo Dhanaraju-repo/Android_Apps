@@ -144,6 +144,28 @@ class MainAndSubLinkExtractionTest {
     }
 
     @Test
+    fun `theory crawl discovers and extracts inherited links`() = runBlocking {
+        val main = "https://clearias.com/polity/main-guide"
+        val child = "https://clearias.com/polity/rights"
+        val nested = "https://clearias.com/polity/article-21"
+        val pages = mapOf(
+            main to """<article><h1>Main Guide</h1><p>Read the full guide to constitutional rights.</p><a href="/polity/rights">Fundamental Rights</a></article>""",
+            child to """<article><h1>Fundamental Rights</h1><p>Read the detailed notes on fundamental rights.</p><a href="/polity/article-21">Article 21</a></article>""",
+            nested to """<article><h1>Article 21</h1><p>Protection of life and personal liberty.</p></article>"""
+        )
+        UrlArticleContentEngine.htmlFetcherOverride = { url ->
+            pages[url]?.let { Result.success(it) }
+                ?: Result.failure(IllegalArgumentException("Unexpected URL: $url"))
+        }
+
+        val report = UrlArticleContentEngine.extractTheoryUrlWithInheritedSubLinks(context, main).getOrThrow()
+        assertEquals(listOf(1, 2), report.discoveredLinks.map { it.depth })
+        assertEquals(child, report.discoveredLinks.last().discoveredFromUrl)
+        assertEquals(setOf(child, nested), report.extractedSnapshotsByNormUrl.keys)
+        assertTrue(report.failedLinkErrors.isEmpty())
+    }
+
+    @Test
     fun `parent-child persistence preserves parent main URL, isolates apps, and controls independent publishing`() {
         val appscId = "andhra-pradesh-appsc-group-2"
         val dscId = "andhra-pradesh-ap-dsc"
