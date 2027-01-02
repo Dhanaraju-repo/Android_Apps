@@ -132,6 +132,19 @@ jobs:
           fi
           echo "GCP_SA_KEY is available."
 
+      - name: Validate Google Cloud project configuration
+        if: inputs.BUILD_MODE == 'RELEASE'
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${GCP_PROJECT_ID:-}" ]; then
+            echo "::error::Repository variable GCP_PROJECT_ID is not configured. Add the exact Google Cloud project ID under Settings > Secrets and variables > Actions > Variables."
+            exit 1
+          fi
+          echo "Google Cloud project ID is configured."
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
         with:
