@@ -322,4 +322,49 @@ class GooglePlayBillingConfigTest {
             ).isSuccess
         )
     }
+
+    @Test
+    fun `verified embedded fallback resolves only Play-Console-verified enabled plans`() {
+        val verifiedConfig = """
+            {
+              "appId": "$appId",
+              "packageName": "$packageName",
+              "plans": {
+                "1_month": {
+                  "productId": "appsc_g2_sub_1m",
+                  "basePlanId": "monthly-plan",
+                  "offerId": "",
+                  "configurationStatus": "VERIFIED AGAINST PLAY CONSOLE",
+                  "productIdVerified": true,
+                  "basePlanIdVerified": true,
+                  "offerIdVerified": false,
+                  "enabled": true
+                },
+                "3_months": {
+                  "productId": "appsc_g2_sub_3m",
+                  "basePlanId": "quarterly-plan",
+                  "offerId": "",
+                  "configurationStatus": "NOT_CONFIGURED",
+                  "productIdVerified": false,
+                  "basePlanIdVerified": false,
+                  "offerIdVerified": false,
+                  "enabled": false
+                }
+              }
+            }
+        """.trimIndent()
+
+        val result = GooglePlayBillingConfig.resolveVerifiedFallbackConfiguration(
+            rawConfig = verifiedConfig,
+            requestedAppId = appId,
+            expectedAppId = appId,
+            expectedPackageName = packageName
+        )
+
+        assertTrue(result.isSuccess)
+        val plans = result.getOrThrow()
+        assertEquals(setOf("1_month"), plans.keys)
+        assertEquals("appsc_g2_sub_1m", plans["1_month"]?.productId)
+        assertEquals("monthly-plan", plans["1_month"]?.basePlanId)
+    }
 }

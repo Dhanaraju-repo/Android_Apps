@@ -46,8 +46,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.withFrameNanos
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
@@ -264,10 +262,6 @@ sealed class AppScreen {
 
     data object ContactUs : AppScreen() {
         override val routeKey: String = "contact_us"
-    }
-
-    data object HelpSupport : AppScreen() {
-        override val routeKey: String = "help_support"
     }
 
     data class LegalSupport(val initialSection: String? = null) : AppScreen() {
@@ -1532,9 +1526,6 @@ fun AppNavigationHost() {
                         preserveQuestionOrder = screen.preserveQuestionOrder,
                         initialBookmarkedIds = bookmarkedQuestions.map { it.id }.toSet(),
                         onToggleBookmark = { q -> appRepository.toggleBookmark(q) },
-                        onAskAiVoiceTutor = { q ->
-                            Toast.makeText(context, "AI Tutor is not available", Toast.LENGTH_SHORT).show()
-                        },
                         onBack = { goBack() },
                         onNavigateToHome = { navigateToHome() },
                         onSubmitTest = { correctCount, wrongCount, scoreVal, userAnsMap, elapsedSec ->
@@ -1544,23 +1535,6 @@ fun AppNavigationHost() {
                             val unanswered = (totalQs - (correctCount + wrongCount)).coerceAtLeast(0)
                             val pctFloat = ((correctCount.toFloat() / totalQs.toFloat()) * 100f).coerceIn(0f, 100f)
                             val accPct = if (correctCount + wrongCount > 0) ((correctCount * 100) / attemptedQs) else 0
-                            val dateFormatted = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(Date())
-                            val newResult = com.example.model.TestResult(
-                                id = UUID.randomUUID().toString(),
-                                testName = practiceTitle,
-                                totalQuestions = totalQs,
-                                score = correctCount,
-                                percentage = pctFloat.toInt(),
-                                accuracy = "$accPct%",
-                                date = dateFormatted,
-                                appId = activeAppId,
-                                testType = if (screen.subjectId == "subj-current-affairs") {
-                                    "CURRENT_AFFAIRS"
-                                } else {
-                                    "PRACTICE_SET"
-                                }
-                            )
-                            SampleData.testResultsState.add(0, newResult)
                             appRepository.saveTestResult(
                                 testTitle = practiceTitle,
                                 totalQuestions = totalQs,
@@ -1592,7 +1566,9 @@ fun AppNavigationHost() {
                                         timeSeconds = elapsedSec,
                                         subjectId = screen.subjectId
                                     )
-                                } catch (_: Exception) {}
+                                } catch (e: Exception) {
+                                    android.util.Log.w("MainActivity", "Failed to update practice completion/leaderboard.", e)
+                                }
                             }
                             navigateTo(
                                 AppScreen.Result(
@@ -1812,14 +1788,6 @@ fun AppNavigationHost() {
                         onNavigateToFaq = { navigateTo(AppScreen.LegalSupport("faq")) }
                     )
                 }
-
-                is AppScreen.HelpSupport -> {
-                    ContactUsScreen(
-                        onBack = { goBack() },
-                        onNavigateToHome = { navigateToHome() }
-                    )
-                }
-
 
                 is AppScreen.LegalSupport -> {
                     LegalSupportCenterScreen(
@@ -2110,19 +2078,6 @@ fun AppNavigationHost() {
                                 appRepository.saveMockTest(updatedTest)
                                 val attemptedQs = (correct + wrong).coerceAtLeast(1)
                                 val accPct = if (correct + wrong > 0) ((correct * 100) / attemptedQs) else 0
-                                val dateFormatted = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(Date(newRecord.completedAt))
-                                val testResult = com.example.model.TestResult(
-                                    id = newRecord.attemptId,
-                                    testName = activeTest.title,
-                                    totalQuestions = totalQs,
-                                    score = correct,
-                                    percentage = percentage.toInt(),
-                                    accuracy = "$accPct%",
-                                    date = dateFormatted,
-                                    appId = activeTest.appId,
-                                    testType = activeTest.testMode.name
-                                )
-                                SampleData.testResultsState.add(0, testResult)
                                 appRepository.saveTestResult(
                                     testTitle = activeTest.title,
                                     totalQuestions = totalQs,
@@ -2145,7 +2100,9 @@ fun AppNavigationHost() {
                                             percentage = percentage.toFloat(),
                                             timeSeconds = timeTakenSeconds
                                         )
-                                    } catch (_: Exception) {}
+                                    } catch (e: Exception) {
+                                        android.util.Log.w("MainActivity", "Failed to update mock-test leaderboard.", e)
+                                    }
                                 }
                                 navigateTo(AppScreen.MockTestResult(activeTest.id))
                             },

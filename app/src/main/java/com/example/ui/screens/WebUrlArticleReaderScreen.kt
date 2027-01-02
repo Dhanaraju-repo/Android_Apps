@@ -89,7 +89,6 @@ fun WebUrlArticleReaderScreen(
         }
     }
     var localFetchedDocsById by remember(urlDocId) { mutableStateOf<Map<String, WebUrlContentModel>>(emptyMap()) }
-    var activeSubLinkId by remember(urlDocId) { mutableStateOf<String?>(null) }
     val localRootFetchedDoc = localFetchedDocsById[urlDocId]
     val rootUrlDoc = when {
         localRootFetchedDoc != null && liveFromStore != null ->
@@ -98,23 +97,7 @@ fun WebUrlArticleReaderScreen(
         liveFromStore != null -> liveFromStore
         else -> fallbackUrlDoc
     }
-    val childSubLinks = remember(
-        rootUrlDoc?.id,
-        activeAppId,
-        SampleData.webUrlContentsState.size,
-        SampleData.subjectUpdateRevision.intValue
-    ) {
-        if (rootUrlDoc == null) emptyList()
-        else SampleData.getChildSubLinksForParent(
-            appId = activeAppId.ifBlank { rootUrlDoc.appId },
-            parentUrlId = rootUrlDoc.id,
-            includeUnpublished = false
-        )
-    }
-    val activeSubLinkDoc = remember(activeSubLinkId, childSubLinks) {
-        activeSubLinkId?.let { id -> childSubLinks.firstOrNull { it.id == id } }
-    }
-    val activeUrlDoc = activeSubLinkDoc ?: rootUrlDoc
+    val activeUrlDoc = rootUrlDoc
     val isCurrentAffairsContent = isUniversalCa ||
         levelLabel.contains("CURRENT AFFAIRS", ignoreCase = true)
     val isSyllabusContent = activeUrlDoc != null &&
@@ -133,13 +116,7 @@ fun WebUrlArticleReaderScreen(
     }
 
     if (activeUrlDoc == null) {
-        BackHandler {
-            if (activeSubLinkId != null) {
-                activeSubLinkId = null
-            } else {
-                onBack()
-            }
-        }
+        BackHandler { onBack() }
         Scaffold(
             containerColor = CaPalette.IvoryBg,
             topBar = {
@@ -217,13 +194,7 @@ fun WebUrlArticleReaderScreen(
     ) { SampleData.hasPremiumEntitlementForApp(effectiveAppId) }
     val resolvedSubjectIdForGate = scopeSubjectForUrl?.id ?: activeUrlDoc?.subjectId.orEmpty()
     if (isSyllabusContent && !isAdminViewingArticle && !SampleData.canAccessSubjectContent(resolvedSubjectIdForGate, effectiveAppId)) {
-        BackHandler {
-            if (activeSubLinkId != null) {
-                activeSubLinkId = null
-            } else {
-                onBack()
-            }
-        }
+        BackHandler { onBack() }
         Scaffold(
             containerColor = CaPalette.IvoryBg,
             topBar = {
@@ -303,13 +274,7 @@ fun WebUrlArticleReaderScreen(
                 !activeUrlDoc.isVisibleInApp(effectiveAppId)
             ))
     ) {
-        BackHandler {
-            if (activeSubLinkId != null) {
-                activeSubLinkId = null
-            } else {
-                onBack()
-            }
-        }
+        BackHandler { onBack() }
         Scaffold(
             containerColor = CaPalette.IvoryBg,
             topBar = {
@@ -491,8 +456,6 @@ fun WebUrlArticleReaderScreen(
     BackHandler {
         if (showVoiceSettingsSheet) {
             showVoiceSettingsSheet = false
-        } else if (activeSubLinkId != null) {
-            activeSubLinkId = null
         } else {
             onBack()
         }
@@ -995,194 +958,6 @@ fun WebUrlArticleReaderScreen(
                     }
 
 
-
-                                if (activeSubLinkDoc != null && rootUrlDoc != null) {
-                                    val parentSubLinkForNested = if (isSyllabusContent && activeSubLinkDoc.parentSubLinkDepth >= 2 && activeSubLinkDoc.discoveredFromUrl.isNotBlank()) {
-                                        childSubLinks.firstOrNull {
-                                            it.url.equals(activeSubLinkDoc.discoveredFromUrl, ignoreCase = true) ||
-                                                it.normalizedUrl.equals(activeSubLinkDoc.discoveredFromUrl, ignoreCase = true)
-                                        }
-                                    } else null
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = Color(0xFFE0F2FE),
-                                        border = BorderStroke(1.dp, Color(0xFF7DD3FC)),
-                                        modifier = Modifier.fillMaxWidth().testTag("web_url_reader_back_to_parent")
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Text(
-                                                    text = if (isSyllabusContent && activeSubLinkDoc.parentSubLinkDepth >= 2) {
-                                                        "Nested sub-link (Depth ${activeSubLinkDoc.parentSubLinkDepth}) of: ${activeSubLinkDoc.discoveredFromTitle.ifBlank { rootUrlDoc.title }}"
-                                                    } else {
-                                                        "Viewing sub-link of: ${rootUrlDoc.title}"
-                                                    },
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = Color(0xFF0C4A6E),
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.weight(1f).padding(end = 6.dp)
-                                                )
-                                                TextButton(
-                                                    onClick = { activeSubLinkId = null },
-                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                                                ) {
-                                                    Text("← Main Article", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0369A1))
-                                                }
-                                            }
-                                            if (parentSubLinkForNested != null) {
-                                                TextButton(
-                                                    onClick = { activeSubLinkId = parentSubLinkForNested.id },
-                                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                                                    modifier = Modifier.heightIn(min = 28.dp)
-                                                ) {
-                                                    Text(
-                                                        text = "↑ Parent: ${parentSubLinkForNested.title.ifBlank { parentSubLinkForNested.sourceHost }}",
-                                                        fontSize = 11.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = Color(0xFF0284C7),
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if (childSubLinks.isNotEmpty()) {
-                                    val directCount = childSubLinks.count { it.parentSubLinkDepth <= 1 }
-                                    val nestedCount = childSubLinks.count { it.parentSubLinkDepth >= 2 }
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = Color(0xFFF8FAFC),
-                                        border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
-                                        modifier = Modifier.fillMaxWidth().testTag("web_url_reader_sublinks_section")
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.padding(12.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = if (isSyllabusContent && nestedCount > 0) {
-                                                        "INHERITED & RELATED SUB-LINKS ($directCount direct • $nestedCount nested)"
-                                                    } else {
-                                                        "RELATED SUB-ARTICLES IN THIS PAGE (${childSubLinks.size})"
-                                                    },
-                                                    fontSize = 10.5.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    letterSpacing = 0.6.sp,
-                                                    color = Color(0xFF0369A1),
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                                if (activeSubLinkId != null) {
-                                                    TextButton(
-                                                        onClick = { activeSubLinkId = null },
-                                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
-                                                    ) {
-                                                        Text("Main Theory", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0284C7))
-                                                    }
-                                                }
-                                            }
-                                            childSubLinks.forEach { child ->
-                                                val isSelected = activeSubLinkId == child.id
-                                                val isNested = isSyllabusContent && child.parentSubLinkDepth >= 2
-                                                val childTitle = if (displayLangCode != "en" &&
-                                                    child.isTranslationApproved(displayLangCode) &&
-                                                    !child.localizedTitles[displayLangCode].isNullOrBlank()
-                                                ) {
-                                                    child.localizedTitles[displayLangCode]!!
-                                                } else {
-                                                    child.title.ifBlank { child.sourceHost }
-                                                }
-                                                val childSummary = if (displayLangCode != "en" &&
-                                                    child.isTranslationApproved(displayLangCode) &&
-                                                    !child.localizedSummaries[displayLangCode].isNullOrBlank()
-                                                ) {
-                                                    child.localizedSummaries[displayLangCode]!!
-                                                } else {
-                                                    child.summary
-                                                }
-                                                Surface(
-                                                    onClick = { activeSubLinkId = child.id },
-                                                    shape = RoundedCornerShape(10.dp),
-                                                    color = if (isSelected) Color(0xFFE0F2FE) else Color.White,
-                                                    border = BorderStroke(
-                                                        if (isSelected) 1.5.dp else 1.dp,
-                                                        if (isSelected) Color(0xFF0284C7) else if (isNested) Color(0xFFDDD6FE) else Color(0xFFE2E8F0)
-                                                    ),
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(start = if (isNested) 16.dp else 0.dp)
-                                                ) {
-                                                    Column(
-                                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                                                    ) {
-                                                        if (isSyllabusContent) {
-                                                            Row(
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                            ) {
-                                                                Surface(
-                                                                    shape = RoundedCornerShape(4.dp),
-                                                                    color = if (isNested) Color(0xFFEDE9FE) else Color(0xFFE0F2FE)
-                                                                ) {
-                                                                    Text(
-                                                                        text = if (isNested) "NESTED • D${child.parentSubLinkDepth}" else "SUB-LINK",
-                                                                        fontSize = 8.5.sp,
-                                                                        fontWeight = FontWeight.ExtraBold,
-                                                                        color = if (isNested) Color(0xFF6D28D9) else Color(0xFF0369A1),
-                                                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
-                                                                    )
-                                                                }
-                                                                if (isNested && child.discoveredFromTitle.isNotBlank()) {
-                                                                    Text(
-                                                                        text = "From: ${child.discoveredFromTitle}",
-                                                                        fontSize = 9.5.sp,
-                                                                        color = Color(0xFF64748B),
-                                                                        maxLines = 1,
-                                                                        overflow = TextOverflow.Ellipsis
-                                                                    )
-                                                                }
-                                                            }
-                                                        }
-                                                        Text(
-                                                            text = childTitle,
-                                                            fontSize = 12.5.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = if (isSelected) Color(0xFF0C4A6E) else Color(0xFF0F172A),
-                                                            maxLines = 2,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                        if (childSummary.isNotBlank()) {
-                                                            Text(
-                                                                text = childSummary,
-                                                                fontSize = 11.sp,
-                                                                color = Color(0xFF64748B),
-                                                                maxLines = 2,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
 
                     Spacer(modifier = Modifier.height(12.dp))
                 }

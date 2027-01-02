@@ -43,7 +43,6 @@ object NavigationStateSaver {
                 is AppScreen.MockTestGenerator -> editor.putString(scopedKey(scope, KEY_ROUTE), "mock_test_generator")
                 is AppScreen.Leaderboard -> editor.putString(scopedKey(scope, KEY_ROUTE), "leaderboard")
                 is AppScreen.ContactUs -> editor.putString(scopedKey(scope, KEY_ROUTE), "contact_us")
-                is AppScreen.HelpSupport -> editor.putString(scopedKey(scope, KEY_ROUTE), "help_support")
                 is AppScreen.FontStudio -> editor.putString(scopedKey(scope, KEY_ROUTE), "font_studio")
                 is AppScreen.Settings -> editor.putString(scopedKey(scope, KEY_ROUTE), "settings")
                 is AppScreen.AnimationStudio -> editor.putString(scopedKey(scope, KEY_ROUTE), "animation_studio")
@@ -105,8 +104,7 @@ object NavigationStateSaver {
             "available_mock_tests" -> AppScreen.AvailableMockTests
             "mock_test_generator" -> AppScreen.MockTestGenerator
             "leaderboard" -> AppScreen.Leaderboard
-            "contact_us" -> AppScreen.ContactUs
-            "help_support" -> AppScreen.HelpSupport
+            "contact_us", "help_support" -> AppScreen.ContactUs
             "font_studio" -> AppScreen.FontStudio
             "settings" -> AppScreen.Settings
             "animation_studio" -> AppScreen.AnimationStudio

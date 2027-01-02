@@ -69,6 +69,9 @@ fun AdminContentFileManagerSection(
 
     var previewFile by remember { mutableStateOf<ContentFileRecord?>(null) }
     var editingFile by remember { mutableStateOf<ContentFileRecord?>(null) }
+    var reopeningUrlTarget by remember { mutableStateOf<UrlReviewTarget?>(null) }
+    var reopeningCaMcqEdition by remember { mutableStateOf<com.example.model.MonthlyCurrentAffairsModel?>(null) }
+    var reopeningCaExternalArticle by remember { mutableStateOf<com.example.model.CurrentAffair?>(null) }
     var editTitleInput by remember { mutableStateOf("") }
     var editPublishedFlag by remember { mutableStateOf(true) }
     var reuseSourceFile by remember { mutableStateOf<ContentFileRecord?>(null) }
@@ -430,11 +433,99 @@ fun AdminContentFileManagerSection(
                             ContentFileItemCard(
                                 record = record,
                                 activeCategoryTab = selectedCategoryTab,
-                                onPreview = { previewFile = record },
+                                onPreview = {
+                                    when (record.assetType) {
+                                        ManagedContentAssetType.SYLLABUS_URL -> {
+                                            val urlId = record.linkedUrlId.ifBlank { record.fileId.removePrefix("file_url_") }
+                                            val existingDoc = SampleData.webUrlContentsState.firstOrNull { it.id == urlId }
+                                            if (existingDoc != null) {
+                                                reopeningUrlTarget = UrlReviewTarget.WebUrl(existingDoc, isUniversalCa = false)
+                                            } else {
+                                                previewFile = record
+                                            }
+                                        }
+                                        ManagedContentAssetType.CA_EXTERNAL_URL -> {
+                                            val urlId = record.linkedUrlId.ifBlank { record.fileId.removePrefix("file_ca_url_") }
+                                            val existingDoc = UniversalCurrentAffairsManager.currentAffairsWebUrlsState.firstOrNull { it.id == urlId }
+                                            if (existingDoc != null) {
+                                                reopeningUrlTarget = UrlReviewTarget.WebUrl(existingDoc, isUniversalCa = true)
+                                            } else {
+                                                previewFile = record
+                                            }
+                                        }
+                                        ManagedContentAssetType.CA_ARTICLE -> {
+                                            val artId = record.linkedArticleId.ifBlank { record.fileId.removePrefix("file_ca_") }
+                                            val existingArt = SampleData.currentAffairsState.firstOrNull { it.id == artId }
+                                            if (existingArt != null) {
+                                                reopeningCaExternalArticle = existingArt
+                                            } else {
+                                                previewFile = record
+                                            }
+                                        }
+                                        ManagedContentAssetType.CA_MCQ_COMPILATION -> {
+                                            val edId = record.fileId.removePrefix("file_ca_mcq_")
+                                            val existingEd = SampleData.monthlyCurrentAffairsState.firstOrNull { it.id == edId }
+                                            if (existingEd != null) {
+                                                reopeningCaMcqEdition = existingEd
+                                            } else {
+                                                previewFile = record
+                                            }
+                                        }
+                                        else -> previewFile = record
+                                    }
+                                },
                                 onEdit = {
-                                    editingFile = record
-                                    editTitleInput = record.title
-                                    editPublishedFlag = record.publicationStatus.equals("PUBLISHED", ignoreCase = true)
+                                    when (record.assetType) {
+                                        ManagedContentAssetType.SYLLABUS_URL -> {
+                                            val urlId = record.linkedUrlId.ifBlank { record.fileId.removePrefix("file_url_") }
+                                            val existingDoc = SampleData.webUrlContentsState.firstOrNull { it.id == urlId }
+                                            if (existingDoc != null) {
+                                                reopeningUrlTarget = UrlReviewTarget.WebUrl(existingDoc, isUniversalCa = false)
+                                            } else {
+                                                editingFile = record
+                                                editTitleInput = record.title
+                                                editPublishedFlag = record.publicationStatus.equals("PUBLISHED", ignoreCase = true)
+                                            }
+                                        }
+                                        ManagedContentAssetType.CA_EXTERNAL_URL -> {
+                                            val urlId = record.linkedUrlId.ifBlank { record.fileId.removePrefix("file_ca_url_") }
+                                            val existingDoc = UniversalCurrentAffairsManager.currentAffairsWebUrlsState.firstOrNull { it.id == urlId }
+                                            if (existingDoc != null) {
+                                                reopeningUrlTarget = UrlReviewTarget.WebUrl(existingDoc, isUniversalCa = true)
+                                            } else {
+                                                editingFile = record
+                                                editTitleInput = record.title
+                                                editPublishedFlag = record.publicationStatus.equals("PUBLISHED", ignoreCase = true)
+                                            }
+                                        }
+                                        ManagedContentAssetType.CA_ARTICLE -> {
+                                            val artId = record.linkedArticleId.ifBlank { record.fileId.removePrefix("file_ca_") }
+                                            val existingArt = SampleData.currentAffairsState.firstOrNull { it.id == artId }
+                                            if (existingArt != null) {
+                                                reopeningCaExternalArticle = existingArt
+                                            } else {
+                                                editingFile = record
+                                                editTitleInput = record.title
+                                                editPublishedFlag = record.publicationStatus.equals("PUBLISHED", ignoreCase = true)
+                                            }
+                                        }
+                                        ManagedContentAssetType.CA_MCQ_COMPILATION -> {
+                                            val edId = record.fileId.removePrefix("file_ca_mcq_")
+                                            val existingEd = SampleData.monthlyCurrentAffairsState.firstOrNull { it.id == edId }
+                                            if (existingEd != null) {
+                                                reopeningCaMcqEdition = existingEd
+                                            } else {
+                                                editingFile = record
+                                                editTitleInput = record.title
+                                                editPublishedFlag = record.publicationStatus.equals("PUBLISHED", ignoreCase = true)
+                                            }
+                                        }
+                                        else -> {
+                                            editingFile = record
+                                            editTitleInput = record.title
+                                            editPublishedFlag = record.publicationStatus.equals("PUBLISHED", ignoreCase = true)
+                                        }
+                                    }
                                 },
                                 onReuseCrossApp = {
                                     if (AdminSessionManager.checkPermissionOrNotify(context, "Reuse Shared Content")) {
@@ -789,6 +880,10 @@ fun AdminContentFileManagerSection(
                             throw IllegalStateException(
                                 "Current Affairs PDFs must be deleted through their owning editor."
                             )
+                        ManagedContentAssetType.CA_MCQ_COMPILATION ->
+                            throw IllegalStateException(
+                                "Current Affairs MCQ compilations must be deleted through their owning editor."
+                            )
                         ManagedContentAssetType.POSTER -> "POSTER" to
                             plan.targetFile.fileId.removePrefix("file_poster_")
                         ManagedContentAssetType.WALLPAPER -> "WALLPAPER" to
@@ -924,6 +1019,29 @@ fun AdminContentFileManagerSection(
             }
         )
     }
+
+    reopeningUrlTarget?.let { urlTarget ->
+        AdminUrlArticleTranslationDialog(
+            initialTarget = urlTarget,
+            onDismiss = { reopeningUrlTarget = null },
+            onUpdated = {
+                ContentFileRegistryEngine.registryRevision.intValue += 1
+                lastSyncMessage = "Updated URL article content & publishing metadata in File Manager."
+            }
+        )
+    }
+
+    if (reopeningCaMcqEdition != null || reopeningCaExternalArticle != null) {
+        AdminCaMediumTranslationStudioDialog(
+            mcqEdition = reopeningCaMcqEdition,
+            externalArticle = reopeningCaExternalArticle,
+            onDismiss = {
+                reopeningCaMcqEdition = null
+                reopeningCaExternalArticle = null
+                ContentFileRegistryEngine.registryRevision.intValue += 1
+            }
+        )
+    }
 }
 
 @Composable
@@ -961,7 +1079,7 @@ private fun ContentFileItemCard(
         ManagedContentAssetType.JSON_PACKAGE -> Color(0xFFECFDF5)
         ManagedContentAssetType.PDF_DOCUMENT, ManagedContentAssetType.CA_PDF_DOCUMENT -> Color(0xFFFFF3EB)
         ManagedContentAssetType.SYLLABUS_URL, ManagedContentAssetType.CA_EXTERNAL_URL -> Color(0xFFF3F0FF)
-        ManagedContentAssetType.CA_ARTICLE -> Color(0xFFE0F2FE)
+        ManagedContentAssetType.CA_ARTICLE, ManagedContentAssetType.CA_MCQ_COMPILATION -> Color(0xFFE0F2FE)
         ManagedContentAssetType.POSTER, ManagedContentAssetType.CARD_IMAGE -> Color(0xFFFDF2F8)
         ManagedContentAssetType.WALLPAPER, ManagedContentAssetType.APP_ICON, ManagedContentAssetType.MEDIA_ASSET -> Color(0xFFEFF6FF)
     }

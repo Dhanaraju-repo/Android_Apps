@@ -100,7 +100,6 @@ fun AdminCaExternalArticlesSection() {
     var status by remember { mutableStateOf("PUBLISHED") }
     var importedSourceContentHash by remember { mutableStateOf("") }
     var importedFetchedAt by remember { mutableLongStateOf(0L) }
-    var discoveredSubLinks by remember { mutableStateOf<List<com.example.model.DiscoveredSubLink>>(emptyList()) }
 
     var isUploadingThumb by remember { mutableStateOf(false) }
     var uploadProgress by remember { mutableFloatStateOf(0f) }
@@ -118,6 +117,7 @@ fun AdminCaExternalArticlesSection() {
     var bulkTranslationStatusMessage by remember { mutableStateOf<String?>(null) }
     var pendingDeleteTarget by remember { mutableStateOf<CurrentAffair?>(null) }
     var fullReviewArticle by remember { mutableStateOf<CurrentAffair?>(null) }
+    var mediumStudioArticle by remember { mutableStateOf<CurrentAffair?>(null) }
     var showGuidedStudio by remember { mutableStateOf(false) }
 
     val motherLang = remember(activeAppId) {
@@ -183,7 +183,6 @@ fun AdminCaExternalArticlesSection() {
         status = "PUBLISHED"
         importedSourceContentHash = ""
         importedFetchedAt = 0L
-        discoveredSubLinks = emptyList()
         formError = null
     }
 
@@ -363,8 +362,7 @@ fun AdminCaExternalArticlesSection() {
                     onApplyImportMetadata = { fetchedAt, contentHash ->
                         importedFetchedAt = fetchedAt
                         importedSourceContentHash = contentHash
-                    },
-                    onApplySubLinks = { _ -> Unit }
+                    }
                 )
 
                 // 1. Article Title
@@ -850,7 +848,6 @@ fun AdminCaExternalArticlesSection() {
                             ).copy(
                                 authorName = authorName.trim(),
                                 articleImageItems = inlineImageItems,
-                                discoveredSubLinks = discoveredSubLinks,
                                 appId = if (publishToAll264Apps) "ALL" else (existingArticle?.appId?.ifBlank { activeAppId } ?: activeAppId),
                                 mappedAppIds = if (publishToAll264Apps) listOf("ALL") else (existingArticle?.mappedAppIds?.ifEmpty { listOf(activeAppId) } ?: listOf(activeAppId))
                             )
@@ -1394,6 +1391,18 @@ fun AdminCaExternalArticlesSection() {
                                     }
 
                                     OutlinedButton(
+                                        onClick = { mediumStudioArticle = art },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier
+                                            .height(34.dp)
+                                            .testTag("admin_ext_medium_studio_${art.id}")
+                                    ) {
+                                        Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(14.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Medium Studio", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                    }
+
+                                    OutlinedButton(
                                         onClick = { fullReviewArticle = art },
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                         modifier = Modifier
@@ -1410,7 +1419,6 @@ fun AdminCaExternalArticlesSection() {
                                         title = art.title
                                         externalUrl = art.externalUrl
                                         sourceWebsiteName = art.sourceWebsiteName
-                                        discoveredSubLinks = art.discoveredSubLinks
                                         if (categoryOptions.any { it.equals(art.category, ignoreCase = true) }) {
                                             category = categoryOptions.first { it.equals(art.category, ignoreCase = true) }
                                             customCategory = ""
@@ -1512,6 +1520,13 @@ fun AdminCaExternalArticlesSection() {
             initialTarget = UrlReviewTarget.ExternalCa(targetArticle),
             onDismiss = { fullReviewArticle = null },
             onUpdated = {}
+        )
+    }
+
+    mediumStudioArticle?.let { targetArticle ->
+        AdminCaMediumTranslationStudioDialog(
+            externalArticle = targetArticle,
+            onDismiss = { mediumStudioArticle = null }
         )
     }
 }

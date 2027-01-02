@@ -154,24 +154,27 @@ object GooglePlayBillingConfig {
                 )
             )
         }
-        return try {
+        val remoteResult = try {
             val snapshot = FirebaseSyncManager.firestore
                 .collection("global_admin_configs")
                 .document("$CONFIG_DOCUMENT_PREFIX$requestedAppId")
                 .get()
                 .await()
             val document = snapshot.data
-                ?: return Result.failure(
+            if (document == null) {
+                Result.failure(
                     IllegalStateException(
                         "Google Play billing is not published for app '$requestedAppId'."
                     )
                 )
-            resolvePublishedAppConfiguration(
-                document = document,
-                expectedAppId = BuildConfig.APP_ID,
-                expectedPackageName = BuildConfig.APPLICATION_ID,
-                onInvalidPlan = { Log.e(TAG, it) }
-            )
+            } else {
+                resolvePublishedAppConfiguration(
+                    document = document,
+                    expectedAppId = BuildConfig.APP_ID,
+                    expectedPackageName = BuildConfig.APPLICATION_ID,
+                    onInvalidPlan = { Log.e(TAG, it) }
+                )
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (exception: Exception) {
@@ -182,6 +185,61 @@ object GooglePlayBillingConfig {
                 )
             )
         }
+
+        if (remoteResult.isSuccess) {
+            return remoteResult
+        }
+
+        val fallbackResult = resolveVerifiedFallbackConfiguration(
+            rawConfig = BuildConfig.GOOGLE_PLAY_BILLING_CONFIG_JSON,
+            requestedAppId = requestedAppId,
+            expectedAppId = BuildConfig.APP_ID,
+            expectedPackageName = BuildConfig.APPLICATION_ID
+        )
+        if (fallbackResult.isSuccess) {
+            Log.w(
+                TAG,
+                "Firestore published billing config unavailable for '$requestedAppId' " +
+                    "(${remoteResult.exceptionOrNull()?.message}); using verified embedded config."
+            )
+            return fallbackResult
+        }
+        return remoteResult
+    }
+
+    internal fun resolveVerifiedFallbackConfiguration(
+        rawConfig: String,
+        requestedAppId: String,
+        expectedAppId: String,
+        expectedPackageName: String
+    ): Result<Map<String, GooglePlayPlanConfiguration>> {
+        val parsed = parseAppConfiguration(
+            rawConfig = rawConfig,
+            requestedAppId = requestedAppId,
+            expectedAppId = expectedAppId,
+            expectedPackageName = expectedPackageName
+        ).getOrElse { return Result.failure(it) }
+
+        val verifiedPlans = parsed.filterValues { plan ->
+            plan.planId in supportedPlanIds &&
+                plan.enabled &&
+                plan.productId.isNotBlank() &&
+                !plan.productId.isPlaceholder() &&
+                plan.basePlanId.isNotBlank() &&
+                !plan.basePlanId.isPlaceholder() &&
+                plan.productIdVerified &&
+                plan.basePlanIdVerified &&
+                (plan.offerId.isBlank() || plan.offerIdVerified) &&
+                plan.configurationStatus == "VERIFIED AGAINST PLAY CONSOLE"
+        }
+        if (verifiedPlans.isEmpty()) {
+            return Result.failure(
+                IllegalStateException(
+                    "No Play-Console-verified embedded plans are available for '$expectedAppId'."
+                )
+            )
+        }
+        return Result.success(verifiedPlans)
     }
 
     internal fun resolvePublishedPlanConfiguration(
@@ -470,12 +528,16 @@ object GooglePlayBillingConfig {
                     productId = planJson.requiredString("productId").orEmpty(),
                     basePlanId = planJson.requiredString("basePlanId").orEmpty(),
                     offerId = planJson.requiredString("offerId").orEmpty(),
+                    productIdVerified = planJson.optionalBoolean("productIdVerified") ?: false,
+                    basePlanIdVerified = planJson.optionalBoolean("basePlanIdVerified") ?: false,
+                    offerIdVerified = planJson.optionalBoolean("offerIdVerified") ?: false,
                     billingPeriod = planJson.requiredString("billingPeriod").orEmpty(),
                     productIdReference = planJson.requiredString("productIdReference").orEmpty(),
                     basePlanIdReference = planJson.requiredString("basePlanIdReference").orEmpty(),
                     configurationStatus = planJson.requiredString("configurationStatus")
                         ?: "NOT_CONFIGURED",
-                    consoleAction = planJson.requiredString("consoleAction").orEmpty()
+                    consoleAction = planJson.requiredString("consoleAction").orEmpty(),
+                    enabled = planJson.optionalBoolean("enabled") ?: false
                 )
             }
             Result.success(plans)
@@ -491,6 +553,12 @@ object GooglePlayBillingConfig {
         return value.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
             ?.asString
             ?.trim()
+    }
+
+    private fun JsonObject.optionalBoolean(name: String): Boolean? {
+        val value = get(name) ?: return null
+        return value.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }
+            ?.asBoolean
     }
 
     private fun String.isPlaceholder(): Boolean =

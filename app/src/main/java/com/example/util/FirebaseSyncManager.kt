@@ -40,7 +40,6 @@ import com.example.model.ExamContentSourceModel
 import com.example.model.TopBarConfig
 import com.example.model.TranslationVisibilityConfig
 import com.example.model.UserProfileModel
-import com.example.model.LinkedPageVersion
 import com.example.model.WebUrlContentModel
 import com.example.repository.AppRepository
 import com.example.repository.toEntity
@@ -1123,7 +1122,7 @@ object FirebaseSyncManager {
                         Log.w(TAG, "observeSyllabusForApp notice: ${err.message}")
                         return@addSnapshotListener
                     }
-                    if (snap != null && !snap.isEmpty) {
+                    if (snap != null) {
                         val subjects = snap.documents.mapNotNull { doc ->
                             try {
                                 doc.toObject(Subject::class.java)?.copy(appId = cleanAppId)
@@ -1131,7 +1130,7 @@ object FirebaseSyncManager {
                                 null
                             }
                         }
-                        if (subjects.isNotEmpty()) {
+                        if (subjects.isNotEmpty() || snap.isEmpty) {
                             trySend(subjects)
                         }
                     }
@@ -1153,7 +1152,7 @@ object FirebaseSyncManager {
                         Log.w(TAG, "observeQuestionsForApp notice: ${err.message}")
                         return@addSnapshotListener
                     }
-                    if (snap != null && !snap.isEmpty) {
+                    if (snap != null) {
                         val list = snap.documents.mapNotNull { doc ->
                             try {
                                 doc.toObject(Question::class.java)?.copy(appId = cleanAppId)
@@ -1161,7 +1160,9 @@ object FirebaseSyncManager {
                                 null
                             }
                         }.filterNot(::isQuestionDeleted)
-                        trySend(list)
+                        if (list.isNotEmpty() || snap.isEmpty) {
+                            trySend(list)
+                        }
                     }
                 }
         } catch (e: Exception) {
@@ -3101,44 +3102,7 @@ object FirebaseSyncManager {
             "publishedTranslationsAt" to (urlDoc.publishedTranslationsAt as Map<String, Long>?).orEmpty(),
             "isPartialExtraction" to urlDoc.isPartialExtraction,
             "extractionWarning" to urlDoc.extractionWarning,
-            "parentUrlId" to urlDoc.parentUrlId,
-            "parentUrl" to urlDoc.parentUrl,
-            "parentSubLinkDepth" to urlDoc.parentSubLinkDepth,
-            "discoveredFromUrl" to urlDoc.discoveredFromUrl,
-            "discoveredFromTitle" to urlDoc.discoveredFromTitle,
-            "discoveredSubLinks" to urlDoc.discoveredSubLinks.map { link ->
-                mapOf(
-                    "url" to link.url,
-                    "normalizedUrl" to link.normalizedUrl,
-                    "title" to link.title,
-                    "anchorText" to link.anchorText,
-                    "path" to link.path,
-                    "isSelected" to link.isSelected,
-                    "linkedArticleId" to link.linkedArticleId,
-                    "extractionStatus" to link.extractionStatus,
-                    "errorMessage" to link.errorMessage,
-                    "depth" to link.depth,
-                    "discoveredFromUrl" to link.discoveredFromUrl,
-                    "discoveredFromTitle" to link.discoveredFromTitle
-                )
-            },
             "reviewStatus" to urlDoc.reviewStatus,
-            "versionHistory" to urlDoc.versionHistory.map { version ->
-                mapOf(
-                    "id" to version.id,
-                    "savedAt" to version.savedAt,
-                    "title" to version.title,
-                    "summary" to version.summary,
-                    "content" to version.content,
-                    "localizedTitles" to version.localizedTitles,
-                    "localizedSummaries" to version.localizedSummaries,
-                    "localizedContents" to version.localizedContents,
-                    "articleImages" to version.articleImages,
-                    "reviewStatus" to version.reviewStatus,
-                    "isPublished" to version.isPublished,
-                    "publicationStatus" to version.publicationStatus
-                )
-            }
         )
     }
 
@@ -3171,54 +3135,6 @@ object FirebaseSyncManager {
                 }?.toMap().orEmpty()
             fun strList(key: String): List<String> =
                 (data[key] as? List<*>)?.mapNotNull { it?.toString()?.trim() }?.filter { it.isNotBlank() }.orEmpty()
-
-            fun parseVersionHistory(): List<LinkedPageVersion> =
-                (data["versionHistory"] as? List<*>)?.mapNotNull { raw ->
-                    val version = raw as? Map<*, *> ?: return@mapNotNull null
-                    fun versionStr(key: String): String = version[key]?.toString().orEmpty()
-                    fun versionStrMap(key: String): Map<String, String> =
-                        (version[key] as? Map<*, *>)?.entries?.mapNotNull { (k, v) ->
-                            val ks = k?.toString()?.trim() ?: return@mapNotNull null
-                            val vs = v?.toString()?.trim() ?: return@mapNotNull null
-                            ks to vs
-                        }?.toMap().orEmpty()
-                    fun versionList(key: String): List<String> =
-                        (version[key] as? List<*>)?.mapNotNull { it?.toString()?.trim() }
-                            ?.filter { it.isNotBlank() }.orEmpty()
-                    LinkedPageVersion(
-                        id = versionStr("id"),
-                        savedAt = (version["savedAt"] as? Number)?.toLong() ?: 0L,
-                        title = versionStr("title"),
-                        summary = versionStr("summary"),
-                        content = versionStr("content"),
-                        localizedTitles = versionStrMap("localizedTitles"),
-                        localizedSummaries = versionStrMap("localizedSummaries"),
-                        localizedContents = versionStrMap("localizedContents"),
-                        articleImages = versionList("articleImages"),
-                        reviewStatus = versionStr("reviewStatus").ifBlank { "DRAFT" },
-                        isPublished = version["isPublished"] as? Boolean ?: false,
-                        publicationStatus = versionStr("publicationStatus").ifBlank { "DRAFT" }
-                    )
-                }.orEmpty()
-
-            fun parseDiscoveredSubLinks(): List<com.example.model.DiscoveredSubLink> =
-                (data["discoveredSubLinks"] as? List<*>)?.mapNotNull { raw ->
-                    val m = raw as? Map<*, *> ?: return@mapNotNull null
-                    com.example.model.DiscoveredSubLink(
-                        url = m["url"]?.toString().orEmpty(),
-                        normalizedUrl = m["normalizedUrl"]?.toString().orEmpty(),
-                        title = m["title"]?.toString().orEmpty(),
-                        anchorText = m["anchorText"]?.toString().orEmpty(),
-                        path = m["path"]?.toString().orEmpty(),
-                        isSelected = m["isSelected"] as? Boolean ?: true,
-                        linkedArticleId = m["linkedArticleId"]?.toString().orEmpty(),
-                        extractionStatus = m["extractionStatus"]?.toString().orEmpty().ifBlank { "DISCOVERED" },
-                        errorMessage = m["errorMessage"]?.toString().orEmpty(),
-                        depth = (m["depth"] as? Number)?.toInt()?.coerceAtLeast(1) ?: 1,
-                        discoveredFromUrl = m["discoveredFromUrl"]?.toString().orEmpty(),
-                        discoveredFromTitle = m["discoveredFromTitle"]?.toString().orEmpty()
-                    )
-                }.orEmpty()
 
             val publicationStatus = (data["publicationStatus"] as? String).orEmpty()
             val isPub = (data["isPublished"] as? Boolean)
@@ -3261,14 +3177,7 @@ object FirebaseSyncManager {
                 publishedTranslationsAt = longMap("publishedTranslationsAt"),
                 isPartialExtraction = (data["isPartialExtraction"] as? Boolean) ?: false,
                 extractionWarning = (data["extractionWarning"] as? String).orEmpty(),
-                reviewStatus = (data["reviewStatus"] as? String).orEmpty().ifBlank { "APPROVED" },
-                versionHistory = parseVersionHistory(),
-                parentUrlId = (data["parentUrlId"] as? String).orEmpty(),
-                parentUrl = (data["parentUrl"] as? String).orEmpty(),
-                discoveredSubLinks = parseDiscoveredSubLinks(),
-                parentSubLinkDepth = (data["parentSubLinkDepth"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0,
-                discoveredFromUrl = (data["discoveredFromUrl"] as? String).orEmpty(),
-                discoveredFromTitle = (data["discoveredFromTitle"] as? String).orEmpty()
+                reviewStatus = (data["reviewStatus"] as? String).orEmpty().ifBlank { "APPROVED" }
             )
         } catch (_: Exception) {
             null
@@ -3573,7 +3482,7 @@ object FirebaseSyncManager {
     ) {
         val savedData = snapshot.data ?: error("Firestore did not return the saved URL article.")
         val requiredFields = listOf(
-            "id", "appId", "url", "title", "summary", "content", "articleImages",
+            "id", "appId", "subjectId", "unitId", "topicId", "url", "title", "summary", "content", "articleImages",
             "localizedTitles", "localizedSummaries", "localizedContents", "approvedLanguages",
             "translationStatuses", "publishedTranslationsAt", "isPublished", "publicationStatus",
             "sourceContentHash"

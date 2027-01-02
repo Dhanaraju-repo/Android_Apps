@@ -1143,6 +1143,11 @@ object UnifiedUploadCoordinator {
 
         val effectiveUnitId = target.effectiveUnitId
         val effectiveTopicId = target.effectiveTopicId
+        val normalizedTargetAppId = TenantAuthManager.normalizeInternalAppId(target.appId)
+            .ifBlank { target.appId.trim() }
+        if (normalizedTargetAppId.isBlank() || normalizedTargetAppId.equals("ALL", ignoreCase = true)) {
+            return Result.failure(IllegalArgumentException("Select a specific Exam App before saving Subject-wise URL content."))
+        }
         val defaultTitle = when (target.level) {
             ContentLevel.SUBJECT -> target.subjectName.ifBlank { "Subject Website Resource" }
             ContentLevel.UNIT -> target.unitName.ifBlank { "Unit Website Resource" }
@@ -1152,13 +1157,15 @@ object UnifiedUploadCoordinator {
         val existingId = existingUrlId.trim()
         val duplicate = SampleData.webUrlContentsState.firstOrNull { existing ->
             existing.id != existingId &&
+                TenantAuthManager.normalizeInternalAppId(existing.appId)
+                    .equals(normalizedTargetAppId, ignoreCase = true) &&
                 existing.normalizedUrl.ifBlank { existing.url }
                     .equals(validation.normalizedUrl, ignoreCase = true)
         }
         if (duplicate != null) {
             return Result.failure(
                 IllegalArgumentException(
-                    "This URL already exists in ${duplicate.appId} at ${duplicate.subjectId}/${duplicate.unitId}/${duplicate.topicId}. " +
+                    "This URL already exists in $normalizedTargetAppId at ${duplicate.subjectId}/${duplicate.unitId}/${duplicate.topicId}. " +
                         "Edit that existing URL instead of creating a duplicate."
                 )
             )
@@ -1166,9 +1173,9 @@ object UnifiedUploadCoordinator {
         val now = System.currentTimeMillis()
         val urlModel = WebUrlContentModel(
             id = existingId.ifBlank {
-                "url_${target.appId}_${target.subjectId}_${effectiveUnitId}_${effectiveTopicId}".replace(Regex("[^A-Za-z0-9_-]"), "_")
+                "url_${normalizedTargetAppId}_${target.subjectId}_${effectiveUnitId}_${effectiveTopicId}".replace(Regex("[^A-Za-z0-9_-]"), "_")
             },
-            appId = target.appId,
+            appId = normalizedTargetAppId,
             subjectId = target.subjectId,
             unitId = effectiveUnitId,
             topicId = effectiveTopicId,
@@ -1202,6 +1209,7 @@ object UnifiedUploadCoordinator {
                     )
                 }
             }
+            ContentFileRegistryEngine.registryRevision.intValue += 1
             UploadHistoryStore.record(
                 context = context,
                 entry = UploadHistoryEntry(

@@ -1207,6 +1207,457 @@ object CurrentAffairsTranslationManager {
         return Result.success(updatedEdition)
     }
 
+    // =========================================================================
+    // MASTER ENGLISH + MEDIUM-WISE TRANSLATION & SELECTIVE APP PUBLISHING
+    // =========================================================================
+
+    data class MediumTranslationOutcome(
+        val edition: MonthlyCurrentAffairsModel,
+        val translatedCount: Int,
+        val preservedManualCount: Int,
+        val failedCount: Int
+    )
+
+    data class MediumPublishOutcome(
+        val masterEdition: MonthlyCurrentAffairsModel,
+        val languageCode: String,
+        val publishedAppIds: List<String>,
+        val skippedIncompatibleAppIds: List<String>
+    )
+
+    /**
+     * Saves or updates the Master English Practice MCQ compilation for a given month/year.
+     * Preserves any existing medium translations and publishing states on the master record.
+     */
+    suspend fun saveMasterEnglishCaCompilation(
+        preview: EnglishCaUploadPreview,
+        isActive: Boolean = true,
+        startDate: String? = null,
+        startTime: String = "00:00",
+        endDate: String = "9999-12-31",
+        endTime: String = "23:59",
+        cardImageUrl: String? = null,
+        pdfUrl: String = "",
+        syncToCloud: Boolean = false
+    ): Result<MonthlyCurrentAffairsModel> {
+        val masterId = "ca-master-${preview.month.lowercase(Locale.ROOT)}-${preview.year}"
+        val existing = SampleData.monthlyCurrentAffairsState.firstOrNull { it.id == masterId }
+        val finalStartDate = startDate?.takeIf { it.isNotBlank() }
+            ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val setOffset = existing?.sets?.size ?: 0
+        val newSets = preview.questions.chunked(10).mapIndexed { idx, chunk ->
+            val setIndex = setOffset + idx + 1
+            val setId = "ca-set-${preview.month.lowercase(Locale.ROOT)}-${preview.year}-$setIndex"
+            val qNumStart = idx * 10 + 1
+            val qNumEnd = qNumStart + chunk.size - 1
+            val taggedQuestions = chunk.map { q ->
+                val enEntry = q.languages["en"] ?: LocalizedQuestionContent(
+                    question = q.questionText,
+                    options = LinkedHashMap(q.options),
+                    explanation = q.explanation.orEmpty(),
+                    isVerified = true,
+                    translationStatus = TranslationWorkflowStatus.APPROVED.code,
+                    updatedAt = System.currentTimeMillis()
+                )
+                q.copy(
+                    appId = "ALL",
+                    unitId = masterId,
+                    topicId = setId,
+                    setName = "Set $setIndex (Q$qNumStart – Q$qNumEnd)",
+                    isVerified = true,
+                    language = "English",
+                    languages = mapOf("en" to enEntry),
+                    updatedAt = System.currentTimeMillis()
+                )
+            }
+            MonthlyMcqSetModel(
+                id = setId,
+                title = "Set $setIndex (Q$qNumStart – Q$qNumEnd)",
+                month = preview.month,
+                year = preview.year,
+                questions = taggedQuestions
+            )
+        }
+        val finalSets = if (existing != null) existing.sets + newSets else newSets
+        val now = System.currentTimeMillis()
+        val masterModel = if (existing != null) {
+            existing.copy(
+                title = preview.title.ifBlank { existing.title },
+                sets = finalSets,
+                isActive = isActive,
+                startDate = finalStartDate,
+                startTime = startTime,
+                endDate = endDate,
+                endTime = endTime,
+                cardImageUrl = cardImageUrl?.takeIf { it.isNotBlank() } ?: existing.cardImageUrl,
+                pdfUrl = pdfUrl.ifBlank { existing.pdfUrl },
+                updatedAt = now
+            )
+        } else {
+            MonthlyCurrentAffairsModel(
+                id = masterId,
+                appId = "ALL",
+                mappedAppIds = emptyList(),
+                month = preview.month,
+                year = preview.year,
+                title = preview.title,
+                sets = finalSets,
+                isActive = isActive,
+                startDate = finalStartDate,
+                startTime = startTime,
+                endDate = endDate,
+                endTime = endTime,
+                cardImageUrl = cardImageUrl.orEmpty(),
+                pdfUrl = pdfUrl,
+                updatedAt = now
+            )
+        }
+        persistEdition(masterModel, syncToCloud, "SAVE_MASTER_CA_ENGLISH", "Saved master English CA MCQs (${preview.questions.size} Qs)")
+        ContentFileRegistryEngine.notifyRegistryChanged()
+        return Result.success(masterModel)
+    }
+
+    /**
+     * Translates a Master (or App) Monthly Current Affairs MCQ edition into a single selected medium.
+     * Never auto-publishes. When [preserveManualEdits] is true, existing manually edited questions
+     * are preserved intact.
+     */
+    suspend fun translateCaCompilationIntoMedium(
+        editionId: String,
+        targetLanguageCode: String,
+        preserveManualEdits: Boolean = true,
+        syncToCloud: Boolean = false,
+        translator: suspend (LocalizedQuestionContent, String) -> LocalizedQuestionContent = { en, lang ->
+            EducationalTranslationEngine.generateAutoTranslationCheckedAsync(en, lang, markVerified = false)
+        }
+    ): Result<MediumTranslationOutcome> {
+        val normLang = normalizeTranslationLanguageCode(targetLanguageCode)
+        if (normLang.isBlank() || normLang == "en") {
+            return Result.failure(IllegalArgumentException("Please select a non-English target language."))
+        }
+        val edition = SampleData.monthlyCurrentAffairsState.firstOrNull { it.id == editionId }
+            ?: return Result.failure(IllegalArgumentException("Edition '$editionId' not found."))
+
+        var translatedCount = 0
+        var preservedManualCount = 0
+        var failedCount = 0
+
+        val updatedSets = edition.sets.map { set ->
+            val updatedQuestions = set.questions.map { q ->
+                val enSource = q.languages["en"] ?: LocalizedQuestionContent(
+                    question = q.questionText,
+                    options = LinkedHashMap(q.options),
+                    explanation = q.explanation.orEmpty(),
+                    isVerified = true,
+                    translationStatus = TranslationWorkflowStatus.APPROVED.code,
+                    updatedAt = System.currentTimeMillis()
+                )
+                val existingEntry = q.languages[normLang]
+                if (preserveManualEdits && existingEntry != null &&
+                    (existingEntry.isManualOverride || existingEntry.translationOrigin.equals("MANUAL", ignoreCase = true)) &&
+                    existingEntry.question.isNotBlank()
+                ) {
+                    preservedManualCount++
+                    return@map q
+                }
+
+                val generated = runCatching { translator(enSource, normLang) }
+                    .getOrElse { err ->
+                        LocalizedQuestionContent(
+                            isVerified = false,
+                            translationStatus = TranslationWorkflowStatus.FAILED.code,
+                            errorMessage = err.message ?: "Translation failed",
+                            updatedAt = System.currentTimeMillis()
+                        )
+                    }
+                val isFailed = generated.resolvedStatus() == TranslationWorkflowStatus.FAILED ||
+                    generated.question.isBlank() ||
+                    generated.options.isEmpty()
+                val stored = if (isFailed) {
+                    failedCount++
+                    generated.copy(
+                        isVerified = false,
+                        translationStatus = TranslationWorkflowStatus.FAILED.code,
+                        translationOrigin = "AUTO",
+                        isManualOverride = false
+                    )
+                } else {
+                    translatedCount++
+                    generated.copy(
+                        isVerified = false,
+                        translationStatus = TranslationWorkflowStatus.PENDING.code,
+                        translationOrigin = "AUTO",
+                        isManualOverride = false
+                    )
+                }
+                val nextMap = LinkedHashMap(q.languages)
+                nextMap["en"] = enSource
+                nextMap[normLang] = stored
+                q.copy(languages = nextMap, updatedAt = System.currentTimeMillis())
+            }
+            set.copy(questions = updatedQuestions)
+        }
+
+        val now = System.currentTimeMillis()
+        val prevVer = edition.languageVersions[normLang]
+        val nextVer = com.example.model.CaMediumVersionState(
+            languageCode = normLang,
+            isReady = failedCount == 0 && (translatedCount + preservedManualCount) > 0,
+            isManuallyEdited = prevVer?.isManuallyEdited == true || preservedManualCount > 0,
+            isPublished = prevVer?.isPublished ?: false,
+            publishedAppIds = prevVer?.publishedAppIds.orEmpty(),
+            updatedAt = now
+        )
+        val updatedVersions = edition.languageVersions.toMutableMap().apply {
+            put(normLang, nextVer)
+        }
+        val updatedEdition = edition.copy(
+            sets = updatedSets,
+            languageVersions = updatedVersions,
+            updatedAt = now
+        )
+        persistEdition(updatedEdition, syncToCloud, "TRANSLATE_CA_MEDIUM", "Translated ${edition.id} into $normLang")
+        ContentFileRegistryEngine.notifyRegistryChanged()
+        return Result.success(
+            MediumTranslationOutcome(
+                edition = updatedEdition,
+                translatedCount = translatedCount,
+                preservedManualCount = preservedManualCount,
+                failedCount = failedCount
+            )
+        )
+    }
+
+    /**
+     * Saves Admin's manual translation correction for a single question and language version
+     * independently, preserving the English master and marking `isManualOverride = true`.
+     */
+    suspend fun updateManualCaTranslation(
+        editionId: String,
+        setId: String,
+        questionId: String,
+        languageCode: String,
+        editedQuestion: String,
+        editedOptions: Map<String, String>,
+        editedExplanation: String,
+        syncToCloud: Boolean = false
+    ): Result<MonthlyCurrentAffairsModel> {
+        val normLang = normalizeTranslationLanguageCode(languageCode)
+        if (normLang.isBlank() || normLang == "en") {
+            return Result.failure(IllegalArgumentException("Use English master upload to change English source."))
+        }
+        val edition = SampleData.monthlyCurrentAffairsState.firstOrNull { it.id == editionId }
+            ?: return Result.failure(IllegalArgumentException("Edition '$editionId' not found."))
+
+        val cleanQ = editedQuestion.trim()
+        val cleanOpts = LinkedHashMap<String, String>().apply {
+            editedOptions.forEach { (k, v) -> if (v.isNotBlank()) put(k.trim().uppercase(Locale.ROOT), v.trim()) }
+        }
+        if (cleanQ.isBlank() || cleanOpts.size < 2) {
+            return Result.failure(IllegalArgumentException("Translated question and at least 2 options are required."))
+        }
+        val now = System.currentTimeMillis()
+        val manualEntry = LocalizedQuestionContent(
+            question = cleanQ,
+            options = cleanOpts,
+            explanation = editedExplanation.trim(),
+            isVerified = true,
+            translationStatus = TranslationWorkflowStatus.APPROVED.code,
+            translationOrigin = "MANUAL",
+            isManualOverride = true,
+            updatedAt = now
+        )
+        val res = updateQuestionEntryInEdition(
+            edition = edition,
+            setId = setId,
+            questionId = questionId,
+            languageCode = normLang,
+            newEntry = manualEntry,
+            auditAction = "MANUAL_EDIT_CA_TRANSLATION",
+            details = "Manually edited $normLang translation for $questionId",
+            syncToCloud = syncToCloud
+        )
+        return res.map { updatedEd ->
+            val prevVer = updatedEd.languageVersions[normLang]
+            val nextVer = (prevVer ?: com.example.model.CaMediumVersionState(languageCode = normLang)).copy(
+                isReady = true,
+                isManuallyEdited = true,
+                updatedAt = now
+            )
+            val withVer = updatedEd.copy(
+                languageVersions = updatedEd.languageVersions.toMutableMap().apply { put(normLang, nextVer) },
+                updatedAt = now
+            )
+            persistEdition(withVer, syncToCloud, "MANUAL_EDIT_CA_TRANSLATION", "Updated $normLang version state")
+            ContentFileRegistryEngine.notifyRegistryChanged()
+            withVer
+        }
+    }
+
+    /**
+     * Publishes a completed, verified medium translation of a Monthly Current Affairs MCQ edition
+     * ONLY to explicitly selected, language-compatible apps. Rejects incompatible apps and never
+     * overwrites existing published language versions.
+     */
+    suspend fun publishCaMediumToSelectedApps(
+        editionId: String,
+        languageCode: String,
+        selectedAppIds: Collection<String>,
+        syncToCloud: Boolean = false
+    ): Result<MediumPublishOutcome> {
+        val normLang = normalizeTranslationLanguageCode(languageCode)
+        if (normLang.isBlank() || normLang == "en") {
+            return Result.failure(IllegalArgumentException("Select a non-English language medium to publish."))
+        }
+        val masterEdition = SampleData.monthlyCurrentAffairsState.firstOrNull { it.id == editionId }
+            ?: return Result.failure(IllegalArgumentException("Edition '$editionId' not found."))
+
+        val cleanSelected = selectedAppIds.map { it.trim() }.filter { it.isNotBlank() }.distinct()
+        if (cleanSelected.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Select at least one eligible app before publishing."))
+        }
+        val compatible = filterExplicitlyCompatibleAppIds(cleanSelected, normLang)
+        val incompatible = cleanSelected.filterNot { it in compatible }
+        if (compatible.isEmpty()) {
+            return Result.failure(
+                IllegalArgumentException("None of the selected apps are configured for language '$normLang'.")
+            )
+        }
+
+        // Validate every question's translation in normLang before publishing
+        val allQuestions = masterEdition.sets.flatMap { it.questions }
+        if (allQuestions.isEmpty()) {
+            return Result.failure(IllegalArgumentException("No MCQs found in this edition."))
+        }
+        for (q in allQuestions) {
+            val enSource = q.languages["en"] ?: LocalizedQuestionContent(
+                question = q.questionText,
+                options = q.options,
+                explanation = q.explanation.orEmpty(),
+                isVerified = true,
+                translationStatus = TranslationWorkflowStatus.APPROVED.code
+            )
+            val entry = q.languages[normLang]
+                ?: return Result.failure(IllegalArgumentException("Question '${q.id}' has not been translated into $normLang yet."))
+            val validation = MultilingualExamManager.validateLocalizedQuestionEntry(normLang, entry, enSource)
+            if (!validation.isValid) {
+                return Result.failure(IllegalArgumentException("Incomplete/invalid $normLang translation for '${q.id}': ${validation.errorMessage}"))
+            }
+        }
+
+        val now = System.currentTimeMillis()
+        // Mark normLang entries as APPROVED on masterEdition without touching other languages
+        val approvedMasterSets = masterEdition.sets.map { set ->
+            set.copy(
+                questions = set.questions.map { q ->
+                    val entry = q.languages[normLang]!!
+                    val nextMap = LinkedHashMap(q.languages)
+                    nextMap[normLang] = entry.copy(
+                        isVerified = true,
+                        translationStatus = TranslationWorkflowStatus.APPROVED.code,
+                        errorMessage = "",
+                        rejectionReason = "",
+                        updatedAt = now
+                    )
+                    q.copy(languages = nextMap, updatedAt = now)
+                }
+            )
+        }
+
+        // Publish independent per-app edition for each selected compatible app
+        for (appId in compatible) {
+            val normAppId = TenantAuthManager.normalizeInternalAppId(appId)
+            val appEditionId = "ca-$normAppId-${masterEdition.month.lowercase(Locale.ROOT)}-${masterEdition.year}"
+            val existingAppEdition = findAppSpecificEdition(normAppId, masterEdition.month, masterEdition.year)
+
+            val appSets = approvedMasterSets.map { set ->
+                set.copy(
+                    questions = set.questions.map { q ->
+                        val enEntry = q.languages["en"]!!
+                        val langEntry = q.languages[normLang]!!
+                        val existingAppQ = existingAppEdition?.sets
+                            ?.flatMap { it.questions }
+                            ?.firstOrNull { it.questionText == q.questionText }
+                        val mergedLangs = LinkedHashMap(existingAppQ?.languages.orEmpty()).apply {
+                            put("en", enEntry)
+                            put(normLang, langEntry)
+                        }
+                        q.copy(
+                            id = "${q.id}-${normAppId.takeLast(8)}",
+                            appId = normAppId,
+                            unitId = appEditionId,
+                            languages = mergedLangs,
+                            updatedAt = now
+                        )
+                    }
+                )
+            }
+
+            val appVer = (existingAppEdition?.languageVersions.orEmpty()).toMutableMap().apply {
+                put(
+                    normLang,
+                    com.example.model.CaMediumVersionState(
+                        languageCode = normLang,
+                        isReady = true,
+                        isManuallyEdited = masterEdition.languageVersions[normLang]?.isManuallyEdited == true,
+                        isPublished = true,
+                        publishedAppIds = listOf(normAppId),
+                        updatedAt = now
+                    )
+                )
+            }
+
+            val appModel = (existingAppEdition ?: masterEdition).copy(
+                id = appEditionId,
+                appId = normAppId,
+                mappedAppIds = listOf(normAppId),
+                title = masterEdition.title,
+                month = masterEdition.month,
+                year = masterEdition.year,
+                sets = appSets,
+                isActive = true,
+                languageVersions = appVer,
+                updatedAt = now
+            )
+            persistEdition(appModel, syncToCloud, "PUBLISH_CA_MEDIUM", "Published $normLang to $normAppId")
+        }
+
+        val prevVer = masterEdition.languageVersions[normLang]
+        val mergedPublishedApps = (prevVer?.publishedAppIds.orEmpty() + compatible).distinct()
+        val updatedVersions = masterEdition.languageVersions.toMutableMap().apply {
+            put(
+                normLang,
+                com.example.model.CaMediumVersionState(
+                    languageCode = normLang,
+                    isReady = true,
+                    isManuallyEdited = prevVer?.isManuallyEdited == true,
+                    isPublished = true,
+                    publishedAppIds = mergedPublishedApps,
+                    updatedAt = now
+                )
+            )
+        }
+        val allPublishedApps = (masterEdition.mappedAppIds + mergedPublishedApps)
+            .filter { it.isNotBlank() && !it.equals("ALL", ignoreCase = true) }
+            .distinct()
+        val updatedMaster = masterEdition.copy(
+            sets = approvedMasterSets,
+            mappedAppIds = allPublishedApps,
+            languageVersions = updatedVersions,
+            updatedAt = now
+        )
+        persistEdition(updatedMaster, syncToCloud, "PUBLISH_CA_MEDIUM_MASTER", "Published $normLang to ${compatible.size} compatible apps")
+        ContentFileRegistryEngine.notifyRegistryChanged()
+        return Result.success(
+            MediumPublishOutcome(
+                masterEdition = updatedMaster,
+                languageCode = normLang,
+                publishedAppIds = compatible,
+                skippedIncompatibleAppIds = incompatible
+            )
+        )
+    }
+
     private suspend fun persistEdition(
         edition: MonthlyCurrentAffairsModel,
         syncToCloud: Boolean,

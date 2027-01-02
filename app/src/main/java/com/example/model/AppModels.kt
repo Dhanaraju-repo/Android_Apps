@@ -613,9 +613,8 @@ data class CurrentAffair(
     val isPartialExtraction: Boolean = false,
     val extractionWarning: String = "",
     val localizedExplanations: Map<String, String> = emptyMap(),
-    val parentArticleId: String = "",
-    val parentUrl: String = "",
-    val discoveredSubLinks: List<DiscoveredSubLink> = emptyList()
+    val manuallyEditedLanguages: Map<String, Boolean> = emptyMap(),
+    val publishedAppIdsByLanguage: Map<String, List<String>> = emptyMap(),
 ) {
     private fun normLang(languageCode: String): String =
         normalizeTranslationLanguageCode(languageCode)
@@ -924,6 +923,15 @@ data class MonthlyMcqSetModel(
     val appearanceConfig: SetAppearanceConfig? = null
 )
 
+data class CaMediumVersionState(
+    val languageCode: String = "",
+    val isReady: Boolean = false,
+    val isManuallyEdited: Boolean = false,
+    val isPublished: Boolean = false,
+    val publishedAppIds: List<String> = emptyList(),
+    val updatedAt: Long = 0L
+)
+
 data class MonthlyCurrentAffairsModel(
     val id: String = java.util.UUID.randomUUID().toString(),
     val appId: String = "appsc-group2",
@@ -962,7 +970,8 @@ data class MonthlyCurrentAffairsModel(
     val tenantId: String = "",
     val displayOrder: Int = 0,
     val updatedAt: Long = 0L,
-    val isSampleContent: Boolean = false
+    val isSampleContent: Boolean = false,
+    val languageVersions: Map<String, CaMediumVersionState> = emptyMap()
 ) {
     fun getStatus(
         currentDateStr: String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date()),
@@ -1455,40 +1464,8 @@ enum class ExamContentSourceModel(
     }
 }
 
-/** Saved linked-page snapshot used for admin version restore. */
-data class LinkedPageVersion(
-    val id: String = "",
-    val savedAt: Long = 0L,
-    val title: String = "",
-    val summary: String = "",
-    val content: String = "",
-    val localizedTitles: Map<String, String> = emptyMap(),
-    val localizedSummaries: Map<String, String> = emptyMap(),
-    val localizedContents: Map<String, String> = emptyMap(),
-    val articleImages: List<String> = emptyList(),
-    val reviewStatus: String = "DRAFT",
-    val isPublished: Boolean = false,
-    val publicationStatus: String = "DRAFT"
-)
-
-data class DiscoveredSubLink(
-    val url: String = "",
-    val normalizedUrl: String = "",
-    val title: String = "",
-    val anchorText: String = "",
-    val path: String = "",
-    val isSelected: Boolean = true,
-    val linkedArticleId: String = "",
-    val extractionStatus: String = "DISCOVERED", // DISCOVERED, FETCHING, EXTRACTED, DRAFT, PUBLISHED, FAILED
-    val errorMessage: String = "",
-    val depth: Int = 1,
-    val discoveredFromUrl: String = "",
-    val discoveredFromTitle: String = ""
-)
-
 /**
  * External Website URL content associated with a Subject, Unit, or Topic.
- * Linked pages use the same model with a linked_page_ ID and reviewStatus gate.
  */
 data class WebUrlContentModel(
     val id: String = "",
@@ -1528,16 +1505,8 @@ data class WebUrlContentModel(
     val publishedTranslationsAt: Map<String, Long> = emptyMap(),
     val isPartialExtraction: Boolean = false,
     val extractionWarning: String = "",
-    val reviewStatus: String = "APPROVED",
-    val versionHistory: List<LinkedPageVersion> = emptyList(),
-    val parentUrlId: String = "",
-    val parentUrl: String = "",
-    val discoveredSubLinks: List<DiscoveredSubLink> = emptyList(),
-    val parentSubLinkDepth: Int = 0,
-    val discoveredFromUrl: String = "",
-    val discoveredFromTitle: String = ""
+   val reviewStatus: String = "APPROVED"
 ) {
-    val isSubLink: Boolean get() = parentUrlId.isNotBlank()
     val isSubjectLevel: Boolean get() = unitId.isBlank() && topicId.isBlank()
     val isUnitLevel: Boolean get() = unitId.isNotBlank() && topicId.isBlank()
     val isTopicLevel: Boolean get() = topicId.isNotBlank()
@@ -1560,21 +1529,6 @@ data class WebUrlContentModel(
 
     fun isApprovedForStudent(): Boolean =
         reviewStatus.trim().equals("APPROVED", ignoreCase = true)
-
-    fun createVersionSnapshot(): LinkedPageVersion = LinkedPageVersion(
-        id = "linked_page_version_${System.currentTimeMillis()}",
-        savedAt = System.currentTimeMillis(),
-        title = title,
-        summary = summary,
-        content = content,
-        localizedTitles = localizedTitles,
-        localizedSummaries = localizedSummaries,
-        localizedContents = localizedContents,
-        articleImages = articleImages,
-        reviewStatus = reviewStatus,
-        isPublished = isPublished,
-        publicationStatus = publicationStatus
-    )
 
     fun isTranslationVisibleToStudent(appIdOverride: String = appId): Boolean {
         if (translationHidden) return false

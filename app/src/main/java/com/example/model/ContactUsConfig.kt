@@ -10,35 +10,35 @@ data class ContactUsConfig(
     // Contact Info (defaults match the pixel reference image)
     val supportEmail: String = "sobhadhanaraju1@gmail.com",
     val emailTitle: String = "Email Support",
-    val emailSubtext: String = "Send us your questions or technical issues",
+    val emailSubtext: String = "Send us your questions, receipts, or technical issues",
     val isEmailSupportEnabled: Boolean = true,
     
     val whatsappNumber: String = "+91 94935 12768",
     val whatsappTitle: String = "WhatsApp Support",
-    val whatsappSubtext: String = "Contact us directly for assistance",
+    val whatsappSubtext: String = "Chat directly with our support team for quick assistance",
     val whatsappLink: String = "https://wa.me/919493512768",
     val isWhatsAppEnabled: Boolean = true,
     
     val telegramLink: String = "https://t.me/DHANARAJU0",
     val telegramTitle: String = "Telegram Support",
-    val telegramSubtext: String = "Contact us through our Telegram account",
+    val telegramSubtext: String = "Reach us through our official Telegram support channel",
     val isTelegramEnabled: Boolean = true,
     
     val phoneNumber: String = "+91 94935 12768",
     
     // Support Timings & Quick Response
     val supportTimingsTitle: String = "Support Hours",
-    val supportTimingsLine1: String = "Mon - Sat : 9:00 AM - 6:00 PM",
+    val supportTimingsLine1: String = "Mon - Sat : 9:00 AM - 6:00 PM IST",
     val supportTimingsLine2: String = "Sunday : Holiday",
     
     val quickSupportTitle: String = "Quick Support",
-    val quickSupportSubtext: String = "We are here to assist you",
+    val quickSupportSubtext: String = "Dedicated assistance for account, billing & study queries",
     
     // Header & Banner
-    val headerTitle: String = "Premium Support Center",
+    val headerTitle: String = "Contact Us",
     val headerSubtitle: String = "WE ARE HERE TO HELP",
     val bannerTitle: String = "Your learning matters. We're here to help.",
-    val bannerSubtitle: String = "Need assistance? Contact our support team for help with your app, account, payments, subscriptions, or learning experience.",
+    val bannerSubtitle: String = "Need assistance? Reach our support team for help with your account, Google Play subscriptions, mock tests, troubleshooting, or study experience.",
     val fastSupportBadge: String = "Fast Support",
     
     // Quick-Links Grid

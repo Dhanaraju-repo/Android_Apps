@@ -92,9 +92,9 @@ class SyllabusViewModel(private val repository: com.example.repository.AppReposi
                         mergeAppSubjectsIntoMemory(appId, deduped)
                         val mergedForApp = SampleData.getSubjectsForApp(appId)
                         _uiState.value = SyllabusUiState.Success(mergedForApp)
-                        if (mergedForApp != lastCachedSubjects && mergedForApp.isNotEmpty()) {
+                        if (mergedForApp != lastCachedSubjects) {
                             lastCachedSubjects = mergedForApp
-                            repository.cacheSubjects(mergedForApp)
+                            repository.replaceCachedSubjectsForApp(mergedForApp)
                         }
                     }
             }
@@ -109,6 +109,7 @@ class SyllabusViewModel(private val repository: com.example.repository.AppReposi
 
     fun loadQuestions(topicId: String, appId: String = "appsc-group2") {
         questionsJob?.cancel()
+        val hasRemoteQuestionSnapshot = java.util.concurrent.atomic.AtomicBoolean(false)
         questionsJob = viewModelScope.launch {
             // 1. Immediate Local Fetch from Room Cache
             launch(Dispatchers.IO) {
@@ -117,7 +118,11 @@ class SyllabusViewModel(private val repository: com.example.repository.AppReposi
                         android.util.Log.w("SyllabusViewModel", "Local questions notice: ${error.message}")
                     }
                     .collect { localQuestions ->
-                        if (localQuestions.isNotEmpty() && _questionsState.value.isEmpty()) {
+                        if (
+                            !hasRemoteQuestionSnapshot.get() &&
+                            localQuestions.isNotEmpty() &&
+                            _questionsState.value.isEmpty()
+                        ) {
                             _questionsState.value = localQuestions
                         }
                     }
@@ -130,14 +135,13 @@ class SyllabusViewModel(private val repository: com.example.repository.AppReposi
                         android.util.Log.w("SyllabusViewModel", "Firestore questions notice: ${error.message}")
                     }
                     .collect { remoteQuestions ->
+                        hasRemoteQuestionSnapshot.set(true)
                         val filtered = remoteQuestions.filter { it.topicId == topicId && it.isActive }.distinctBy { it.id }
-                        if (filtered.isNotEmpty() || _questionsState.value.isNotEmpty()) {
-                            _questionsState.value = filtered
-                            val signature = filtered.hashCode()
-                            if (signature != lastCachedQuestionSignature) {
-                                lastCachedQuestionSignature = signature
-                                repository.saveQuestions(filtered)
-                            }
+                        _questionsState.value = filtered
+                        val signature = filtered.hashCode()
+                        if (signature != lastCachedQuestionSignature && filtered.isNotEmpty()) {
+                            lastCachedQuestionSignature = signature
+                            repository.saveQuestions(filtered)
                         }
                     }
             }

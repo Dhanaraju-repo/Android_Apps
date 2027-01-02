@@ -485,8 +485,10 @@ fun UnifiedContentUploadTab(
                                 )
                                 if (res.isSuccess) {
                                     val saved = res.getOrThrow()
-                                    lastActionMessage = "Saved Website URL (${saved.sourceHost}) to ${destinationTarget.breadcrumb()}."
-                                    Toast.makeText(context, lastActionMessage, Toast.LENGTH_SHORT).show()
+                                    editingUrlId = saved.id
+                                    lastActionMessage = "Saved Website URL (${saved.sourceHost}) to ${destinationTarget.breadcrumb()}. Opening Article Studio..."
+                                    reviewingWebUrl = saved
+                                    Toast.makeText(context, "Saved URL. Extract, edit, preview, translate & publish.", Toast.LENGTH_SHORT).show()
                                 } else {
                                     val err = res.exceptionOrNull()?.message ?: "Failed to save Website URL."
                                     inspectionError = err
@@ -1320,7 +1322,9 @@ fun UnifiedContentUploadTab(
         AdminUrlArticleTranslationDialog(
             initialTarget = UrlReviewTarget.WebUrl(target, isUniversalCa = false),
             onDismiss = { reviewingWebUrl = null },
-            onUpdated = { reviewingWebUrl = null }
+            onUpdated = {
+                ContentFileRegistryEngine.registryRevision.intValue += 1
+            }
         )
     }
 }

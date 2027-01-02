@@ -595,38 +595,94 @@ private fun DedicatedLegalDocumentView(
         } else emptyList()
     }
 
+    val activeApp = remember { SampleData.getActiveApp() }
+    val supportEmail = activeApp.supportEmail.ifBlank { "sobhadhanaraju1@gmail.com" }
+    val appMedium = activeApp.medium.ifBlank { "English" }
+    val packageName = activeApp.packageName.ifBlank { "com.independent.examapps" }
+
     // Pre-defined default detailed sections for core policies if database sections are empty
-    val fallbackSections = remember(doc.type) {
-        when (doc.type) {
+    val fallbackSections = remember(doc.id, doc.type, resolvedAppName, supportEmail, appMedium, packageName) {
+        if (!doc.id.startsWith("default_")) {
+            emptyList()
+        } else when (doc.type) {
             LegalDocType.REFUND_CANCELLATION -> listOf(
-                DocSection("ref_1", "1. Google Play Refund Requests", "Refund eligibility for Android app subscriptions follows applicable Google Play policies and procedures."),
-                DocSection("ref_2", "2. Duplicate or Unexpected Charges", "If you believe you were charged more than once, review the purchase in Google Play and contact support with the Google Play order ID so the transaction can be checked."),
-                DocSection("ref_3", "3. Refund Eligibility", "Access to digital content does not by itself determine refund eligibility. Refund requests are handled under applicable Google Play policies and consumer protection laws."),
-                DocSection("ref_4", "4. Subscription Cancellation", "Manage or cancel an Android app subscription in Google Play under Payments & subscriptions > Subscriptions. Check Google Play for the applicable renewal and access terms."),
-                DocSection("ref_5", "5. Google Play Refund Process", "Refund requests for Android app subscriptions follow applicable Google Play policies and procedures. Eligibility, request options and processing details depend on the purchase and the rules that apply."),
-                DocSection("ref_6", "6. Payment Disputes", "We review payment disputes fairly and handle them in accordance with applicable Google Play procedures and law."),
-                DocSection("ref_7", "7. Dedicated Billing Support Helpdesk", "Need clarification regarding a billing deduction? Reach out directly to our official candidate support desk at sobhadhanaraju1@gmail.com or WhatsApp +91 94935 12768.")
+                DocSection("ref_1", "1. Digital Subscription Purchases", "Subscription plans, validity durations, and total pricing are displayed clearly before checkout. All Android in-app purchases in $resolvedAppName are processed exclusively through Google Play Billing, and access is activated once Google Play verifies the transaction."),
+                DocSection("ref_2", "2. Subscription Cancellation", "You may cancel auto-renewal at any time in Google Play under Payments & subscriptions > Subscriptions. Cancelling stops future billing cycles while preserving your paid access until the end of the current billing period, unless otherwise required by Google Play policy or applicable law."),
+                DocSection("ref_3", "3. Refund Eligibility & Conditions", "Refund requests are evaluated in accordance with Google Play refund policies and applicable consumer protection laws. Verified duplicate charges, failed transactions where funds were debited without entitlement activation, or confirmed billing errors are eligible for review. Refunds are not granted solely because digital study material was accessed or because a particular examination outcome was not achieved."),
+                DocSection("ref_4", "4. Technical Activation Troubleshooting", "If a confirmed Google Play purchase does not unlock your subscription, restart $resolvedAppName and confirm you are signed in with the purchasing Google account. If access remains unavailable, email $supportEmail with the app name, registered email, Google Play Order ID (GPA.xxxx), transaction date, and receipt screenshot."),
+                DocSection("ref_5", "5. Refund Processing & Payment Disputes", "Approved refunds are returned to the original payment method via Google Play, with settlement timelines governed by Google Play and your bank or card issuer. Initiating an unverified chargeback for validly delivered access may result in temporary account restriction pending review."),
+                DocSection("ref_6", "6. Policy Violations & Support", "Accounts terminated for fraud, content piracy, automated scraping, or material breach of our Terms & Conditions are ineligible for refunds beyond what is mandated by law. For billing assistance, contact $supportEmail.")
             )
             LegalDocType.TERMS_CONDITIONS -> listOf(
-                DocSection("t_1", "1. Binding Agreement Acceptance", "By downloading, registering, or using $resolvedAppName, you agree to comply with and be bound by these legal, governing terms."),
-                DocSection("t_2", "2. Single Candidate User License", "We grant you an individual, non-exclusive, non-transferable license to access premium exam questions strictly for personal preparation."),
-                DocSection("t_3", "3. Candidate Account Security", "You are fully responsible for guarding your Google account and login credentials. Do not share your credentials with anyone."),
-                DocSection("t_4", "4. Intellectual Property Rights", "The entire bank of MCQs, mock test structures, subject descriptions, explanations, and visual icons are protected intellectual property."),
-                DocSection("t_5", "5. Subscription Payments", "Android app subscriptions are purchased through Google Play Billing. Prices, renewal terms and available payment methods are shown in Google Play before purchase."),
-                DocSection("t_6", "6. Renewals & Cancellation", "Subscriptions renew according to the terms shown in Google Play. Manage or cancel a subscription in Google Play under Payments & subscriptions > Subscriptions."),
-                DocSection("t_7", "7. Strictly Prohibited Platform Usage", "Redistributing, scraping, screen-recording, or publishing our proprietary question banks onto other websites will trigger legal notices."),
-                DocSection("t_8", "8. Accuracy & Material 'As-Is' Warranty", "Our teachers verify questions with extreme care. However, exam materials are delivered 'as-is' without legal warranties of absolute success."),
-                DocSection("t_9", "9. Uptime & Server Maintenance Windows", "We aim for 99.9% server availability. Regular system security checks are scheduled during off-peak hours with brief prior notifications."),
-                DocSection("t_10", "10. Comprehensive Liability Limitations", "$resolvedAppName is not liable for mock score fluctuations, exam results, or smartphone hardware performance compatibility limitations."),
-                DocSection("t_11", "11. Terms Breach Account Termination", "Violating intellectual property agreements or attempting system attacks will result in immediate profile bans with no refund of active plans."),
-                DocSection("t_12", "12. Governing Jurisdiction & Regulations", "These terms are interpreted and governed under state and federal educational guidelines and laws of the country."),
-                DocSection("t_13", "13. Scheduled Amendments & Variations", "We periodically update and vary terms to support new exam features. Continuous usage of the app implies agreement to updated terms.")
+                DocSection("t_1", "1. Acceptance & Eligibility", "By installing, registering an account in, or purchasing a subscription for $resolvedAppName, you agree to these Terms & Conditions. Use is permitted only for individuals legally capable of entering into a binding agreement, or minors acting with verifiable parent or guardian consent."),
+                DocSection("t_2", "2. Scope of Educational Services", "$resolvedAppName provides digital preparation resources in $appMedium Medium, including structured syllabus modules, topic-wise MCQs, detailed explanations, current-affairs updates, performance analytics, and timed mock tests. Feature availability may vary by account status or active subscription."),
+                DocSection("t_3", "3. User Responsibilities & Account Security", "You must provide accurate registration details, safeguard your sign-in credentials, and notify $supportEmail immediately of suspected unauthorized access. Accounts are licensed strictly for single-candidate personal use; account sharing or credential resale is prohibited."),
+                DocSection("t_4", "4. Subscriptions, Billing & Renewals", "Paid plans are offered through Google Play Billing. Pricing, validity periods, applicable taxes, and renewal terms are shown on Google Play prior to purchase. Manage or cancel subscriptions in Google Play under Payments & subscriptions > Subscriptions."),
+                DocSection("t_5", "5. Intellectual Property & Content Ownership", "All software, interfaces, original questions, explanations, study notes, media assets, and branding are owned by Learning Academy or its licensors. You receive a limited, personal, non-exclusive, non-transferable, revocable license for private study only. Copying, scraping, screen-recording, or redistributing content is strictly prohibited."),
+                DocSection("t_6", "6. Educational Accuracy & Examination Disclaimers", "Educational content is provided on an \"as-is\" and \"as-available\" basis as a study aid. Learning Academy does not warrant uninterrupted accuracy and does not guarantee examination scores, rankings, selection, admission, or employment."),
+                DocSection("t_7", "7. Platform Availability & Liability Limitations", "We may update, suspend, or discontinue features for maintenance, security, or compliance. To the maximum extent permitted by law, Learning Academy is not liable for indirect or consequential damages, device compatibility issues, or network disruptions outside our control."),
+                DocSection("t_8", "8. Prohibited Conduct & Enforcement", "We may restrict, suspend, or terminate access for fraud, chargeback abuse, automated scraping, reverse engineering, content piracy, security probing, or material breaches of these Terms."),
+                DocSection("t_9", "9. Governing Law & Amendments", "These Terms are governed by the laws of India, with disputes subject to competent courts in Andhra Pradesh, India, subject to mandatory consumer laws. Learning Academy may update these Terms periodically, and continued use signifies acceptance.")
+            )
+            LegalDocType.DISCLAIMER -> listOf(
+                DocSection("disc_1", "1. Independent Educational Platform", "$resolvedAppName is a private, independent educational application developed and operated by Learning Academy. It is not a government portal, public authority, or official examination agency."),
+                DocSection("disc_2", "2. No Government Affiliation or Endorsement", "Learning Academy is not affiliated with, endorsed by, sponsored by, authorized by, or officially connected to any Union or State Public Service Commission, staff selection board, railway recruitment board, government department, university, or statutory body."),
+                DocSection("disc_3", "3. Educational Purpose & Content Scope", "All syllabus summaries, practice questions, explanations, performance analytics, current-affairs digests, and mock tests are provided solely for personal study and self-assessment. Materials may not be exhaustive, error-free, or identical to any official examination paper."),
+                DocSection("disc_4", "4. Candidate Duty to Verify Official Notices", "Candidates are solely responsible for verifying official eligibility criteria, examination dates, fees, vacancies, application procedures, admit cards, answer keys, and results directly from the respective conducting body's official website. This app does not confer eligibility, admission, or employment."),
+                DocSection("disc_5", "5. References & Trademarks", "References to examination names, boards, or public bodies are used strictly to identify the subject of preparation and do not imply official partnership or approval.")
+            )
+            LegalDocType.GRIEVANCE_POLICY -> listOf(
+                DocSection("grv_1", "1. Scope of Grievances", "Candidates may submit formal grievances regarding account access, subscription billing or refunds, content accuracy, intellectual property concerns, privacy or data-deletion requests, security issues, or alleged policy violations in $resolvedAppName."),
+                DocSection("grv_2", "2. How to Submit a Grievance", "Email $supportEmail or grievance@learning-academy.in with \"Grievance\" in the subject line. Include the app name ($resolvedAppName), registered email, issue category, date, Google Play Order ID or ticket reference (if applicable), and a clear factual description without passwords or full payment credentials."),
+                DocSection("grv_3", "3. Designated Grievance Officer", "Designation: Learning Academy Compliance & Grievance Officer\nEmail: grievance@learning-academy.in / $supportEmail\nRegistered Office: Learning Academy, Visakhapatnam / Vijayawada, Andhra Pradesh - 530001, India."),
+                DocSection("grv_4", "4. Acknowledgment & Resolution Timelines", "Complete grievances are acknowledged within 24 hours of receipt and reviewed promptly. We aim to resolve standard grievances within 15 days, subject to identity verification and any third-party store or payment-provider investigation timelines."),
+                DocSection("grv_5", "5. Escalation & Conduct", "If you are dissatisfied with the initial resolution, reply to the same email thread requesting escalation with your case reference. All communications must remain respectful; abusive or fraudulent submissions are handled under applicable law and platform safety policies.")
+            )
+            LegalDocType.DATA_DELETION -> listOf(
+                DocSection("del_1", "1. Submitting a Deletion Request", "You may request permanent deletion of your account and associated personal data by emailing $supportEmail from your registered email address (or using the in-app deletion option where available). Include the app name ($resolvedAppName) and your registered email or user ID."),
+                DocSection("del_2", "2. Identity Verification & Processing", "To prevent unauthorized account removal, we may verify your identity before executing deletion. Verified requests are processed promptly in accordance with applicable data protection laws, including the Digital Personal Data Protection Act, 2023."),
+                DocSection("del_3", "3. Scope of Data Deleted", "Upon completion, your user profile, authentication link for this tenant ($packageName), saved preferences, bookmarks, and app-specific study and mock-test history are deleted or irreversibly anonymized."),
+                DocSection("del_4", "4. Limited Retention Exceptions", "Minimal records—such as Google Play transaction references, payment reconciliation logs, fraud-prevention records, or legal/tax compliance records—may be retained strictly for the period required by applicable law, after which they are securely purged."),
+                DocSection("del_5", "5. Backups, Providers & Subscription Cancellation", "Residual copies in encrypted backups are overwritten during standard rotation cycles, and Google Play purchase records remain governed by Google's policies. Note: deleting your app account does not cancel an active Google Play subscription; cancel auto-renewal separately in Google Play.")
+            )
+            LegalDocType.ACCEPTABLE_USE -> listOf(
+                DocSection("aup_1", "1. Permitted Educational Use", "You may use $resolvedAppName solely for lawful, personal, non-commercial examination preparation, practice, revision, and self-assessment under your authorized account."),
+                DocSection("aup_2", "2. Prohibited Activities", "Users must not share, rent, or resell accounts or subscriptions; scrape, copy, decompile, reverse engineer, screen-record, or redistribute content; use bots, scripts, or modified APKs to bypass paywalls or manipulate leaderboards; probe infrastructure or upload malware; or submit false or abusive reports."),
+                DocSection("aup_3", "3. Intellectual Property Respect", "All third-party trademarks and Learning Academy materials remain protected by applicable intellectual property laws. Unauthorized reproduction or distribution may result in civil or criminal liability."),
+                DocSection("aup_4", "4. Enforcement & Remedies", "Learning Academy may investigate suspected violations and take proportionate action, including warnings, invalidating manipulated scores, suspending or permanently terminating accounts, and referring severe misconduct to relevant authorities."),
+                DocSection("aup_5", "5. Reporting Misuse", "Suspected policy violations or unauthorized content distribution may be reported to $supportEmail with supporting context.")
+            )
+            LegalDocType.THIRD_PARTY_DISCLOSURE -> listOf(
+                DocSection("tpd_1", "1. Essential Infrastructure & SDK Categories", "To deliver reliable authentication, cloud synchronization, billing, and stability monitoring, $resolvedAppName integrates trusted third-party services including Google Firebase (Authentication, Cloud Firestore, Analytics, Crashlytics), Google Play Services & Google Play Billing, and approved cloud storage services."),
+                DocSection("tpd_2", "2. Minimum Necessary Data Sharing", "Integrated SDKs receive only the minimum technical or account information required for their specific function—such as authentication tokens, app-scoped user IDs, purchase verification tokens, or anonymized crash diagnostics."),
+                DocSection("tpd_3", "3. External Links & Communication Channels", "When you tap links to official examination websites, WhatsApp, Telegram, or email clients, you leave $resolvedAppName. Those external platforms operate independently under their own terms and privacy policies."),
+                DocSection("tpd_4", "4. SDK Governance & No Sale of Data", "We periodically review third-party integrations for security and Google Play policy compliance. Learning Academy does not sell, rent, or trade candidate personal data to data brokers or third-party marketers.")
+            )
+            LegalDocType.SECURITY_COMPLIANCE -> listOf(
+                DocSection("sec_1", "1. Transport & Storage Encryption", "Network communications between $resolvedAppName and cloud services use encrypted HTTPS/TLS transport. Cloud-hosted user profiles and academic records are stored in Google Cloud Firebase infrastructure with encryption at rest and access-controlled security rules."),
+                DocSection("sec_2", "2. Multi-Tenant Application Isolation", "Each examination app is logically isolated by tenant identity and package identifier ($packageName), ensuring authentication sessions, progress records, and entitlements remain scoped to the specific app."),
+                DocSection("sec_3", "3. User Account Security Responsibilities", "Candidates are responsible for safeguarding their Google or Email login credentials, securing their device with a screen lock, using official app releases only, and avoiding modified or rooted environments."),
+                DocSection("sec_4", "4. Data Handling & Access Limitation", "Personal and academic data is processed solely for authentication, service delivery, analytics, support, fraud prevention, and legal compliance, with internal access restricted to authorized functions."),
+                DocSection("sec_5", "5. Vulnerability & Incident Reporting", "If you discover a potential security vulnerability or suspect unauthorized account access, notify $supportEmail immediately. Do not exploit, test against other users' data, or publicly disclose vulnerabilities before remediation.")
+            )
+            LegalDocType.ACADEMIC_INTEGRITY -> listOf(
+                DocSection("acad_1", "1. Honest Personal Preparation", "All practice sets, explanations, and mock tests in $resolvedAppName are designed for individual learning and self-evaluation. Candidates must not use the platform to facilitate cheating in any live or proctored examination or misrepresent app materials as their own work."),
+                DocSection("acad_2", "2. Protection of Proprietary Content", "Question banks, curated explanations, mock test structures, and study notes are proprietary educational assets. Users must not capture bulk screenshots, screen-record, scrape, mirror, publish, or sell app content on external platforms."),
+                DocSection("acad_3", "3. Content Accuracy & Error Reporting", "Our academic team strives for accuracy across all $appMedium Medium materials. Report typographical errors, translation discrepancies, or questionable answer keys via the in-app Flag option or $supportEmail with the subject, topic, question number, and supporting reference."),
+                DocSection("acad_4", "4. Examination & Score Disclaimer", "Mock test scores, ranks, and accuracy analytics reflect performance within $resolvedAppName practice environments only and do not guarantee official examination scores, cut-off qualification, or selection.")
             )
             LegalDocType.SHIPPING_DELIVERY -> listOf(
-                DocSection("ship_1", "1. 100% Digital Educational Service", "$resolvedAppName (operated by Learning Academy) provides digital study material, topic-wise MCQs, and online mock tests inside the mobile application. No physical books or tangible items are shipped."),
-                DocSection("ship_2", "2. Subscription Payment & Activation", "Android app subscriptions are purchased through Google Play Billing. After a purchase is verified, the corresponding subscription entitlement is activated in your account."),
-                DocSection("ship_3", "3. Shipping & Handling Charges (₹0 Nil)", "Because all preparation sets and mock exams are delivered digitally over the internet inside the Android app, shipping and handling charges are ₹0 across all subscription plans."),
-                DocSection("ship_4", "4. Delayed Activation Support", "If your Google Play purchase is complete but subscription access is unavailable, contact support with your Google Play order ID.")
+                DocSection("ship_1", "1. 100% Digital Educational Service", "$resolvedAppName (operated by Learning Academy) delivers digital study modules, topic-wise MCQs, explanations, current-affairs digests, and online mock tests inside the Android application. No physical books or tangible goods are shipped."),
+                DocSection("ship_2", "2. Activation & Access Conditions", "Subscription entitlements are activated for your registered account once Google Play Billing confirms and verifies the purchase. Activation is normally immediate, though brief delays may occur due to network or store synchronization."),
+                DocSection("ship_3", "3. Zero Shipping & Handling Charges", "No physical shipping, courier, or handling fees apply to any purchase. Applicable digital taxes or store charges, if any, are disclosed by Google Play during checkout."),
+                DocSection("ship_4", "4. Troubleshooting Delayed Activation", "If your payment is confirmed in Google Play but premium access is unavailable, restart $resolvedAppName and ensure you are signed in with the purchasing Google account. If the issue persists, contact $supportEmail with your Google Play Order ID and transaction date."),
+                DocSection("ship_5", "5. Device Compatibility & Availability", "Digital access requires a compatible Android device and an active internet connection for authentication, synchronization, and content updates.")
+            )
+            LegalDocType.COOKIE_POLICY -> listOf(
+                DocSection("cook_1", "1. Essential Local Device Storage", "$resolvedAppName uses local storage mechanisms—including SharedPreferences, Room SQLite databases, and secure authentication tokens—to maintain your active session, remember preferences, save practice progress, and support offline caching."),
+                DocSection("cook_2", "2. Diagnostics & Performance Analytics", "Approved platform SDKs (such as Google Firebase) may collect limited technical telemetry, crash reports, and anonymized usage events to diagnose failures and improve stability in accordance with our Privacy Policy."),
+                DocSection("cook_3", "3. In-App WebView Cookies", "When you open web-hosted pages inside the app (such as the published Privacy Policy), the embedded WebView may use standard session cookies or browser storage strictly as required to render those pages securely."),
+                DocSection("cook_4", "4. User Controls & External Links", "You may clear app cache or adjust device privacy settings at any time, though clearing essential storage will sign you out. External websites or channels (such as Telegram or WhatsApp) operate under their own cookie and privacy policies.")
             )
             else -> emptyList()
         }
@@ -721,10 +777,18 @@ private fun DedicatedLegalDocumentView(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = when (doc.type) {
-                            LegalDocType.REFUND_CANCELLATION -> "Digital packages (Mock Tests & Current Affairs) are activated instantly and are non-refundable. Exception reviews are strictly processed for double transactions within 24 hours."
-                            LegalDocType.TERMS_CONDITIONS -> "Your access to Learning Academy mocks and notes constitutes a binding agreement. Redistribution or bulk scraping of our exam databases is strictly prohibited."
-                            LegalDocType.SHIPPING_DELIVERY -> "Digital educational subscriptions are purchased through Google Play Billing and activated in the app after the purchase is verified. No physical shipping applies."
-                            else -> "Our policies are designed to maintain academic integrity, transparent billing, and user security. If you have inquiries, write to support."
+                            LegalDocType.REFUND_CANCELLATION -> "Subscriptions are billed via Google Play Billing. Cancel auto-renewal anytime in Google Play; refund requests are reviewed under Google Play policy and applicable law."
+                            LegalDocType.TERMS_CONDITIONS -> "Using $resolvedAppName constitutes a binding agreement for personal, non-commercial study. Account sharing, scraping, and redistribution are strictly prohibited."
+                            LegalDocType.DISCLAIMER -> "$resolvedAppName is an independent Learning Academy platform with no government affiliation. Always verify official exam notices on conducting-body websites."
+                            LegalDocType.GRIEVANCE_POLICY -> "Submit formal grievances to $supportEmail or grievance@learning-academy.in. Complete grievances are acknowledged within 24 hours and targeted for resolution within 15 days."
+                            LegalDocType.DATA_DELETION -> "Request account and profile deletion via $supportEmail. Minimal transaction/compliance records may be retained as required by law; cancel Google Play auto-renewal separately."
+                            LegalDocType.ACCEPTABLE_USE -> "Use the platform strictly for lawful personal study. Bots, modified APKs, scraping, credential sharing, and exam cheating result in enforcement action."
+                            LegalDocType.THIRD_PARTY_DISCLOSURE -> "$resolvedAppName uses trusted infrastructure SDKs (Google Firebase and Google Play Billing) with minimum necessary data sharing and zero sale of personal data."
+                            LegalDocType.SECURITY_COMPLIANCE -> "Data is protected with HTTPS/TLS in transit, cloud encryption at rest, and strict per-app tenant isolation. Report security concerns promptly to $supportEmail."
+                            LegalDocType.ACADEMIC_INTEGRITY -> "Practice sets and mock tests support honest self-assessment. Report question or key errors via the in-app Flag button; practice scores do not guarantee official results."
+                            LegalDocType.SHIPPING_DELIVERY -> "All study resources are delivered 100% digitally inside the app upon Google Play Billing verification with zero physical shipping fees."
+                            LegalDocType.COOKIE_POLICY -> "Local storage (SharedPreferences, Room), Firebase diagnostics, and WebView session cookies are used strictly for app functionality, preferences, and stability."
+                            else -> "Our policies are designed to maintain academic integrity, transparent billing, and user security. If you have inquiries, write to $supportEmail."
                         },
                         fontSize = 12.sp,
                         color = Color(0xFF475569),
@@ -763,7 +827,7 @@ private fun DedicatedLegalDocumentView(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = section.content.replace("{{APP_NAME}}", "Learning Academy"),
+                            text = section.content.replace("{{APP_NAME}}", resolvedAppName),
                             fontSize = 13.sp,
                             color = Color(0xFF334155),
                             lineHeight = 20.sp
@@ -1068,1049 +1132,6 @@ private fun DedicatedFaqView(
 }
 
 @Composable
-private fun DedicatedContactView(
-    config: com.example.model.AppConfiguration,
-    doc: LegalDocument?,
-    accentColor: Color
-) {
-    val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
-
-    // Parse contact channels from admin if exists
-    val adminSettings = remember(doc?.socialLinksJson) {
-        if (!doc?.socialLinksJson.isNullOrBlank()) {
-            try {
-                Gson().fromJson(doc.socialLinksJson, AdminContactSettings::class.java)
-            } catch (e: Exception) {
-                null
-            }
-        } else null
-    }
-
-    val email = adminSettings?.supportEmail?.ifBlank { null } ?: config.supportEmail
-    val phone = adminSettings?.supportPhone?.ifBlank { null } ?: config.supportPhone
-    val whatsappVal = adminSettings?.whatsappNumber?.ifBlank { null } ?: config.whatsappNumber
-    val whatsappLink = adminSettings?.whatsappLink?.ifBlank { null } ?: config.whatsappLink
-    val telegramVal = adminSettings?.telegramId?.ifBlank { null } ?: config.telegramId
-    val telegramLink = adminSettings?.telegramLink?.ifBlank { null } ?: config.telegramLink
-    val website = adminSettings?.supportWebsite?.ifBlank { null } ?: config.apiBaseUrl
-    val socialLinks = adminSettings?.socialLinks ?: emptyList()
-
-    // Form inputs state
-    var nameInput by remember { mutableStateOf("") }
-    var emailInput by remember { mutableStateOf("") }
-    var selectedSubject by remember { mutableStateOf("Billing & Subscriptions") }
-    var messageInput by remember { mutableStateOf("") }
-    var isScreenshotAttached by remember { mutableStateOf(false) }
-    var isSubmitting by remember { mutableStateOf(false) }
-
-    val subjects = listOf("Billing & Subscriptions", "Mock Test Query", "Academic Content Doubts", "App Crash & Sync Errors", "Refund Reversal Requests")
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp)
-    ) {
-        // Tagline
-        item {
-            Column {
-                Text(
-                    text = "We're Here to Help",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B)
-                )
-                Text(
-                    text = "Reach out via our direct support networks below.",
-                    fontSize = 12.sp,
-                    color = Color(0xFF64748B)
-                )
-            }
-        }
-
-        // Direct support cards 2x2 simulated grid
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        ContactChannelCard(
-                            title = "Email Support",
-                            value = email.ifBlank { "sobhadhanaraju1@gmail.com" },
-                            buttonText = "Send Email",
-                            accentColor = accentColor,
-                            icon = Icons.Default.Email,
-                            onClick = {
-                                val targetMail = email.ifBlank { "sobhadhanaraju1@gmail.com" }
-                                try {
-                                    val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                        data = Uri.parse("mailto:$targetMail")
-                                        putExtra(Intent.EXTRA_SUBJECT, "[${config.appName}] Support Request")
-                                    }
-                                    context.startActivity(intent)
-                                } catch (e: Exception) {
-                                    uriHandler.openUri("mailto:$targetMail")
-                                }
-                            }
-                        )
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
-                        ContactChannelCard(
-                            title = "WhatsApp Support",
-                            value = whatsappVal.ifBlank { "+91 94935 12768" },
-                            buttonText = "Chat Now",
-                            accentColor = Color(0xFF10B981),
-                            icon = Icons.Default.Chat,
-                            onClick = {
-                                val cleanNum = whatsappVal.ifBlank { "919493512768" }.replace(Regex("[^0-9]"), "")
-                                val targetWa = whatsappLink.ifBlank { "https://wa.me/$cleanNum" }
-                                try {
-                                    uriHandler.openUri(targetWa)
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, "WhatsApp: +91 94935 12768", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        ContactChannelCard(
-                            title = "Call Helpline",
-                            value = phone.ifBlank { "+91 94935 12768" },
-                            buttonText = "Call Now",
-                            accentColor = accentColor,
-                            icon = Icons.Default.Phone,
-                            onClick = {
-                                val num = phone.ifBlank { "+919493512768" }
-                                try {
-                                    val intent = Intent(Intent.ACTION_DIAL).apply {
-                                        data = Uri.parse("tel:$num")
-                                    }
-                                    context.startActivity(intent)
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, "Call: +91 94935 12768", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        )
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
-                        ContactChannelCard(
-                            title = "Telegram Support",
-                            value = telegramVal.ifBlank { "@DHANARAJU0" },
-                            buttonText = "Open Telegram",
-                            accentColor = Color(0xFF0088CC),
-                            icon = Icons.Default.Send,
-                            onClick = {
-                                val targetTg = telegramLink.ifBlank { "https://t.me/DHANARAJU0" }
-                                try {
-                                    uriHandler.openUri(targetTg)
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, "Telegram: t.me/DHANARAJU0", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
-        // Send a message interactive form card
-        item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(2.dp, RoundedCornerShape(16.dp))
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Text(
-                        text = "Send Us a Message",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1E293B)
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    OutlinedTextField(
-                        value = nameInput,
-                        onValueChange = { nameInput = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Your Display Name", fontSize = 12.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            unfocusedBorderColor = Color(0xFFCBD5E1)
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        value = emailInput,
-                        onValueChange = { emailInput = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Your Registered Email", fontSize = 12.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            unfocusedBorderColor = Color(0xFFCBD5E1)
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text("Select Inquiry Subject:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    // Chip group for category subjects
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(subjects) { subject ->
-                            val isSel = selectedSubject == subject
-                            FilterChip(
-                                selected = isSel,
-                                onClick = { selectedSubject = subject },
-                                label = { Text(subject, fontSize = 11.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = accentColor,
-                                    selectedLabelColor = Color.White,
-                                    containerColor = Color(0xFFF1F5F9),
-                                    labelColor = Color(0xFF475569)
-                                ),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.height(28.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    OutlinedTextField(
-                        value = messageInput,
-                        onValueChange = { messageInput = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(110.dp),
-                        label = { Text("Describe your support query in detail...", fontSize = 12.sp) },
-                        shape = RoundedCornerShape(10.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            unfocusedBorderColor = Color(0xFFCBD5E1)
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Simulated File Attachment Picker Button
-                    OutlinedButton(
-                        onClick = { isScreenshotAttached = !isScreenshotAttached },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                        border = BorderStroke(1.dp, if (isScreenshotAttached) Color(0xFF10B981) else Color(0xFFCBD5E1)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (isScreenshotAttached) Color(0xFFECFDF5) else Color.Transparent
-                        )
-                    ) {
-                        Icon(
-                            imageVector = if (isScreenshotAttached) Icons.Default.CheckCircle else Icons.Default.AttachFile,
-                            contentDescription = null,
-                            tint = if (isScreenshotAttached) Color(0xFF10B981) else Color(0xFF64748B),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (isScreenshotAttached) "Screenshot Attached (img_receipt.png)" else "Attach Receipt/Screenshot (Optional)",
-                            color = if (isScreenshotAttached) Color(0xFF065F46) else Color(0xFF475569),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Button(
-                        onClick = {
-                            if (nameInput.isBlank() || emailInput.isBlank() || messageInput.isBlank()) {
-                                Toast.makeText(context, "Please fill in all details before submitting.", Toast.LENGTH_SHORT).show()
-                            } else {
-                                isSubmitting = true
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp),
-                        enabled = !isSubmitting
-                    ) {
-                        if (isSubmitting) {
-                            com.example.ui.components.PremiumRainbowLoader(
-                                size = com.example.ui.components.RainbowLoaderSize.SMALL,
-                                customDiameter = 20.dp,
-                                showHaloBackdrop = false,
-                                contentDesc = "Submitting support request",
-                                testTag = "support_request_loading_spinner"
-                            )
-                        } else {
-                            Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Submit Support Request", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Support operational hours
-        item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(1.dp, RoundedCornerShape(16.dp))
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Candidate Care Hours",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1E293B)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "• Monday to Saturday: 9:00 AM - 6:00 PM IST\n• Sunday & Holidays: Urgent email ticketing reviews.",
-                        fontSize = 12.sp,
-                        color = Color(0xFF475569),
-                        lineHeight = 18.sp
-                    )
-                }
-            }
-        }
-    }
-
-    if (isSubmitting) {
-        AlertDialog(
-            onDismissRequest = { isSubmitting = false },
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(24.dp))
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text("Ticket Submitted!", fontWeight = FontWeight.Bold)
-                }
-            },
-            text = {
-                Text(
-                    text = "Thank you $nameInput! Your support ticket on '$selectedSubject' has been received successfully.\n\nOur candidate assistants will review your request and contact you at $emailInput within 2-4 working hours.",
-                    fontSize = 13.sp,
-                    color = Color(0xFF475569)
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        isSubmitting = false
-                        nameInput = ""
-                        emailInput = ""
-                        messageInput = ""
-                        isScreenshotAttached = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = accentColor)
-                ) {
-                    Text("Got it")
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun ContactChannelCard(
-    title: String,
-    value: String,
-    buttonText: String,
-    accentColor: Color,
-    icon: ImageVector,
-    onClick: () -> Unit
-) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(2.dp, RoundedCornerShape(14.dp))
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(accentColor.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(16.dp))
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
-            Text(value, fontSize = 10.sp, color = Color(0xFF64748B), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Button(
-                onClick = onClick,
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(30.dp)
-            ) {
-                Text(buttonText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun DedicatedHelpCenterView(
-    config: com.example.model.AppConfiguration,
-    doc: LegalDocument?,
-    onNavigateToFaqs: () -> Unit,
-    onNavigateToContact: () -> Unit,
-    accentColor: Color
-) {
-    val context = LocalContext.current
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedIssueCategory by remember { mutableStateOf<String?>(null) }
-    var expandedQuestionIndex by remember { mutableStateOf<Int?>(0) }
-
-    LaunchedEffect(Unit) {
-        com.example.util.ContactSupportManager.init(context)
-    }
-    val supportConfig by com.example.util.ContactSupportManager.configState
-    val activeApp = remember { com.example.data.SampleData.getActiveApp() }
-    val appTitle = activeApp.name.ifBlank { config.appName.ifBlank { "Exam Prep" } }
-
-    data class HelpCenterTopic(
-        val title: String,
-        val subtitle: String,
-        val icon: ImageVector,
-        val iconTint: Color,
-        val iconBg: Color
-    )
-
-    val popularTopics = remember {
-        listOf(
-            HelpCenterTopic("Subscription & Billing", "PRO unlock, receipts & validity", Icons.Default.WorkspacePremium, Color(0xFFB45309), Color(0xFFFEF3C7)),
-            HelpCenterTopic("Payment Issue", "UPI debit, failed order or refund", Icons.Default.Payment, Color(0xFF047857), Color(0xFFECFDF5)),
-            HelpCenterTopic("Login / Account Help", "Gmail sign-in, account access & sync", Icons.Default.LockPerson, Color(0xFF1D4ED8), Color(0xFFEFF6FF)),
-            HelpCenterTopic("Mock Test / Practice Issue", "Timer, rank, score or pause help", Icons.Default.Timer, Color(0xFF7C3AED), Color(0xFFF5F3FF)),
-            HelpCenterTopic("Report Question Mistake", "Wrong answer key or translation", Icons.Default.Flag, Color(0xFFBE123C), Color(0xFFFFF1F2)),
-            HelpCenterTopic("Current Affairs & Notes", "Daily digests, PDFs & bilingual sets", Icons.Default.MenuBook, Color(0xFF0F766E), Color(0xFFF0FDFA)),
-            HelpCenterTopic("Technical Bug / Crash", "Slow loading, display or audio issue", Icons.Default.BugReport, Color(0xFFB45309), Color(0xFFFEF3C7)),
-            HelpCenterTopic("Feature Request / Feedback", "Suggest new exams or improvements", Icons.Default.AutoAwesome, Color(0xFF9A7B2C), Color(0xFFFEF9E7))
-        )
-    }
-
-    val filteredTopics = remember(popularTopics, searchQuery) {
-        if (searchQuery.isBlank()) popularTopics
-        else popularTopics.filter {
-            it.title.contains(searchQuery, ignoreCase = true) ||
-                    it.subtitle.contains(searchQuery, ignoreCase = true)
-        }
-    }
-
-    val popularQs = remember {
-        listOf(
-            Pair(
-                "My payment was debited via UPI, how do I unlock PRO immediately?",
-                "If your payment was deducted and your plan hasn't activated automatically within 2 minutes, tap the WhatsApp Support card (+91 94935 12768) or Email (sobhadhanaraju1@gmail.com) with your 12-digit UPI Reference ID for priority activation."
-            ),
-            Pair(
-                "How do I switch between English and Bilingual/Regional language in Mock Tests?",
-                "You can switch your preferred exam medium anytime from the Language switcher in the Top Bar, Profile settings, or directly inside the Practice Arena header."
-            ),
-            Pair(
-                "How do I report an incorrect answer key or translation error in a question?",
-                "Tap 'Report Question Mistake' above or tap the Flag icon on any MCQ card during practice. Your report is sent with the Question ID directly to our academic verification team."
-            ),
-            Pair(
-                "Can I access my subscription if I change my phone?",
-                "Yes! Simply sign in with the same registered mobile number or Google account on your new device and tap 'Restore Purchases' in the Subscription screen."
-            )
-        )
-    }
-
-    val filteredQs = remember(popularQs, searchQuery) {
-        if (searchQuery.isBlank()) popularQs
-        else popularQs.filter {
-            it.first.contains(searchQuery, ignoreCase = true) ||
-                    it.second.contains(searchQuery, ignoreCase = true)
-        }
-    }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 36.dp)
-    ) {
-        // 1. Luxury Champagne-Gold Hero Header Card
-        item {
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = Color(0xFFFFFDF9),
-                border = BorderStroke(1.4.dp, Color(0xFFD4AF37).copy(alpha = 0.65f)),
-                shadowElevation = 6.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    Color(0xFFFFFBEB),
-                                    Color(0xFFFFFDF9),
-                                    Color(0xFFFBF5E6)
-                                )
-                            )
-                        )
-                        .padding(20.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFFEF3C7),
-                            border = BorderStroke(1.dp, Color(0xFFD4AF37).copy(alpha = 0.5f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Verified,
-                                    contentDescription = null,
-                                    tint = Color(0xFFB45309),
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = "$appTitle • Official Help Center",
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color(0xFF92400E)
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = Color(0xFFECFDF5),
-                            border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.35f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFF10B981))
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = "Live Support",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF047857)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "How can we assist your preparation today?",
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF1E293B),
-                        lineHeight = 24.sp
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Reach our dedicated candidate care team via Email, WhatsApp, or Telegram, or select an issue category below for guided assistance.",
-                        fontSize = 12.5.sp,
-                        color = Color(0xFF64748B),
-                        lineHeight = 18.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    // Search Bar inside Hero Card
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = {
-                            Text(
-                                "Search help topics, billing, mock tests, account...",
-                                color = Color(0xFF94A3B8),
-                                fontSize = 12.5.sp
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.Search,
-                                contentDescription = null,
-                                tint = Color(0xFFB45309)
-                            )
-                        },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Default.Clear, contentDescription = "Clear", tint = Color(0xFF64748B))
-                                }
-                            }
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFFC59B27),
-                            unfocusedBorderColor = Color(0xFFE2D5B8),
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
-                            focusedTextColor = Color(0xFF1E293B),
-                            unfocusedTextColor = Color(0xFF1E293B)
-                        ),
-                        singleLine = true
-                    )
-                }
-            }
-        }
-
-        // 2. Responsive Direct Contact Action Cards (Email, WhatsApp, Telegram)
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Direct Official Support Channels",
-                        fontSize = 14.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF1E293B)
-                    )
-                    Text(
-                        text = supportConfig.fastSupportBadge,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF9A7B2C)
-                    )
-                }
-
-                // 3 Responsive Luxury Channel Cards
-                HelpCenterLuxuryChannelCard(
-                    title = "WhatsApp Priority Support",
-                    subtitle = "Instant chat for payment, account & technical help",
-                    contactValue = supportConfig.whatsappNumber.ifBlank { "+91 94935 12768" },
-                    badgeText = "FASTEST • < 15 MIN",
-                    icon = Icons.Default.Chat,
-                    iconTint = Color(0xFF047857),
-                    iconBg = Color(0xFFECFDF5),
-                    buttonText = "Chat on WhatsApp",
-                    buttonColor = Color(0xFF059669),
-                    onClick = {
-                        com.example.util.ContactSupportManager.openWhatsAppSupport(
-                            context = context,
-                            issueCategory = "Help Center Inquiry"
-                        )
-                    }
-                )
-
-                HelpCenterLuxuryChannelCard(
-                    title = "Official Email Support Desk",
-                    subtitle = "Detailed queries, billing receipts & feedback",
-                    contactValue = supportConfig.supportEmail.ifBlank { "sobhadhanaraju1@gmail.com" },
-                    badgeText = "OFFICIAL DESK",
-                    icon = Icons.Default.Email,
-                    iconTint = Color(0xFFB45309),
-                    iconBg = Color(0xFFFEF3C7),
-                    buttonText = "Send Email",
-                    buttonColor = Color(0xFFB45309),
-                    onClick = {
-                        com.example.util.ContactSupportManager.openEmailSupport(
-                            context = context,
-                            issueCategory = "Help Center Inquiry"
-                        )
-                    }
-                )
-
-                HelpCenterLuxuryChannelCard(
-                    title = "Telegram Updates & Support",
-                    subtitle = "Exam alerts, daily PDFs & aspirant support channel",
-                    contactValue = "t.me/DHANARAJU0",
-                    badgeText = "COMMUNITY & HELP",
-                    icon = Icons.Default.Send,
-                    iconTint = Color(0xFF0369A1),
-                    iconBg = Color(0xFFF0F9FF),
-                    buttonText = "Join Telegram",
-                    buttonColor = Color(0xFF0284C7),
-                    onClick = {
-                        com.example.util.ContactSupportManager.openTelegramSupport(context = context)
-                    }
-                )
-            }
-        }
-
-        // 3. Interactive Support Categories Grid (2 columns)
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Select Issue Category for Guided Help",
-                        fontSize = 14.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF1E293B)
-                    )
-                    Text(
-                        text = "Tap any topic",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF9A7B2C)
-                    )
-                }
-
-                for (i in filteredTopics.indices step 2) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        for (j in 0..1) {
-                            val index = i + j
-                            if (index < filteredTopics.size) {
-                                val topic = filteredTopics[index]
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = Color(0xFFFFFDF9),
-                                    border = BorderStroke(1.dp, Color(0xFFE8DCC4)),
-                                    shadowElevation = 2.dp,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .clickable {
-                                            selectedIssueCategory = topic.title
-                                        }
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(38.dp)
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(topic.iconBg),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = topic.icon,
-                                                contentDescription = null,
-                                                tint = topic.iconTint,
-                                                modifier = Modifier.size(19.dp)
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = topic.title,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = Color(0xFF1E293B),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Spacer(modifier = Modifier.height(2.dp))
-                                            Text(
-                                                text = topic.subtitle,
-                                                fontSize = 10.5.sp,
-                                                color = Color(0xFF64748B),
-                                                maxLines = 2,
-                                                lineHeight = 13.5.sp,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 4. Expandable Popular Questions
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Top Candidate Questions",
-                        fontSize = 14.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF1E293B)
-                    )
-                    TextButton(
-                        onClick = onNavigateToFaqs,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "View All FAQs →",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFB45309)
-                        )
-                    }
-                }
-
-                filteredQs.forEachIndexed { idx, pair ->
-                    val isExpanded = expandedQuestionIndex == idx
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFFFFDF9),
-                        border = BorderStroke(
-                            1.dp,
-                            if (isExpanded) Color(0xFFD4AF37) else Color(0xFFE8DCC4)
-                        ),
-                        shadowElevation = 2.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable {
-                                expandedQuestionIndex = if (isExpanded) null else idx
-                            }
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = pair.first,
-                                    fontSize = 13.sp,
-                                    color = Color(0xFF1E293B),
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Icon(
-                                    imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                    contentDescription = null,
-                                    tint = Color(0xFFB45309),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            AnimatedVisibility(visible = isExpanded) {
-                                Column {
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    HorizontalDivider(color = Color(0xFFE8DCC4))
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Text(
-                                        text = pair.second,
-                                        fontSize = 12.5.sp,
-                                        color = Color(0xFF475569),
-                                        lineHeight = 18.5.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 5. Support Hours & Dedicated Contact Us CTA Footer
-        item {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Color(0xFFFFFDF9),
-                border = BorderStroke(1.2.dp, Color(0xFFD4AF37).copy(alpha = 0.55f)),
-                shadowElevation = 3.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(Color(0xFFFFFBEB), Color(0xFFFFFDF9))
-                            )
-                        )
-                        .padding(18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Candidate Care Hours: ${supportConfig.supportTimingsLine1}",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF92400E)
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Open the full Contact Us & Support Concierge screen to copy contact details or submit a custom support ticket.",
-                        fontSize = 11.5.sp,
-                        color = Color(0xFF64748B),
-                        textAlign = TextAlign.Center,
-                        lineHeight = 16.5.sp
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = onNavigateToContact,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB45309)),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp)
-                    ) {
-                        Icon(Icons.Default.SupportAgent, contentDescription = null, modifier = Modifier.size(17.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Open Full Contact Us Concierge", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-    }
-
-    if (selectedIssueCategory != null) {
-        SmartSupportIssueDialog(
-            issueCategory = selectedIssueCategory!!,
-            onDismiss = { selectedIssueCategory = null }
-        )
-    }
-}
-
-@Composable
-private fun HelpCenterLuxuryChannelCard(
-    title: String,
-    subtitle: String,
-    contactValue: String,
-    badgeText: String,
-    icon: ImageVector,
-    iconTint: Color,
-    iconBg: Color,
-    buttonText: String,
-    buttonColor: Color,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = Color(0xFFFFFDF9),
-        border = BorderStroke(1.2.dp, Color(0xFFE8DCC4)),
-        shadowElevation = 3.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable { onClick() }
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(iconBg)
-                    .border(1.dp, iconTint.copy(alpha = 0.25f), RoundedCornerShape(14.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp))
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = title,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF1E293B),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Text(
-                    text = subtitle,
-                    fontSize = 11.sp,
-                    color = Color(0xFF64748B),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = contactValue,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = iconTint,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Button(
-                onClick = onClick,
-                colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                modifier = Modifier.height(36.dp)
-            ) {
-                Text(buttonText, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            }
-        }
-    }
-}
-
-@Composable
 private fun LuxuryDirectChannelsStrip(
     onEmailClick: () -> Unit,
     onWhatsAppClick: () -> Unit,
@@ -2208,6 +1229,11 @@ private fun DedicatedAboutUsView(
     accentColor: Color
 ) {
     val scrollState = rememberScrollState()
+    val activeApp = remember { SampleData.getActiveApp() }
+    val appTitle = activeApp.name.ifBlank { config.appName.ifBlank { "Exam Prep" } }
+    val appMedium = activeApp.medium.ifBlank { "English" }
+    val supportEmail = activeApp.supportEmail.ifBlank { "sobhadhanaraju1@gmail.com" }
+    val packageName = activeApp.packageName.ifBlank { "com.independent.examapps" }
 
     Column(
         modifier = Modifier
@@ -2266,7 +1292,7 @@ private fun DedicatedAboutUsView(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Empowering Aspirants For a Brighter Tomorrow",
+                    text = "$appTitle ($appMedium Medium) • Independent Study Platform",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = accentColor,
@@ -2285,10 +1311,10 @@ private fun DedicatedAboutUsView(
                 .shadow(2.dp, RoundedCornerShape(16.dp))
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
-                Text("Our Vision & Mission", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
+                Text("Our Mission & Purpose", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "To democratize competitive exam preparation and make premium mock tests and current affairs digests accessible to every single aspirant across the nation, regardless of geographical barriers.",
+                    text = "Our mission is to make structured, high-quality competitive examination preparation accessible and affordable for every aspirant, regardless of location. We organize syllabus concepts, practice questions, explanations, and timed assessments into a focused mobile study environment.",
                     fontSize = 12.5.sp,
                     color = Color(0xFF334155),
                     lineHeight = 19.sp
@@ -2309,7 +1335,7 @@ private fun DedicatedAboutUsView(
                 Text("What We Offer", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Learning Academy delivers high-quality interactive test environments, realistic full-length and topic-wise mock sets, instant timing marking systems, streak analysis, and daily curated syllabus guidelines.",
+                    text = "Learning Academy provides $appTitle aspirants with structured subject-unit-topic modules, curated multiple-choice practice sets with clear explanations, timed mock tests with instant scoring and accuracy analytics, current-affairs digests, and saved question revision tools.",
                     fontSize = 12.5.sp,
                     color = Color(0xFF334155),
                     lineHeight = 19.sp
@@ -2317,7 +1343,7 @@ private fun DedicatedAboutUsView(
             }
         }
 
-        // Why we built this
+        // Independent Platform & Responsible Use
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -2327,10 +1353,10 @@ private fun DedicatedAboutUsView(
                 .shadow(2.dp, RoundedCornerShape(16.dp))
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
-                Text("Why We Built This", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
+                Text("Independent Platform & Responsible Use", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Traditional competitive testing systems are often too rigid, expensive, and out of touch. We designed Learning Academy as a real-time, responsive, auto-saving exam companion built purely around the candidate's custom requirements.",
+                    text = "$appTitle is an independent educational study aid operated by Learning Academy and is not affiliated with any government or examination authority. Candidates should always verify official notifications, dates, and results directly from official conducting-body portals.",
                     fontSize = 12.5.sp,
                     color = Color(0xFF334155),
                     lineHeight = 19.sp
@@ -2341,19 +1367,19 @@ private fun DedicatedAboutUsView(
         // Feature highlights grid
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FeatureSmallHighlightCard("Quality Content", "Curated by top teachers", Icons.Default.Verified, accentColor, modifier = Modifier.weight(1f))
-                FeatureSmallHighlightCard("Mock Practice", "Instant marks analysis", Icons.Default.Timer, accentColor, modifier = Modifier.weight(1f))
+                FeatureSmallHighlightCard("Structured Syllabus", "Subject & topic sets", Icons.Default.Verified, accentColor, modifier = Modifier.weight(1f))
+                FeatureSmallHighlightCard("Mock Practice", "Instant score analysis", Icons.Default.Timer, accentColor, modifier = Modifier.weight(1f))
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FeatureSmallHighlightCard("Track Progress", "Streaks & reports", Icons.Default.History, accentColor, modifier = Modifier.weight(1f))
-                FeatureSmallHighlightCard("Achieve Goals", "Succeed in exams", Icons.Default.Star, accentColor, modifier = Modifier.weight(1f))
+                FeatureSmallHighlightCard("Track Progress", "Accuracy & streaks", Icons.Default.History, accentColor, modifier = Modifier.weight(1f))
+                FeatureSmallHighlightCard("Candidate Support", supportEmail, Icons.Default.Star, accentColor, modifier = Modifier.weight(1f))
             }
         }
 
         // Footer version details
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "App Version 1.0.0 (Release Build)\nCopyright © 2026 Learning Academy. All Rights Reserved.",
+            text = "App ID: $packageName\nCopyright © Learning Academy. All Rights Reserved.",
             color = Color(0xFF94A3B8),
             fontSize = 10.sp,
             textAlign = TextAlign.Center,
@@ -2396,16 +1422,6 @@ private fun FeatureSmallHighlightCard(
         }
     }
 }
-
-@Composable
-private fun DedicatedHelpCenterViewFallback(
-    config: com.example.model.AppConfiguration,
-    doc: LegalDocument?,
-    accentColor: Color
-) {
-    // Left empty since DedicatedHelpCenterView already handles everything inside
-}
-
 
 @Composable
 private fun LegalSupportHubView(
@@ -2479,7 +1495,7 @@ private fun LegalSupportHubView(
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Access our priority candidate support channels (WhatsApp +91 94935 12768, Email sobhadhanaraju1@gmail.com, Telegram), interactive Help Center, and official legal policies.",
+                    text = "Access our priority candidate support channels, Contact Us assistance, FAQs, and official legal policies for $appTitle.",
                     fontSize = 12.sp,
                     color = Color(0xFF475569),
                     lineHeight = 18.sp
@@ -2519,7 +1535,7 @@ private fun LegalSupportHubView(
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            placeholder = { Text("Search all 24 legal policies, FAQs & support...", fontSize = 13.sp) },
+            placeholder = { Text("Search legal policies, FAQs & support...", fontSize = 13.sp) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
             modifier = Modifier.fillMaxWidth().height(52.dp),
             singleLine = true

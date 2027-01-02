@@ -1,0 +1,344 @@
+package com.example.repository
+
+import android.content.Context
+import android.util.Log
+import coil.Coil
+import coil.request.CachePolicy
+import coil.request.ImageRequest
+import com.example.db.AppDatabase
+import com.example.db.CulturalCarouselEntity
+import com.example.model.CulturalCarouselItem
+import com.example.util.AdminFirebaseAuthManager
+import com.example.util.CdnConfigManager
+import com.example.util.FirebaseSyncManager
+import com.example.util.TenantAuthManager
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.tasks.await
+
+class CulturalCarouselRepository(
+    private val context: Context,
+    private val database: AppDatabase,
+    rawAppId: String,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+) {
+    private val appId: String = normalizeAppId(rawAppId)
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val carouselDao = database.culturalCarouselDao()
+    private val firestore by lazy { FirebaseSyncManager.firestore }
+
+    private val collectionPath = "apps/$appId/cultural_carousel"
+
+    private var firestoreListener: ListenerRegistration? = null
+    @Volatile
+    private var hasSyncedRemoteData: Boolean = false
+
+    private val initialDefaultItems = CulturalCarouselItem.getDefaultCulturalItems()
+        .map { it.copy(appId = appId) }
+        .sortedBy { it.orderIndex }
+
+    private val _allItems = MutableStateFlow(initialDefaultItems)
+    val allItems: StateFlow<List<CulturalCarouselItem>> = _allItems.asStateFlow()
+
+    private val _enabledItems = MutableStateFlow(
+        initialDefaultItems.filter { it.isEnabled }.ifEmpty { initialDefaultItems }
+    )
+    val enabledItems: StateFlow<List<CulturalCarouselItem>> = _enabledItems.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    init {
+        scope.launch { loadLocalItems() }
+        startFirestoreSync()
+    }
+
+    private suspend fun loadLocalItems() {
+        val cached = carouselDao.getAllItemsDirect().filter { normalizeAppId(it.appId) == appId }
+        if (cached.isNotEmpty()) {
+            val domainList = cached.map { it.toDomainModel().copy(appId = appId) }
+            updateStateWithItems(domainList)
+            preloadCarouselImages(domainList)
+        } else {
+            val defaults = CulturalCarouselItem.getDefaultCulturalItems().map { it.copy(appId = appId) }
+            val entities = defaults.map { CulturalCarouselEntity.fromDomainModel(it) }
+            carouselDao.insertItems(entities)
+            updateStateWithItems(defaults)
+            preloadCarouselImages(defaults)
+        }
+    }
+
+    private fun updateStateWithItems(items: List<CulturalCarouselItem>) {
+        val sorted = items.distinctBy { it.id }.sortedBy { it.orderIndex }
+        _allItems.value = sorted
+        val enabledOnly = sorted.filter { it.isEnabled }
+        _enabledItems.value = if (enabledOnly.isNotEmpty()) enabledOnly else sorted
+    }
+
+    fun startFirestoreSync() {
+        _isLoading.value = true
+        firestoreListener?.remove()
+        try {
+            firestoreListener = firestore.collection(collectionPath)
+                .addSnapshotListener { snapshot, error ->
+                    _isLoading.value = false
+                    if (error != null) return@addSnapshotListener
+
+                    if (snapshot != null) {
+                        val remoteItems = snapshot.documents.mapNotNull { doc ->
+                            try {
+                                CulturalCarouselItem.fromFirestoreMap(
+                                    docId = doc.id,
+                                    data = doc.data,
+                                    fallbackAppId = appId
+                                )?.copy(appId = appId)
+                            } catch (e: Exception) {
+                                null
+                            }
+                        }.distinctBy { it.id }
+
+                        if (remoteItems.isNotEmpty()) {
+                            hasSyncedRemoteData = true
+                            scope.launch {
+                                try {
+                                    carouselDao.replaceItemsForApp(
+                                        appId = appId,
+                                        items = remoteItems.map { CulturalCarouselEntity.fromDomainModel(it) }
+                                    )
+                                } catch (_: Exception) {}
+                                updateStateWithItems(remoteItems)
+                                preloadCarouselImages(remoteItems)
+                            }
+                        } else if (!snapshot.metadata.isFromCache && hasSyncedRemoteData) {
+                            scope.launch {
+                                try {
+                                    carouselDao.replaceItemsForApp(appId = appId, items = emptyList())
+                                } catch (_: Exception) {}
+                                updateStateWithItems(emptyList())
+                            }
+                        }
+                    }
+                }
+        } catch (e: Exception) {
+            _isLoading.value = false
+        }
+    }
+
+    suspend fun addItem(item: CulturalCarouselItem): Result<Unit> = withContext(ioDispatcher) {
+        val existingDuplicate = _allItems.value.any {
+            it.id == item.id || (
+                item.imageUrl.isNotBlank() &&
+                    it.imageUrl.equals(item.imageUrl, ignoreCase = true) &&
+                    it.title.equals(item.title, ignoreCase = true)
+                )
+        }
+        if (existingDuplicate) {
+            return@withContext updateItem(item)
+        }
+        val nextOrder = (_allItems.value.maxOfOrNull { it.orderIndex } ?: 0) + 1
+        val newItem = item.copy(
+            appId = appId,
+            orderIndex = if (item.orderIndex > 0) item.orderIndex else nextOrder,
+            updatedAt = System.currentTimeMillis()
+        )
+        syncItemToFirestoreAndAwait(newItem)
+    }
+
+    suspend fun updateItem(item: CulturalCarouselItem): Result<Unit> = withContext(ioDispatcher) {
+        val prev = _allItems.value.find { it.id == item.id }
+        if (prev != null && prev.imageUrl.isNotBlank() && prev.imageUrl != item.imageUrl) {
+            com.example.util.ImageStorageManager.invalidateImageCache(context, prev.imageUrl)
+        }
+        val updated = item.copy(appId = appId, updatedAt = System.currentTimeMillis())
+        syncItemToFirestoreAndAwait(updated)
+    }
+
+    suspend fun toggleItemEnabled(id: String, isEnabled: Boolean): Result<Unit> = withContext(ioDispatcher) {
+        val item = _allItems.value.find { it.id == id }
+            ?: return@withContext Result.failure(IllegalArgumentException("Carousel slide '$id' not found."))
+        updateItem(item.copy(isEnabled = isEnabled))
+    }
+
+    suspend fun deleteItem(id: String): Result<Unit> = withContext(ioDispatcher) {
+        try {
+            val authCheck = AdminFirebaseAuthManager.requireAuthorizedCloudAdmin(context, appId)
+            authCheck.getOrElse { return@withContext Result.failure(it) }
+            val deletedItem = _allItems.value.find { it.id == id }
+            val remaining = _allItems.value.filterNot { it.id == id }
+            if (!hasSyncedRemoteData && remaining.isNotEmpty()) {
+                val batch = firestore.batch()
+                remaining.forEach { keep ->
+                    val ref = firestore.collection(collectionPath).document(keep.id)
+                    batch.set(ref, keep.copy(appId = appId).toFirestoreMap(appId), SetOptions.merge())
+                }
+                batch.delete(firestore.collection(collectionPath).document(id))
+                batch.commit().await()
+                hasSyncedRemoteData = true
+            } else {
+                firestore.collection(collectionPath).document(id).delete().await()
+            }
+            deletedItem?.imageUrl?.takeIf { it.isNotBlank() }?.let { oldUrl ->
+                com.example.util.ImageStorageManager.invalidateImageCache(context, oldUrl)
+            }
+            updateStateWithItems(remaining)
+            try { carouselDao.deleteById(id) } catch (_: Exception) {}
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("CulturalCarouselRepo", "Failed deleting carousel item $id for $appId", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun reorderItems(orderedList: List<CulturalCarouselItem>): Result<Unit> = withContext(ioDispatcher) {
+        try {
+            val authCheck = AdminFirebaseAuthManager.requireAuthorizedCloudAdmin(context, appId)
+            authCheck.getOrElse { return@withContext Result.failure(it) }
+            val reindexed = orderedList.distinctBy { it.id }.mapIndexed { idx, it ->
+                it.copy(appId = appId, orderIndex = idx + 1, updatedAt = System.currentTimeMillis())
+            }
+            val batch = firestore.batch()
+            for (item in reindexed) {
+                val ref = firestore.collection(collectionPath).document(item.id)
+                batch.set(ref, item.toFirestoreMap(appId), SetOptions.merge())
+            }
+            batch.commit().await()
+            hasSyncedRemoteData = true
+            try {
+                carouselDao.replaceItemsForApp(appId, reindexed.map { CulturalCarouselEntity.fromDomainModel(it) })
+            } catch (_: Exception) {}
+            updateStateWithItems(reindexed)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("CulturalCarouselRepo", "Failed reordering carousel items for $appId", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun resetToDefaults(): Result<Unit> = withContext(ioDispatcher) {
+        try {
+            val authCheck = AdminFirebaseAuthManager.requireAuthorizedCloudAdmin(context, appId)
+            authCheck.getOrElse { return@withContext Result.failure(it) }
+            val now = System.currentTimeMillis()
+            val defaults = CulturalCarouselItem.getDefaultCulturalItems().map {
+                it.copy(appId = appId, updatedAt = now)
+            }
+            val existingRemote = try {
+                firestore.collection(collectionPath).get().await().documents.map { it.id }
+            } catch (_: Exception) {
+                emptyList()
+            }
+            val defaultIds = defaults.mapTo(HashSet()) { it.id }
+            val batch = firestore.batch()
+            existingRemote.filter { it !in defaultIds }.forEach { staleId ->
+                batch.delete(firestore.collection(collectionPath).document(staleId))
+            }
+            for (item in defaults) {
+                batch.set(
+                    firestore.collection(collectionPath).document(item.id),
+                    item.toFirestoreMap(appId),
+                    SetOptions.merge()
+                )
+            }
+            batch.commit().await()
+            hasSyncedRemoteData = true
+            try {
+                carouselDao.replaceItemsForApp(appId, defaults.map { CulturalCarouselEntity.fromDomainModel(it) })
+            } catch (_: Exception) {}
+            updateStateWithItems(defaults)
+            preloadCarouselImages(defaults)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("CulturalCarouselRepo", "Failed resetting carousel defaults for $appId", e)
+            Result.failure(e)
+        }
+    }
+
+    fun preloadCarouselImages(items: List<CulturalCarouselItem>) {
+        try {
+            val loader = Coil.imageLoader(context)
+            items.forEach { item ->
+                if (item.imageUrl.isNotBlank()) {
+                    val resolvedUrl = CdnConfigManager.resolveImageUrl(item.imageUrl) ?: item.imageUrl
+                    val cacheKey = "${item.id}_${item.imageUrl.hashCode()}_${item.updatedAt}"
+                    val request = ImageRequest.Builder(context)
+                        .data(resolvedUrl)
+                        .memoryCacheKey(cacheKey)
+                        .diskCacheKey(cacheKey)
+                        .build()
+                    loader.enqueue(request)
+                }
+            }
+        } catch (e: Exception) {}
+    }
+
+    private suspend fun syncItemToFirestoreAndAwait(item: CulturalCarouselItem): Result<Unit> {
+        return try {
+            val authCheck = AdminFirebaseAuthManager.requireAuthorizedCloudAdmin(context, appId)
+            authCheck.getOrElse { return Result.failure(it) }
+            val current = _allItems.value.toMutableList()
+            val idx = current.indexOfFirst { it.id == item.id }
+            if (idx != -1) current[idx] = item else current.add(item)
+
+            if (!hasSyncedRemoteData && current.size > 1) {
+                // First customization on a fresh app: persist existing defaults alongside the new/edited item
+                // so the snapshot listener never wipes the other slides.
+                val batch = firestore.batch()
+                current.forEach { slide ->
+                    val scoped = slide.copy(appId = appId)
+                    batch.set(
+                        firestore.collection(collectionPath).document(scoped.id),
+                        scoped.toFirestoreMap(appId),
+                        SetOptions.merge()
+                    )
+                }
+                batch.commit().await()
+            } else {
+                firestore.collection(collectionPath)
+                    .document(item.id)
+                    .set(item.toFirestoreMap(appId), SetOptions.merge())
+                    .await()
+            }
+            hasSyncedRemoteData = true
+            try {
+                carouselDao.replaceItemsForApp(appId, current.map { CulturalCarouselEntity.fromDomainModel(it.copy(appId = appId)) })
+            } catch (_: Exception) {}
+            updateStateWithItems(current)
+            preloadCarouselImages(listOf(item))
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("CulturalCarouselRepo", "Failed syncing carousel item ${item.id} for $appId", e)
+            Result.failure(e)
+        }
+    }
+
+    companion object {
+        private val instances = java.util.concurrent.ConcurrentHashMap<String, CulturalCarouselRepository>()
+
+        fun normalizeAppId(appId: String): String {
+            val trimmed = appId.trim()
+            if (trimmed.isBlank()) return "default"
+            return TenantAuthManager.normalizeInternalAppId(trimmed).ifBlank { trimmed }
+        }
+
+        fun getInstance(context: Context, appId: String): CulturalCarouselRepository {
+            val cleanKey = normalizeAppId(appId)
+            return instances.getOrPut(cleanKey) {
+                val appCtx = context.applicationContext
+                val db = AppDatabase.getInstance(appCtx)
+                CulturalCarouselRepository(appCtx, db, cleanKey)
+            }
+        }
+    }
+}

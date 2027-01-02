@@ -8,6 +8,7 @@ enum class ManagedContentAssetType(
     PDF_DOCUMENT("PDF_DOCUMENT", "PDF"),
     SYLLABUS_URL("SYLLABUS_URL", "Syllabus URL"),
     CA_ARTICLE("CA_ARTICLE", "Current Affairs"),
+    CA_MCQ_COMPILATION("CA_MCQ_COMPILATION", "CA Practice MCQs"),
     CA_EXTERNAL_URL("CA_EXTERNAL_URL", "CA URL"),
     CA_PDF_DOCUMENT("CA_PDF_DOCUMENT", "CA PDF"),
     POSTER("POSTER", "Poster"),

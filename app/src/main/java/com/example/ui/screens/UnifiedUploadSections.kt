@@ -1411,7 +1411,7 @@ fun UnifiedWebUrlItemCard(
                         ) {
                             Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(13.dp))
                             Spacer(modifier = Modifier.width(3.dp))
-                            Text("3-Lang Review", fontSize = 11.sp)
+                            Text("Extract / Edit / Translate", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

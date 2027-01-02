@@ -23,7 +23,7 @@ object LegalDocumentCatalogHelper {
     }
 
     /**
-     * Ordered list of the 15 required core Legal & Communications documents shown
+     * Ordered list of the 14 required core Legal & Communications documents shown
      * beneath Terms & Conditions in the User App Side Navigation.
      */
     val canonicalDisplayOrder: List<LegalDocType> = listOf(

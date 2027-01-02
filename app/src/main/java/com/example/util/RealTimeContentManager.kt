@@ -101,12 +101,12 @@ object RealTimeContentManager {
                         Log.w(TAG, "Syllabus snapshot listener error: ${error.message}")
                         return@addSnapshotListener
                     }
-                    if (snapshot != null && !snapshot.isEmpty) {
+                    if (snapshot != null) {
                         try {
                             val remoteSubjects = snapshot.documents.mapNotNull { doc ->
                                 doc.toObject(Subject::class.java)?.copy(id = doc.id, appId = appId)
                             }
-                            if (remoteSubjects.isNotEmpty()) {
+                            if (remoteSubjects.isNotEmpty() || snapshot.isEmpty) {
                                 SampleData.mergeRemoteSubjectsForApp(
                                     appId = appId,
                                     remoteSubjects = remoteSubjects,

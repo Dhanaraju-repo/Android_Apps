@@ -58,6 +58,27 @@ object LanguagePolicyEngine {
         }.distinctBy { it.id }
     }
 
+    /**
+     * Returns all distinct non-English translation target languages configured across the 264 apps,
+     * prioritizing Telugu ("te") and Hindi ("hi") first, followed by remaining regional mediums.
+     */
+    fun resolveAllAvailableTranslationOptionsAcrossApps(): List<SupportedLanguage> {
+        val apps = SampleData.appsListState.ifEmpty { com.example.data.ExamAppsData.allExams }
+        val discoveredCodes = apps
+            .flatMap { app -> resolveConfiguredLanguageCodesForApp(app.id, app) }
+            .map { normalizeTranslationLanguageCode(it) }
+            .filter { it.isNotBlank() && it != "en" && !isRemovedLegacyLanguage(it) }
+            .distinct()
+        val priority = listOf("te", "hi", "kn", "ta", "ml", "mr", "gu", "or", "bn", "as", "pa", "mni")
+        val sorted = discoveredCodes.sortedWith(
+            compareBy<String> { code ->
+                val idx = priority.indexOf(code)
+                if (idx >= 0) idx else priority.size
+            }.thenBy { it }
+        )
+        return sorted.map { SupportedLanguageCatalog.findByCode(it) }
+    }
+
     private val STATE_MOTHER_LANGUAGE_MAP = mapOf(
         "andhra pradesh" to "te",
         "telangana" to "te",

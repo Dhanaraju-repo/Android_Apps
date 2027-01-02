@@ -171,10 +171,6 @@ fun AdminCurrentAffairsTab() {
     }
     val publishedArticlesCount = caArticles.count { !it.isExternalArticle && !it.isArchived && it.status.equals("PUBLISHED", true) }
     val externalArticlesCount = caArticles.count { it.isExternalArticle && !it.isArchived }
-    val linkedPagesCount = SampleData.webUrlContentsState.count {
-        it.id.startsWith("linked_page_", ignoreCase = true) &&
-            it.appId.equals(activeAppId, ignoreCase = true)
-    }
     val postersAndMagsCount = caEditions.sumOf { it.posters.size } + caEditions.count { it.magazine?.hasContent() == true }
     val totalFactsCount = caEditions.sumOf { com.example.util.CurrentAffairsDepartmentEngine.resolveFactsForEdition(it, onlyPublishedForUsers = false).size }
     val totalMcqSetsCount = caEditions.sumOf { it.sets.size }
@@ -322,18 +318,6 @@ fun AdminCurrentAffairsTab() {
             cardBorder = Color(0xFFD5C8F2),
             accent = Color(0xFF6D28D9),
             badgeBg = Color(0xFFE3D9FA)
-        ),
-        CaGridTool(
-            index = 10,
-            title = "Linked Pages",
-            subtitle = "Approve, publish & restore linked article pages",
-            badge = "$linkedPagesCount Pages",
-            group = "Curation & Card Styling",
-            icon = Icons.Default.Link,
-            cardBg = Color(0xFFE8F4FF),
-            cardBorder = Color(0xFFB9DDF6),
-            accent = Color(0xFF0369A1),
-            badgeBg = Color(0xFFD2EAFE)
         )
     )
 
@@ -1591,6 +1575,64 @@ fun AdminCurrentAffairsTab() {
                         }
                     }
                 }
+
+                // Medium-wise Translation, Manual Editor, Preview & Eligible App Publishing Studio
+                var activeStudioEditionId by remember { mutableStateOf<String?>(null) }
+                Button(
+                    enabled = !isPublishingEnglishUpload && jsonInput.isNotBlank(),
+                    onClick = {
+                        val parsed = CurrentAffairsTranslationManager.validateAndParseEnglishCaJson(
+                            jsonString = jsonInput,
+                            fallbackMonth = selectedMonth,
+                            fallbackYear = selectedYear
+                        )
+                        parsed.fold(
+                            onSuccess = { preview ->
+                                scope.launch {
+                                    val savedRes = CurrentAffairsTranslationManager.saveMasterEnglishCaCompilation(
+                                        preview = preview,
+                                        isActive = isActive,
+                                        startDate = startDate,
+                                        startTime = startTime,
+                                        endDate = endDate,
+                                        endTime = endTime,
+                                        cardImageUrl = cardImageUrl
+                                    )
+                                    savedRes.onSuccess { masterEd ->
+                                        activeStudioEditionId = masterEd.id
+                                        validationError = null
+                                        validationSuccess = "Saved English Master (${preview.questions.size} MCQs) to File Manager (${preview.month} ${preview.year}). Select a translation medium below."
+                                    }.onFailure { err ->
+                                        validationError = err.message ?: "Failed to save English master."
+                                    }
+                                }
+                            },
+                            onFailure = { err ->
+                                validationError = err.message ?: "Invalid English MCQ JSON."
+                            }
+                        )
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4F46E5)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 46.dp)
+                        .testTag("ca_save_master_open_medium_studio_btn")
+                ) {
+                    Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Save English Master & Open Medium-Wise Studio", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+
+                val studioEdition = remember(activeStudioEditionId, SampleData.monthlyCurrentAffairsState.size) {
+                    SampleData.monthlyCurrentAffairsState.firstOrNull { it.id == activeStudioEditionId }
+                        ?: SampleData.monthlyCurrentAffairsState.firstOrNull { it.id.startsWith("ca-master-") }
+                }
+                if (studioEdition != null) {
+                    CaMcqMediumTranslationStudioCard(
+                        edition = studioEdition,
+                        onEditionUpdated = { updated -> activeStudioEditionId = updated.id }
+                    )
+                }
             }
         }
         
@@ -1844,9 +1886,6 @@ fun AdminCurrentAffairsTab() {
             }
             9 -> {
                 MonthlyCaAppearancePanel()
-            }
-            10 -> {
-                AdminLinkedPagesSection()
             }
         }
         }

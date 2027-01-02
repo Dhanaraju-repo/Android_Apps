@@ -364,6 +364,8 @@ object ContentFileRegistryEngine {
         SampleData.webUrlContentsState.toList()
             .filter { urlDoc ->
                 urlDoc.id.isNotBlank() &&
+                    !urlDoc.id.startsWith("sublink_", ignoreCase = true) &&
+                    !urlDoc.id.startsWith("linked_page_", ignoreCase = true) &&
                     !isTombstoned(urlDoc.id, ctx) &&
                     matchesAppFilter(urlDoc.appId, normFilter)
             }
@@ -437,7 +439,28 @@ object ContentFileRegistryEngine {
                     caYear = ca.year.ifBlank { extractYearFallback(ca.publishedDate) },
                     caMonth = ca.month.ifBlank { extractMonthFallback(ca.publishedDate) }
                 )
-                val (stats, derivative) = computeCurrentAffairStats(
+                val allLangCodes = buildSet {
+                    add(secondaryCode)
+                    (ca.localizedTitles as Map<String, String>?).orEmpty().keys.forEach { add(it) }
+                    (ca.localizedContents as Map<String, String>?).orEmpty().keys.forEach { add(it) }
+                    (ca.translationStatuses as Map<String, String>?).orEmpty().keys.forEach { add(it) }
+                    (ca.approvedLanguages as Map<String, Boolean>?).orEmpty().keys.forEach { add(it) }
+                    ca.publishedAppIdsByLanguage.keys.forEach { add(it) }
+                }.map { com.example.model.normalizeTranslationLanguageCode(it) }
+                    .filter { it.isNotBlank() && it != "en" && !LanguagePolicyEngine.isRemovedLegacyLanguage(it) }
+                    .distinct()
+
+                val derivatives = allLangCodes.map { langCode ->
+                    val langInfo = SupportedLanguageCatalog.findByCode(langCode)
+                    computeCurrentAffairStats(
+                        parentFileId = fileId,
+                        article = ca,
+                        secondaryCode = langCode,
+                        secondaryLabel = langInfo.englishName,
+                        translatedFolderPath = category.translatedFolderPath(langCode)
+                    ).second
+                }
+                val (stats, primaryDerivative) = computeCurrentAffairStats(
                     parentFileId = fileId,
                     article = ca,
                     secondaryCode = secondaryCode,
@@ -445,6 +468,9 @@ object ContentFileRegistryEngine {
                     translatedFolderPath = category.translatedFolderPath(secondaryCode)
                 )
                 val resolvedUrl = ca.externalUrl.ifBlank { ca.sourceUrl.orEmpty() }
+                val mappedApps = (ca.mappedAppIds + ca.publishedAppIdsByLanguage.values.flatten())
+                    .filter { it.isNotBlank() && !it.equals("ALL", ignoreCase = true) }
+                    .distinct()
                 recordsById[fileId] = ContentFileRecord(
                     fileId = fileId,
                     assetType = ManagedContentAssetType.CA_ARTICLE,
@@ -456,15 +482,105 @@ object ContentFileRegistryEngine {
                     linkedArticleId = ca.id,
                     targetSecondaryLanguageCode = secondaryCode,
                     targetSecondaryLanguageLabel = secondaryLang.englishName,
-                    translatedDerivatives = listOf(derivative),
+                    translatedDerivatives = derivatives.ifEmpty { listOf(primaryDerivative) },
                     stats = stats,
                     publicationStatus = ca.status.ifBlank { "PUBLISHED" },
                     updatedAt = ca.updatedAt,
-                    referencedAppIds = if (normApp == "ALL") emptyList() else listOf(normApp),
+                    referencedAppIds = mappedApps.ifEmpty { if (normApp == "ALL") emptyList() else listOf(normApp) },
                     isVisibleToStudents = ca.status.equals("PUBLISHED", ignoreCase = true),
                     isApprovedForApp = ca.isTranslationApproved(secondaryCode),
                     originalFolderPath = category.originalFolderPath,
-                    translatedFolderPaths = mapOf(secondaryCode to derivative.folderPath)
+                    translatedFolderPaths = derivatives.associate { it.languageCode to it.folderPath }
+                        .ifEmpty { mapOf(secondaryCode to primaryDerivative.folderPath) }
+                )
+            }
+
+        // 4b. Monthly Current Affairs Practice MCQ Compilations (Master & App Editions)
+        SampleData.monthlyCurrentAffairsState.toList()
+            .filter { ed ->
+                ed.id.isNotBlank() &&
+                    !isTombstoned(ed.id, ctx) &&
+                    (normFilter == "ALL" || ed.appId.equals(normFilter, ignoreCase = true) || ed.mappedAppIds.contains(normFilter) || ed.appId.equals("ALL", ignoreCase = true))
+            }
+            .distinctBy { it.id }
+            .forEach { ed ->
+                val rawApp = ed.appId.ifBlank { "ALL" }
+                val normApp = if (rawApp.equals("ALL", ignoreCase = true)) "ALL" else TenantAuthManager.normalizeInternalAppId(rawApp)
+                val fileId = "file_ca_mcq_${ed.id}"
+                if (isTombstoned(fileId, ctx)) return@forEach
+                val secondaryCode = if (normApp == "ALL") "te" else LanguagePolicyEngine.resolveSecondaryLanguageCode(normApp)
+                val secondaryLang = SupportedLanguageCatalog.findByCode(secondaryCode)
+                val category = FileHierarchyCategory(
+                    isCurrentAffairs = true,
+                    appId = normApp,
+                    appName = if (normApp == "ALL") "All Exam Apps" else (appsById[normApp]?.name ?: normApp.uppercase(Locale.US)),
+                    caYear = ed.year.ifBlank { "2026" },
+                    caMonth = ed.month.ifBlank { "General" }
+                )
+                val allQuestions = ed.sets.flatMap { it.questions }.ifEmpty { ed.questions }
+                val langCodes = buildSet {
+                    ed.languageVersions.keys.forEach { add(it) }
+                    allQuestions.forEach { q -> q.languages.keys.forEach { add(it) } }
+                }.map { com.example.model.normalizeTranslationLanguageCode(it) }
+                    .filter { it.isNotBlank() && it != "en" && !LanguagePolicyEngine.isRemovedLegacyLanguage(it) }
+                    .distinct()
+                    .ifEmpty { listOf(secondaryCode) }
+
+                val derivatives = langCodes.map { langCode ->
+                    val langInfo = SupportedLanguageCatalog.findByCode(langCode)
+                    val counts = CurrentAffairsTranslationManager.summarizeEditionLanguageStatus(ed, langCode)
+                    val verState = ed.languageVersions[langCode]
+                    val derivedStatus = when {
+                        verState?.isPublished == true || (counts.total > 0 && counts.approved == counts.total) -> TranslationWorkflowStatus.APPROVED.code
+                        counts.failed > 0 -> TranslationWorkflowStatus.FAILED.code
+                        counts.rejected > 0 -> TranslationWorkflowStatus.REJECTED.code
+                        else -> TranslationWorkflowStatus.PENDING.code
+                    }
+                    TranslatedDerivativeRecord(
+                        translatedFileId = "${fileId}_$langCode",
+                        parentOriginalFileId = fileId,
+                        languageCode = langCode,
+                        languageLabel = langInfo.englishName,
+                        status = derivedStatus,
+                        totalUnits = counts.total,
+                        translatedUnits = counts.approved + counts.pending,
+                        approvedUnits = counts.approved,
+                        failedUnits = counts.failed,
+                        rejectedUnits = counts.rejected,
+                        pendingUnits = counts.pending,
+                        folderPath = category.translatedFolderPath(langCode),
+                        updatedAt = verState?.updatedAt ?: ed.updatedAt
+                    )
+                }
+                val primaryCounts = CurrentAffairsTranslationManager.summarizeEditionLanguageStatus(ed, langCodes.first())
+                val mappedApps = (ed.mappedAppIds + ed.languageVersions.values.flatMap { it.publishedAppIds })
+                    .filter { it.isNotBlank() && !it.equals("ALL", ignoreCase = true) }
+                    .distinct()
+                recordsById[fileId] = ContentFileRecord(
+                    fileId = fileId,
+                    assetType = ManagedContentAssetType.CA_MCQ_COMPILATION,
+                    category = category,
+                    title = ed.title.ifBlank { "${ed.month} ${ed.year} Current Affairs MCQs" },
+                    fileName = "${ed.month}_${ed.year}_CA_MCQs.json",
+                    linkedQuestionIds = allQuestions.map { it.id },
+                    targetSecondaryLanguageCode = langCodes.first(),
+                    targetSecondaryLanguageLabel = SupportedLanguageCatalog.findByCode(langCodes.first()).englishName,
+                    translatedDerivatives = derivatives,
+                    stats = FileTranslationStats(
+                        successfullyTranslated = primaryCounts.approved + primaryCounts.pending,
+                        failed = primaryCounts.failed,
+                        rejected = primaryCounts.rejected,
+                        pending = primaryCounts.pending,
+                        approvedMcqs = primaryCounts.approved,
+                        totalItems = allQuestions.size
+                    ),
+                    publicationStatus = if (ed.isActive && !ed.isArchived) "PUBLISHED" else "DRAFT",
+                    updatedAt = ed.updatedAt,
+                    referencedAppIds = mappedApps.ifEmpty { if (normApp == "ALL") emptyList() else listOf(normApp) },
+                    isVisibleToStudents = ed.isActive && !ed.isArchived,
+                    isApprovedForApp = ed.languageVersions.values.any { it.isPublished } || primaryCounts.approved > 0,
+                    originalFolderPath = category.originalFolderPath,
+                    translatedFolderPaths = derivatives.associate { it.languageCode to it.folderPath }
                 )
             }
 
@@ -840,6 +956,20 @@ object ContentFileRegistryEngine {
                 }
                 SampleData.deleteCurrentAffairLocalOnly(artId)
             }
+            ManagedContentAssetType.CA_MCQ_COMPILATION -> {
+                val edId = record.fileId.removePrefix("file_ca_mcq_")
+                SampleData.monthlyCurrentAffairsState.removeAll { it.id == edId }
+                if (syncToCloud) {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            FirebaseSyncManager.deleteMonthlyCurrentAffairsFromFirestoreAndAwait(
+                                id = edId,
+                                appId = record.category.appId
+                            )
+                        }
+                    }
+                }
+            }
             ManagedContentAssetType.PDF_DOCUMENT -> {
                 val pdfId = record.linkedPdfId.ifBlank { record.fileId.removePrefix("file_pdf_") }
                 SampleData.deletePdfDocument(pdfId)
@@ -1187,6 +1317,17 @@ object ContentFileRegistryEngine {
                     updatedAt = System.currentTimeMillis()
                 )
                 SampleData.upsertCurrentAffairLocalOnly(updated)
+            }
+            ManagedContentAssetType.CA_MCQ_COMPILATION -> {
+                val edId = record.fileId.removePrefix("file_ca_mcq_")
+                val idx = SampleData.monthlyCurrentAffairsState.indexOfFirst { it.id == edId }
+                if (idx == -1) return false
+                val current = SampleData.monthlyCurrentAffairsState[idx]
+                SampleData.monthlyCurrentAffairsState[idx] = current.copy(
+                    title = cleanTitle,
+                    isActive = isPublished,
+                    updatedAt = System.currentTimeMillis()
+                )
             }
             ManagedContentAssetType.PDF_DOCUMENT -> {
                 val idx = SampleData.pdfDocumentsState.indexOfFirst { it.id == record.linkedPdfId }

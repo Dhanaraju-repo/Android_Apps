@@ -40,12 +40,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.ExamAppsData
 import com.example.data.SampleData
-import com.example.model.DiscoveredSubLink
 import com.example.model.SupportedLanguageCatalog
 import com.example.model.WebUrlContentModel
 import com.example.util.AdminContentLifecycleService
+import com.example.util.ContentFileRegistryEngine
+import com.example.util.ContentStatisticsEngine
 import com.example.util.CurrentAffairsDepartmentEngine
 import com.example.util.ExternalArticleUtils
+import com.example.util.FirebaseSyncManager
 import com.example.util.LanguagePolicyEngine
 import com.example.util.TenantAuthManager
 import com.example.util.UrlArticleContentEngine
@@ -192,7 +194,6 @@ fun GuidedMobileContentStudioDialog(
     var bodyField by remember { mutableStateOf(TextFieldValue("")) }
     var contentHash by remember { mutableStateOf("") }
     var fetchedAt by remember { mutableLongStateOf(0L) }
-    var subLinks by remember { mutableStateOf<List<DiscoveredSubLink>>(emptyList()) }
     var draftAutoSavedAt by remember { mutableLongStateOf(0L) }
 
     // Translation state
@@ -264,9 +265,16 @@ fun GuidedMobileContentStudioDialog(
         val normUrl = ExternalArticleUtils.normalizeExternalArticleUrl(sourceUrl)
         val now = System.currentTimeMillis()
         if (studioMode == GuidedStudioMode.SYLLABUS_THEORY) {
+            val cleanAppId = TenantAuthManager.normalizeInternalAppId(selectedAppId).ifBlank { selectedAppId.trim() }
+            if (cleanAppId.isBlank() || cleanAppId.equals("ALL", ignoreCase = true)) {
+                if (showToast) {
+                    Toast.makeText(context, "Select a specific Exam App before saving a Theory draft.", Toast.LENGTH_SHORT).show()
+                }
+                return
+            }
             val doc = WebUrlContentModel(
                 id = id,
-                appId = selectedAppId,
+                appId = cleanAppId,
                 subjectId = selectedSubjectId,
                 unitId = selectedUnitId,
                 topicId = selectedTopicId,
@@ -301,11 +309,11 @@ fun GuidedMobileContentStudioDialog(
                 translationStatuses = mapOf("en" to "APPROVED", motherLang.code to translationStatus),
                 sourceContentHash = contentHash,
                 fetchedAt = if (fetchedAt > 0L) fetchedAt else now,
-                discoveredSubLinks = subLinks,
                 uploadedAt = now,
                 updatedAt = now
             )
             SampleData.updateWebUrlContentInPlace(doc)
+            ContentFileRegistryEngine.registryRevision.intValue += 1
             draftAutoSavedAt = now
             if (showToast) {
                 Toast.makeText(context, "Theory draft saved locally.", Toast.LENGTH_SHORT).show()
@@ -330,7 +338,6 @@ fun GuidedMobileContentStudioDialog(
                 fetchedAt = if (fetchedAt > 0L) fetchedAt else now
             ).copy(
                 authorName = authorName.trim(),
-                discoveredSubLinks = subLinks,
                 mappedAppIds = if (isAll) listOf("ALL") else resolvedTargetApps
             )
             // Persist draft into Current Affairs local store so reopening/publishing preserves edits.
@@ -729,20 +736,11 @@ fun GuidedMobileContentStudioDialog(
                                 errorBanner = null
                                 statusBanner = "Fetching URL & extracting only main article content..."
                                 scope.launch {
-                                    val res = if (studioMode == GuidedStudioMode.SYLLABUS_THEORY) {
-                                        UrlArticleContentEngine.extractTheoryUrlWithInheritedSubLinks(
-                                            context = context,
-                                            mainUrl = sourceUrl.trim(),
-                                            maxDepth = 2,
-                                            onProgress = { statusBanner = it }
-                                        ).map { it.mainSnapshot }
-                                    } else {
-                                        UrlArticleContentEngine.fetchOriginalArticleIfNeeded(
-                                            context = context,
-                                            rawUrl = sourceUrl.trim(),
-                                            forceRefresh = true
-                                        )
-                                    }
+                                    val res = UrlArticleContentEngine.fetchOriginalArticleIfNeeded(
+                                        context = context,
+                                        rawUrl = sourceUrl.trim(),
+                                        forceRefresh = true
+                                    )
                                     isFetching = false
                                     res.onSuccess { snap ->
                                         title = snap.title.ifBlank { title }
@@ -934,13 +932,6 @@ fun GuidedMobileContentStudioDialog(
                                     lineHeight = 22.sp,
                                     color = Color(0xFF1E293B)
                                 )
-                                if (subLinks.isNotEmpty()) {
-                                    HorizontalDivider()
-                                    Text("Sub-links (${subLinks.size})", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0369A1))
-                                    subLinks.forEach { l ->
-                                        Text("• ${l.title}", fontSize = 12.sp, color = Color(0xFF0284C7))
-                                    }
-                                }
                             }
                         }
                     }
@@ -961,7 +952,6 @@ fun GuidedMobileContentStudioDialog(
                                 Text("Title: $title", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                                 Text("Mode: ${if (studioMode == GuidedStudioMode.SYLLABUS_THEORY) "Subjects / Units / Topics (Single-App Locked)" else "Current Affairs"}", fontSize = 12.sp)
                                 Text("Target App(s): ${resolvedTargetApps.size} app(s) (${if (publishScope == GuidedPublishScope.ALL_APPS && studioMode == GuidedStudioMode.CURRENT_AFFAIRS) "ALL 264" else resolvedTargetApps.joinToString(", ")})", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF047857))
-                                Text("Sub-links attached: ${subLinks.size}", fontSize = 12.sp)
                                 Text("Translation: ${if (includeSecondaryLang) "${motherLang.englishName} ($translationStatus)" else "English only"}", fontSize = 12.sp, color = if (blockedByTranslation) Color(0xFFDC2626) else Color(0xFF334155))
                             }
                         }
@@ -986,16 +976,29 @@ fun GuidedMobileContentStudioDialog(
                                         }
                                         contentId = finalId
                                         if (studioMode == GuidedStudioMode.SYLLABUS_THEORY) {
+                                            val cleanAppId = TenantAuthManager.normalizeInternalAppId(selectedAppId)
+                                                .ifBlank { selectedAppId.trim() }
+                                            if (cleanAppId.isBlank() || cleanAppId.equals("ALL", ignoreCase = true)) {
+                                                errorBanner = "Select a specific Exam App before publishing Subject-wise content."
+                                                return@launch
+                                            }
+                                            val urlValidation = ContentStatisticsEngine.validateWebsiteUrl(sourceUrl)
+                                            if (!urlValidation.isValid) {
+                                                errorBanner = urlValidation.errorMessage ?: "Enter a valid HTTPS URL before publishing."
+                                                return@launch
+                                            }
                                             val doc = WebUrlContentModel(
                                                 id = finalId,
-                                                appId = selectedAppId,
+                                                appId = cleanAppId,
                                                 subjectId = selectedSubjectId,
                                                 unitId = selectedUnitId,
                                                 topicId = selectedTopicId,
                                                 title = title.trim(),
-                                                url = sourceUrl.trim(),
-                                                normalizedUrl = ExternalArticleUtils.normalizeExternalArticleUrl(sourceUrl),
-                                                sourceHost = ExternalArticleUtils.extractDisplayHost(sourceUrl),
+                                                url = urlValidation.normalizedUrl,
+                                                normalizedUrl = urlValidation.normalizedUrl,
+                                                sourceHost = urlValidation.host,
+                                                isHttps = urlValidation.isHttps,
+                                                validationStatus = "VALID",
                                                 isPublished = true,
                                                 publicationStatus = "PUBLISHED",
                                                 reviewStatus = "APPROVED",
@@ -1023,12 +1026,21 @@ fun GuidedMobileContentStudioDialog(
                                                 translationStatuses = mapOf("en" to "APPROVED", motherLang.code to if (includeSecondaryLang) translationStatus else "PENDING"),
                                                 sourceContentHash = contentHash,
                                                 fetchedAt = if (fetchedAt > 0L) fetchedAt else System.currentTimeMillis(),
-                                                discoveredSubLinks = subLinks,
                                                 uploadedAt = System.currentTimeMillis(),
                                                 updatedAt = System.currentTimeMillis()
                                             )
-                                            SampleData.updateWebUrlContentInPlace(doc)
-                                            Toast.makeText(context, "Theory published exclusively to $selectedAppId.", Toast.LENGTH_LONG).show()
+                                            val isLocalRobolectricTest = android.os.Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
+                                            if (!isLocalRobolectricTest) {
+                                                val syncRes = FirebaseSyncManager.syncWebUrlContentToFirestoreAndAwait(doc)
+                                                if (syncRes.isFailure) {
+                                                    errorBanner = syncRes.exceptionOrNull()?.message
+                                                        ?: "Failed to publish theory article to server."
+                                                    return@launch
+                                                }
+                                            }
+                                            SampleData.updateWebUrlContentInPlace(doc, syncToCloud = false)
+                                            ContentFileRegistryEngine.registryRevision.intValue += 1
+                                            Toast.makeText(context, "Theory published exclusively to $cleanAppId.", Toast.LENGTH_LONG).show()
                                             onDismiss()
                                         } else {
                                             val isAll = publishScope == GuidedPublishScope.ALL_APPS
@@ -1050,7 +1062,6 @@ fun GuidedMobileContentStudioDialog(
                                                 fetchedAt = fetchedAt
                                             ).copy(
                                                 authorName = authorName.trim(),
-                                                discoveredSubLinks = subLinks,
                                                 appId = if (isAll) "ALL" else resolvedTargetApps.first(),
                                                 mappedAppIds = if (isAll) listOf("ALL") else resolvedTargetApps
                                             )

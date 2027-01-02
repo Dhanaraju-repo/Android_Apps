@@ -151,6 +151,9 @@ fun ContactUsScreen(
         ContactSupportManager.openEmailSupport(context, "General Support Inquiry")
     }
 
+    val handleWhatsAppClick = {
+        ContactSupportManager.openWhatsAppSupport(context, "General Support Inquiry")
+    }
 
     val handleTelegramClick = {
         ContactSupportManager.openTelegramSupport(context)
@@ -435,6 +438,92 @@ fun ContactUsScreen(
                             ) {
                                 Text(
                                     text = "Send Email",
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ==========================================
+            // 4B. WHATSAPP CARD ("WhatsApp Support")
+            // ==========================================
+            if (config.isWhatsAppEnabled) {
+                Surface(
+                    onClick = handleWhatsAppClick,
+                    shape = RoundedCornerShape(config.cardCornerRadiusDp.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, whatsappBorder),
+                    shadowElevation = 1.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .contactCardPressAnimation()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(whatsappBgStart, whatsappBgEnd)
+                                )
+                            )
+                            .padding(horizontal = 14.dp, vertical = 14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color(0xFF22C55E)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_whatsapp),
+                                    contentDescription = "WhatsApp",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(25.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(14.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = config.whatsappTitle,
+                                    fontSize = 15.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = primaryTextColor
+                                )
+                                Text(
+                                    text = config.whatsappSubtext,
+                                    fontSize = 11.5.sp,
+                                    color = secondaryTextColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = config.whatsappNumber,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = whatsappAccent
+                                )
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0xFF16A34A),
+                                modifier = Modifier.padding(start = 6.dp)
+                            ) {
+                                Text(
+                                    text = "Chat Now",
                                     color = Color.White,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -789,6 +878,141 @@ fun ContactUsScreen(
                                     color = secondaryTextColor,
                                     lineHeight = 14.sp
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ==========================================
+            // 6B. TROUBLESHOOTING GUIDANCE & QUICK FAQS
+            // ==========================================
+            var expandedFaqIdx by remember { mutableStateOf<Int?>(null) }
+            val troubleshootingTips = remember {
+                listOf(
+                    "Sign-In & Account Sync" to "Use the exact Google or Email account originally registered with this app, and ensure Google Play Services is up to date.",
+                    "Subscription Activation" to "If a Google Play purchase has not unlocked yet, verify it in Google Play > Payments & subscriptions, then restart the app.",
+                    "Mock Tests & Question Errors" to "Practice sessions auto-save locally if interrupted. Use the Flag icon on any question card to report key or translation errors.",
+                    "Connectivity & App Performance" to "For loading or sync issues, check your internet connection, update to the latest app release, and restart the app."
+                )
+            }
+            val quickFaqs = remember(activeApp.name) {
+                listOf(
+                    "Can I use my account on multiple devices?" to "For account security, active access is limited to one smartphone at a time. Signing in on a new device signs out the previous session.",
+                    "How do I cancel a subscription?" to "Open Google Play > Payments & subscriptions > Subscriptions, select your plan, and tap Cancel subscription.",
+                    "What should I include when reporting a billing issue?" to "Share your app name (${activeApp.name}), registered email, transaction date, and Google Play Order ID (GPA.xxxx). Never share passwords or payment PINs."
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(config.cardCornerRadiusDp.dp),
+                color = Color(0xFFFFFDF9),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Troubleshooting & Quick Answers",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = primaryTextColor
+                            )
+                            Text(
+                                text = "Self-help guidance before submitting a support request",
+                                fontSize = 11.5.sp,
+                                color = secondaryTextColor
+                            )
+                        }
+                        TextButton(
+                            onClick = handleFaqClick,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "All FAQs →",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFB45309)
+                            )
+                        }
+                    }
+
+                    troubleshootingTips.forEach { (title, body) ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = title,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = primaryTextColor
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = body,
+                                    fontSize = 11.sp,
+                                    color = secondaryTextColor,
+                                    lineHeight = 15.5.sp
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = Color(0xFFF1F5F9))
+
+                    quickFaqs.forEachIndexed { idx, (q, a) ->
+                        val isExpanded = expandedFaqIdx == idx
+                        Surface(
+                            onClick = { expandedFaqIdx = if (isExpanded) null else idx },
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, if (isExpanded) Color(0xFFFCD34D) else Color(0xFFF1F5F9)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = q,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = primaryTextColor,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(
+                                        imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                        contentDescription = null,
+                                        tint = Color(0xFFB45309),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                if (isExpanded) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = a,
+                                        fontSize = 11.sp,
+                                        color = secondaryTextColor,
+                                        lineHeight = 15.5.sp
+                                    )
+                                }
                             }
                         }
                     }

@@ -96,7 +96,7 @@ fun HomeScreen(
     onNavigateToSubscription: () -> Unit,
     onNavigateToPrivacy: () -> Unit,
     onNavigateToPrivacySection: (String) -> Unit = { onNavigateToPrivacy() },
-    onNavigateToHelpSupport: () -> Unit = { onNavigateToPrivacySection("help_support") },
+    onNavigateToHelpSupport: () -> Unit = { onNavigateToPrivacySection("contact_us") },
     onNavigateToMockTests: () -> Unit,
     onNavigateToDailyQuiz: () -> Unit,
     onNavigateToProfile: () -> Unit,

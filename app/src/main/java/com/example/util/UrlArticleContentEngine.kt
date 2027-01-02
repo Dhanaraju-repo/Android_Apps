@@ -3,7 +3,6 @@ package com.example.util
 import android.content.Context
 import com.example.data.SampleData
 import com.example.model.CurrentAffair
-import com.example.model.DiscoveredSubLink
 import com.example.model.TranslationContentType
 import com.example.model.TranslationWorkflowStatus
 import com.example.model.WebUrlContentModel
@@ -41,7 +40,6 @@ data class ExtractedUrlArticleSnapshot(
     val fetchedAt: Long = System.currentTimeMillis(),
     val isPartialExtraction: Boolean = false,
     val extractionWarning: String = "",
-    val internalSubLinks: List<DiscoveredSubLink> = emptyList()
 )
 
 data class CachedTranslatedArticleSegment(
@@ -79,7 +77,6 @@ object UrlArticleContentEngine {
 
     private val memoryFetchCache = ConcurrentHashMap<String, ExtractedUrlArticleSnapshot>()
     private val memoryTranslationCache = ConcurrentHashMap<String, CachedTranslatedArticleSegment>()
-    private val workerSubLinksCache = ConcurrentHashMap<String, List<DiscoveredSubLink>>()
 
     /**
      * Test hook for deterministic Robolectric HTML fetch tests without live network calls.
@@ -90,7 +87,6 @@ object UrlArticleContentEngine {
     fun clearCachesForTesting(context: Context? = null) {
         memoryFetchCache.clear()
         memoryTranslationCache.clear()
-        workerSubLinksCache.clear()
         context?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit()?.clear()?.apply()
     }
 
@@ -297,37 +293,6 @@ object UrlArticleContentEngine {
                     when {
                         code in 200..299 -> {
                             val html = parsed?.get("sanitizedHtml")?.asString.orEmpty()
-                            val rawLinks = parsed?.getAsJsonArray("internalLinks")
-                            if (rawLinks != null && rawLinks.size() > 0) {
-                                val parsedLinks = mutableListOf<DiscoveredSubLink>()
-                                for (el in rawLinks) {
-                                    val obj = el.takeIf { it.isJsonObject }?.asJsonObject ?: continue
-                                    val linkUrl = obj.get("url")?.asString?.trim().orEmpty()
-                                    if (linkUrl.isBlank()) continue
-                                    val normLink = obj.get("normalizedUrl")?.asString?.trim()
-                                        ?.ifBlank { ExternalArticleUtils.normalizeExternalArticleUrl(linkUrl) }
-                                        ?: ExternalArticleUtils.normalizeExternalArticleUrl(linkUrl)
-                                    val title = obj.get("title")?.asString?.trim().orEmpty()
-                                    val anchor = obj.get("anchorText")?.asString?.trim().orEmpty()
-                                    val path = obj.get("path")?.asString?.trim().orEmpty()
-                                    parsedLinks.add(
-                                        DiscoveredSubLink(
-                                            url = linkUrl,
-                                            normalizedUrl = normLink,
-                                            title = title.ifBlank { anchor.ifBlank { path } },
-                                            anchorText = anchor,
-                                            path = path,
-                                            isSelected = true,
-                                            extractionStatus = "DISCOVERED"
-                                        )
-                                    )
-                                }
-                                if (parsedLinks.isNotEmpty()) {
-                                    val cacheKey = ExternalArticleUtils.normalizeExternalArticleUrl(rawUrl)
-                                        .ifBlank { rawUrl.trim().lowercase(Locale.US) }
-                                    workerSubLinksCache[cacheKey] = parsedLinks
-                                }
-                            }
                             return@withContext if (html.isNotBlank()) {
                                 Result.success(html)
                             } else {
@@ -508,9 +473,17 @@ object UrlArticleContentEngine {
                 .find(rawHtml)?.groupValues?.getOrNull(1).orEmpty()
         ).firstOrNull { it.isNotBlank() }.orEmpty().take(10)
 
-        // External/original website images are intentionally never retained as visible article media.
-        // Administrators replace article media through the local image upload workflow.
         val collectedImages = linkedSetOf<String>()
+        listOf(
+            extractMetaContent(rawHtml, "og:image"),
+            extractMetaContent(rawHtml, "twitter:image"),
+            jsonLd.image
+        ).forEach { candidate ->
+            val resolved = resolveHttpUrl(sourceUrl, candidate)
+            if (resolved.isNotBlank() && !isClutterImageUrl(resolved)) {
+                collectedImages.add(resolved)
+            }
+        }
 
         val cleanedWithoutChrome = rawHtml
             .replace(Regex("<script[\\s\\S]*?</script>", RegexOption.IGNORE_CASE), " ")
@@ -522,6 +495,13 @@ object UrlArticleContentEngine {
             .replace(Regex("<aside[\\s\\S]*?</aside>", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("<form[\\s\\S]*?</form>", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("<!--[\\s\\S]*?-->"), " ")
+            .replace(
+                Regex(
+                    "<(?:div|section|ul|ol)\\b[^>]*(?:class|id)=[\"'][^\"']*\\b(?:ad|ads|advert|advertisement|sponsor|sponsored|promo|promotion|promotional|banner|sidebar|widget|related|recommended|recommendation|recommendations|comment|comments|social|share|sharing|newsletter|subscribe|cookie|popup|modal|menu|navbar|breadcrumb|pagination|pager|helpline|toll-?free|customer-?care|contact-?info|footer-?links|trending|popular-?posts|more-?stories|also-?read)\\b[^\"']*[\"'][^>]*>[\\s\\S]*?</(?:div|section|ul|ol)>",
+                    RegexOption.IGNORE_CASE
+                ),
+                " "
+            )
 
         val articleOrMainScope = Regex("<article[^>]*>([\\s\\S]*?)</article>", RegexOption.IGNORE_CASE)
             .find(cleanedWithoutChrome)?.groupValues?.getOrNull(1)
@@ -533,6 +513,15 @@ object UrlArticleContentEngine {
                 .find(cleanedWithoutChrome)?.groupValues?.getOrNull(1)
                 ?: cleanedWithoutChrome)
                 .replace(Regex("<header[\\s\\S]*?</header>", RegexOption.IGNORE_CASE), " ")
+
+        Regex("<img\\b[^>]*src=[\"']([^\"']+)[\"'][^>]*>", RegexOption.IGNORE_CASE)
+            .findAll(scopeRaw)
+            .forEach { imgMatch ->
+                val resolved = resolveHttpUrl(sourceUrl, imgMatch.groupValues[1])
+                if (resolved.isNotBlank() && !isClutterImageUrl(resolved)) {
+                    collectedImages.add(resolved)
+                }
+            }
 
         // Tag <ol> list items with explicit ordinal indices so ordered lists retain numbering
         val scopeHtml = Regex("<ol\\b[^>]*>([\\s\\S]*?)</ol>", RegexOption.IGNORE_CASE)
@@ -562,7 +551,8 @@ object UrlArticleContentEngine {
                 val innerRaw = match.groupValues[3]
                 // Original image tags are removed; custom R2/CDN images are added separately by the Admin.
                 val textWithFormatting = cleanInlineTextPreservingFormatting(innerRaw, sourceUrl)
-                if (textWithFormatting.length >= 2) {
+                val isBoilerplateClutter = isArticleClutterLine(textWithFormatting)
+                if (textWithFormatting.length >= 2 && !isBoilerplateClutter) {
                     val formatted = when (tag) {
                         "h1" -> if (textWithFormatting.equals(resolvedTitle, ignoreCase = true) && markdownLines.isEmpty()) "" else "# $textWithFormatting"
                         "h2" -> if (textWithFormatting.equals(resolvedTitle, ignoreCase = true) && markdownLines.isEmpty()) "" else "## $textWithFormatting"
@@ -576,7 +566,7 @@ object UrlArticleContentEngine {
                         }
                         else -> textWithFormatting
                     }
-                    if (formatted.isNotBlank()) {
+                    if (formatted.isNotBlank() && !isClutterArticleLine(textWithFormatting)) {
                         markdownLines.add(formatted)
                     }
                 }
@@ -652,341 +642,18 @@ object UrlArticleContentEngine {
             fetchedAt = System.currentTimeMillis(),
             isPartialExtraction = isPartial,
             extractionWarning = extractionWarning,
-            // External articles publish only the main extracted article.
-            // Internal/related sublinks are intentionally never stored or exposed.
-            internalSubLinks = emptyList()
         )
     }
 
-    private val SUBLINK_SKIP_PATH_REGEX = Regex(
-        """/(?:login|signin|sign-in|register|signup|sign-up|logout|privacy|terms|contact|about|cookie|cookies|advertise|advert|ads|ad|sponsor|sponsored|promo|promotion|promotions|affiliate|partner|partners|banner|newsletter|subscribe|subscription|membership|pricing|price|course|courses|store|shop|buy|checkout|cart|account|profile|search|feed|tag|tags|category|categories|author|archive|archives|careers|jobs-at|disclaimer|sitemap|rss|wp-admin|wp-login|comment|comments|reply|share|social|telegram|whatsapp|youtube|facebook|instagram|twitter|linkedin|app-download|download-app|page/\d+)\b""",
-        RegexOption.IGNORE_CASE
-    )
-    private val SUBLINK_SKIP_EXT_REGEX = Regex(
-        """\.(?:pdf|jpg|jpeg|png|webp|gif|svg|ico|zip|rar|7z|mp3|mp4|wav|avi|mov|css|js|json|xml|rss|woff|woff2|ttf|eot)(?:$|\?)""",
-        RegexOption.IGNORE_CASE
-    )
-    private val SUBLINK_SKIP_ANCHOR_REGEX = Regex(
-        """^(?:click\s+here|read\s+more|learn\s+more|view\s+more|see\s+more|subscribe(?:\s+now)?|join\s+(?:telegram|whatsapp|now|us)|download\s+(?:app|now|pdf)|buy\s+now|enroll\s+now|register\s+now|sign\s+up|log\s+in|sponsored|advertisement|ad|promoted|follow\s+us|share(?:\s+on\s+\w+)?|previous|next|back|home|menu|privacy\s+policy|terms(?:\s+&\s+conditions)?|contact\s+us|about\s+us|cookie\s+policy|disclaimer)$""",
-        RegexOption.IGNORE_CASE
-    )
-    private val SUBLINK_SKIP_CONTAINER_ATTR_REGEX = Regex(
-        """(?:class|id)=["'][^"']*\b(?:ad|ads|advert|advertisement|sponsor|sponsored|promo|promotion|promotional|banner|sidebar|widget|related|recommended|recommendation|recommendations|comment|comments|social|share|sharing|newsletter|subscribe|cookie|popup|modal|menu|navbar|breadcrumb|pagination|pager|footer|header|brand|affiliate)\b[^"']*["']""",
+    private val ARTICLE_CLUTTER_LINE_REGEX = Regex(
+        """^(?:advertisement|sponsored(?:\s+content)?|promoted|helpline(?:\s+number|\s+no\.?)?\s*[:\-]|toll[\s-]*free(?:\s+number|\s+no\.?)?\s*[:\-]|customer\s+care\s*[:\-]|call\s+us\s*[:\-]|read\s+also\s*[:\-]|also\s+read\s*[:\-]|recommended\s+(?:articles|posts|stories|reads)\b|related\s+(?:articles|posts|stories|news)\b|trending\s+(?:now|articles|news)\b|follow\s+us\s+on\b|join\s+(?:our\s+)?(?:telegram|whatsapp|channel|community)\b|subscribe\s+(?:to\s+)?(?:our\s+)?newsletter\b|download\s+(?:our\s+)?app\b|copyright\s*©|©\s*\d{4}|all\s+rights\s+reserved\b|terms\s+(?:of\s+use|&\s+conditions)\b|privacy\s+policy\b|cookie\s+policy\b|back\s+to\s+top\b|share\s+(?:this\s+article|on\s+(?:facebook|twitter|whatsapp|linkedin|telegram))\b)""",
         RegexOption.IGNORE_CASE
     )
 
-    private fun normalizeSubLinkHost(host: String): String =
-        host.trim().lowercase(Locale.US).removePrefix("www.")
-
-    private fun normalizeSubLinkUrlStrict(rawUrl: String): String {
-        val uri = runCatching { URI(rawUrl.trim()) }.getOrNull() ?: return ""
-        val scheme = uri.scheme?.lowercase(Locale.US) ?: return ""
-        if (scheme != "http" && scheme != "https") return ""
-        val host = normalizeSubLinkHost(uri.host.orEmpty())
-        if (host.isBlank()) return ""
-        val path = uri.path.orEmpty().trimEnd('/').ifBlank { "/" }
-        val filteredQuery = uri.rawQuery.orEmpty()
-            .split("&")
-            .filter { part ->
-                val key = part.substringBefore("=").lowercase(Locale.US)
-                part.isNotBlank() &&
-                    !key.startsWith("utm_") &&
-                    key != "fbclid" &&
-                    key != "gclid" &&
-                    !key.startsWith("mc_") &&
-                    key != "ref" &&
-                    key != "source"
-            }
-            .sorted()
-            .joinToString("&")
-        val rebuilt = buildString {
-            append(scheme).append("://").append(host)
-            if (uri.port != -1 && uri.port != 80 && uri.port != 443) append(':').append(uri.port)
-            append(path)
-            if (filteredQuery.isNotBlank()) append('?').append(filteredQuery)
-        }
-        return rebuilt
-    }
-
-    /**
-     * Discovers safe, deduplicated, same-website internal article links from HTML,
-     * excluding self-links, utility/login/archive paths, binary files, external sites,
-     * and blocked SSRF hosts.
-     */
-    fun extractInternalSubLinks(
-        rawHtml: String,
-        mainUrl: String,
-        maxLinks: Int = 25
-    ): List<DiscoveredSubLink> {
-        val parentUri = runCatching { URI(mainUrl.trim()) }.getOrNull() ?: return emptyList()
-        val parentHost = normalizeSubLinkHost(parentUri.host.orEmpty())
-        if (parentHost.isBlank()) return emptyList()
-        val parentNormalized = normalizeSubLinkUrlStrict(mainUrl)
-        val seen = linkedSetOf<String>()
-        if (parentNormalized.isNotBlank()) seen.add(parentNormalized.lowercase(Locale.US))
-
-        val strippedHtml = rawHtml
-            .replace(Regex("<script[\\s\\S]*?</script>", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("<style[\\s\\S]*?</style>", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("<nav[\\s\\S]*?</nav>", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("<header[\\s\\S]*?</header>", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("<footer[\\s\\S]*?</footer>", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("<aside[\\s\\S]*?</aside>", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("<!--[\\s\\S]*?-->"), " ")
-            .replace(
-                Regex("<(?:div|section|aside|ul|ol|figure)\\b[^>]*${SUBLINK_SKIP_CONTAINER_ATTR_REGEX.pattern}[^>]*>[\\s\\S]*?</(?:div|section|aside|ul|ol|figure)>", RegexOption.IGNORE_CASE),
-                " "
-            )
-        // Prefer <article> or <main> content block so sidebar/brand/footer recommendations are excluded
-        val scopedMainHtml = Regex("<article\\b[^>]*>([\\s\\S]*?)</article>", RegexOption.IGNORE_CASE).find(strippedHtml)?.groupValues?.getOrNull(1)
-            ?: Regex("<main\\b[^>]*>([\\s\\S]*?)</main>", RegexOption.IGNORE_CASE).find(strippedHtml)?.groupValues?.getOrNull(1)
-            ?: strippedHtml
-
-        val results = mutableListOf<DiscoveredSubLink>()
-        val linkRegex = Regex(
-            "<a\\b[^>]*href=[\"']([^\"']+)[\"'][^>]*>([\\s\\S]*?)</a>",
-            RegexOption.IGNORE_CASE
-        )
-        for (match in linkRegex.findAll(scopedMainHtml)) {
-            if (results.size >= maxLinks) break
-            val rawHref = match.groupValues[1].trim()
-            if (rawHref.isBlank() ||
-                rawHref.startsWith("#") ||
-                rawHref.startsWith("javascript:", true) ||
-                rawHref.startsWith("mailto:", true) ||
-                rawHref.startsWith("tel:", true) ||
-                rawHref.startsWith("data:", true)
-            ) {
-                continue
-            }
-            val resolved = resolveHttpUrl(mainUrl, rawHref)
-            if (resolved.isBlank()) continue
-            val (safe, _) = isSafePublicArticleUrl(resolved)
-            if (!safe) continue
-            val candUri = runCatching { URI(resolved) }.getOrNull() ?: continue
-            if (normalizeSubLinkHost(candUri.host.orEmpty()) != parentHost) continue
-            val path = candUri.path.orEmpty()
-            if (path.isBlank() || path == "/" || path.length < 3) continue
-            if (SUBLINK_SKIP_EXT_REGEX.containsMatchIn(path + (candUri.rawQuery?.let { "?$it" }.orEmpty()))) continue
-            if (SUBLINK_SKIP_PATH_REGEX.containsMatchIn(path)) continue
-
-            val normLink = normalizeSubLinkUrlStrict(resolved)
-            if (normLink.isBlank()) continue
-            val dedupKey = normLink.lowercase(Locale.US)
-
-            val anchorText = cleanInlineText(match.groupValues[2]).take(180)
-            if (anchorText.length < 3) continue
-            if (SUBLINK_SKIP_ANCHOR_REGEX.matches(anchorText.trim())) continue
-            if (!seen.add(dedupKey)) continue
-
-            results.add(
-                DiscoveredSubLink(
-                    url = resolved,
-                    normalizedUrl = normLink,
-                    title = anchorText,
-                    anchorText = anchorText,
-                    path = path,
-                    isSelected = true,
-                    extractionStatus = "DISCOVERED"
-                )
-            )
-        }
-        return results
-    }
-
-    /**
-     * Structured result for recursive Theory URL crawling (Subjects, Units, and Topics ONLY).
-     * Never discards already-fetched content when an individual sub-link fails or is inaccessible.
-     */
-    data class TheoryCrawlReport(
-        val mainSnapshot: ExtractedUrlArticleSnapshot,
-        val discoveredLinks: List<DiscoveredSubLink>,
-        val extractedSnapshotsByNormUrl: Map<String, ExtractedUrlArticleSnapshot>,
-        val failedLinkErrors: Map<String, String>,
-        val warnings: List<String>
-    )
-
-    /**
-     * Exclusively for Syllabus Theory URLs (Subjects, Units, and Topics).
-     * Fetches the Main URL, direct internal sub-links (depth 1), and nested/inherited sub-links
-     * discovered inside fetched depth-1 pages (up to [maxDepth]), enforcing same-host ownership,
-     * SSRF safety, cycle-safe deduplication, and per-link error isolation.
-     *
-     * Does NOT alter Current Affairs URL fetching, translation, or publishing.
-     */
-    suspend fun extractTheoryUrlWithInheritedSubLinks(
-        context: Context,
-        mainUrl: String,
-        existingSeedSubLinks: List<DiscoveredSubLink> = emptyList(),
-        maxDepth: Int = 2,
-        maxTotalLinks: Int = 40,
-        maxDepth1Fetches: Int = 12,
-        maxDepth2Fetches: Int = 12,
-        onProgress: ((String) -> Unit)? = null
-    ): Result<TheoryCrawlReport> {
-        val (safe, reason) = isSafePublicArticleUrl(mainUrl)
-        if (!safe) return Result.failure(IllegalArgumentException(reason))
-
-        onProgress?.invoke("Fetching main theory URL...")
-        val mainRes = fetchOriginalArticleIfNeeded(
-            context = context,
-            rawUrl = mainUrl,
-            forceRefresh = true
-        )
-        if (mainRes.isFailure) {
-            return Result.failure(mainRes.exceptionOrNull() ?: IllegalStateException("Unable to fetch main theory URL."))
-        }
-        val mainSnap = mainRes.getOrThrow()
-        val mainHost = runCatching { normalizeSubLinkHost(URI(mainSnap.sourceUrl.trim()).host.orEmpty()) }.getOrDefault("")
-        val mainNorm = mainSnap.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(mainSnap.sourceUrl) }
-            .lowercase(Locale.US)
-
-        val visitedUrls = linkedSetOf<String>()
-        if (mainNorm.isNotBlank()) visitedUrls.add(mainNorm)
-
-        val discoveredMap = LinkedHashMap<String, DiscoveredSubLink>()
-        val extractedMap = LinkedHashMap<String, ExtractedUrlArticleSnapshot>()
-        val failedErrors = LinkedHashMap<String, String>()
-        val warnings = mutableListOf<String>()
-        if (mainSnap.isPartialExtraction && mainSnap.extractionWarning.isNotBlank()) {
-            warnings.add("Main URL: ${mainSnap.extractionWarning}")
-        }
-
-        // Seed depth-1 links from Main URL extraction plus any existing discovered seed links
-        val initialSeeds = (mainSnap.internalSubLinks + existingSeedSubLinks)
-        for (link in initialSeeds) {
-            if (discoveredMap.size >= maxTotalLinks) break
-            val norm = link.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(link.url) }.lowercase(Locale.US)
-            if (norm.isBlank() || norm == mainNorm || discoveredMap.containsKey(norm)) continue
-            val host = runCatching { normalizeSubLinkHost(URI(link.url.trim()).host.orEmpty()) }.getOrDefault("")
-            if (mainHost.isNotBlank() && host != mainHost) continue
-            discoveredMap[norm] = link.copy(
-                normalizedUrl = link.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(link.url) },
-                depth = link.depth.coerceAtLeast(1),
-                discoveredFromUrl = link.discoveredFromUrl.ifBlank { mainSnap.sourceUrl },
-                discoveredFromTitle = link.discoveredFromTitle.ifBlank { mainSnap.title }
-            )
-        }
-
-        // Crawl depth-1 links
-        val depth1Targets = discoveredMap.values
-            .filter { it.depth == 1 && it.isSelected }
-            .take(maxDepth1Fetches)
-        var fetchedCount = 0
-        val depth2Candidates = mutableListOf<DiscoveredSubLink>()
-
-        for ((idx, link) in depth1Targets.withIndex()) {
-            val normKey = link.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(link.url) }.lowercase(Locale.US)
-            if (!visitedUrls.add(normKey)) continue
-            onProgress?.invoke("Fetching sub-link ${idx + 1}/${depth1Targets.size}: ${link.title.ifBlank { link.path }}")
-            val subRes = extractSingleSubLink(context = context, parentUrl = mainSnap.sourceUrl, subLink = link)
-            if (subRes.isSuccess) {
-                val snap = subRes.getOrThrow()
-                extractedMap[normKey] = snap
-                fetchedCount++
-                discoveredMap[normKey] = link.copy(
-                    title = snap.title.ifBlank { link.title },
-                    extractionStatus = "EXTRACTED",
-                    errorMessage = if (snap.isPartialExtraction) snap.extractionWarning else ""
-                )
-                if (snap.isPartialExtraction && snap.extractionWarning.isNotBlank()) {
-                    warnings.add("${snap.title.ifBlank { link.path }}: ${snap.extractionWarning}")
-                }
-                if (maxDepth >= 2) {
-                    snap.internalSubLinks.forEach { nested ->
-                        val nestedNorm = nested.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(nested.url) }
-                            .lowercase(Locale.US)
-                        if (nestedNorm.isBlank() || nestedNorm == mainNorm || nestedNorm == normKey) return@forEach
-                        if (discoveredMap.containsKey(nestedNorm) || discoveredMap.size >= maxTotalLinks) return@forEach
-                        val nestedHost = runCatching { normalizeSubLinkHost(URI(nested.url.trim()).host.orEmpty()) }.getOrDefault("")
-                        if (mainHost.isNotBlank() && nestedHost != mainHost) return@forEach
-                        val decorated = nested.copy(
-                            normalizedUrl = nested.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(nested.url) },
-                            depth = 2,
-                            discoveredFromUrl = snap.sourceUrl,
-                            discoveredFromTitle = snap.title.ifBlank { link.title },
-                            extractionStatus = "DISCOVERED"
-                        )
-                        discoveredMap[nestedNorm] = decorated
-                        depth2Candidates.add(decorated)
-                    }
-                }
-            } else {
-                val errMsg = subRes.exceptionOrNull()?.message ?: "Unable to fetch sub-link."
-                failedErrors[normKey] = errMsg
-                discoveredMap[normKey] = link.copy(
-                    extractionStatus = "FAILED",
-                    errorMessage = errMsg
-                )
-            }
-        }
-
-        // Crawl depth-2 (nested / inherited) sub-links
-        if (maxDepth >= 2 && depth2Candidates.isNotEmpty()) {
-            val d2Targets = depth2Candidates.take(maxDepth2Fetches)
-            for ((idx, link) in d2Targets.withIndex()) {
-                val normKey = link.normalizedUrl.ifBlank { normalizeSubLinkUrlStrict(link.url) }.lowercase(Locale.US)
-                if (!visitedUrls.add(normKey)) continue
-                onProgress?.invoke("Fetching nested sub-link ${idx + 1}/${d2Targets.size}: ${link.title.ifBlank { link.path }}")
-                val subRes = extractSingleSubLink(context = context, parentUrl = mainSnap.sourceUrl, subLink = link)
-                if (subRes.isSuccess) {
-                    val snap = subRes.getOrThrow()
-                    extractedMap[normKey] = snap
-                    fetchedCount++
-                    discoveredMap[normKey] = link.copy(
-                        title = snap.title.ifBlank { link.title },
-                        extractionStatus = "EXTRACTED",
-                        errorMessage = if (snap.isPartialExtraction) snap.extractionWarning else ""
-                    )
-                    if (snap.isPartialExtraction && snap.extractionWarning.isNotBlank()) {
-                        warnings.add("${snap.title.ifBlank { link.path }}: ${snap.extractionWarning}")
-                    }
-                } else {
-                    val errMsg = subRes.exceptionOrNull()?.message ?: "Unable to fetch nested sub-link."
-                    failedErrors[normKey] = errMsg
-                    discoveredMap[normKey] = link.copy(
-                        extractionStatus = "FAILED",
-                        errorMessage = errMsg
-                    )
-                }
-            }
-        }
-
-        return Result.success(
-            TheoryCrawlReport(
-                mainSnapshot = mainSnap.copy(internalSubLinks = discoveredMap.values.toList()),
-                discoveredLinks = discoveredMap.values.toList(),
-                extractedSnapshotsByNormUrl = extractedMap,
-                failedLinkErrors = failedErrors,
-                warnings = warnings
-            )
-        )
-    }
-
-    /**
-     * Safely fetches and extracts a single discovered internal sub-link belonging to [parentUrl].
-     * Enforces same-host ownership and SSRF safety. Never invents missing content.
-     */
-    suspend fun extractSingleSubLink(
-        context: Context,
-        parentUrl: String,
-        subLink: DiscoveredSubLink
-    ): Result<ExtractedUrlArticleSnapshot> {
-        val parentHost = runCatching { normalizeSubLinkHost(URI(parentUrl.trim()).host.orEmpty()) }.getOrDefault("")
-        val subHost = runCatching { normalizeSubLinkHost(URI(subLink.url.trim()).host.orEmpty()) }.getOrDefault("")
-        if (parentHost.isBlank() || subHost.isBlank() || parentHost != subHost) {
-            return Result.failure(IllegalArgumentException("Sub-link host does not match the parent website."))
-        }
-        val (safe, reason) = isSafePublicArticleUrl(subLink.url)
-        if (!safe) {
-            return Result.failure(IllegalArgumentException(reason))
-        }
-        return fetchOriginalArticleIfNeeded(
-            context = context,
-            rawUrl = subLink.url,
-            existingTitle = subLink.title,
-            forceRefresh = true
-        )
+    private fun isArticleClutterLine(raw: String): Boolean {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return true
+        return ARTICLE_CLUTTER_LINE_REGEX.containsMatchIn(trimmed)
     }
 
     private fun extractTableAsMarkdown(tableHtml: String, baseUrl: String): String {
@@ -1139,8 +806,7 @@ object UrlArticleContentEngine {
     }
 
     private fun cleanInlineTextPreservingFormatting(raw: String, baseUrl: String): String {
-        // Article extraction must not turn navigation or related/recommended links into
-        // editable sublinks. Preserve only their visible text when it belongs to the body.
+        // Preserve visible link text from the main article body without following the URL.
         val withLinks = Regex("<a\\b[^>]*href=[\"']([^\"']*)[\"'][^>]*>([\\s\\S]*?)</a>", RegexOption.IGNORE_CASE)
             .replace(raw) { m ->
                 val label = cleanInlineText(m.groupValues[2])
@@ -2047,6 +1713,7 @@ object UrlArticleContentEngine {
             updatedAt = System.currentTimeMillis()
         )
         val savedManual = persistWebUrl(context, updated, isUniversalCa)
+        ContentFileRegistryEngine.registryRevision.intValue += 1
         if (norm != "en") {
             TranslationHistoryManager.recordVersion(
                 contentId = savedManual.id,
@@ -2147,6 +1814,9 @@ object UrlArticleContentEngine {
                 translationErrors = errors,
                 translationRejectionNotes = rejections,
                 publishedTranslationsAt = publishedMap,
+                isPublished = true,
+                publicationStatus = "PUBLISHED",
+                reviewStatus = "APPROVED",
                 updatedAt = System.currentTimeMillis()
             )
         val saveResult = try {
@@ -2165,6 +1835,7 @@ object UrlArticleContentEngine {
         } else {
             SampleData.updateWebUrlContentInPlace(updated, syncToCloud = false)
         }
+        ContentFileRegistryEngine.registryRevision.intValue += 1
         if (norm != "en") {
             TranslationMemoryAndGlossaryManager.recordMemory(
                 urlModel.resolveLocalizedTitle("en"),
@@ -2418,6 +2089,231 @@ object UrlArticleContentEngine {
             return TranslationValidationResult(false, "The translated article does not preserve the source paragraph structure.")
         }
         return TranslationValidationResult(true)
+    }
+
+    private fun isClutterImageUrl(url: String): Boolean {
+        val lower = url.lowercase(Locale.US)
+        return lower.contains("logo") ||
+            lower.contains("favicon") ||
+            lower.contains("avatar") ||
+            lower.contains("icon") ||
+            lower.contains("badge") ||
+            lower.contains("banner-ad") ||
+            lower.contains("ads/")
+    }
+
+    private fun isClutterArticleLine(line: String): Boolean {
+        val lower = line.trim().lowercase(Locale.US)
+        if (lower.isBlank()) return true
+        if (Regex("^(?:related articles?|recommended articles?|also read|read more|must read|trending now|popular posts|advertisement|sponsored|helpline|toll[-\\s]?free|customer care|follow us|subscribe to|join our telegram|join whatsapp)\\b").containsMatchIn(lower)) {
+            return true
+        }
+        if (lower.contains("helpline") && Regex("\\b\\d{3,5}[-\\s]?\\d{3,8}\\b").containsMatchIn(lower)) {
+            return true
+        }
+        return false
+    }
+
+    /**
+     * Translates an External URL CurrentAffair into a single target medium (`te`, `hi`, etc.)
+     * while keeping the English source untouched and optionally preserving any existing manual edits.
+     * Newly generated translations are stored as `PENDING` and never auto-published.
+     */
+    suspend fun translateCurrentAffairIntoMedium(
+        article: CurrentAffair,
+        targetLanguageCode: String,
+        preserveManualEdits: Boolean = true,
+        translator: suspend (String, String, String, String) -> ArticleTranslationOutcome = { title, summary, content, lang ->
+            EducationalTranslationEngine.translateArticleIntoLanguageAsync(
+                title = title,
+                summary = summary,
+                content = content,
+                targetLanguageCode = lang
+            )
+        }
+    ): Result<CurrentAffair> {
+        val norm = normalizeTranslationLanguageCode(targetLanguageCode)
+        if (norm.isBlank() || norm == "en") {
+            return Result.failure(IllegalArgumentException("Select a non-English target language."))
+        }
+        val enTitle = article.resolveLocalizedTitle("en", enforceApproval = false).ifBlank { article.title }.trim()
+        val enSummary = article.resolveLocalizedSummary("en", enforceApproval = false).ifBlank { article.summary }.trim()
+        val enContent = article.resolveLocalizedContent("en", enforceApproval = false).ifBlank { article.content }.trim()
+        if (enTitle.isBlank() || enContent.isBlank()) {
+            return Result.failure(IllegalArgumentException("English source title and article body are required before translating."))
+        }
+
+        val isManual = article.manuallyEditedLanguages[norm] == true
+        if (preserveManualEdits && isManual && !(article.localizedContents as Map<String, String>?)?.get(norm).isNullOrBlank()) {
+            return Result.success(article)
+        }
+
+        val outcome = runCatching { translator(enTitle, enSummary, enContent, norm) }
+            .getOrElse { err ->
+                ArticleTranslationOutcome(
+                    title = "",
+                    summary = "",
+                    content = "",
+                    keyPoints = emptyList(),
+                    status = TranslationWorkflowStatus.FAILED,
+                    errorMessage = err.message ?: "Translation failed."
+                )
+            }
+
+        val titles = (article.localizedTitles as Map<String, String>?)?.toMutableMap() ?: mutableMapOf()
+        val summaries = (article.localizedSummaries as Map<String, String>?)?.toMutableMap() ?: mutableMapOf()
+        val contents = (article.localizedContents as Map<String, String>?)?.toMutableMap() ?: mutableMapOf()
+        val approvals = (article.approvedLanguages as Map<String, Boolean>?)?.toMutableMap() ?: mutableMapOf("en" to true)
+        val statuses = (article.translationStatuses as Map<String, String>?)?.toMutableMap() ?: mutableMapOf()
+        val errors = (article.translationErrors as Map<String, String>?)?.toMutableMap() ?: mutableMapOf()
+
+        titles["en"] = enTitle
+        if (enSummary.isNotBlank()) summaries["en"] = enSummary
+        contents["en"] = enContent
+        approvals["en"] = true
+
+        if (!outcome.isSuccess) {
+            statuses[norm] = TranslationWorkflowStatus.FAILED.code
+            approvals[norm] = false
+            errors[norm] = outcome.errorMessage.ifBlank { "Translation failed for $norm" }
+            val failedUpdated = article.copy(
+                localizedTitles = titles,
+                localizedSummaries = summaries,
+                localizedContents = contents,
+                approvedLanguages = approvals,
+                translationStatuses = statuses,
+                translationErrors = errors,
+                updatedAt = System.currentTimeMillis()
+            )
+            persistCurrentAffair(failedUpdated)
+            return Result.failure(IllegalStateException(errors[norm]))
+        }
+
+        titles[norm] = outcome.title.ifBlank { titles[norm].orEmpty() }
+        if (outcome.summary.isNotBlank()) summaries[norm] = outcome.summary
+        contents[norm] = outcome.content.ifBlank { contents[norm].orEmpty() }
+        approvals[norm] = false
+        statuses[norm] = TranslationWorkflowStatus.PENDING.code
+        errors.remove(norm)
+
+        val updated = article.copy(
+            localizedTitles = titles,
+            localizedSummaries = summaries,
+            localizedContents = contents,
+            approvedLanguages = approvals,
+            translationStatuses = statuses,
+            translationErrors = errors,
+            updatedAt = System.currentTimeMillis()
+        )
+        persistCurrentAffair(updated)
+        return Result.success(updated)
+    }
+
+    /**
+     * Saves Admin's manual edits for a single language version independently, preserving the
+     * English master and marking `manuallyEditedLanguages[languageCode] = true` so subsequent
+     * regenerations never overwrite manual corrections.
+     */
+    fun saveManualCurrentAffairTranslation(
+        article: CurrentAffair,
+        languageCode: String,
+        editedTitle: String,
+        editedSummary: String,
+        editedContent: String
+    ): Result<CurrentAffair> {
+        val norm = normalizeTranslationLanguageCode(languageCode)
+        if (norm.isBlank() || norm == "en") {
+            return Result.failure(IllegalArgumentException("Use the English editor to modify the English master."))
+        }
+        val cleanTitle = editedTitle.trim()
+        val cleanSummary = editedSummary.trim()
+        val cleanContent = editedContent.trim()
+        if (cleanTitle.isBlank() || cleanContent.isBlank()) {
+            return Result.failure(IllegalArgumentException("Translated title and article content cannot be blank."))
+        }
+
+        val titles = (article.localizedTitles as Map<String, String>?)?.toMutableMap() ?: mutableMapOf()
+        val summaries = (article.localizedSummaries as Map<String, String>?)?.toMutableMap() ?: mutableMapOf()
+        val contents = (article.localizedContents as Map<String, String>?)?.toMutableMap() ?: mutableMapOf()
+        val statuses = (article.translationStatuses as Map<String, String>?)?.toMutableMap() ?: mutableMapOf()
+        val errors = (article.translationErrors as Map<String, String>?)?.toMutableMap() ?: mutableMapOf()
+        val manualFlags = article.manuallyEditedLanguages.toMutableMap()
+
+        titles["en"] = article.resolveLocalizedTitle("en", enforceApproval = false).ifBlank { article.title }
+        contents["en"] = article.resolveLocalizedContent("en", enforceApproval = false).ifBlank { article.content }
+        titles[norm] = cleanTitle
+        if (cleanSummary.isNotBlank()) summaries[norm] = cleanSummary else summaries.remove(norm)
+        contents[norm] = cleanContent
+        statuses[norm] = TranslationWorkflowStatus.PENDING.code
+        errors.remove(norm)
+        manualFlags[norm] = true
+
+        val updated = article.copy(
+            localizedTitles = titles,
+            localizedSummaries = summaries,
+            localizedContents = contents,
+            translationStatuses = statuses,
+            translationErrors = errors,
+            manuallyEditedLanguages = manualFlags,
+            updatedAt = System.currentTimeMillis()
+        )
+        persistCurrentAffair(updated)
+        return Result.success(updated)
+    }
+
+    /**
+     * Publishes a completed medium translation of an External URL CurrentAffair strictly to
+     * explicitly selected, language-compatible apps without overwriting any other language versions.
+     */
+    fun publishCurrentAffairMediumToSelectedApps(
+        article: CurrentAffair,
+        languageCode: String,
+        selectedAppIds: Collection<String>
+    ): Result<CurrentAffair> {
+        val norm = normalizeTranslationLanguageCode(languageCode)
+        if (norm.isBlank() || norm == "en") {
+            return Result.failure(IllegalArgumentException("Select a non-English language to publish."))
+        }
+        val check = validateCurrentAffairTranslationAccuracy(article, norm)
+        if (!check.isValid) {
+            return Result.failure(IllegalStateException(check.errorMessage))
+        }
+        val compatibleAppIds = CurrentAffairsTranslationManager.filterExplicitlyCompatibleAppIds(selectedAppIds, norm)
+        if (compatibleAppIds.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Select at least one app configured for language '$norm'."))
+        }
+
+        val approvals = (article.approvedLanguages as Map<String, Boolean>?)?.toMutableMap() ?: mutableMapOf("en" to true)
+        val statuses = (article.translationStatuses as Map<String, String>?)?.toMutableMap() ?: mutableMapOf()
+        val publishedMap = (article.publishedTranslationsAt as Map<String, Long>?)?.toMutableMap() ?: mutableMapOf()
+        val appTargetsByLang = article.publishedAppIdsByLanguage.toMutableMap()
+
+        approvals["en"] = true
+        approvals[norm] = true
+        statuses[norm] = TranslationWorkflowStatus.APPROVED.code
+        publishedMap[norm] = System.currentTimeMillis()
+        val mergedForLang = (appTargetsByLang[norm].orEmpty() + compatibleAppIds).distinct()
+        appTargetsByLang[norm] = mergedForLang
+
+        val allMappedApps = (article.mappedAppIds + mergedForLang)
+            .map { it.trim() }
+            .filter { it.isNotBlank() && !it.equals("ALL", ignoreCase = true) }
+            .distinct()
+            .ifEmpty { mergedForLang }
+
+        val updated = article.copy(
+            status = "PUBLISHED",
+            isArchived = false,
+            mappedAppIds = allMappedApps,
+            approvedLanguages = approvals,
+            translationStatuses = statuses,
+            publishedTranslationsAt = publishedMap,
+            publishedAppIdsByLanguage = appTargetsByLang,
+            updatedAt = System.currentTimeMillis()
+        )
+        persistCurrentAffair(updated)
+        ContentFileRegistryEngine.notifyRegistryChanged()
+        return Result.success(updated)
     }
 
     private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

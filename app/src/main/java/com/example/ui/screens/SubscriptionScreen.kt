@@ -462,46 +462,60 @@ fun SubscriptionScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = when {
-                                    !enableOneDayPass && currentPlan.configurationStatus == "NOT_CONFIGURED" ->
-                                        "Not Yet Configured in Play Console"
-                                    !enableOneDayPass && isLoadingPlayPrices ->
-                                        "Loading Google Play price…"
-                                    !enableOneDayPass && selectedPlayPrice == null ->
-                                        "Price unavailable"
-                                    !enableOneDayPass && !selectedPlayPriceConfirmed ->
-                                        "Price needs verification"
-                                    !enableOneDayPass ->
-                                        "Continue · ${selectedPlayPrice?.formattedPrice.orEmpty()}"
-                                    else -> "Continue with Google Play Billing"
-                                },
-                                color = Color.White,
-                                fontSize = if (
-                                    !enableOneDayPass &&
-                                    (currentPlan.configurationStatus == "NOT_CONFIGURED" ||
-                                        !selectedPlayPriceConfirmed ||
-                                        isLoadingPlayPrices)
-                                ) 13.5.sp else 15.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                                Text(
+                                    text = when {
+                                        !enableOneDayPass && currentPlan.configurationStatus == "NOT_CONFIGURED" ->
+                                            "Not Yet Configured in Play Console"
+                                        !enableOneDayPass && isLoadingPlayPrices ->
+                                            "Loading Google Play price…"
+                                        !enableOneDayPass && selectedPlayPrice == null ->
+                                            "Google Play price unavailable"
+                                        !enableOneDayPass && !selectedPlayPriceConfirmed ->
+                                            "Price verification pending"
+                                        !enableOneDayPass ->
+                                            "Continue · ${selectedPlayPrice?.formattedPrice.orEmpty()}"
+                                        else -> "Continue with Google Play Billing"
+                                    },
+                                    color = Color.White,
+                                    fontSize = if (
+                                        !enableOneDayPass &&
+                                        (currentPlan.configurationStatus == "NOT_CONFIGURED" ||
+                                            !selectedPlayPriceConfirmed ||
+                                            isLoadingPlayPrices)
+                                    ) 13.5.sp else 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
-                    }
 
-                    if (
-                        !enableOneDayPass &&
-                        isSelectedPlanConfigured &&
-                        !isLoadingPlayPrices &&
-                        selectedPlayPrice == null
-                    ) {
-                        TextButton(
-                            onClick = { priceRefreshToken += 1 },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
-                            modifier = Modifier.testTag("retry_google_play_price")
+                        if (
+                            !enableOneDayPass &&
+                            isSelectedPlanConfigured &&
+                            !isLoadingPlayPrices &&
+                            selectedPlayPrice == null
                         ) {
-                            Text("Retry price lookup", fontSize = 12.sp)
+                            TextButton(
+                                onClick = { priceRefreshToken += 1 },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                modifier = Modifier.testTag("retry_google_play_price")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = null,
+                                    tint = Color(0xFF1D4ED8),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Retry price lookup",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF1D4ED8)
+                                )
+                            }
                         }
-                    }
 
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -1119,6 +1133,7 @@ fun SubscriptionScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(
+                                modifier = Modifier.weight(1f),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -1128,21 +1143,23 @@ fun SubscriptionScreen(
                                         color = Color(0xFFF59E0B)
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp),
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.WorkspacePremium,
                                                 contentDescription = null,
                                                 tint = Color(0xFF1E3A8A),
-                                                modifier = Modifier.size(13.dp)
+                                                modifier = Modifier.size(12.dp)
                                             )
-                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Spacer(modifier = Modifier.width(3.dp))
                                             Text(
-                                                text = "MOST POPULAR • BEST VALUE",
-                                                fontSize = 10.sp,
+                                                text = "BEST VALUE",
+                                                fontSize = 9.5.sp,
                                                 fontWeight = FontWeight.Black,
-                                                color = Color(0xFF1E3A8A)
+                                                color = Color(0xFF1E3A8A),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
@@ -1161,20 +1178,22 @@ fun SubscriptionScreen(
                                             imageVector = Icons.Default.Verified,
                                             contentDescription = null,
                                             tint = Color(0xFF15803D),
-                                            modifier = Modifier.size(12.dp)
+                                            modifier = Modifier.size(11.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Spacer(modifier = Modifier.width(3.dp))
                                         Text(
                                             text = "AD-FREE",
-                                            fontSize = 10.sp,
+                                            fontSize = 9.5.sp,
                                             fontWeight = FontWeight.Black,
-                                            color = Color(0xFF14532D)
+                                            color = Color(0xFF14532D),
+                                            maxLines = 1
                                         )
                                     }
                                 }
                             }
 
                             if (plan.discountText.isNotBlank()) {
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
                                     color = plan.buttonColor.copy(alpha = 0.16f),
@@ -1182,9 +1201,10 @@ fun SubscriptionScreen(
                                 ) {
                                     Text(
                                         text = plan.discountText,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Black,
                                         color = plan.buttonColor,
+                                        maxLines = 1,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp)
                                     )
                                 }
@@ -1277,66 +1297,93 @@ fun SubscriptionScreen(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Bottom
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                if (!planPriceLoaded) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(14.dp),
-                                        strokeWidth = 2.dp,
-                                        color = Color(0xFF4F46E5)
+                            when {
+                                planPriceQuote != null -> {
+                                    Text(
+                                        text = planPriceQuote.formattedPrice,
+                                        fontSize = 24.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = Color(0xFF1E1B4B),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
                                 }
-                                Text(
-                                    text = planPriceQuote?.formattedPrice ?: if (planPriceLoaded) {
-                                        "Price unavailable"
-                                    } else {
-                                        "Loading price…"
-                                    },
-                                    fontSize = if (planPriceQuote == null) 12.sp else 25.sp,
-                                    fontWeight = if (planPriceQuote == null) {
-                                        FontWeight.SemiBold
-                                    } else {
-                                        FontWeight.Black
-                                    },
-                                    color = if (planPriceQuote == null) {
-                                        Color(0xFF64748B)
-                                    } else {
-                                        Color(0xFF1E1B4B)
-                                    },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                !planPriceLoaded -> {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(14.dp),
+                                            strokeWidth = 2.dp,
+                                            color = Color(0xFF4F46E5)
+                                        )
+                                        Text(
+                                            text = "Loading price…",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFF475569),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                else -> {
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = Color(0xFFFFF1F2),
+                                        border = BorderStroke(1.dp, Color(0xFFFCA5A5))
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Info,
+                                                contentDescription = null,
+                                                tint = Color(0xFFB91C1C),
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                            Text(
+                                                text = "Play price unavailable",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color(0xFFB91C1C),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
                             }
 
                             if (
                                 planPriceQuote?.matchesConfiguredPrice == true &&
                                 plan.effectiveMonthly.isNotBlank()
                             ) {
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = plan.effectiveMonthly,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF334155)
+                                    color = Color(0xFF334155),
+                                    maxLines = 1
                                 )
                             }
                         }
 
                         if (
                             planPriceLoaded &&
-                            (planPriceQuote == null || !planPriceQuote.matchesConfiguredPrice)
+                            planPriceQuote != null &&
+                            !planPriceQuote.matchesConfiguredPrice
                         ) {
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = if (planPriceQuote == null) {
-                                    "Google Play pricing could not be verified. Checkout is disabled."
-                                } else {
-                                    "Google Play price differs from the configured amount. Checkout is disabled."
-                                },
-                                fontSize = 11.sp,
+                                text = "Google Play price differs from configured plan. Checkout disabled.",
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFFB91C1C)
                             )

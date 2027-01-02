@@ -79,12 +79,13 @@ object BillingPaymentManager {
             if (isBillingClientConnecting) return
 
             if (billingClient == null) {
+                val appContext = context.applicationContext ?: context
                 val purchasesUpdatedListener = PurchasesUpdatedListener { billingResult, purchases ->
                     if (
                         billingResult.responseCode == BillingClient.BillingResponseCode.OK &&
                         purchases != null
                     ) {
-                        purchases.forEach { handlePurchaseSuccess(context, it) }
+                        purchases.forEach { handlePurchaseSuccess(appContext, it) }
                     } else if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
                         Log.i(TAG, "User canceled Google Play purchase flow")
                         pendingStatusCallback?.invoke(
@@ -101,7 +102,7 @@ object BillingPaymentManager {
                         clearPending()
                     }
                 }
-                billingClient = BillingClient.newBuilder(context)
+                billingClient = BillingClient.newBuilder(appContext)
                     .setListener(purchasesUpdatedListener)
                     .enablePendingPurchases(
                         PendingPurchasesParams.newBuilder()
@@ -483,7 +484,29 @@ object BillingPaymentManager {
     ) {
         val client = billingClient
         if (client == null || !isBillingClientReady) {
-            onComplete(expectations.keys.associateWith { null })
+            if (retryAttempt < 2) {
+                CoroutineScope(Dispatchers.Main).launch {
+                    delay(500L * (retryAttempt + 1))
+                    initializePlayBilling(context) { ready ->
+                        if (ready) {
+                            queryPlayProductDetailsForPrices(
+                                context,
+                                plans,
+                                planConfigurations,
+                                expectations,
+                                retryAttempt + 1,
+                                onComplete
+                            )
+                        } else {
+                            onComplete(expectations.keys.associateWith { null })
+                        }
+                    }
+                }
+            } else {
+                CoroutineScope(Dispatchers.Main).launch {
+                    onComplete(expectations.keys.associateWith { null })
+                }
+            }
             return
         }
         val params = QueryProductDetailsParams.newBuilder()
@@ -527,7 +550,9 @@ object BillingPaymentManager {
                         }
                     }
                 } else {
-                    onComplete(expectations.keys.associateWith { null })
+                    CoroutineScope(Dispatchers.Main).launch {
+                        onComplete(expectations.keys.associateWith { null })
+                    }
                 }
                 return@queryProductDetailsAsync
             }
@@ -585,11 +610,19 @@ object BillingPaymentManager {
                                 "Google Play price differs from the configured amount for '$planId': " +
                                     "${quote.formattedPrice} (${quote.currencyCode})."
                             )
+                        } else {
+                            Log.d(
+                                TAG,
+                                "Resolved Google Play price for '$planId' (${plan.productId}/${plan.basePlanId}): " +
+                                    "${quote.formattedPrice} (${quote.currencyCode})"
+                            )
                         }
                     }
                 }
             }
-            onComplete(quotes)
+            CoroutineScope(Dispatchers.Main).launch {
+                onComplete(quotes)
+            }
         }
     }
 
